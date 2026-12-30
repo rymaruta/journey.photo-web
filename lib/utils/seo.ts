@@ -9,39 +9,11 @@ import { displayTitle, photoOwnTitle, photoTitleFor } from "./photoTitle";
 /**
  * 公開する画像URLを、**サイトのドメインに揃える**。
  *
- * **同じ写真が2つのホストで出ていた。** 実ビルド（2026-09-12）:
+ * 保存されている値は CloudFront の既定ドメインのことがあり（`api-user/src/upload.ts` の `canonicalUploadUrl`。
+ * **これから上がる写真も**）、そのまま出すと、同じ写真が検索エンジンに2つのホストの別々の画像に見える。
+ * 移行を流しても次の投稿からまた割れるので、出す側で揃えるこの関数が恒常的な受け皿になる。
  *
- *     sitemap-images.xml の <image:loc>  30件 = journey-photo.com 19 + d1s3….cloudfront.net 11
- *     og:image                           138ページ = 69 + 69
- *
- * どちらも**同じ CloudFront ディストリビューション**（`EYRLTGCPOS9E4`）の
- * 別名で、返るバイトは同一。それでも検索エンジンには**別々の画像**に見える
- * ので、画像検索の評価が2つに割れ、しかも半分は正規のドメインではない側に
- * 付く（実データの30枚で 19 / 11 に割れている。下の「訂正」も読むこと）。
- *
- * **保存済みのデータは書き換えない。** 移行（`scripts/normalize-image-urls.js`）
- * も用意してあるが、本番のDBを触るのは owner の判断で、しかも**出す側で
- * 揃えれば SEO の問題はそれで解ける**（宣言するURLが1つになる）。
- * ここは「出すときに揃える」側。
- *
- * **訂正（2026-09-13・コードを読んで確かめた）。** 「保存側は直ったので
- * これは後片付け」は**写真の本体URLには当てはまらない**:
- *
- *     api-user/src/upload.ts   `canonicalUploadUrl(publicUrl, CLOUDFRONT_URL)`
- *     api/src/upload.ts        `${CLOUDFRONT_URL}/${key}`
- *     deploy-api.yml           本番の cloudfrontUrl は CloudFront の既定ドメイン
- *
- * ＝**これから上がる写真も既定ドメインで保存される**。直っているのは
- * ビルドが作る派生（`generate-thumbnails.js` は `PUBLIC_BASE_URL` を優先）
- * の方だけ。つまり移行を1回流しても、次の投稿からまた割れる
- * ——**出す側で揃えるこの関数が、恒常的な受け皿**になる。
- *
- * **画像以外にも使う。** ストーリーの動画（`<video src>`）も同じ
- * `/uploads/**` から同じ配信で出るので、同じ規則で揃える
- * （別名の関数は作らない——同じ規則を2つの名前で持たない）。
- *
- * **揃えるのは自分の配信ドメインだけ。** 知らないホストは触らない
- * （曲のアートワークなど、別のところから来るURLがある）。
+ * ストーリーの動画も同じ規則で揃える。**揃えるのは自分の配信ドメインだけ**（知らないホストは触らない）
  */
 const CDN_HOST = (() => {
     try {
@@ -78,14 +50,8 @@ export const siteConfig = {
     description: "旅の写真を、気軽に眺めて、気軽に載せられるフォトギャラリー。国内外の旅行写真、風景、街、食べ物、日常のひとこまが集まっています。",
     descriptionEn: "A travel photography gallery capturing journeys, landscapes, and everyday moments.",
     url: process.env.NEXT_PUBLIC_SITE_URL || "https://journey-photo.com",
-    // **写真が1枚も無いときの落とし先。** 以前ここに
-    // `/images/og-image.jpg` と書いてあったが、そのファイルは
-    // **リポジトリにもビルド成果物にも存在しない**（git の全履歴にも
-    // 一度も現れない）。16ページがこの URL を OGP 画像として出しており、
-    // トップを SNS に貼っても画像が出なかった。
-    // 2026-10-31: 共有カード・検索結果の1枚は固定の代表画像（下の `SHARE_IMAGE`）に替えた。
-    // **この値を読むのは `Organization.logo` だけ**（正方形のアイコン＝ロゴとして正しい）。
-    // og:image には使わない——正方形のアイコンは検索結果で「写真ではなくアイコン」に見える
+    // **この値を読むのは `Organization.logo` だけ**（正方形のアイコン＝ロゴ）。
+    // og:image には使わない——検索結果で「写真ではなくアイコン」に見える。そちらは下の `SHARE_IMAGE`
     ogImage: "/icon-512.png",
     twitterHandle: "@JourneyPhoto",
     // iOS アプリ（App Store「Journey Photo — 旅の写真」）の App ID。
@@ -99,16 +65,8 @@ export const siteConfig = {
         ja: "ja_JP",
     },
     // 環境名（prod / staging）。ビルド時に注入する。robots.txt の出し分けに使う。
-    //
-    // **既定を "prod" にしない。** ここが最後まで残っていた「本番への
-    // フォールバック」で、よりによってクロール許可の切り替えだった。
-    // 注入し忘れたビルドは「許可する側の robots.txt」を出すので、
-    // staging の内容が本番と同じURLの重複コンテンツとして拾われる。
-    // 未設定なら prod ではない扱い＝全面拒否に倒す。
-    //
-    // 逆側（本番なのに拒否を出してしまう取り違え）は、
-    // scripts/deploy-static-site.js の assertRobotsMatchesTarget が
-    // アップロード直前に止める。
+    // **既定を "prod" にしない**——注入し忘れた staging のビルドが「許可する側の robots.txt」を出し、重複コンテンツになる。
+    // 逆の取り違えは scripts/deploy-static-site.js の assertRobotsMatchesTarget が止める
     envName: process.env.NEXT_PUBLIC_ENV_NAME || "",
     // 計測（すべて公開情報・ページソースに出る値）。未設定なら何も出さない。
     // 既定値は置かない。以前は本番の GA4 ID が既定だったため、
@@ -123,28 +81,15 @@ export const siteConfig = {
     bingVerification: process.env.NEXT_PUBLIC_BING_VERIFICATION || "", // Bing の msvalidate.01
 };
 
-/**
- * トップの題と説明（2026-11-18・検索から人を呼ぶ）。
- * 題は「Journey Photo | 旅フォトギャラリー」で「観光スポット」の語が無く、観光スポットの頁（約4,500か所）を持つことが
- * 検索結果から分からなかった。**サイト名「Journey Photo」は owner が決めるので変えず**、後ろの言い方だけ替える。
- * 説明は owner の文（`siteConfig.description`・2026-09-20）の後ろに、観光スポットの1文を足す
- */
+/** トップの題と説明。**サイト名「Journey Photo」は owner が決めるので変えない** */
 export const HOME_TITLE = "Journey Photo | 旅の写真と観光スポットのフォトギャラリー";
 export const HOME_DESCRIPTION = `${siteConfig.description}観光スポットの見どころと、季節ごとの撮影の案内も載せています。`;
 
 /**
- * **サイトの代表画像（共有カード・検索結果の1枚）**——2026-10-31 判断（札 journey.photo-ios#432 の 4）。
- *
- * それまでトップ・`/map`・`/q`・404 などは `resolveOgImage`（ビルド時の**一番新しい公開写真**）を
- * og:image・twitter:image に出していた。結果、トップの共有カードと Google の検索結果に、そのとき
- * 最新の利用者の投稿（2026-10-31 はスーパーのぶどう・値札つき）がそのまま出ていた。
- * サイトの顔は**投稿に左右されない固定の1枚**にする。
- *
- * 画像は `public/images/og/share-ginzan.jpg`（1200×630）。黒地にワードマーク・明朝の見出し・
- * 真鍮の眉ラベル（真鍮と字は黒地の上だけ、写真の上には何も置かない）、右に銀山温泉の写真。
- * 写真は運営者がサイトに投稿したもの（2026-12-29 owner。前は Wikimedia Commons の別の人の写真だった）。
+ * **サイトの代表画像（共有カード・検索結果の1枚）**。投稿に左右されない固定の1枚（札 journey.photo-ios#432）。
+ * 黒地にワードマーク・明朝の見出し・真鍮の眉ラベル、右に銀山温泉の写真（運営者がサイトに投稿したもの）。
  * **差し替えるときは名前も変える**（SNS は画像を URL で覚える）。前の `journey-photo.jpg` は、
- * すでに共有された投稿が指しているので残す。
+ * すでに共有された投稿が指しているので残す
  */
 export const SHARE_IMAGE = {
     path: "/images/og/share-ginzan.jpg",
@@ -206,10 +151,8 @@ export function shareImageObject() {
 }
 
 /**
- * **トップの構造化データ**（ImageGallery）。ギャラリーの写真の並びは残し、
- * **代表の1枚（`primaryImageOfPage`・`image` の先頭）は固定の代表画像**にする。
- * Google は「代表として選ぶ画像」を `primaryImageOfPage`・主な対象の `image`・og:image から取るので、
- * og:image だけ固定にしても、ここの先頭（新着の投稿）が選ばれうる（2026-10-31・#432）
+ * **トップの構造化データ**（ImageGallery）。**代表の1枚（`primaryImageOfPage`・`image` の先頭）は固定の代表画像**
+ * ——og:image だけ固定にしても、ここの先頭が選ばれうる（#432）
  */
 export function generateHomeStructuredData(
     photos: Parameters<typeof generateStructuredData>[0],
@@ -332,28 +275,8 @@ export function generatePhotoStructuredData(photo: {
     // 「無題」（旧い既定値）は題として扱わない（`photoTitle.ts`）
     const title = photoOwnTitle(photo, locale);
     const altTitle = displayTitle(titleOf(other));
-    // **説明はこのページの言語で1本だけ。**
-    //
-    // 以前は日英を `" / "` で併記していた（「両言語のクエリで拾えるように」）。
-    // 実ビルドの JSON-LD はこうなっていた:
-    //
-    //     description: "北海道にも春が訪れ… / Spring has come to Hokkaido…"
-    //
-    // 同じページの `<meta name="description">` は**日本語だけ**を出して
-    // いる。schema.org の
-    // `description` は「そのものの説明」で、2言語を `/` で繋いだ文字列は
-    // どちらの言語としても読めない。`locale` は `ja` 固定で英語ページは
-    // 存在しないので（`og:locale:alternate` も同じ理由で撤去済み）、
-    // このページの言語を出し、無いときだけもう一方に落とす。
-    //
-    // **英語がサイトから消えたわけではない**——写真ページは `sr-only` の
-    // 英語ブロックを静的HTMLに持つ（実ビルドで28/30）。そこをどうするかは
-    // 別の判断として残している。
-    //
-    // **題の別言語は捨てていない**——`alternateName` が持つ（あちらは
-    // 「別の呼び名」を置く正しい場所で、混ぜ物にならない）。
-    // 1行に均す（`metaText` の説明を参照）。JSON-LD の description と
-    // caption、画像サイトマップの caption がここから出る
+    // **説明はこのページの言語で1本だけ**（無いときだけもう一方）。2言語を `/` で繋いだ文字列は、
+    // どちらの言語としても読めない。題の別言語は `alternateName` が持つ
     const description = metaText(descOf(locale) || descOf(other));
 
     const imageUrl = publicImageUrl(photo.src);
@@ -379,16 +302,8 @@ export function generatePhotoStructuredData(photo: {
         representativeOfPage: true,
     };
 
-    // **2枚目以降も機械に見せる**（1投稿に複数枚）。
-    //
-    // 複数枚にすると `/photo/<id>` のページ数は減るが、**画像の数は減らさない**
-    // ——owner に「ページ数は減っても画像の数は減らない」と言って始めた分。
-    // `associatedMedia` は「このものに結び付いたメディア」で、表紙
-    // （`contentUrl` ＋ `representativeOfPage: true`）との役割が混ざらない。
-    //
-    // **題も説明も持たせない。** この投稿の題・説明は表紙が名乗っていて、
-    // 同じ文字列を N 回並べても機械に新しいことは伝わらない（`@id` の無い
-    // 無名の節点を増やすだけ＝`eee01816` で潰した形）。URL だけを出す。
+    // **2枚目以降も機械に見せる**（1投稿に複数枚）。表紙（`contentUrl`）との役割が混ざらない `associatedMedia` で。
+    // **題も説明も持たせない**——表紙が名乗っている
     if (photo.extraImages && photo.extraImages.length > 0) {
         structuredData.associatedMedia = photo.extraImages
             .filter((i) => typeof i?.src === "string" && i.src)
@@ -406,16 +321,8 @@ export function generatePhotoStructuredData(photo: {
     if (photo.tags && photo.tags.length > 0) {
         structuredData.keywords = photo.tags.join(", ");
     }
-    // **`license` と `acquireLicensePage` は出さない（2026-11-25 判断・owner 承認）。**
-    //
-    // Google 画像検索は `license` があると「ライセンス可能」の印を付け、
-    // `acquireLicensePage` を「使用許可の取り方が分かる頁」として案内する。
-    // 投稿写真の著作権は投稿者のもの（利用条件「5. 投稿された内容の権利」）で、
-    // このサイトは他人の写真の使用を許していない（「他人の写真は、その人のもの」）。
-    // 2026-10-28 に Search Console の「画像メタデータ」の指摘に合わせて規約の頁を
-    // license として出していたが、使ってよい写真に見えるのでやめた。
-    // 作者（creator と author）、表示の文字（creditText）、著作権の表示（copyrightNotice）は残す。
-    // 権利表記（自由文OKのフィールド）
+    // **`license` と `acquireLicensePage` は出さない（2026-11-25 owner 承認）。** 投稿写真の著作権は投稿者のもので、
+    // 出すと使ってよい写真に見える。作者・表示の文字・著作権の表示は残す
     const credit = photo.photographer || photo.displayName;
     if (credit) structuredData.creditText = credit;
     // 著作権表示。自由文の license（URL でないもの）・明示の権利者が無ければ、投稿者の名前で
@@ -427,23 +334,8 @@ export function generatePhotoStructuredData(photo: {
             : (credit ? `© ${credit}` : ""));
     if (copyright) structuredData.copyrightNotice = copyright;
 
-    // 作者。photographer だけを見ていたため、実データ（30件中0件）では
-    // 一度も出力されていなかった。creditText 側は displayName に落ちているので、
-    // 同じ値を使う（「クレジットはあるのに作者は空」という状態をやめる）。
-    //
-    // **`author` も出す。そして `url` でプロフィールへ結ぶ。**
-    //
-    // 一度は `creator` だけだった。`creator` も正しい語だが、**人名で
-    // 探されたときに効くのは「この30ページは同じ人のもの」と機械に
-    // 言えること**で、そのための標準の語は `author`（`ImageObject` は
-    // `CreativeWork` なので両方使える）。しかも名前を書くだけでは
-    // **同姓同名と区別が付かない**——`url` を添えて初めて
-    // 「`/users/<id>` に居るその人」という一つの実体を指せる。
-    //
-    // 実測（2026-09-12・実ビルド）: 写真ページ30枚はどれも表示名を5回
-    // 出しているのに、**構造化データでは `creator` の名前だけ**で、
-    // プロフィールへ結ぶものが1つも無かった（`author` も
-    // `<meta name="author">` も無し）。
+    // 作者。`photographer` が無ければ `displayName`（creditText と同じ値）。
+    // **`author` も出し、`url` でプロフィールへ結ぶ**——名前だけでは同姓同名と区別が付かない
     const person = photoCreatorNode(photo);
     if (person) {
         structuredData.creator = person;
@@ -475,14 +367,8 @@ export function generatePhotoStructuredData(photo: {
         structuredData.height = photo.height;
     }
     
-    // dateCreated は「撮った日」。createdAt（登録日時）を入れていたため、
-    // ページ本文が 2024-10-12 と表示している写真の構造化データが
-    // 2026-04-12 を申告していた（実データで約1年半のずれ）。
-    // datePublished（公開日）は登録日時のままでよい。
-    // **createdAt にフォールバックしない。** 撮影日を持つのは30枚中8枚で、
-    // 残りは「撮った日」としてアップロード日を申告していた。
-    // 本文側（PhotoPageClient）も同じ理由で行ごと出さないようにしてある。
-    // 分からないなら黙る方が、嘘を機械可読で配るより良い。
+    // dateCreated は「撮った日」、datePublished（公開日）は登録日時。
+    // **createdAt にフォールバックしない**——分からないなら黙る（嘘を機械可読で配らない）
     if (photo.date) structuredData.dateCreated = photo.date;
     if (photo.createdAt) structuredData.datePublished = photo.createdAt;
 
@@ -497,12 +383,9 @@ export function generatePhotoStructuredData(photo: {
 export const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 
 /**
- * **Safari のアプリの帯（Smart App Banner）に渡す値**（2026-11-20 owner 判断・札 journey.photo-ios#666）。
- *
- * `<meta name="apple-itunes-app" content="app-id=…, app-argument=…">` になる。`app-argument` は
- * アプリが入っている人が帯の「開く」を押したときにアプリへ渡る URL で、**頁の正規の URL（canonical）と同じもの**を渡す。
- * Next のメタデータは `itunes` を**オブジェクトごと差し替える**ので、canonical を書く頁は必ずここを通して
- * `itunes` も一緒に書く（`app/__tests__/smartAppBanner.test.ts` が突き合わせる）。URL が無いときは App ID だけ
+ * **Safari のアプリの帯（Smart App Banner）に渡す値**（札 journey.photo-ios#666）。`app-argument` は頁の canonical と同じ URL。
+ * Next は `itunes` を**オブジェクトごと差し替える**ので、canonical を書く頁は必ずここを通して `itunes` も一緒に書く
+ * （`app/__tests__/smartAppBanner.test.ts` が突き合わせる）。URL が無いときは App ID だけ
  */
 export function appItunes(url?: string | null): { appId: string; appArgument?: string } {
     return url ? { appId: siteConfig.iosAppId, appArgument: url } : { appId: siteConfig.iosAppId };
@@ -512,13 +395,8 @@ export function appItunes(url?: string | null): { appId: string; appArgument?: s
 export const APP_STORE_PAGE_URL = `https://apps.apple.com/jp/app/id${siteConfig.iosAppId}`;
 
 /**
- * サイト全体の構造化データ（Organization）を生成。**全ページに出す**（`app/layout.tsx`）。
- *
- * 2026-11-11 判断（journey.photo-ios#525）: Google の AI の概要で、名前の似た別のサービスと
- * 混ぜて説明されていた（owner の検索画面で確認）。「Journey Photo とは何か」を機械に
- * はっきり渡すため、トップだけでなく全ページに出し、短い名前・別表記・App Store の頁
- * （`sameAs`＝同じ実体を指す外のURL）を持たせ、WebSite の `publisher` から `@id` で結ぶ。
- * 公式の SNS は、実在を確かめたものだけ `sameAs` に足す（未確認の口は置かない）。
+ * サイト全体の構造化データ（Organization）。**全ページに出す**（`app/layout.tsx`）——名前の似た別のサービスと混ぜて
+ * 説明されていたため（札 journey.photo-ios#525）。`sameAs` に足すのは、実在を確かめた公式の頁だけ
  */
 export function generateOrganizationStructuredData() {
     return {
@@ -559,13 +437,7 @@ export function generateBreadcrumbStructuredData(items: Array<{ name: string; ur
     };
 }
 
-/**
- * ItemList 構造化データを生成（一覧ページ用）。
- *
- * 項目は**そのページに実際に並んでいるリンクだけ**を渡す（画面に無いものを
- * 構造化データにだけ載せない）。形は `generateBreadcrumbStructuredData` と同じ
- * `ListItem`（`position` は1から）。
- */
+/** ItemList 構造化データを生成（一覧ページ用）。**そのページに実際に並んでいるリンクだけ**を渡す */
 export function generateItemListStructuredData(
     name: string,
     items: Array<{ name: string; url: string }>,
@@ -647,25 +519,13 @@ export function generateWebSiteStructuredData() {
 }
 
 /**
- * ログイン後に使う画面（お気に入り・アップロード・管理など）のメタデータ。
- *
- * これらは "use client" のページで metadata を持てないため、ルートの
- * メタデータをそのまま継承していた。結果として **canonical がトップページを
- * 指し**、検索エンジンには「/favorites はトップと同じページ」と申告していた。
- * 中身も（ログインしないと何も出ないので）検索結果に出す価値が無い。
- *
- * 各セグメントの layout.tsx から使う。
+ * ログイン後に使う画面のメタデータ（各セグメントの layout.tsx から使う）。
+ * 持たせないとルートのものを継承し、canonical がトップページを指す
  */
 /**
  * フィードの場所（`<link rel="alternate" type="application/rss+xml">`）。
- *
- * **`alternates` を書くページは、必ずこれを混ぜること。**
- * Next のメタデータは `alternates` を**オブジェクトごと差し替える**ので、
- * ルートのレイアウトに書いても、子が `alternates: { canonical }` を返した
- * 瞬間に消える——実際、トップページがそうで**フィードの宣言が
- * どのページにも出ていなかった**（実ビルドの141枚中、出ていたのは
- * 404 の2枚だけ）。`INDEXABLE_ROBOTS` が同じ理由で同じ形にしてある
- * （あちらは `/users/<id>` が googlebot の指定を落とした）。
+ * **`alternates` を書くページは、必ずこれを混ぜること**——Next は `alternates` を**オブジェクトごと差し替える**ので、
+ * 子が canonical だけ書くとフィードの宣言が消える
  */
 export const FEED_ALTERNATE = {
     types: { "application/rss+xml": [{ url: `${siteConfig.url}/feed.xml`, title: siteConfig.name }] },
@@ -682,23 +542,10 @@ export function appPageMetadata(path: string, title: string) {
 }
 
 
+/** 配下に複数ページを持つセグメント用。canonical は持たせない（子のページも同じ URL を正規だと名乗ることになる） */
 /**
- * 配下に複数ページを持つセグメント用。canonical は持たせない。
- *
- * レイアウトのメタデータは子のページにも継承される。canonical を書くと
- * /user/upload も /user/drafts も「/user が正規URL」と名乗ることになり、
- * しかも /user というページは存在しない——存在しないURLを正規URLとして
- * 申告する形になる（撮影地ページの二重エンコードで踏んだのと同じ形）。
- */
-/**
- * 「検索結果に出す」ページの robots。
- *
- * **`robots` はキー単位ではなくオブジェクトごと差し替わる。**
- * `app/layout.tsx` が `googleBot: { "max-image-preview": "large" … }` を
- * 持っているのに、子が `robots: { index: true, follow: true }` とだけ書くと
- * **その拡張が消える**——実測で、`index, follow` なのに `googlebot` の
- * meta が無いのは `/users/<id>` だけだった。写真を検索に出すサイトで
- * 画像プレビューの拡大許可を落とすのは痛い。継ぐのではなく**ここから引く**。
+ * 「検索結果に出す」ページの robots。**`robots` はオブジェクトごと差し替わる**ので、子が手書きすると
+ * `app/layout.tsx` の googleBot の指定（`max-image-preview: large` など）が消える。**ここから引く**
  */
 export const INDEXABLE_ROBOTS = {
     index: true,
@@ -716,12 +563,8 @@ export const INDEXABLE_ROBOTS = {
 export const NOINDEX_FOLLOW_ROBOTS = { index: false, follow: true } as const;
 
 /**
- * 検索に出すか出さないかで分かれるページの robots。**出す側は必ず `INDEXABLE_ROBOTS`。**
- *
- * 2026-10-22（本番と GSC で確認）: スポット・県・季節・テーマ・タグ・撮影地のページが
- * `robots: indexable ? undefined : { index: false, … }` と書いていた。Next のメタデータ結合は
- * **キーが在れば値が `undefined` でも親を上書きする**ので、出す側で `max-image-preview: large` を含む
- * googlebot の指定がまるごと消えていた（`/users/<id>` で踏んだのと同じ形）。三項で `undefined` を返さず、ここを通す
+ * 検索に出すか出さないかで分かれるページの robots。**三項で `undefined` を返さず、ここを通す**
+ * ——Next は、キーが在れば値が `undefined` でも親を上書きする
  */
 export function pageRobots(indexable: boolean) {
     return indexable ? INDEXABLE_ROBOTS : NOINDEX_FOLLOW_ROBOTS;
@@ -730,14 +573,8 @@ export function pageRobots(indexable: boolean) {
 export function noindexMetadata(title: string) {
     return {
         title,
-        // canonical は出さない。
-        //
-        // 書くと子のページにも継承され、/user/upload も /user/drafts も
-        // 「/user が正規URL」と名乗る（しかも /user というページは無い）。
-        // かといって省くと、ルートの canonical をそのまま継承して
-        // 「これはトップページです」と申告する——どちらも嘘になる。
-        // null を渡すと <link rel="canonical"> 自体が出なくなる。
-        // 検索結果に出さないページなので、これでよい。
+        // canonical は出さない。書くと子のページにも継承され、省くとルートの canonical を継承する。
+        // null を渡すと <link rel="canonical"> 自体が出なくなる
         alternates: { canonical: null },
         robots: { index: false, follow: true },
     };
