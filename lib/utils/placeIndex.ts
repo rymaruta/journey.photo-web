@@ -7,7 +7,7 @@ import { placeParts, recordPlaceLookups, type PlaceIndex } from "./placeParts";
 import { OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT } from "./placeName";
 
 export function buildPlaceIndex(photos: ReadonlyArray<{ location?: unknown }>): PlaceIndex {
-    const tokens = recordPlaceLookups(() => {
+    const tokens = recordPlaceLookups(OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT, () => {
         for (const p of photos) {
             if (typeof p.location !== "string") continue;
             metaPlace(p.location);
