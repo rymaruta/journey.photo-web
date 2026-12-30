@@ -10,7 +10,7 @@
 
 import { sunTimes, clockIn, roundToMinute, todayIn } from "./sunTimes";
 import { ROUTES } from "../routes";
-import { addDays } from "./spotLight";
+import { addDays } from "./photoDate";
 
 export { addDays };
 

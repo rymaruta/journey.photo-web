@@ -1,22 +1,8 @@
 /**
  * 写真の日時を「保存されている通り」に整える。
  *
- * **`toLocaleString` を描画中に使わない。** 使っていた頃は2つ壊れていた:
- *
- *  1. ハイドレーション不一致
- *     静的書き出しのビルドは UTC で走り、閲覧者は各自のゾーンで描き直す。
- *     同じノードの文字列が食い違うので、全写真ページで React が警告を出し、
- *     その部分を捨てて描き直していた。
- *
- *  2. 日付が1日ずれる
- *     保存されている撮影日は `"2024-10-12"` という**日付だけ**の形で、
- *     `new Date()` はこれを UTC 0時として読む。そこにローカル時刻の
- *     整形を当てると、UTC より西の閲覧者（ニューヨークは UTC−5）には
- *     **2024年10月11日**と表示される。
- *
- * 撮影日時は「その土地で撮った時刻」であって、閲覧者のゾーンに
- * 変換すべき値ではない。書かれている通りに出す。
- * 年表側（app/users/UserProfileClient.tsx）が UTC で切っているのと同じ立場。
+ * 描画中に `toLocaleString` を使わない（ビルドは UTC、閲覧者は各自の時刻帯なので、
+ * 水和が食い違い、日付だけの撮影日は UTC より西で1日ずれる）。
  */
 
 type Parts = { y: number; m: number; d: number; hh?: number; mm?: number };
@@ -40,6 +26,8 @@ export function splitStoredDate(value: unknown): Parts | null {
 /** 英語の月名。年表の見出しでも使う（同じ並びを2か所に持たない） */
 export const EN_MONTHS = ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"];
+/** 英語の月の短い名前（"Jan"…） */
+export const MONTH_EN = EN_MONTHS.map((m) => m.slice(0, 3));
 
 /** 撮影日時の表示文字列。整形できなければ null（＝その行を出さない） */
 export function formatStoredDateTime(value: unknown, locale: "ja" | "en"): string | null {
@@ -52,3 +40,10 @@ export function formatStoredDateTime(value: unknown, locale: "ja" | "en"): strin
         : `${p.y}年${p.m}月${p.d}日${time}`;
 }
 
+/** "YYYY-MM-DD" に日数を足す（暦の上で。時刻帯に依らない） */
+export function addDays(ymd: string, days: number): string | null {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return null;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+    return d.toISOString().slice(0, 10);
+}

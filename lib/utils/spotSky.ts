@@ -37,6 +37,7 @@
 import { LIGHT_DAY_OF_MONTH, LIGHT_REFERENCE_YEAR, type LightCell } from "./lightCalendar";
 import { clockIn, solarNoon, spotTimeZone, SUNRISE_ALTITUDE, sunAltitudeAt, sunAltitudeRange, sunTimes, todayIn } from "./sunTimes";
 import { compass } from "./spotLight";
+import { MONTH_EN } from "./photoDate";
 
 const RAD = Math.PI / 180;
 const DAY_MS = 86_400_000;
@@ -324,8 +325,6 @@ export function spotSky(
 }
 
 // ── 文 ─────────────────────────
-
-const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
  * 月の集まりを続いた幅で言う（12月→1月もつながる）。「4〜9月」「11〜2月」「一年中」。英語は "Apr–Sep"

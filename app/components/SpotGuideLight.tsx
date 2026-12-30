@@ -14,7 +14,7 @@ import { ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import type { Spot } from "@/lib/data/spots";
 import SectionHead from "./SectionHead";
 import { ChipRow } from "./SpotFactRows";
-import { MONTH_EN } from "./SpotVisitFacts";
+import { MONTH_EN } from "@/lib/utils/photoDate";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
 import { LIGHT_MAX_OFFSET, direction, lightDateLabel, lightNote, lightSheet, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
 import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, type SpotSky } from "../../lib/utils/spotSky";

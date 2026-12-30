@@ -12,11 +12,9 @@
 import React from "react";
 import type { SpotVisitFactsView as SpotVisitFacts, VisitFactSource, PhotoRule } from "@/lib/data/spotVisitFactsCore";
 import { ChipRow, FactItem, ParkingText } from "./SpotFactRows";
+import { MONTH_EN } from "@/lib/utils/photoDate";
 import { sourcesOf } from "@/lib/data/spotVisitFactsCore";
 
-
-/** 英語の月の短い名前 */
-export const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** 読んだ日（ISO）→「2026年11月11日」/「Nov 11, 2026」（年も出す・確かめ役の指摘）。形が崩れていれば、そのまま出す */
 export function checkedDay(iso: string, isJa: boolean): string {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
