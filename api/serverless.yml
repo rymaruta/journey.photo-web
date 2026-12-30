@@ -139,6 +139,10 @@ functions:
 
   # 管理画面用。下書きも返すので必ず認証を要求する（ハンドラ側でも admin を確認）
   getPhotosForAdmin:
+    # 表の全部を最後まで読む（写真のほかに DM・いいねの印・通知の行も同居している）。既定の6秒だと、
+    # 写真が増えなくても、ほかの行が増えるだけで通報に対応する画面が開かなくなる。
+    # HTTP API が待つのは最長30秒なので、その手前まで
+    timeout: 29
     handler: src/photos.getPhotosForAdmin
     events:
       - httpApi:
