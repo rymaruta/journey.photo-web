@@ -836,9 +836,10 @@ async function afterAdded(groupId: string, actor: string, direct: string[], kind
 
 /**
  * 会話の最後の1通と番号を受信箱の行に写す（番号が進むときだけ・後から来た古い書き込みで巻き戻さない）。
- * 知らせを鳴らしてよい（同じグループで3分空いた）なら `notifiedAt` を進めて true（CAS なので同時の2通で二度鳴らない）
+ * 知らせを鳴らしてよい（同じグループで3分空いた）なら `notifiedAt` を進めて true（CAS なので同時の2通で二度鳴らない）。
+ * `notifyFor` を渡すと、その番号の通が**まだ受信箱に載っていなかったときだけ**鳴らす（送り直しで二度知らせない）
  */
-async function bumpSummary(groupId: string, top: number, last: GroupLast | undefined, wantNotify = false):
+async function bumpSummary(groupId: string, top: number, last: GroupLast | undefined, wantNotify = false, notifyFor?: number):
     Promise<{ notify: boolean; summary: Summary | null }> {
     let notify = false;
     let summary: Summary | null = null;
@@ -848,7 +849,7 @@ async function bumpSummary(groupId: string, top: number, last: GroupLast | undef
         summary = s;
         const quiet = s.notifiedAt ? now - Date.parse(s.notifiedAt) < GROUP_NOTIFY_QUIET_MS : false;
         const next: Summary = { ...s, ...(top >= s.seq ? { seq: top, ...(last ? { last } : {}) } : {}) };
-        if (wantNotify && !quiet) {
+        if (wantNotify && !quiet && (notifyFor === undefined || s.seq < notifyFor)) {
             notify = true;
             next.notifiedAt = new Date(now).toISOString();
         }
@@ -932,8 +933,14 @@ async function send(me: string, groupId: string, body: Record<string, unknown>) 
     // 送り直し: **自分の**同じ id の通がもう入っていれば、数を進めずに同じ通を返す。
     // 他の人の通と id がぶつかったら、その id は使わない（他人の通を自分の送り直しとして返さない）
     if (msgId) {
-        const prior = (await readGroupChat(groupId)).items.find((m) => m.id === msgId);
-        if (prior && prior.from === me) return ok({ message: shapeMessage(prior, me, new Map()) });
+        const chat = await readGroupChat(groupId);
+        const prior = chat.items.find((m) => m.id === msgId);
+        if (prior && prior.from === me) {
+            // 会話には入ったのに受信箱の行へ写す前に切れていた回を、ここで追いつかせる（2026-12-30）
+            await markRead(me, groupId, prior.n);
+            await notifyMessage(me, groupId, r, chat.seq, prior, chat.items, true);
+            return ok({ message: shapeMessage(prior, me, new Map()) });
+        }
         if (prior) msgId = undefined;
     }
     // 写真は**送る人に今見せてよい写真だけ**（DM と同じ門）
@@ -947,19 +954,26 @@ async function send(me: string, groupId: string, body: Record<string, unknown>) 
     // 同じ id が同時に2回来て、どちらも数を進めていた: 書かなかった方の数を戻す
     if (duplicate) await releaseGroupDaily(me, "groupSent");
     await markRead(me, groupId, seq);
-    if (!duplicate) await notifyMessage(me, groupId, r, seq, msg, items);
+    await notifyMessage(me, groupId, r, seq, msg, items, duplicate);
     const quotes = msg.photoId ? await photoQuotesFor(me, [msg.photoId]) : new Map();
     return ok({ message: shapeMessage(msg, me, quotes as Map<string, unknown>) });
 }
 
 /**
  * 1通の知らせ。宛先は「メンバー − 自分 − 知らせを止めた人 − 送った人とブロックの間柄の人 − 3分以内に自分で送った人」。
- * 同じグループで3分以内に鳴らしていたら送らない（受信箱の点と太字には入る）
+ * 同じグループで3分以内に鳴らしていたら送らない（受信箱の点と太字には入る）。
+ *
+ * `resend`（同じ id の送り直し）でも受信箱の行は写す。1回目が、会話に足したあと・受信箱へ写す前に切れると、
+ * 相手の一覧に出ず知らせも来ないまま、送り直してもすぐ返していたので直らなかった（2026-12-30）。
+ * 写すのは**会話のいちばん新しい通**（送り直すまでに別の人の通が入っていることがある）。もう載っていれば何も書かず、鳴らさない
  */
-async function notifyMessage(me: string, groupId: string, r: MembersRow, seq: number, msg: GroupMessage, items: readonly GroupMessage[]) {
+async function notifyMessage(
+    me: string, groupId: string, r: MembersRow, seq: number, msg: GroupMessage, items: readonly GroupMessage[], resend = false,
+) {
     try {
         const [{ notify, summary }, hidden] = await Promise.all([
-            bumpSummary(groupId, seq, lastOfGroupMessage(msg), true), hiddenUserIds(me),
+            bumpSummary(groupId, seq, lastOfGroupMessage(resend ? items[items.length - 1] : msg), true, resend ? msg.n : undefined),
+            hiddenUserIds(me),
         ]);
         if (!notify || !summary) return;
         const since = Date.now() - GROUP_NOTIFY_QUIET_MS;
