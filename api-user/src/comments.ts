@@ -67,12 +67,8 @@ export function resolveReplyTo(existing: readonly Comment[], replyToId: string |
 
 const COMMENTS_MAX = 200;   // 保持する上限（書き込み時に切り詰め・読み取りもこの数）
 /**
- * 1人がひとつの写真に付けられる数の上限。
- *
- * 上限200の輪（古いものから落ちる）なので、1人が200件書けば
- * **その写真の議論を全部消せる**。履歴もどこにも残らない。
- * 200回のリクエストで他人のコメント欄を無に帰せるのは、
- * 会話の場としてもたない。1人あたりを絞れば、この経路は塞がる。
+ * **1人がひとつの写真に付けられる数。** 件数の上限は古いものから落ちる輪なので、
+ * 絞らないと、1人が 200 件書くだけでその写真の議論を全部消せる。
  */
 const COMMENTS_MAX_PER_USER = 10;
 /** 追記が競合したときのやり直し回数（同時投稿はすぐ収まる） */
@@ -80,20 +76,9 @@ const COMMENT_APPEND_RETRIES = 3;
 const DELETE_RETRIES = 3;   // 削除の添字がずれたときの読み直し回数
 const TEXT_MAX = 500;
 /**
- * `comments#<photoId>` の item に許すバイト数。
- *
- * **件数だけでは DynamoDB の 400KB を守れない。** 上限は
- * `COMMENTS_MAX`(200) × `TEXT_MAX`(500) × 表示名(100) で、日本語は
- * 1文字3バイトなので 200 × (1500 + 300 + id/uid/日時 ≈ 150) ≈ 390KB
- * ——**余裕が数%しかない**。しかも切り詰めは追記の**あと**に走るので、
- * 超えた瞬間の `UpdateCommand` が `ValidationException` で落ち、
- * **その写真には以後1件もコメントできなくなる**（誰かが消すまで、
- * 毎回500が返る）。件数の上限は「古いものから落ちる」と言っているのに、
- * 実際には「新しいものが入らない」に化ける。
- *
- * そこで**追記の前に**バイト数で見て、入らなければ古い方から落とす。
- * 350KB は 400KB に対して 50KB の余白（id・photoId・updatedAt と、
- * DynamoDB が属性名ぶんに使う分）。
+ * `comments#<photoId>` の行に許すバイト数。**件数の上限だけでは DynamoDB の 400KB を守れない**
+ * （200 件 × 本文 500 字で約 390KB）。越えた追記は `ValidationException` になり、その写真には誰も書けなくなるので、
+ * **追記の前に**見て、入らなければ古い方から落とす。50KB は id や属性名のぶんの余白。
  */
 export const ITEM_BUDGET_BYTES = 350 * 1024;
 
@@ -168,12 +153,7 @@ export function toClientComment<T extends Comment>(c: T, viewerId: string | unde
  */
 async function commentsResponse(photoId: string, viewerId: string | undefined, label: string) {
     try {
-        // 写真の状態を先に見る。ここが素通しだったので、
-        //   - 非公開に戻した写真のコメントが誰でも読めたまま
-        //   - 削除された写真・退会した人の写真のコメントも読めたまま
-        // だった。投稿側（postComment）は同じ条件で弾いているのに、
-        // 読み取り側だけ何も見ていなかった。
-        // 「不適切なコメントが付いたので非公開にする」が効かない状態。
+        // 写真の状態を先に見る。見ないと、非公開に戻した写真や消した写真のコメントが読めたままになる
         const photo = await getRow<{
             src?: string; published?: boolean; story?: boolean; userId?: string; uploadedBy?: string; audience?: unknown;
         }>(photoId);
@@ -190,20 +170,9 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
         const all = await readComments(photoId);
         const items = all.slice(-COMMENTS_MAX).reverse(); // 末尾追記なので後ろが新しい
 
-        // **退会した人の名前は出さない。**
-        // このAPIは未認証で読めるのに、投稿者の生死を見ていなかったので、
-        // 退会したあとも本文と**表示名**が誰でも読めるまま残っていた。
-        // 退会でプロフィールは墓石になるのに、コメントだけ取り残される形。
-        // account.ts が「各写真に散在する自分のコメント」をスコープ外と
-        // 明記している（per-user インデックスが無く全 Scan が要る）ので、
-        // 掃除役は別枠。読むときに伏せるのが当座の手。
-        //
-        // uid は伏せない——`/users/<sub>` は公開ルートで photos.json にも
-        // 載るので、sub は秘密ではない（userProfile.ts のコメント参照）。
-        // 画面側は `deleted` を見てプロフィールへの導線を出さない。
-        // コメントが無ければ引きに行かない
-        // 返信の相手の名前（写し）も同じく伏せる（`replyTo.uid` も一緒に引く）
-        // 呼んだ人の名前（写し）も同じく伏せる
+        // **退会した人の名前は出さない。** 退会でプロフィールは墓石になるが、各写真に散ったコメントは残るので、読むときに伏せる。
+        // uid は伏せない（公開の頁の道に載っていて秘密ではない）。画面は `deleted` を見て、プロフィールへの導線を出さない。
+        // 返信の相手と呼んだ人の名前（写し）も同じく伏せる。コメントが無ければ引きに行かない
         const gone = items.length === 0 ? new Set<string>() : withUnreadAsDeleted(await deletedAmong([
             ...items.map((c) => c.uid),
             ...items.map((c) => c.replyTo?.uid).filter((u): u is string => typeof u === "string"),
@@ -300,16 +269,8 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             return jsonError(404, "写真が見つかりません");
         }
 
-        // 自分がこの写真に何件書いているか（上限の輪を1人で埋めさせない）。
-        // 写真のオーナーは対象外——自分の写真の会話に返信し続けられなくなる
-        // （30人にお礼を書くと11人目で止まり、以後は自分のコメントを消すまで
-        // 参加できなかった）。オーナーには「議論を流す」動機が無いし、
-        // 消したければ写真ごと消せる。
-        // 所有者は `userId ?? uploadedBy` で見る。**ここだけフォールバックが
-        // 無かった。** photoUpdate.ts の2か所と deleteComment は持っていて、
-        // 「userId が無い写真は uploadedBy で判定する」専用テストまである。
-        // 無いと、`uploadedBy` しか持たない古い写真の**本人が11件目で 429**に
-        // なる——免除を入れた理由（30人にお礼を書くと途中で止まる）そのもの。
+        // 1人が書ける数の上限は、写真の持ち主には掛けない（自分の写真の会話に返信し続けられなくなる）。
+        // 持ち主は、古い写真の `uploadedBy` まで見る
         const owner = ownerIdOf(photo);
         // **ブロックされていたら書けない。** 通知は `pushNotification` が
         // 止めるが、コメントの**本文は公開**で誰でも読める（500字）。
@@ -341,35 +302,16 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         };
         const mentionedBefore = new Set<string>();
 
-        // コメントドキュメントへ原子追記。
-        // 追記だけだと際限なく伸び、DynamoDB のアイテム上限（400KB）に達した時点で
-        // 以後そのフォトには誰もコメントできなくなる（縮む経路が無い）。
-        // notify.ts と同じく、溢れたときだけ読み直して切り詰める。
-        // **1人あたりの上限は、読みと書きを条件でつなぐ。**
-        //
-        // 以前は「読んで数える → 無条件に list_append」だったので、
-        // 同時に投げれば全部が「既存0件」を読んで全部通った。
-        // COMMENTS_MAX(200) のリングは自分のコメントだけで埋まる
-        // ——**他人の写真のコメント欄を1回のバーストで全消しできる**。
-        // COMMENTS_MAX_PER_USER を入れた理由（「200回のリクエストで他人の
-        // コメント欄を無に帰せるのはもたない」）が、並行実行で戻っていた。
-        //
-        // 仕掛けは下の切り詰めと同じ「読んだときと同じ長さのままなら書く」。
-        // 新しい機構は作らない。外れたら読み直してやり直す。
+        // コメントの行へ原子的に追記する。
+        // **1人あたりの上限は、読みと書きを条件でつなぐ**（読んだときと同じ長さのままなら書く。外れたら読み直す）。
+        // 条件が無いと、同時に投げた全部が「既存0件」を読んで通り、他人の写真のコメント欄を1回で流せる。
         const appendArgs = (len: number) => ({
             TableName: PHOTOS_TABLE,
             Key: { id: commentsId(photoId) },
             UpdateExpression:
                 "SET #items = list_append(if_not_exists(#items, :empty), :new), photoId = :pid, updatedAt = :now",
-            // 条件は**オーナーにも付ける**。一度は「上限の対象外だから要らない」と
-            // して外していたが、この条件は上限のためだけのものではない——
-            // 下の「前回の追記が通っていたら、もう足さない」を成立させるのが
-            // この条件で、外すとオーナーの分岐だけ再送で2件入った
-            // （同じファイルが説明している壊れ方が、そこだけ生きていた）。
-            // 同時投稿でやり直しが増えるのは事実だが、それは回数の話で、
-            // 上限を免除する話とは別。
+            // 条件は**持ち主にも付ける**（上限のためだけでなく、下の「前回の追記が通っていたら足さない」がこの条件で成り立つ）。
             // 文書がまだ無い回もあるので、その形も通す
-            // （userProfile.ts の rev ガードと同じ組み立て方）。
             ConditionExpression: len === 0 ? "attribute_not_exists(#items) OR size(#items) = :len" : "size(#items) = :len",
             ExpressionAttributeNames: { "#items": "items" },
             ExpressionAttributeValues: {
@@ -385,13 +327,8 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         let exactCount: number | undefined;
         for (let attempt = 0; ; attempt++) {
             const existing = await readComments(photoId, attempt > 0);
-            // **前回の追記が通っていたら、もう足さない。**
-            // 追記がサーバー側では成功したのに応答が失われると、SDK が自前で
-            // 再送し（既定 maxAttempts=3）、再送は条件に外れて
-            // ConditionalCheckFailedException としてこちらに返る。気づかずに
-            // やり直すと**同じ id のコメントが2件入る**（deleteComment は
-            // findIndex で先頭1件しか消さないので、消すのに2回要る）。
-            // comment を ループの外で1回だけ作っているので、id で見分けられる。
+            // **前回の追記が通っていたら、もう足さない。** 書けたのに応答が失われると SDK が再送し、再送は条件に外れて返る。
+            // 気づかずにやり直すと、同じ id のコメントが2件入る
             if (existing.some((c) => c.id === comment.id)) {
                 storedItems = existing;
                 break;
@@ -416,17 +353,8 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             if (!isOwner && existing.filter((c) => c.uid === uid).length >= COMMENTS_MAX_PER_USER) {
                 return jsonError(429, `同じ写真へのコメントは${COMMENTS_MAX_PER_USER}件までです`);
             }
-            // **入るかどうかを、足す前に見る。** 超えた状態で
-            // `list_append` を投げると `ValidationException` になり、
-            // その写真は以後コメントを1件も受け付けなくなる（下の
-            // 切り詰めは追記のあとにしか走らない）。落とすのは古い方
-            // ——件数の上限と同じ向き。
-            //
-            // **落とすのと足すのは1回の書き込みでやる。** 別々にすると、
-            // 切り詰めだけ成功して追記が競合し続けたときに
-            // 「他人のコメントを数件消して、自分のは入らないまま 409」
-            // になる（この下の件数の切り詰めが「書けたときだけ印を立てる」
-            // 形になっているのと同じ理由）。
+            // **入るかどうかを、足す前に見る**（`ITEM_BUDGET_BYTES`）。落とすのは古い方。
+            // **落とすのと足すのは1回の書き込みで。** 分けると、他人のコメントだけ消えて自分のは入らないことがある
             const drop = overBudgetCount(existing, comment);
             try {
                 if (drop > 0) {
@@ -442,12 +370,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                         },
                     }));
                     storedItems = kept;
-                    // 捨てたぶんを件数に反映する。**「+1」で済ませると、
-                    // バイト超過で落とした分がカウントに残り続ける**
-                    // ——しかも落とした結果 `COMMENTS_MAX` に届かなく
-                    // なるので、下の「実数に合わせる」経路も走らない。
-                    // 同じ写真に2つの数字が出る、この関数が一度潰した
-                    // 壊れ方に戻る。
+                    // 捨てたぶんを件数に反映する。「+1」では、落とした分が commentCount に残り続ける
                     exactCount = kept.length;
                 } else {
                     const appended = await ddb.send(new UpdateCommand(appendArgs(existing.length)));
@@ -460,22 +383,13 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                     // 諦めたことを黙って飲まない（200 を返すと画面には出るのに消える）
                     return jsonError(409, "他の投稿と重なりました。もう一度お試しください");
                 }
-                // **少し待つ。ばらつきを入れる。**
-                // 待ちが無いと、混んだ瞬間に負けた全員が同じミリ秒で
-                // 撃ち直して衝突が持続する。オーナーもこの経路を通るように
-                // なった（以前は無条件で必ず成功していた）ので、その分
-                // ここが効く場面が増えている。待つのは 10〜20 / 20〜30 /
-                // 40〜50ms で、最悪でも合計 100ms（postComment の6秒枠の 1.7%）。
+                // 待ち（10〜50ms）にばらつきを入れる。無いと、負けた全員が同じ時刻に撃ち直して衝突が続く
                 await new Promise((r) => setTimeout(r, 10 * 2 ** attempt + Math.random() * 10));
             }
         }
 
-        // 上限を超えたら古い方を捨てて COMMENTS_MAX 件だけ残す（末尾が新しい）。
-        //
-        // 読んでから書き戻すまでの間に別の投稿が入ると、その投稿ごと
-        // 消えていた（自分には200が返り画面にも出ているのに、あとで消える）。
-        // 「読んだときと同じ長さのままなら書く」条件を付けて、外れたら諦める
-        // ——次の投稿がまた切り詰めるので、放っておいて問題ない。
+        // 上限を超えたら、新しい方から COMMENTS_MAX 件だけ残す。読んだときと同じ長さのままなら書く
+        // （間に入った投稿ごと消さない）。外れたら諦める——次の投稿がまた切り詰める
         let trimmed = false;
         if (Array.isArray(storedItems) && storedItems.length > COMMENTS_MAX) {
             // 印を立てるのは**書けたときだけ**。先に立てていた頃は、
@@ -496,12 +410,8 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             })));
         }
 
-        // 写真の commentCount を更新する。
-        //
-        // 切り詰めが起きたときは「+1」ではなく実数（＝上限）に合わせる。
-        // 足すだけだったので、上限を超えて捨てた分もカウントに残り、
-        // モーダルは「コメント 250件」、個別ページは「200」と**同じ写真に
-        // 2つの数字**が出ていた。全部消すと 50件のまま残りもした。
+        // 写真の commentCount を更新する。切り詰めたときは「+1」ではなく実数に合わせる
+        // （足すだけだと、頁によって違う件数が出る）
         await ddb.send(new UpdateCommand({
             TableName: PHOTOS_TABLE,
             Key: { id: photoId },
@@ -608,14 +518,8 @@ export const deleteComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         const photo = await getRow(photoId);
         const ownerId = ownerIdOf(photo);
 
-        // 該当の1要素だけを添字で消す。
-        //
-        // 以前は「全部読む → 除いて無条件で Put」だった。読んでから書くまでの間に
-        // 入った新しいコメントは、書き戻す配列に入っていないので消えていた
-        // （投稿者には200が返り、画面にも出ているのに）。
-        // 添字指定の REMOVE なら末尾への追記と衝突しない。念のため
-        // 「その添字が今も目的のコメントであること」を条件に付け、
-        // ずれていたら読み直す。
+        // 該当の1要素だけを添字で消す（全部を書き戻すと、読んでから書くまでに入った新しいコメントが消える）。
+        // 「その添字が今も目的のコメントであること」を条件にし、ずれていたら読み直す
         let removed = false;
         let gone = false; // 再試行中に他の経路で消えた（結果は同じなので成功扱い）
         let removedBy: string | undefined; // 消したコメントを書いた人

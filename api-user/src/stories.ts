@@ -39,23 +39,12 @@ const STORY_DEFAULT_DURATION_SEC = 5; // 画像ストーリーの既定表示秒
 // `storyOwnMediaKeys`（写真を消すときに元のストーリーも消す `photoUpdate.ts` と共有・2026-11-11）
 
 /**
- * ストーリー削除時に消すべき S3 キー。
- *
- * 原本（key / src）だけでは足りない。サムネ生成スクリプトが以前ストーリーも
- * 対象にしていたため、AVIF や小サイズの派生が max-age=31536000 で
- * 残っている個体がある。原本だけ消すと「24時間で消えるはずのものが
- * 公開URLで取得できる」状態になる。退会処理と同じ列挙を使う。
+ * ストーリーを消すときに、一緒に消す S3 のキー。原本だけでなく派生（AVIF・小さい版）も消す——
+ * max-age が長いので、残すと「24時間で消える」はずの絵が公開 URL で取れ続ける。
  */
 function storyMediaKeys(item: Record<string, unknown>): string[] {
-    // **ギャラリーに残した1枚の実体は消さない。**
-    // `keptAs` が立っているストーリーは、その S3 オブジェクトの持ち主が
-    // 写真の行に移っている（`storyKeep.ts`）。ここで消すと、残したはずの
-    // 写真が**割れた画像**になる——しかも写真の行は残るので、一覧にも
-    // 個別ページにも壊れた枠が並ぶ。
-    // 消すのは行だけ＝**24時間で消える約束は守られる**（残るのは本人が
-    // 選んだ1枚で、それは「ストーリー」ではなく「写真」になっている）。
-    // **写して切り離したとき（`keptCopy`・自分用に残すストーリー）は共有していない**ので、
-    // ストーリーの画像は消す——写真は自分の画像（`kept-…`）を持つ（`storyKeptMedia.ts`）
+    // **ギャラリーに残した1枚の実体は消さない。** `keptAs` の立ったストーリーは、実体の持ち主が写真の行に移っている
+    // （`storyKeep.ts`）。消すと写真が割れる。写して切り離したとき（`keptCopy`）は共有していないので消す
     if (sharesKeptMedia(item)) return [];
     return storyOwnMediaKeys(item);
 }
@@ -82,16 +71,8 @@ async function countRecentStories(userId: string): Promise<number> {
 }
 
 /**
- * ストーリーを引く。
- *
- * GSI（storyFeed-expiresAt-index）を Query する。以前はテーブル全体の Scan で、
- * 同居しているいいね/フォローのマーカー（退会しても消えない）が増えるほど
- * 重くなり、いずれ実行時間を超えて「ログイン中の全員のストーリー欄が
- * 同時に壊れる」という壊れ方をする作りだった。
- *
- * GSI がまだ無いテーブル（作成直後・移行前）では Scan に落ちる。
- * ここを落とすと機能ごと止まるので、遅くても動く方に倒す。
- * ストーリーは24時間で入れ替わるので、GSI を足せば1日で全件が載る。
+ * ストーリーを引く。索引（storyFeed-expiresAt-index）を Query する。
+ * 索引がまだ無いテーブルでは Scan に落ちる（遅くても動く方に倒す）。
  */
 async function queryStories(filter: "active" | "expired"): Promise<Record<string, unknown>[]> {
     const now = new Date().toISOString();
@@ -118,15 +99,8 @@ async function scanStories(filter: "active" | "expired"): Promise<Record<string,
     const now = new Date().toISOString();
     return readAll((ExclusiveStartKey) => ddb.send(new ScanCommand({
         TableName: PHOTOS_TABLE,
-        // 期限切れから**棚へ移した行（`storyFeed` を外し `archivedAt` を刻んだ）
-        // だけを除く**。GSI の経路は `storyFeed` がキーなので自然にそうなるが、
-        // Scan はテーブル全体を見るので、ここで落とさないと**毎時アーカイブを
-        // 撫で直す**。
-        //   - `storyFeed` が在る → 拾う（刻まれたのに残る半端な行も、
-        //     棚へ移す条件式と同じ物差しで拾って直せる）
-        //   - `storyFeed` が無くても `archivedAt` が無い → 拾う。**索引が生える
-        //     前の古い行**がここ——外すと、GSI の無い環境でその行と S3 の
-        //     実体が永久に消えない（一度そう書いて狭めすぎた）
+        // 期限切れからは、**棚へ移した行（`storyFeed` を外し `archivedAt` を刻んだ）だけを除く**。除かないと毎時撫で直す。
+        // `storyFeed` が在る行と、`archivedAt` の無い古い行は拾う（拾わないと、その行と S3 の実体が永久に残る）
         FilterExpression: filter === "active"
             ? "story = :t AND expiresAt > :now"
             : "story = :t AND expiresAt <= :now AND (attribute_exists(storyFeed) OR attribute_not_exists(archivedAt))",
@@ -142,16 +116,9 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     const userId = getUserId(event);
     if (!userId) return jsonError(401, "認証が必要です");
     try {
-        // **ブロックした相手・ブロックした相手のストーリーは出さない（両向き）。**
-        // 一覧を引くたびに自分の2行（`blocks#` と `blockedby#`）を読むだけ。
-        // 失敗しても一覧は返す——**見えなくする側が落ちたときに全部消す**のは
-        // 倒しすぎで、ストーリーが誰にも出なくなる（`listAlbums` の掃除と同じ判断）。
-        //
-        // **ストーリーの取得と同時に投げる。** 直列にしていたので、
-        // 一覧が返ってくるまで待ってからブロックを引いていた＝往復が1回増えた。
-        // 互いの結果に依存しないので並べてよい。
-        // ブロック一覧が読めなかった印。そのときは**紹介した写真のストーリーだけ**本人以外に出さない
-        // （紹介の門はブロックを見るので、空の集合で通すと「見せる」側に倒れる）
+        // **ブロックの間柄の人のストーリーは出さない**（両向き）。一覧の取得と同時に読む。
+        // 読めなくても一覧は返す（全員のストーリーを消すのは倒しすぎ）。ただし `unread` のときは、
+        // **紹介した写真のストーリーだけ**本人以外に出さない（紹介の門はブロックを見るので）
         const blocks = { unread: false };
         const [items, hidden] = await Promise.all([
             queryStories("active"),
@@ -163,12 +130,8 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
                 }),
         ]);
         for (const item of items) {
-            // **「見た」印（`seen`）は、見た本人にだけ返す。** 札 #505 の C 案——
-            // 端末をまたぐ「見た」は、`viewStory` が既に `viewers` に書いている
-            // **自分の足あと**から引ける（新しい GSI・テーブルは要らない。行は
-            // この一覧の Query で既に読んでいる）。返すのは「自分が見たか」の
-            // 真偽だけで、**他人の名前も数も出さない**（`viewers` は次の行で消す）。
-            // 自分のストーリーには付けない（自分の閲覧は記録しない）
+            // **「見た」印（`seen`）は、見た本人にだけ返す。** `viewStory` が `viewers` に書いた自分の足あとから引く。
+            // 他人の名前も数も出さない（`viewers` は次の行で消す）。自分のストーリーには付けない
             if (item.userId !== userId) {
                 const v = item.viewers;
                 if (v && typeof v === "object" && !Array.isArray(v) && Object.hasOwn(v, userId)) item.seen = true;
@@ -190,46 +153,14 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         }
         const shown = items.filter((i) => !hidden.has(String(i.userId ?? "")));
 
-        // 🔴 **ストーリーはフォローしている人と本人にだけ出す。**
-        // 公開範囲の選択は無くなった（2026-09-22・owner の判断。経緯は
-        // `storyVisibility.ts` の節）。**行の列は見ない**——見ると、
-        // 列を持たない古い行と持つ行で門の広さが割れる。
+        // 🔴 **ストーリーはフォローしている人と本人にだけ出す**（`storyVisibility.ts`）。行の列は見ない。
         //
-        // **判定は `following#<自分>` の一覧ではなくマーカー**
-        // （`follow#<相手>#<自分>`）。一覧は2つの理由で信用できない:
+        // 判定は一覧（`following#`）ではなく**マーカー**で見る（`followCheck.ts`）。一覧は、解除のあとに相手が残ることも、
+        // 上限 2000 で古い相手が落ちることもある。読むのは投稿者ごとに1回。
+        // **読めなければ出さない**（ブロックとは逆。本人が見せないと決めた相手に中身が出ると取り返せない）。
         //
-        //   - `unfollowQuietly` は、マーカーを消したあとの `updateFollowing`
-        //     の失敗を**握り潰す**（`follow.ts:536`。あちらのコメントが
-        //     「ブロックを解除した瞬間に古い関係が生き返って見える」と
-        //     名指ししている残骸そのもの）。一覧で見ると、**解除した相手の
-        //     ストーリーが中身ごと返る**——`viewStory` と `postStoryReply` は
-        //     同じ行に 404 を返すので、**中身だけ先に出る**
-        //   - `updateUserList` は上限2000で**古い方から**落とす。2000人超を
-        //     フォローしている人は、実際に追っている相手のストーリーが
-        //     静かに消える
-        //
-        // `followCheck.ts` の `isFollowing` が「一覧が切り捨てられても
-        // 判定が狂わないように」と書いている当の理由を、ここだけ破っていた。
-        //
-        // **払うのは「他人の投稿者の数」だけ。** 行ごとではなく投稿者ごとに
-        // まとめるので、同じ人が何本出していても1回。
-        //
-        // **読めなければ出さない。** ブロック一覧（すぐ上）が逆向きなのは
-        // 意図的な差で、あちらは**倒しすぎると誰のストーリーも出なくなる**
-        // のに対し、こちらは倒し方を間違えると**本人が見せないと決めた相手に
-        // 中身が出る**。取り返せない側を選ばない。
-        //
-        // **本人を外すのは `gatedOwners` の1か所だけ。** `isFollowing` は
-        // 自分自身に false を返すので、ここで外さないと**自分のストーリーが
-        // 自分に見えない**（投稿した直後にバーから消える）。下の `filter` にも `owner === userId` を
-        // 書いていたが、**二重になっていて片方を壊してもテストが緑**だった
-        // （変異で実測）。見張りは1本ずつ——`getStories` の `replyCount` の
-        // ところに同じ戒めが書いてある。
-        //
-        // 門はここだけではない。開きっぱなしのタブや直接叩く経路のために
-        // `viewStory` / `postStoryReply` / `voteStory`、それにハイライトの
-        // 読む2つの口にも同じ判定が要る。
-        // **画面側だけ・一覧側だけの防御を作らない。**
+        // `isFollowing` は自分自身に false を返すので、**本人を外すのはここ1か所だけ**にする。
+        // 同じ門は `viewStory`・返信・票・ハイライトの口にも要る（一覧の側だけの防御を作らない）。
         const gatedOwners = [...new Set(shown
             .filter((i) => String(i.userId ?? "") !== userId)
             .map((i) => String(i.userId ?? "")))];
@@ -244,12 +175,8 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         // 追っていない人の行は全部落とす（本人のぶんは `gatedOwners` で外してある）
         const followed = shown.filter((i) => !notFollowed.has(String(i.userId ?? "")));
 
-        // 🔴 **「親しい友達だけ」の行は、投稿者の名簿に居る人にだけ出す**
-        // （`storyAudience.ts` の節。フォローの門に**重ねて**狭める）。
-        // 名簿は投稿者ごとに1回だけ読む（親しい友達向けの行を持つ投稿者だけ）。
-        // **読めなければ出さない**——`closeFriendOwnersAmong` が名簿を読めない人を
-        // 集合に入れない。本人の行は `userId === userId` で通す（自分に見えない
-        // 形にしない）。
+        // 🔴 **「親しい友達だけ」の行は、投稿者の名簿に居る人にだけ出す**（`storyAudience.ts`。フォローの門に重ねる）。
+        // 名簿は投稿者ごとに1回だけ読む。読めなければ出さない。本人の行は通す
         const closeOnly = followed.filter((i) => String(i.userId ?? "") !== userId && isCloseFriendsStory(i));
         const closeOf = closeOnly.length === 0
             ? new Set<string>()
@@ -257,12 +184,9 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
         const audienceOk = followed.filter((i) =>
             String(i.userId ?? "") === userId || !isCloseFriendsStory(i) || closeOf.has(String(i.userId ?? "")));
 
-        // 🔴 **紹介した写真がもう見られない行は、紹介した本人にしか出さない**
-        // （`storyPhotoShare.ts` の節・2026-11-11 判断）。絵に写真が写っているので、札の行き先を
-        // 消すだけでは写真が配られ続ける。本人の行は残して `sharedPhotoId` だけ落とす
-        // （押しても開けない）。紹介の行が無い一覧は写真を1枚も読まない
-        // ブロック一覧が読めなかったときは、紹介の行を（本人のもの以外）全部落とす
-        // 持ち主でない人が紹介した行（2026-11-12 に止めた・`storyPhotoShare.ts`）も同じ扱い
+        // 🔴 **紹介した写真がもう見られない行は、紹介した本人にしか出さない**（`storyPhotoShare.ts`）。
+        // 絵に写真が写っているので、札を消すだけでは足りない。本人の行は `sharedPhotoId` だけ落とす。
+        // ブロックの一覧が読めなかったときは、紹介の行を（本人のもの以外）全部落とす
         const lost = await unviewableSharedPhotos(audienceOk, hidden);
         const visible = !lost.any && !blocks.unread ? audienceOk : audienceOk.filter((i) => {
             const shared = i.sharedPhotoId;
@@ -274,16 +198,9 @@ export const getStories: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
             return !blocks.unread && !lost.has(i);
         });
 
-        // **自分のストーリーに届いた数を、返信の文書から数え直す**（journey.photo-ios#780）。
-        //
-        // 行の `replyCount` は反応と文字の返信の合計で、ブロックした相手の分も入っている。
-        // 反応だけの数（`reactionCount`）と文字の返信の数（`textReplyCount`）を足し、
-        // `replyCount` も返信一覧と同じふるいを通した数にする——揃えないと「返信 1」を押して
-        // 「まだ返信はありません」になる（ブロックの導線は返信一覧の中にしか無い）。
-        //
-        // **読むのは自分のストーリーのうち、1件以上届いた行だけ**（1行につき1回・並行。1日20本まで）。
-        // 「自分のストーリーだけ」は**上で他人の行から `replyCount` を落としていること**が持つ。
-        // ここで `userId === userId` を書き足すと二重になり、片方を壊してもテストが緑になる
+        // **自分のストーリーに届いた数は、返信の文書から数え直す**（行の `replyCount` にはブロックした相手の分も入っている）。
+        // 返信一覧と同じふるいを通す——揃えないと「返信 1」を押して「まだ返信はありません」になる。
+        // 自分のストーリーだけになるのは、上で他人の行から `replyCount` を落としているから
         const withCount = visible.filter((i) => typeof i.replyCount === "number" && i.replyCount > 0);
         await Promise.all(withCount.map(async (item) => {
             // 読めなければ行の数のまま、反応の数は付けない（バッジを消して唯一の入口を奪わない）
@@ -386,18 +303,9 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // 文言の空のものと上限を超えたぶんは落とす。
     const sanitizedTexts = sanitizeStoryTexts(body.texts);
 
-    // **文字の項目が在れば、`caption` は文字たちから作る。** 文言を2か所で
-    // 持つと静かにずれる——残したときの題（`storyKeep.ts`）も、検索に出る
-    // 文章も、この1本を読む。
-    //
-    // **文字の項目が無ければ（`texts` 無し・投票やスタンプだけ）、送られた
-    // `caption` の全文を受ける。** ひとことは閲覧画面の下のひとことの欄に
-    // 出る。以前は `texts` が在るだけで `body.caption` を捨てていたので、
-    // 投票付きの投稿はひとことを文字の項目として写真の上に置くしかなく、
-    // 撮影地・曲の行や投票の札に重なっていた。判定は閲覧画面と同じ1本
-    // （`hasStoryTextItem`）——ずれると、ひとことが消えるか二重に出る。
-    // **メンションは、見られる人だけ・ブロックの無い人だけ残す**（名前もここで引く）。
-    // 読むだけ（まだ何も書いていない）ので、ここで解いてよい
+    // **文字の項目が在れば、`caption` は文字たちから作る**（文言を2か所で持たない）。
+    // 無ければ（投票やスタンプだけ）送られた `caption` を受ける。判定は閲覧画面と同じ `hasStoryTextItem`。
+    // メンションは、見られる人・ブロックの無い人だけ残す（名前もここで引く。まだ何も書いていない）
     const { texts, recipients: mentionRecipients } = await resolveStoryMentions(userId, audience ?? "everyone", sanitizedTexts);
 
     const caption = texts && hasStoryTextItem(texts)
@@ -411,19 +319,9 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     // （`storyKeep.ts`）と読み上げだけ
     const photoText = truncate((typeof body.photoText === "string" ? body.photoText : "").trim(), 200) || undefined;
 
-    // **撮影地。** ストーリーにも場所を持たせる理由は2つある:
-    //   1. 見る側に「どこで」が伝わる（Instagram のロケーションと同じ）
-    //   2. **ギャラリーに残したときに、そのまま写真の撮影地になる**
-    //      （`storyKeep.ts`）——このサイトの価値は 撮影地 → 地図 →
-    //      `/location/<スラッグ>` → **検索流入** なので、ここが空だと
-    //      残しても本人が手で打つまで何にも繋がらない
-    //
-    // 検証は写真と同じものを通す（`sanitizeText` / `sanitizeCoords`）。
-    // 座標は約1kmに丸めたものだけを受ける——生の緯度経度を公開URLに
-    // 載せないのは、このリポジトリが写真で一貫して守っている線
-    // **動画には位置を付けない。** 位置は写真の EXIF から来るもので、動画は
-    // `toUploadSafeVideo` が GPS を落としている——画面側の1か所だけで守ると、
-    // 細工した要求で動画に座標を付けられる（「片側だけの防御」を作らない）
+    // **撮影地。** ギャラリーに残すと、そのまま写真の撮影地になる（`storyKeep.ts`）。検証は写真と同じで、
+    // 座標は約1kmに丸めたものだけを受ける。
+    // **動画には付けない**（画面側だけで守ると、細工した要求で付けられる）
     const location = mediaType === "image" ? (sanitizeText(body.location, 200) || undefined) : undefined;
     const coords = mediaType === "image" ? (sanitizeCoords(body.coords) ?? undefined) : undefined;
 
@@ -436,22 +334,12 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         return clamped === STORY_DEFAULT_DURATION_SEC ? undefined : clamped;
     })();
 
-    // **返信を受けるか。** 既定（受ける）は保存しない＝この機能が生まれた
-    // ときからの姿で、読む側の `storyAllowsReplies` が「無い＝既定」に均す
-    // （`durationSec` が既定値を保存しないのと同じ作法）。
-    //
-    // **公開範囲は受け取らない。** ストーリーは常にフォロワーだけが見る
-    // （`storyVisibility.ts` の節）。送られてきても捨てる——受け取って
-    // 保存すると「選べる」と誤解させ、読む側は見ないので嘘になる。
+    // **返信を受けるか。** 既定（受ける）は保存しない（読む側の `storyAllowsReplies` が「無い＝受ける」に均す）。
+    // 公開範囲は送られてきても捨てる（いつもフォロワーだけ・`storyVisibility.ts`）
     const allowReplies = storyAllowsReplies(body.allowReplies) ? undefined : false;
 
-    // **アーカイブに自動保存。** 立っていると、期限切れの掃除が行と実体を
-    // 消さずに**本人だけが後から見られる形**に変える（`cleanupExpiredStories`）。
-    // 既定は保存しない＝これまでどおり24時間で消える。**`true` を明示した
-    // ときだけ**立てる（`allowReplies` と同じで、値の形で黙って立てない）。
-    //
-    // 仕組みは `keptAs` と同じ1本——「行に印があれば掃除が消さない」。
-    // 2つ目の置き場（別の行・別のテーブル）は作らない。
+    // **アーカイブに自動保存。** 立っていると、期限切れの掃除が消さずに、本人だけが後から見られる形に変える
+    // （`cleanupExpiredStories`）。**`true` を明示したときだけ**立てる
     const archive = body.archive === true ? true : undefined;
 
     // ストーリーBGM: title + https の previewUrl 必須（30秒プレビュー）
@@ -471,13 +359,8 @@ export const createStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         return jsonError(503, "投稿数を確認できませんでした。時間をおいてもう一度お試しください");
     }
 
-    // 表示名はサーバーで引く。クライアントの申告を保存していたため、
-    // 「Journey 運営」のような名前でストーリーを出せた（ストーリーは
-    // ログイン中の全員のトレイに並ぶので、なりすましがそのまま届く）。
-    // 閲覧記録（viewStory）は既に同じ方針。
-    // **退会した本人（期限内のトークン）に書かせない**（`liveCaller.ts`）。表示名を引く読みに
-    // 墓石の印を相乗りさせる（users を読むのは1回）。ここより上は読むだけ——まだ何も書いていない。
-    // 入口で読まないので、形の違い・投稿の上限で断る回は users を読まない（2026-10-18 判断）
+    // 表示名はサーバーで引く（申告を信じると、なりすましの名前が全員のトレイに並ぶ）。
+    // **退会した本人（期限内のトークン）に書かせない**（`liveCaller.ts`）。同じ読みで墓石の印も見る。ここより上は読むだけ
     const caller = await readLiveCaller(userId, ["displayName"]);
     if ("gone" in caller) return caller.gone;
     const displayName = displayNameOf(caller.row) ?? DEFAULT_NAME;
@@ -593,16 +476,8 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         if (item.userId === viewerId) {
             return json(200, { success: true, self: true });
         }
-        // **期限切れは「もう無い」。** 誰にとっても無いので、ブロックや
-        // フォローを引く前にここで切る（読み取りを1〜2回減らす）。
-        //
-        // 行が残っているのは掃除が毎時だからで、一覧（`getStories`）は
-        // とっくに返していない。ここに来るのは**期限をまたいで開きっぱなしの
-        // タブ**か、直接叩いた場合。記録すると、消えたはずのストーリーに
-        // 閲覧者が増え続ける——本人には「24時間で消えた」ものの閲覧者が
-        // あとから増えて見え、掃除が来るまで（最長およそ1時間）続く。
-        // 判定は `queryStories` と同じ ISO 文字列の比較。`expiresAt` を
-        // 持たない古い行は有効扱い（無い理由で締め出さない）。
+        // **期限切れは「もう無い」。** 行は掃除（毎時）まで残るので、開きっぱなしのタブから来ることがある。
+        // 記録すると、消えたはずのストーリーの閲覧者が増え続ける。`expiresAt` の無い古い行は有効扱い
         if (isStoryExpired(item)) {
             return jsonError(404, "ストーリーが見つかりません");
         }
@@ -613,17 +488,8 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         if (await isBlocked(String(item.userId ?? ""), viewerId)) {
             return jsonError(404, "ストーリーが見つかりません");
         }
-        // **「フォロワーのみ」を、フォローしていない人には記録しない。**
-        //
-        // 一覧（`getStories`）では既に落としているが、ここに来る経路は
-        // すぐ下のコメントが書いているとおり別にある（期限をまたいで
-        // 開きっぱなしのタブ・直接叩く）。記録すると、所有者の閲覧者一覧に
-        // **見せないと決めた相手が並ぶ**——見せていないつもりの投稿に
-        // 知らない名前が出るので、ブロックした相手を弾くのと同じ話。
-        //
-        // 一覧ではなくマーカー1件で確かめる（`isBlocked` と同じ形）。
-        // 相手は1人なので、2000件の切り捨ての影響を受けない方を選ぶ。
-        // **読めなければ例外が下の catch に落ちて 500**＝記録しない側に倒れる。
+        // **フォローしていない人の閲覧は記録しない**（所有者の閲覧者一覧に、見せていない相手が並ぶ）。
+        // 一覧ではなくマーカーで見る。読めなければ 500＝記録しない側に倒れる
         if (String(item.userId ?? "") !== viewerId
             && !await isFollowing(String(item.userId ?? ""), viewerId)) {
             return jsonError(404, "ストーリーが見つかりません");
@@ -643,17 +509,9 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         if ("gone" in caller) return caller.gone;
         const displayName = displayNameOf(caller.row) ?? DEFAULT_NAME;
 
-        // viewers マップが無ければ作ってから、閲覧者エントリを追加（初回閲覧時刻を保持）。
-        //
-        // **両方に attribute_exists(id) が要る。** DynamoDB の UpdateItem は
-        // キーが無ければ**作る**ので、条件が無いと「見たよ」の報告が
-        // 削除と競合したときに、消えたはずのストーリーIDで新しい行ができる:
-        //   { id: "story-abc", viewers: { <閲覧者のsub>: { displayName, at } } }
-        // この行は story も src も userId も storyFeed も持たないので、
-        // 期限切れ掃除（GSIを引く）・退会削除（GSIを引く）・写真一覧（src必須）の
-        // どれからも辿れない＝誰にも消せないゴミが残る。
-        // しかも「消したストーリーを誰が見たか」が本人の手の届かない場所に残る。
-        // comments.ts:184 と likes.ts が同じ理由で条件を付けている。
+        // viewers マップを作ってから、閲覧者を足す（初回の時刻を残す）。
+        // **両方に attribute_exists(id) が要る。** UpdateItem は無い行を作るので、削除と競合すると、
+        // どの掃除からも辿れない行（消したストーリーを誰が見たか）が残る
         try {
             await ddb.send(new UpdateCommand({
                 TableName: PHOTOS_TABLE,
@@ -716,24 +574,8 @@ export const getStoryViewers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             return json(200, { viewers: [], count: 0 });
         }
 
-        // **退会した人の名前を出さない。**
-        //
-        // 閲覧のときに引いた表示名を焼き込んでいるので（`viewStory`）、
-        // そのあと退会しても残る。「誰が何をしたか」を返す一覧6本のうち、
-        // **ここだけ退会者の判定（今は `deletedAmong()`）を通していなかった**
-        // （comments / notifications / storyReplies / getUserFollowing /
-        //  getUserFollowers は全部通している）。
-        // ストーリーは24時間で消えるので窓は短いが、その間は出続ける。
-        // **ブロックした相手は一覧に出さない（両向き）。**
-        //
-        // 表示名と同じで、閲覧の記録は `viewStory` の時点で焼き込まれる。
-        // `viewStory` はブロック後の閲覧を断るが、**断るのはこれからのぶん**
-        // だけ——ブロックする前に見られたぶんは、名前も `userId` も付いたまま
-        // 残る（ストーリーの残り寿命＝最大24時間）。通知で直したのと同じ型。
-        //
-        // ここは `count` を**この一覧から導いている**ので、落としても数と
-        // 中身が食い違わない（返信側はバッジが別系統なので、そちらは
-        // `storyReplies.ts` にずれ方を書いた）。
+        // **退会した人の名前と、ブロックの間柄の人は出さない。** 閲覧の記録は `viewStory` の時点の写しなので、
+        // そのあとの退会やブロックは読むときに見る。`count` はこの一覧から数える
         const viewersMap = (item.viewers ?? {}) as Record<string, { displayName?: string; at?: string }>;
         const entries = Object.entries(viewersMap);
         // 引くのは閲覧者が居るときだけ（`getComments` と同じ）
@@ -772,50 +614,12 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // （AWS コンソールを開くか24時間待つしかなかった）。
         if (item.userId !== callerId && !isAdmin(event)) return jsonError(403, "権限がありません");
 
-        // 原本だけでなく派生画像も消す。過去にサムネ生成がストーリーも対象に
-        // していた時期があり、その分が max-age=31536000 で残っている。
+        // **S3 を消せなければ行も消さない。** 行は S3 キーの唯一の手がかりで、先に消すと実体（位置情報の入った動画もある）を
+        // どの経路からも辿れなくなる。押し直せば続きから消える。棚へ移った行には掃除が来ないので、押し直しだけが道。
         //
-        // **消せなければ行も消さない。**
-        //
-        // ここは「S3失敗でもレコードは消す」だった。行は S3 キーの唯一の
-        // 手がかりなので、消し残したまま行を消すと**どの削除経路からも
-        // 二度と辿れない**孤児になる。しかもストーリーの実体は動画で、
-        // 位置情報は**丸めていない**（写真は約1kmに丸めて公開する前提）。
-        // 写真の3経路（`photoUpdate.deleteMyPhoto`・`account.deleteAccount`・
-        // `api/photosMutate.deletePhoto`）は全部「消せなければ行を残す」に
-        // 揃っていて、理由もそこに書いてある。**ストーリーだけ逆だった。**
-        //
-        // 押し直せば続きから消える（消せたキーは S3 に無いので、再実行の
-        // DeleteObject は成功する）。24時間で期限切れになれば掃除が拾う
-        // ——**ただし棚へ移った行（アーカイブ）は掃除が来ない**（GSI に無い）
-        // ので、そこで行の削除が転ぶと**押し直しだけが道**。画面は
-        // サーバーの理由をそのまま出して押し直しを促す（`StoriesBar` の
-        // `handleDeleteStory` と同じ形）。
-        // **管理者が消すときは、残された写真の方から消してもらう。**
-        //
-        // `storyMediaKeys` は `keptAs` があると実体を残す（本人が残した
-        // 1枚を守るため）。管理者は不適切なものを消しに来ているので実体も
-        // 消したい——が、**ここで写真の行を消すのは間違いだった**。
-        //
-        //   - **派生画像はストーリーの行に無い。** `thumbAvif` / `thumbSm` /
-        //     `thumbSmAvif` / `srcAvif` / `src256` は `generate-thumbnails.js`
-        //     が作って**写真の行**に書き戻す。ここは `storyMediaKeys(item)`
-        //     ＝ストーリーの行しか見ないので、行を消したあとは**どの経路
-        //     からも辿れない孤児**として S3 に残る（`max-age=31536000`）。
-        //     実体を消すつもりの分岐が、いちばん消せない形を作っていた
-        //   - `comments#<写真ID>` も残る（`storyFeed` も `story` も `src` も
-        //     持たないので一覧にも Scan の絞り込みにも出ない）
-        //   - ピン留めの枠を1つ永久に食う（`removePinnedPhoto` を通らない）
-        //   - 公開済みなら `/photo/<id>` の静的HTMLが残る（再ビルドを
-        //     頼まない。頼むには `stories.ts` に `rebuild.ts` を引き込む
-        //     ことになり、**このファイルの6つの handler 全部**に書き込み
-        //     トークンが配られる＝IAM-2 で潰したことの作り直し）
-        //   - 行の削除が失敗しても印だけ外れて S3 が消え、**割れた写真が
-        //     残る**（`storyMediaKeys` のコメントが避けると書いている当のもの）
-        //
-        // **同じものを二度作らない。** 管理APIの写真削除
-        // （`api/src/photosMutate.ts`）は上を全部やったうえで、`keptFrom` の
-        // ストーリーと返信の文書まで消す。そちらを1回叩けば済む。
+        // **管理者が消すときは、残された写真の方から消してもらう。** `keptAs` があると実体は写真のもの。
+        // **ここで写真の行を消してはいけない**——派生画像・コメント・ピン留め・静的な頁が残る。全部を片付けるのは
+        // 管理 API の写真の削除（`api/src/photosMutate.ts`）で、元のストーリーと返信まで消す。
         // 写して切り離した（`keptCopy`）なら共有していないので、管理者もそのまま消せる
         const keptPhotoId = sharesKeptMedia(item) ? String(item.keptAs) : "";
         if (keptPhotoId && item.userId !== callerId) {
@@ -835,17 +639,8 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         if (s3Failures > 0) {
             return jsonError(500, "画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
         }
-        // **返信の文書も消す。ストーリーの行より先に、そして消せなければ
-        // 行を残す。**
-        //
-        // 順序だけでは足りない——**手がかりを残すのは「失敗したら行を
-        // 消さない」の方**。`storyreplies#<id>` は `storyFeed` も `story` も
-        // `src` も持たないので、行が消えると GSI にも Scan にも一覧にも
-        // 出ない＝**どの削除経路からも二度と辿れない**。このテーブルに
-        // TTL は無いので、24時間で消えるはずの本文が永久に残る。
-        // すぐ上の S3 の削除がまったく同じ理由で止めているのに、
-        // ここだけ握って先へ進んでいた。
-        // 票の文書（`storyvotes#<id>`）も同じ理由で、同じ順で
+        // **返信と票の文書を先に消す。消せなければ行を残す。** 行が先に消えると、これらの文書は
+        // どの経路からも辿れず、24時間で消えるはずの他人の文章が永久に残る
         try {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: storyRepliesId(storyId) } }));
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: storyVotesId(storyId) } }));
@@ -866,35 +661,16 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
 /**
  * 期限切れの行を「アーカイブの棚」へ移す（`archive: true` の行だけ）。
  *
- * **消さずに残す**が、残すのは**本人のもの**（実体・文字・場所・曲）だけ。
- * **他人の言葉と名前は、今までどおり消す**:
- *   - 返信の文書（`storyreplies#<id>`）を消す。返信は相手が「24時間で
- *     消える」つもりで送った文章で、`photoUpdate.ts` が「24時間で消える
- *     はずの他人の文章とその人の uid が無期限に残っていた」を不具合として
- *     塞いだ当のもの
- *   - `viewers`（誰が見たか）と `replyCount` も外す（同じ理由）
- * そのうえで `archivedAt` を刻み、`storyFeed` を外す（ストーリー一覧の GSI
- * から落ちる＝`getStories` に二度と出ず、掃除も二度と拾わない）。
+ * 残すのは**本人のもの**（実体・文字・場所・曲）だけ。**他人の言葉と名前は消す**: 返信の文書・`viewers`・`replyCount`。
+ * `archivedAt` を刻み、`storyFeed` を外す（一覧の索引から落ち、掃除も二度と拾わない）。
  *
- * **行の更新と返信の文書の削除は1つのトランザクション。** 2回に分けると
- * （文書を消す → 行を更新）、その間に届いた返信が文書を作り直し、件数の
- * 更新は `archivedAt` がまだ無いので通り、そのあと行だけ棚へ移る＝
- * **他人の返信の文書が棚の行の隣に残る**（行は GSI に無いので掃除は二度と
- * 来ない）。`viewers` は行の中の属性なので行の更新が拾うが、返信は別の行。
- * 1回で書けば、追記は必ず棚入れの前か後——後なら `postStoryReply` の
- * 件数更新が `attribute_not_exists(archivedAt)` で外れ、その CCF の枝が
- * 文書を片付ける。
+ * **行の更新と文書の削除は1つのトランザクションで。** 分けると、間に届いた返信が文書を作り直し、
+ * 他人の返信が棚の行の隣に残る。
  *
- * **S3 の実体はそのまま**——これが「後から見られる」の中身。公開URLは鍵が
- * UUID なので当てられないが、**見た人が URL を控えていれば取れ続ける**
- * （`keptAs` で残した写真と同じ性質）。本人が投稿のときに「アーカイブに
- * 自動保存」を入にしたぶんだけなので、既定は今までどおり消える＝
- * **24時間で消える約束は壊さない**。仕組みは `keptAs`（印があれば掃除が
- * 実体を消さない）と同じ1本で、2つ目の置き場は作らない。
+ * S3 の実体は残る（URL を控えた人は取れ続ける）。本人が「アーカイブに自動保存」を入にした行だけなので、
+ * 既定の「24時間で消える」は変わらない。
  *
- * 返り値: `"archived"`＝移した／`"skipped"`＝条件が外れた（もう棚に在る・
- * 消えた・印が外れた。やることは無い）／`"failed"`＝書けなかった（行は
- * GSI に残るので次回また来る）
+ * 返り値: `"archived"`＝移した／`"skipped"`＝条件が外れた（やることは無い）／`"failed"`＝書けなかった（次回また来る）
  */
 async function shelveExpiredStory(id: string, item: Record<string, unknown>): Promise<"archived" | "skipped" | "failed"> {
     // **最後の砦。** `archivedAt` に `expiresAt` を写すので、無いと更新が
@@ -911,35 +687,19 @@ async function shelveExpiredStory(id: string, item: Record<string, unknown>): Pr
                 { Update: {
                     TableName: PHOTOS_TABLE,
                     Key: { id },
-                    // **`archivedAt` は期限の時刻。** 掃除が来た時刻ではない——
-                    // 一覧（`getStoryArchive`）は掃除が来る前の行にも期限の時刻を
-                    // 埋めて返すので、掃除の時刻を刻むと**同じ行の日付が掃除の
-                    // 前後で変わる**（日をまたぐと「昨日のアーカイブ」が今日へ
-                    // 跳ぶ）。行の `expiresAt` をそのまま写す（手元の値を渡さない）。
-                    // `if_not_exists` は半端に直された行（刻まれているのに
-                    // `storyFeed` が残る）を撫でるときに上書きしないため
+                    // **`archivedAt` は期限の時刻**（掃除の時刻ではない）。一覧（`getStoryArchive`）は掃除の前の行にも期限の時刻を
+                    // 埋めて返すので、掃除の前後で日付が変わらないようにする。`if_not_exists` は、もう刻まれた行を上書きしないため
                     UpdateExpression: "SET archivedAt = if_not_exists(archivedAt, expiresAt) REMOVE storyFeed, viewers, replyCount",
-                    // **条件は Scan の絞り込みと同じ物差し**: 印が立っていて、まだ
-                    // 棚へ移していない（`storyFeed` が在る、または `archivedAt` が
-                    // 無い）。絞り込みと条件がずれると、絞り込みだけが拾う行が
-                    // **毎時ここで条件不成立になり永久に収束しない**（一度そう書いた）。
-                    // 鍵だけの行を作らない見張り（`attribute_exists(id)`）は要らない
-                    // ——行が無ければ `archive` も無く `#a = :t` が必ず外れる。
-                    // 書き足すと見張りが二重になり、片方を壊してもテストが緑になる。
-                    // **`archive` は DynamoDB の予約語。** 素で書くと式ごと
-                    // ValidationException になり、**1行も棚へ移らない**（モックの
-                    // テストでは捕まらない。`comments.ts` の `#items` と同じ罠）
+                    // **条件は Scan の絞り込みと同じ物差しにする**（ずれると、絞り込みだけが拾う行が毎時ここで外れ続ける）。
+                    // 行が無ければ `#a = :t` が外れるので、`attribute_exists(id)` は要らない。
+                    // **`archive` は予約語。** 素で書くと式ごと ValidationException になる（モックの試験では捕まらない）
                     ConditionExpression: "#a = :t AND (attribute_exists(storyFeed) OR attribute_not_exists(archivedAt))",
                     ExpressionAttributeNames: { "#a": "archive" },
                     ExpressionAttributeValues: { ":t": true },
                 } },
                 { Delete: { TableName: PHOTOS_TABLE, Key: { id: storyRepliesId(id) } } },
-                // 票の文書も**他人の uid** なので、返信と同じく棚には残さない
-                // （`storyVotes.ts`。棚の行に届く票は、あちらの ConditionCheck
-                //  `attribute_not_exists(archivedAt)` が断る）。
-                // **結果（数）も棚には写さない**（判断）——写すなら文書を先に読んで
-                // 数を行へ `SET` する形になり、読みと消しの間に届いた票が数に
-                // 入らない窓ができる。棚では問いと2択だけが出る
+                // 票の文書も**他人の uid** なので棚には残さない（棚の行に届く票は `storyVotes.ts` の条件が断る）。
+                // 結果（数）も写さない——読みと消しの間に届いた票が数に入らない
                 { Delete: { TableName: PHOTOS_TABLE, Key: { id: storyVotesId(id) } } },
             ],
         }));
@@ -1000,16 +760,9 @@ export const cleanupExpiredStories = async (): Promise<{ deleted: number; archiv
             continue;
         }
 
-        // **消せなければ行を残す**（上の deleteStory と同じ理由）。
-        // 期限切れのストーリーは利用者からは見えないので、行が残っても
-        // 害は無い。翌日の実行が同じキーをもう一度消しに行く。
-        // 逆に行だけ消すと、GPS 入りの動画が誰にも辿れないまま残る。
-        // **1行1リクエストにまとめる。** 1行あたり最大8キーを直列に消して
-        // いたので、「消せなければ行を残す」に変えたあと、消せない行が
-        // 溜まると実行時間を食い切る——`queryStories` は `expiresAt` の
-        // 昇順なので、その行は**毎回先頭に来る**。後ろにいる新しい
-        // 期限切れストーリーに永久に到達しなくなる（そちらの GPS 入り
-        // 動画が公開URLに残り続ける）。
+        // **消せなければ行を残す**（`deleteStory` と同じ理由）。次の実行がまた消しに行く。
+        // **1行1リクエストにまとめる。** 直列だと、消せない行（期限の古い順に毎回先頭に来る）で時間を使い切り、
+        // 後ろの行に届かなくなる
         const s3Failures = await s3DeleteMany(storyMediaKeys(item), `cleanup(${id})`, edgeKeys);
         if (s3Failures > 0) {
             console.error(`cleanup: keeping ${id} (S3 delete failed; will retry next run)`);
