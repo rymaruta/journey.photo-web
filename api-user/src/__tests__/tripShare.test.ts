@@ -997,3 +997,114 @@ describe("みんなの一冊（/trip-share/{planId}/book）", () => {
         expect(bookIn()).toEqual([A, B]);
     });
 });
+
+/** 送り直しで二重にしない鍵（2026-12-30）。同じ人の同じ `clientId` の通は1つ。鍵の無い回は今までどおり */
+describe("会話の送り直し（clientId）", () => {
+    const KEY1 = "client-key-0001";
+    const post = (sub: string, body: unknown) => api(sub, "POST /trip-share/{planId}/chat", {}, body);
+    const messagesOf = () => (store.get(`tripchat#${P}`)?.items ?? []) as Array<{ id: string; from: string; t: string; text?: string }>;
+    const sentToday = (uid: string) => [...store.entries()].find(([k]) => k.startsWith(`dmday#${uid}#`))?.[1].tripSent;
+    const chatWrites = () => mockSend.mock.calls.filter(([c]) => c.constructor.name === "PutCommand" && c.input.Item?.id === `tripchat#${P}`).length;
+    const chatReads = () => mockSend.mock.calls.filter(([c]) => c.constructor.name === "GetCommand" && c.input.Key?.id === `tripchat#${P}`).length;
+
+    it("🔴 同じ鍵で2回送ると、通は1つ・知らせは1回・1日の数も1つ。2回目は初めの通を返す", async () => {
+        await sharedWithB();
+        mockPush.mockClear();
+        const first = await post(A, { text: "朝いち", clientId: KEY1 });
+        expect(json(first).message).toMatchObject({ id: KEY1, mine: true, text: "朝いち" });
+        const again = await post(A, { text: "朝いち", clientId: KEY1 });
+        expect(again.statusCode).toBe(200);
+        expect(json(again)).toEqual(json(first));
+        expect(messagesOf()).toHaveLength(1);
+        expect(store.get(`tripchat#${P}`)!.seq).toBe(1);
+        expect(mockPush).toHaveBeenCalledTimes(1);
+        expect(sentToday(A)).toBe(1);
+        expect(chatWrites()).toBe(1);
+    });
+
+    it("🔴 同時に2回届いても1つ（知らせ1回・同じ通を返す）", async () => {
+        await sharedWithB();
+        mockPush.mockClear();
+        const [x, y] = await Promise.all([post(A, { text: "朝いち", clientId: KEY1 }), post(A, { text: "朝いち", clientId: KEY1 })]);
+        expect([x.statusCode, y.statusCode]).toEqual([200, 200]);
+        expect(json(x)).toEqual(json(y));
+        expect(messagesOf()).toHaveLength(1);
+        expect(mockPush).toHaveBeenCalledTimes(1);
+        expect(sentToday(A)).toBe(1);
+    });
+
+    it("🔴 ほかの人の同じ鍵とぶつかったら、新しい id で足す（人の通を返さない）", async () => {
+        await sharedWithB();
+        await post(B, { text: "Bの文", clientId: KEY1 });
+        const r = json(await post(A, { text: "Aの文", clientId: KEY1 })).message;
+        expect(r).toMatchObject({ mine: true, text: "Aの文" });
+        expect(r.id).not.toBe(KEY1);
+        expect(messagesOf().map((m) => m.text)).toEqual(["Bの文", "Aの文"]);
+        expect(new Set(messagesOf().map((m) => m.id)).size).toBe(2);
+    });
+
+    it("上限ちょうどの1通の送り直しは 429 にせず、その通を返す。新しい通は 429", async () => {
+        await sharedWithB();
+        const { TRIP_CHAT_DAILY_SENT } = await import("../dm");
+        await post(A, { text: "最後の1通", clientId: KEY1 });
+        const key = [...store.keys()].find((k) => k.startsWith(`dmday#${A}#`))!;
+        store.set(key, { ...store.get(key)!, tripSent: TRIP_CHAT_DAILY_SENT });
+        const again = await post(A, { text: "最後の1通", clientId: KEY1 });
+        expect(again.statusCode).toBe(200);
+        expect(json(again).message.id).toBe(KEY1);
+        expect((await post(A, { text: "越えた", clientId: "client-key-0002" })).statusCode).toBe(429);
+        expect(messagesOf()).toHaveLength(1);
+        expect(sentToday(A)).toBe(TRIP_CHAT_DAILY_SENT);
+    });
+
+    it("🔴 書けたのに応答だけ落ちて条件に外れた回は、二重にせず、知らせは出す", async () => {
+        await sharedWithB();
+        mockPush.mockClear();
+        let lost = false;
+        mockSend.mockImplementation(async (cmd) => {
+            const res = fakeSend(cmd);
+            if (!lost && cmd.constructor.name === "PutCommand" && cmd.input.Item?.id === `tripchat#${P}`) {
+                lost = true;
+                throw Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" });
+            }
+            return res;
+        });
+        expect((await post(A, { text: "朝いち", clientId: KEY1 })).statusCode).toBe(200);
+        expect(lost).toBe(true);
+        expect(messagesOf()).toHaveLength(1);
+        expect(mockPush).toHaveBeenCalledTimes(1);
+        expect(sentToday(A)).toBe(1);
+    });
+
+    it("送り直しは、そのあと届いた人の通を「読んだ」にしない", async () => {
+        await sharedWithB();
+        await post(A, { text: "朝いち", clientId: KEY1 });
+        await post(B, { text: "いいね" });
+        await post(A, { text: "朝いち", clientId: KEY1 });
+        expect((store.get(`tripsjoined#${A}`)!.reads as Record<string, number>)[P]).toBe(1);
+    });
+
+    it("鍵の無い回・形の違う鍵は今までどおり（2回送れば2つ・会話を読む回数も増えない）", async () => {
+        await sharedWithB();
+        mockPush.mockClear();
+        for (const extra of [{}, {}, { clientId: "short" }, { clientId: "bad#key#0001" }, { clientId: 12345678 }, { clientId: "x".repeat(65) }]) {
+            mockSend.mockClear();
+            const r = json(await post(A, { text: "同じ文", ...extra })).message;
+            expect(r.id).toMatch(/^[0-9a-f-]{36}$/);
+            expect([chatReads(), chatWrites()]).toEqual([1, 1]);
+        }
+        expect(messagesOf()).toHaveLength(6);
+        expect(mockPush).toHaveBeenCalledTimes(6);
+        mockSend.mockClear();
+        await post(A, { text: "鍵つき", clientId: KEY1 });
+        expect([chatReads(), chatWrites()], "鍵つきのふつうの1通で読み書きが増えた").toEqual([1, 1]);
+    });
+
+    it("🔴 鍵で送った通も通報できる", async () => {
+        await sharedWithB();
+        await post(B, { text: "いやな文", clientId: "Abc_def-1234" });
+        const r = await api(A, "POST /trip-share/{planId}/report", {}, { messageId: "Abc_def-1234", reason: "harassment" });
+        expect(r.statusCode).toBe(200);
+        expect(store.has(`tripreport#${P}#Abc_def-1234#${A}`)).toBe(true);
+    });
+});

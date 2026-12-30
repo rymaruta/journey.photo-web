@@ -34,9 +34,12 @@ export const tripChatReportKey = (planId: string, messageId: string, reporter: s
 export const TRIP_REPORT_LAST = 20;
 /** 押し直しで写しを重ねたときの上限（DM の `DM_REPORT_KEEP_MAX` と同じ 100。500字×100通でも 1行 400KB に収まる） */
 export const TRIP_REPORT_KEEP_MAX = 100;
-/** 通の id の形（`randomUUID` の形。任意の文字列を行のキーにさせない） */
-export const isTripMessageId = (v: unknown): v is string =>
-    typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+/**
+ * 通の id の形。**DM・グループの通の id と同じ決まり**（端末が作る鍵・`randomUUID` の両方が通る）。
+ * 送るときの鍵（`clientId`）がそのまま通の id になるので、通報の口も同じ形を受ける。
+ * `#` は通らない（任意の文字列を行のキーにさせない）
+ */
+export const isTripMessageId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 
 export const TRIP_CHAT_MAX = 200;
 export const TRIP_CHAT_BUDGET_BYTES = 40 * 1024;
@@ -53,6 +56,8 @@ export type TripChatMessage = {
     t: string;
     text?: string;
     event?: TripChatEvent;
+    /** 鍵（`clientId`）つきで送られた要求の印（`appendKeyedTripChat`）。口は決まった欄だけを返すので外へは出ない */
+    rq?: string;
 };
 
 export type TripChatLast = { from: string; t: string; excerpt: string; event?: true };
@@ -84,8 +89,8 @@ function lastOf(m: TripChatMessage): TripChatLast {
 }
 
 /** 文の通を作る（本文は呼ぶ側が整えたもの） */
-export const textMessage = (from: string, text: string, now = new Date()): TripChatMessage =>
-    ({ id: randomUUID(), from, t: now.toISOString(), text });
+export const textMessage = (from: string, text: string, id?: string, now = new Date()): TripChatMessage =>
+    ({ id: id ?? randomUUID(), from, t: now.toISOString(), text });
 
 /** 「日程に足しました」の通（足した場所ごと・`TRIP_CHAT_EVENTS_MAX` まで） */
 export function addedMessages(from: string, added: ReadonlyArray<{ item: TripItem; day: number }>, now = new Date()): TripChatMessage[] {
@@ -106,6 +111,39 @@ export async function appendTripChat(planId: string, messages: TripChatMessage[]
         return { planId, items, seq, last: lastOf(messages[messages.length - 1]) };
     });
     return seq;
+}
+
+/** その人の、同じ鍵の文の通（送り直しの見分け）。日程の札・ほかの人の通は当てない */
+export const sameKeyMessage = (items: readonly TripChatMessage[], id: string, from: string) =>
+    items.find((m) => m.id === id && m.from === from && typeof m.text === "string");
+
+/**
+ * 鍵つきの文の通を1つ足す。**同じ人の同じ鍵の通がもう在れば足さない**（`duplicate`・在った通を返す）。
+ * 確かめと追記は同じ CAS の中なので、同時に2回届いても1つになる（読む回数は `appendTripChat` と同じ）。
+ *
+ *   - 鍵が**別の通**（ほかの人の通・日程の札）とぶつかったら、新しい id で足す（`groupChat.ts` と同じ）
+ *   - 書けたのに応答だけ落ちて読み直した回は、**自分が今書いた通**なので `duplicate` にしない（知らせを落とさない）。
+ *     見分けは要求の印（`rq`）
+ *
+ * `seq` はその通の通し番号（あとから届いた通を「読んだ」にしない）
+ */
+export async function appendKeyedTripChat(planId: string, message: TripChatMessage):
+    Promise<{ seq: number; message: TripChatMessage; duplicate: boolean }> {
+    let out = { seq: 0, message, duplicate: false };
+    let mine: TripChatMessage = { ...message, rq: randomUUID().slice(0, 8) };
+    await updateUserRow(tripChatKey(planId), planId, (item) => {
+        const items = chatItemsOf(item);
+        const known = sameKeyMessage(items, mine.id, mine.from);
+        if (known) {
+            const after = items.length - 1 - items.indexOf(known);
+            out = { seq: Math.max(0, seqOf(item) - after), message: known, duplicate: known.rq !== mine.rq };
+            return null;
+        }
+        if (items.some((m) => m.id === mine.id)) mine = { ...mine, id: randomUUID() };
+        out = { seq: seqOf(item) + 1, message: mine, duplicate: false };
+        return { planId, items: trimChat([...items, mine]), seq: out.seq, last: lastOf(mine) };
+    });
+    return out;
 }
 
 /** 会話を読む（仲間かどうかは呼ぶ側が決めてから） */

@@ -422,7 +422,7 @@ export async function sendDm(inp: SendInput): Promise<SendOk | SendFail> {
     // ひどい言葉は送らない（App Store 1.2・`contentFilter.ts`）。ストーリー返信の写しも同じ門を通る
     const matched = text ? findBlockedText(text) : null;
     if (matched !== null) return { ...fail(400, CONTENT_REJECTED_MESSAGE, CONTENT_REJECTED_CODE), matched };
-    const msgId = typeof inp.id === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(inp.id) ? inp.id : uuidv4();
+    const msgId = isMessageId(inp.id) ? inp.id : uuidv4();
 
     // **ブロックされていたら 404**（ブロックと分かる応答は返さない）。自分がブロックした相手には、
     // 自分の操作なので理由を言う
@@ -712,6 +712,20 @@ export async function reserveTripChatDaily(uid: string): Promise<boolean> {
         if (isCcf(e)) return false;
         throw e;
     }
+}
+
+/**
+ * 進めた1つを戻す（同じ鍵の送り直しで、会話には足さなかった回）。
+ * **戻せなくても本体は止めない**（数が多めに残るのは厳しい側・`groups.ts` の `releaseGroupDaily` と同じ）
+ */
+export async function releaseTripChatDaily(uid: string): Promise<void> {
+    await ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: dmDayKey(uid, dayOf()) },
+        UpdateExpression: "ADD tripSent :minus",
+        ConditionExpression: "tripSent > :zero",
+        ExpressionAttributeValues: { ":minus": -1, ":zero": 0 },
+    })).catch((e) => console.error("releaseTripChatDaily: 1日の数を戻せませんでした:", errName(e)));
 }
 
 /**
@@ -1112,7 +1126,7 @@ async function reportConversation(uid: string, convId: string | undefined, body:
 // ---------------------------------------------------------------------------
 
 /** 取り消す通の id の形（送るときの冪等の鍵・`uuidv4` の両方が通る形。任意の文字列を式に入れない） */
-const isMessageId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
+export const isMessageId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{8,64}$/.test(v);
 
 export type UnsendResult = { status: number; error?: string; code?: string };
 
