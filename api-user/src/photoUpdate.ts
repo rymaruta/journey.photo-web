@@ -17,6 +17,7 @@ import { dropUnusedKeys } from "./dropUnused";
 import { removePinnedPhoto } from "./userProfile";
 import { replaceRefusal, buildReplace, type ReplaceBody } from "./photoReplace";
 import { sweepStoryVotes } from "./storyVotes";
+import { photoSideRowIds } from "./photoRows";
 import { parseWithStory, readStoryRow, canHandOver, unmarkKept, deleteStoryTogether } from "./storyKeptDelete";
 import { storyOwnMediaKeys } from "./storyKeptMedia";
 import { refreshBadgesQuietly } from "./badgeStore";
@@ -1179,14 +1180,12 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
             return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");
         }
 
-        // 3. その写真に付いたコメント（行より先）
+        // 3. その写真にぶら下がる行（コメント・いいねした人・一緒に行った人。写真の行より先・`photoRows.ts`）。
+        //    相手あての確認待ち（`companionreq#`）は、読むときに写真の側が無いものを落とす
         try {
-            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `comments#${id}` } }));
-            // いいねした人の一覧（`likers#<id>`・`likers.ts`）。人の id の並びなので写真と一緒に消す
-            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `likers#${id}` } }));
-            // 一緒に行った人（`companions#<id>`・`companions.ts`・2026-12-21）。人の id の並びなので写真と一緒に消す。
-            // 相手あての確認待ち（`companionreq#`）は、読むときに写真の側が無いものを落とす
-            await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: `companions#${id}` } }));
+            for (const sideId of photoSideRowIds(id)) {
+                await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: sideId } }));
+            }
         } catch (e) {
             console.error(`deleteMyPhoto: comments delete failed for ${id}:`, e);
             return jsonError(500, "削除に失敗しました。時間をおいてもう一度お試しください");

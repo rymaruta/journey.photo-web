@@ -442,11 +442,10 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             return jsonError(500, "画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
         }
 
-        // 元のストーリーも消す（返信の文書を先に。`deleteMyPhoto` と同じ順序）。
+        // 元のストーリーも消す（返信と票の文書は `deletePhotoById` が先に消す。`deleteMyPhoto` と同じ順序）。
         // 消せなくても写真の削除は成功で返す——実体はもう消えている
         if (sourceStory) {
             try {
-                await deletePhotoById(`storyreplies#${sourceStory}`);
                 await deletePhotoById(sourceStory);
             } catch (e) {
                 console.error(`deletePhoto: 元のストーリーを消せませんでした（${sourceStory}）:`, e);
