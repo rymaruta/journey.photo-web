@@ -102,6 +102,26 @@ describe("プロフィール編集: 変えた項目だけ送る", () => {
         expect(body).not.toHaveProperty("themeColor");
     });
 
+    // 2026-12-30: Instagram の欄を消した。保存ずみの値はサーバーに残すので、
+    // **画面にある文字の欄を全部直しても** `instagram` を送らない（空で上書きもしない）。
+    // 欄を id で拾って打つので、欄が戻ればここで落ちる
+    it("文字の欄を全部直して保存しても、instagram は送らない", async () => {
+        await openLoaded();
+        const ids = Array.from(document.querySelectorAll<HTMLElement>(
+            'input[type="text"][id^="profile-"], input[type="url"][id^="profile-"], textarea[id^="profile-"]',
+        )).map((el) => el.id).filter((id) => !id.startsWith("profile-song"));
+        for (const id of ids) await userEvent.type(document.getElementById(id)!, "x");
+        await save();
+
+        expect(savedBody()).toEqual({
+            username: "tabibitox",
+            displayName: "旅人x",
+            bio: "こんにちはx",
+            homeLocation: "x",
+            website: "https://example.comx",
+        });
+    });
+
     it("読み込めた値と同じ文字を打ち直しただけなら送らない", async () => {
         await openLoaded();
         const bio = screen.getByDisplayValue("こんにちは");

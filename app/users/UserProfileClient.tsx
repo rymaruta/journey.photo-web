@@ -78,7 +78,6 @@ type UserProfile = {
     username?: string;
     displayName?: string;
     bio?: string;
-    instagram?: string;
     website?: string;
     songUrl?: string;
     songStart?: number;
