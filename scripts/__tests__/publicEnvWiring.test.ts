@@ -27,7 +27,6 @@ const NOT_WIRED: Record<string, string> = {
     // 既定値を持つ（`lib/auth/config.ts` が ap-northeast-1 に落とす）
     NEXT_PUBLIC_AWS_REGION: "既定値がある",
     // 開発用のフォールバック。本番の書き込みは presign を通るので要らない
-    NEXT_PUBLIC_UPLOAD_API_KEY: "ローカル開発専用（本番は presign）",
     // 空＝その機能を出さない。使うと決めたときに配線する
     NEXT_PUBLIC_ADSENSE_CLIENT_ID: "空＝広告を出さない（未導入）",
     NEXT_PUBLIC_PLAUSIBLE_DOMAIN: "空＝Plausible を使わない（GA を使用中）",
