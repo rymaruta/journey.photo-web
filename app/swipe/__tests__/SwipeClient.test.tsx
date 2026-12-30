@@ -74,6 +74,27 @@ describe("未ログインでも払える", () => {
         expect(wantsInStorage()).toEqual([`SPOT-${first}`]);
     });
 
+    // 2026-12-30: 本番の反映がここで1回止まった。札が画面に出てから、キーの受け付けが新しい札に替わるまでに
+    // すき間があり（`useEffect` は描いたあとで走る）、その間のキーが捨てられていた
+    it("札が画面に出た瞬間のキーも効く（すき間で捨てない）", async () => {
+        let first: string | null = null;
+        const seen = new MutationObserver(() => {
+            const card = document.querySelector('[data-testid="swipe-card"]');
+            if (!card || first !== null) return;
+            first = card.getAttribute("data-slug");
+            window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+        });
+        seen.observe(document.body, { childList: true, subtree: true });
+        try {
+            show();
+            await waitFor(() => expect(first).not.toBeNull());
+            await waitFor(() => expect(currentSlug()).not.toBe(first));
+            expect(wantsInStorage()).toEqual([`SPOT-${first}`]);
+        } finally {
+            seen.disconnect();
+        }
+    });
+
     it("写真の出典を写真と一緒に出す（観光スポットの頁と同じ形）", async () => {
         show();
         await screen.findByTestId("swipe-card");
