@@ -3,8 +3,8 @@ import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { updateUserList, readUserList } from "./userList";
 import { lookupListIdentity, deletedAmong } from "./notify";
-import { hiddenUserIds } from "./blockCheck";
 import { isUserId } from "./userId";
+import { hiddenOrNone } from "./hiddenOrNone";
 
 // 「この写真にいいねした人」の一覧（2026-12-19 アプリの板「最高の案」の案5・journey.photo-ios）。
 //
@@ -79,10 +79,7 @@ export const getPhotoLikers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         }
         const [list, hidden] = await Promise.all([
             readUserList(likersId(photoId), isUserId, `likers#${photoId}`),
-            hiddenUserIds(me).catch((e: unknown) => {
-                console.error("getPhotoLikers: ブロック一覧を読めませんでした:", e);
-                return new Set<string>();
-            }),
+            hiddenOrNone(me, "getPhotoLikers"),
         ]);
         // 自分のいいねは一覧に出さない（自分の写真に自分で押した回）
         const visible = list.filter((id) => id !== me && !hidden.has(id));

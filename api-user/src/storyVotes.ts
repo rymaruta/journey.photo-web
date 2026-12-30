@@ -3,11 +3,9 @@ import { DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
-import { isBlocked } from "./blockCheck";
-import { isFollowing } from "./followCheck";
-import { canViewStoryAudience } from "./storyAudience";
 import { isStoryVote, type StoryText, type StoryVoteChoice, type StoryVoteState } from "./storyText";
 import { assertLiveCaller } from "./liveCaller";
+import { canReachStory, cancellationReasons, loadStory, storyOwnerOf } from "./storyGate";
 
 /**
  * ストーリーの投票スタンプ（2択）に票を入れる。
@@ -122,28 +120,6 @@ export async function storyVoteState(storyId: string, uid: string, isOwner: bool
     }
 }
 
-type StoryItem = {
-    story?: boolean; userId?: string; uploadedBy?: string;
-    expiresAt?: string; texts?: unknown;
-    /** 見せる範囲。無い＝全員（`storyAudience.ts`） */
-    audience?: unknown;
-};
-
-async function loadStory(storyId: string): Promise<StoryItem | null> {
-    const item = await getRow<StoryItem>(storyId);
-    if (!item || item.story !== true) return null;
-    return item;
-}
-
-type Cancel = { Code?: string };
-/** `TransactWriteItems` が断った理由（並び順は `TransactItems` と同じ） */
-function cancellationReasons(e: unknown): Cancel[] {
-    const err = e as { name?: string; CancellationReasons?: Cancel[] };
-    return err.name === "TransactionCanceledException" && Array.isArray(err.CancellationReasons)
-        ? err.CancellationReasons
-        : [];
-}
-
 /** POST /stories/{id}/vote — 2択に票を入れる（認証必要・1人1票） */
 export const voteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const uid = getUserId(event);
@@ -162,22 +138,13 @@ export const voteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     try {
         const story = await loadStory(storyId);
         if (!story) return jsonError(404, "ストーリーが見つかりません");
-        const ownerId = story.userId ?? story.uploadedBy;
         // 自分の問いに自分で答えない（`postStoryReply` と同じ判断）
-        if (ownerId === uid) return jsonError(400, "自分の投票には票を入れられません");
+        if (storyOwnerOf(story) === uid) return jsonError(400, "自分の投票には票を入れられません");
         // 期限切れは「もう無い」（行が残っているのは掃除が1時間ごとだから）
         if (story.expiresAt && String(story.expiresAt) <= new Date().toISOString()) {
             return jsonError(404, "ストーリーが見つかりません");
         }
-        // **ブロック・追っていない相手は 404**（相手の関係を教えない。
-        // `viewStory` / `postStoryReply` と同じ門。**画面側だけの防御を作らない**）
-        if (ownerId && await isBlocked(ownerId, uid)) return jsonError(404, "ストーリーが見つかりません");
-        if (ownerId && ownerId !== uid
-            && !await isFollowing(ownerId, uid)) {
-            return jsonError(404, "ストーリーが見つかりません");
-        }
-        // 🔴 「親しい友達だけ」は名簿に居ない人には 404（`postStoryReply` と同じ門）
-        if (!await canViewStoryAudience(story, uid)) return jsonError(404, "ストーリーが見つかりません");
+        if (!await canReachStory(story, uid)) return jsonError(404, "ストーリーが見つかりません");
         // 投票スタンプの無いストーリーには入れられない（票の行き先が無い）。
         // 400 で理由を言う——投稿の中身の話で、相手の設定ではない
         if (!storyHasVote(story.texts)) return jsonError(400, "この投稿に投票はありません");

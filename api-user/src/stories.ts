@@ -26,6 +26,8 @@ import { parseSharedPhotoId, checkSharedPhoto, unviewableSharedPhotos, NOT_OWN_P
 import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller } from "./liveCaller";
 import { sharesKeptMedia, storyOwnMediaKeys } from "./storyKeptMedia";
+import { hiddenOrNone } from "./hiddenOrNone";
+import { readAll } from "./readAll";
 
 // バケット名の検証と S3 の削除は `s3Delete.ts` に寄せた（未設定なら
 // そちらの読み込みで止まる）。
@@ -93,23 +95,16 @@ async function countRecentStories(userId: string): Promise<number> {
  */
 async function queryStories(filter: "active" | "expired"): Promise<Record<string, unknown>[]> {
     const now = new Date().toISOString();
-    const items: Record<string, unknown>[] = [];
-    let lastKey: Record<string, unknown> | undefined;
     try {
-        do {
-            const res = await ddb.send(new QueryCommand({
-                TableName: PHOTOS_TABLE,
-                IndexName: STORY_INDEX,
-                KeyConditionExpression: filter === "active"
-                    ? "storyFeed = :k AND expiresAt > :now"
-                    : "storyFeed = :k AND expiresAt <= :now",
-                ExpressionAttributeValues: { ":k": STORY_FEED_KEY, ":now": now },
-                ExclusiveStartKey: lastKey,
-            }));
-            items.push(...((res.Items ?? []) as Record<string, unknown>[]));
-            lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
-        } while (lastKey);
-        return items;
+        return await readAll((ExclusiveStartKey) => ddb.send(new QueryCommand({
+            TableName: PHOTOS_TABLE,
+            IndexName: STORY_INDEX,
+            KeyConditionExpression: filter === "active"
+                ? "storyFeed = :k AND expiresAt > :now"
+                : "storyFeed = :k AND expiresAt <= :now",
+            ExpressionAttributeValues: { ":k": STORY_FEED_KEY, ":now": now },
+            ExclusiveStartKey,
+        })));
     } catch (e) {
         const name = (e as { name?: string }).name;
         if (name !== "ValidationException" && name !== "ResourceNotFoundException") throw e;
@@ -121,30 +116,23 @@ async function queryStories(filter: "active" | "expired"): Promise<Record<string
 /** GSI が無い環境向けのフォールバック。テーブル全体を読むので遅い */
 async function scanStories(filter: "active" | "expired"): Promise<Record<string, unknown>[]> {
     const now = new Date().toISOString();
-    const items: Record<string, unknown>[] = [];
-    let lastKey: Record<string, unknown> | undefined;
-    do {
-        const res = await ddb.send(new ScanCommand({
-            TableName: PHOTOS_TABLE,
-            // 期限切れから**棚へ移した行（`storyFeed` を外し `archivedAt` を刻んだ）
-            // だけを除く**。GSI の経路は `storyFeed` がキーなので自然にそうなるが、
-            // Scan はテーブル全体を見るので、ここで落とさないと**毎時アーカイブを
-            // 撫で直す**。
-            //   - `storyFeed` が在る → 拾う（刻まれたのに残る半端な行も、
-            //     棚へ移す条件式と同じ物差しで拾って直せる）
-            //   - `storyFeed` が無くても `archivedAt` が無い → 拾う。**索引が生える
-            //     前の古い行**がここ——外すと、GSI の無い環境でその行と S3 の
-            //     実体が永久に消えない（一度そう書いて狭めすぎた）
-            FilterExpression: filter === "active"
-                ? "story = :t AND expiresAt > :now"
-                : "story = :t AND expiresAt <= :now AND (attribute_exists(storyFeed) OR attribute_not_exists(archivedAt))",
-            ExpressionAttributeValues: { ":t": true, ":now": now },
-            ExclusiveStartKey: lastKey,
-        }));
-        items.push(...((res.Items ?? []) as Record<string, unknown>[]));
-        lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
-    } while (lastKey);
-    return items;
+    return readAll((ExclusiveStartKey) => ddb.send(new ScanCommand({
+        TableName: PHOTOS_TABLE,
+        // 期限切れから**棚へ移した行（`storyFeed` を外し `archivedAt` を刻んだ）
+        // だけを除く**。GSI の経路は `storyFeed` がキーなので自然にそうなるが、
+        // Scan はテーブル全体を見るので、ここで落とさないと**毎時アーカイブを
+        // 撫で直す**。
+        //   - `storyFeed` が在る → 拾う（刻まれたのに残る半端な行も、
+        //     棚へ移す条件式と同じ物差しで拾って直せる）
+        //   - `storyFeed` が無くても `archivedAt` が無い → 拾う。**索引が生える
+        //     前の古い行**がここ——外すと、GSI の無い環境でその行と S3 の
+        //     実体が永久に消えない（一度そう書いて狭めすぎた）
+        FilterExpression: filter === "active"
+            ? "story = :t AND expiresAt > :now"
+            : "story = :t AND expiresAt <= :now AND (attribute_exists(storyFeed) OR attribute_not_exists(archivedAt))",
+        ExpressionAttributeValues: { ":t": true, ":now": now },
+        ExclusiveStartKey,
+    })));
 }
 
 // GET /stories — 有効期限内のストーリー一覧（ログインユーザー限定）
@@ -777,10 +765,7 @@ export const getStoryViewers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
             : await Promise.all([
                 deletedAmong(entries.map(([userId]) => userId)).then(withUnreadAsDeleted),
                 // 読めなければ一覧は返す（`getStories` と同じ判断）
-                hiddenUserIds(callerId).catch((e) => {
-                    console.error("getStoryViewers: ブロック一覧を読めませんでした:", e);
-                    return new Set<string>();
-                }),
+                hiddenOrNone(callerId, "getStoryViewers"),
             ]);
         const viewers = entries
             .filter(([userId]) => !hidden.has(userId))

@@ -9,6 +9,7 @@ import { jsonError, json, decodeBody } from "./http";
 import { requireEnv } from "./env";
 import LEDGER from "./data/lightLedger.json";
 import { ipBucket } from "./ipBucket";
+import { readAll } from "./readAll";
 
 // 回線のまとまり（IPv6 は /64）。Apple の地図のトークンの口（`mapkitToken.ts`）も使うので分けた
 export { ipBucket };
@@ -323,21 +324,14 @@ async function readCounts(month: string): Promise<Map<string, number>> {
 /** 古い重なり止め・日の上限・塩の行を消す（25 件ずつまとめて・消せなかった分はやり直す） */
 async function cleanup(month: string, day: string): Promise<number> {
     let removed = 0;
-    let start: Record<string, unknown> | undefined;
-    const expired: string[] = [];
-    do {
-        const res = await ddb.send(new ScanCommand({
-            TableName: PHOTOS_TABLE,
-            ProjectionExpression: "id",
-            FilterExpression: "begins_with(id, :a) OR begins_with(id, :b) OR begins_with(id, :c) OR begins_with(id, :d)",
-            ExpressionAttributeValues: { ":a": "wantby#", ":b": "wantday#", ":c": "wantip#", ":d": "wantsalt#" },
-            ExclusiveStartKey: start,
-        }));
-        for (const it of (res.Items ?? []) as { id: string }[]) {
-            if (isExpiredRow(it.id, month, day)) expired.push(it.id);
-        }
-        start = res.LastEvaluatedKey as Record<string, unknown> | undefined;
-    } while (start);
+    const rows = await readAll((ExclusiveStartKey) => ddb.send(new ScanCommand({
+        TableName: PHOTOS_TABLE,
+        ProjectionExpression: "id",
+        FilterExpression: "begins_with(id, :a) OR begins_with(id, :b) OR begins_with(id, :c) OR begins_with(id, :d)",
+        ExpressionAttributeValues: { ":a": "wantby#", ":b": "wantday#", ":c": "wantip#", ":d": "wantsalt#" },
+        ExclusiveStartKey,
+    })));
+    const expired = rows.map((it) => String(it.id)).filter((id) => isExpiredRow(id, month, day));
     for (let i = 0; i < expired.length; i += 25) {
         let requests: Record<string, unknown>[] = expired.slice(i, i + 25).map((id) => ({ DeleteRequest: { Key: { id } } }));
         for (let tries = 0; requests.length > 0 && tries < 5; tries++) {

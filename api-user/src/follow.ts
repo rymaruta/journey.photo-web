@@ -9,10 +9,11 @@ import { updateUserList } from "./userList";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName, lookupListIdentity, deletedAmong } from "./notify";
 import { isUserId } from "./userId";
-import { hiddenUserIds, isBlocked } from "./blockCheck";
+import { isBlocked } from "./blockCheck";
 import { followMarkerId, followingId, followersId } from "./followCheck";
 import { isDeletedProfile } from "./types";
 import { assertLiveCaller } from "./liveCaller";
+import { hiddenOrNone } from "./hiddenOrNone";
 
 // `isUserId` は `userId.ts` へ移した（`block.ts` も同じ判定が要るため。
 // **複製した規則は静かにずれる**——このリポジトリが何度も踏んでいる形）。
@@ -658,10 +659,7 @@ const FOLLOWING_PAGE = 50;
  */
 async function withoutHidden(list: string[], me: string | undefined, where: string): Promise<string[]> {
     if (!me || list.length === 0) return list;
-    const hidden = await hiddenUserIds(me).catch((e) => {
-        console.error(`${where}: ブロック一覧を読めませんでした:`, e);
-        return new Set<string>();
-    });
+    const hidden = await hiddenOrNone(me, where);
     return hidden.size === 0 ? list : list.filter((id) => !hidden.has(id));
 }
 

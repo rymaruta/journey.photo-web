@@ -5,8 +5,8 @@ import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json } from "./http";
 import { notifsId, NOTIFS_MAX, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, visibleUnread } from "./notify";
-import { hiddenUserIds } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
+import { hiddenOrNone } from "./hiddenOrNone";
 
 // 通知の取得と既読化。
 // 通知本体は "notifs#<uid>" 文書に { items: Notif[], unread: number } として持つ。
@@ -44,10 +44,7 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
         const [hidden, gone] = all.length === 0
             ? [new Set<string>(), new Set<string>()]
             : await Promise.all([
-                hiddenUserIds(uid).catch((e) => {
-                    console.error("getNotifications: ブロック一覧を読めませんでした:", e);
-                    return new Set<string>();
-                }),
+                hiddenOrNone(uid, "getNotifications"),
                 deletedAmong(all.map((n) => (n as { byId?: unknown }).byId)).then(withUnreadAsDeleted),
             ]);
         const visible = (n: unknown): boolean => {

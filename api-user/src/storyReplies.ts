@@ -7,16 +7,15 @@ import { isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { withTimeout } from "./withTimeout";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
-import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
+import { pushNotification, displayNameOf, DEFAULT_NAME } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
-import { isBlocked, hiddenUserIds } from "./blockCheck";
-import { isFollowing } from "./followCheck";
 import { storyAllowsReplies } from "./storyVisibility";
-import { canViewStoryAudience } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller, assertLiveCaller } from "./liveCaller";
 import { isMessageId, mirrorStoryReplyToDm, type StoryMirror } from "./dm";
 import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
+import { hiddenOrNone } from "./hiddenOrNone";
+import { canReachStory, loadStory, maskDeletedNames, storyOwnerOf, type StoryRow } from "./storyGate";
 
 /**
  * ストーリーへの返信とリアクション。
@@ -166,24 +165,6 @@ export async function storyReplyCounts(storyId: string, hidden: ReadonlySet<stri
     }
 }
 
-type StoryItem = {
-    story?: boolean; userId?: string; uploadedBy?: string;
-    src?: string; expiresAt?: string;
-    /** 返信を受けるか。無い＝受ける（同上） */
-    allowReplies?: unknown;
-    /** 見せる範囲。無い＝全員（`storyAudience.ts`） */
-    audience?: unknown;
-    /** 届いた返信の数。一度も書けていなければ無い */
-    replyCount?: unknown;
-};
-
-/** ストーリーを引いて、返信を受け付けてよいかまで見る */
-async function loadStory(storyId: string): Promise<StoryItem | null> {
-    const item = await getRow<StoryItem>(storyId);
-    if (!item || item.story !== true) return null;
-    return item;
-}
-
 /**
  * POST /stories/{id}/replies — 返信またはリアクションを送る（認証必要）。本文 `{ text?, emoji?, id? }`。
  *
@@ -217,7 +198,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     try {
         const story = await loadStory(storyId);
         if (!story) return jsonError(404, "ストーリーが見つかりません");
-        const ownerId = story.userId ?? story.uploadedBy;
+        const ownerId = storyOwnerOf(story);
         // **自分のストーリーには返信できない。** 自分宛ての通知を作る意味が
         // 無い（`viewStory` が本人の閲覧を記録しないのと同じ判断）
         if (ownerId === uid) return jsonError(400, "自分のストーリーには返信できません");
@@ -225,25 +206,8 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         if (isStoryExpired(story)) {
             return jsonError(404, "ストーリーが見つかりません");
         }
-        // **ブロックされていたら送れない。** ここは返信を足したことで
-        // 生まれた「誰でも誰の通知にも文字を送れる」口の出口
-        // （1ストーリー10件 × 1日20本）。**404 で返す**——「ブロック
-        // されています」と言うと、相手の操作を教えることになる
-        // （持ち主でない相手に 404 を返しているのと同じ判断）
-        if (ownerId && await isBlocked(ownerId, uid)) return jsonError(404, "ストーリーが見つかりません");
-        // **フォローしている人しか返せない。** ストーリーはフォロワーだけが
-        // 見るもの（`storyVisibility.ts` の節）。見えないはずのものに反応が
-        // 届く＝通知に相手の名前が出るので、ブロックと同じく **404**。
-        // 一覧ではなくマーカー1件で確かめる（`isBlocked` と同じ形）
-        if (ownerId && ownerId !== uid
-            && !await isFollowing(ownerId, uid)) {
-            return jsonError(404, "ストーリーが見つかりません");
-        }
-        // 🔴 **「親しい友達だけ」は名簿に居ない人には 404**（フォローの門と同じ向き。
-        // 見えないはずのものに反応が届くと、通知に相手の名前が出る）。読めなければ 404
-        if (!await canViewStoryAudience(story, uid)) {
-            return jsonError(404, "ストーリーが見つかりません");
-        }
+        // 見えないはずのものに反応が届くと、通知に相手の名前が出る。理由を言わずに 404
+        if (!await canReachStory(story, uid)) return jsonError(404, "ストーリーが見つかりません");
         // **「返信を許可」を切っていたら受けない。**
         //
         // こちらは **403 ＋ 理由**。隠す意味が無いため——投稿者が切っていれば
@@ -514,7 +478,7 @@ function replyDone(reply: StoryReply, mirror: StoryMirror | null) {
  *   - 返信の数: 一度も書けていないとき（投稿者が返信の一覧を開けない）だけ書く
  */
 async function sameReplyAgain(
-    story: StoryItem, storyId: string, ownerId: string | undefined, reply: StoryReply, count: number,
+    story: StoryRow, storyId: string, ownerId: string | undefined, reply: StoryReply, count: number,
 ) {
     const mirror = await mirrorReply(storyId, ownerId, reply);
     if (typeof story.replyCount !== "number") {
@@ -545,7 +509,7 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         if (!story) return jsonError(404, "ストーリーが見つかりません");
         // **返信は公開の議論ではない。** 所有者以外には返さない
         // （`getStoryViewers` と同じ）
-        if ((story.userId ?? story.uploadedBy) !== callerId) return jsonError(403, "権限がありません");
+        if (storyOwnerOf(story) !== callerId) return jsonError(403, "権限がありません");
         // **期限が切れたら、届いた返信も読めない。** 文書を消すのは掃除
         // （最長およそ1時間後。アーカイブへ移す行はそのときに消す）なので、
         // その間もここで出さない。返信は相手が「24時間で消える」つもりで
@@ -577,20 +541,12 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
         const hidden = all.length === 0
             ? new Set<string>()
             // 読めなければ一覧は返す（`getStories` と同じ判断）
-            : await hiddenUserIds(callerId).catch((e) => {
-                console.error("getStoryReplies: ブロック一覧を読めませんでした:", e);
-                return new Set<string>();
-            });
+            : await hiddenOrNone(callerId, "getStoryReplies");
         const visible = hidden.size === 0 ? all : all.filter((r) => !hidden.has(r.uid));
         const items = visible.slice(-REPLIES_MAX).reverse().map(publicReply);   // 末尾追記なので後ろが新しい
-        // 退会した人の名前は出さない（`getComments` と同じ）。0件なら引きに行かない
-        const gone = items.length === 0 ? new Set<string>() : withUnreadAsDeleted(await deletedAmong(items.map((r) => r.uid)));
-        const safeItems = gone.size === 0
-            ? items
-            : items.map((r) => (gone.has(r.uid) ? { ...r, name: DELETED_USER_NAME, deleted: true } : r));
         // 本人向けの内容。共有キャッシュに載せない
         // `count` も落としたあとの数（この応答の中で食い違わせない）
-        return json(200, { items: safeItems, count: visible.length }, NO_STORE);
+        return json(200, { items: await maskDeletedNames(items), count: visible.length }, NO_STORE);
     } catch (e) {
         console.error("getStoryReplies error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -638,7 +594,7 @@ export const reportStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
     try {
         const story = await loadStory(storyId);
         // 投稿者以外には「無い」（返信の実在を探らせない）
-        if (!story || (story.userId ?? story.uploadedBy) !== me) return jsonError(404, "返信が見つかりません");
+        if (!story || storyOwnerOf(story) !== me) return jsonError(404, "返信が見つかりません");
         const reply = (await readReplies(storyId, true)).find((r) => r.id === replyId);
         if (!reply) return jsonError(404, "返信が見つかりません");
         if (reply.uid === me) return jsonError(400, "自分の返信は通報できません");
