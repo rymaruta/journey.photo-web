@@ -10,7 +10,7 @@ import { placeNameAndRegion } from "../metaPlace";
 import { photoAltText, relatedPhotoAlt } from "../photoAlt";
 import { buildPlaceIndex } from "../placeIndex";
 import { OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT } from "../placeName";
-import { installPlaceTable, leadingAreas, placeLine, placeListParts, placeParts, placeTableMissing, resetPlaceTableForTest } from "../placeParts";
+import { installPlaceTable, leadingAreas, placeLine, placeListParts, placeParts, placeTableMissing, recordPlaceLookups, resetPlaceTableForTest } from "../placeParts";
 
 /**
  * **ブラウザが持つ控え（`place-index.json`）と、表を丸ごと引いた答えが同じになること**（2026-12-30）。
@@ -66,6 +66,18 @@ describe("控えに無い撮影地（ビルドのあとに投稿された写真�
         expect(buildPlaceIndex([{ location: "エズ, フランス" }, { location: "ローマ" }, { location: "知らない村" }, { location: undefined }, {}]))
             .toEqual({ areas: ["ローマ"], contextAreas: ["エズ"], others: ["知らない村"] });
         expect(buildPlaceIndex([])).toEqual({ areas: [], contextAreas: [], others: [] });
+    });
+
+    it("一覧の札の名前（`placeListParts`）と頁の題の分け方（`leadingAreas`）が引く言葉も入る", () => {
+        // 「, 」で切った1つ目を、空白を含んだまま引く
+        expect(buildPlaceIndex([{ location: "パレ ガルニエ, 9区, パリ, フランス" }]).others).toContain("パレ ガルニエ");
+        // 県の後ろの施設名を、地域かどうか見る
+        const locations = ["山口県 長門市 元乃隅神社", "コロッセオ, チェリオ, ローマ, Roma Capitale, イタリア"];
+        const index = buildPlaceIndex(locations.map((location) => ({ location })));
+        const looked = recordPlaceLookups(OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT, () => {
+            for (const l of locations) { placeListParts(l); leadingAreas(l); }
+        });
+        expect([...index.areas, ...index.contextAreas, ...index.others]).toEqual(expect.arrayContaining(looked));
     });
 });
 
