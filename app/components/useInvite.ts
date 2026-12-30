@@ -26,6 +26,7 @@ export function useInvite<T>({ path, token, read, onJoined, joinedMessage, alrea
     useEffect(() => {
         if (!token) {
             setError("招待リンクが正しくありません");
+            setInvite(null);
             return;
         }
         let alive = true;

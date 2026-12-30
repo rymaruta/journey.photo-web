@@ -43,6 +43,15 @@ beforeEach(() => {
 });
 
 describe("旅行プランへのお誘い", () => {
+    it("開いたあとにリンクの札が無くなったら、前のプランを残さず理由を出す", async () => {
+        const { rerender } = render(<Page />);
+        await screen.findByRole("heading", { name: "秋の金沢" });
+        q.t = "";
+        rerender(<Page />);
+        expect(await screen.findByRole("alert")).toHaveTextContent("招待リンクが正しくありません");
+        expect(screen.queryByRole("heading", { name: "秋の金沢" })).toBeNull();
+    });
+
     it("未ログインでも題と日付・人数・場所の数が見え、ログインへ戻り先つきで送る", async () => {
         render(<Page />);
         expect(await screen.findByRole("heading", { name: "秋の金沢" })).toBeInTheDocument();
