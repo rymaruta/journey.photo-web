@@ -148,10 +148,9 @@ describe("入力欄の角", () => {
         expect(shared).toMatch(/SETTINGS_INPUT_CLASS =\s*"[^"]*\brounded-field\b/);
     });
 
-    it("欄を包む枠（投稿の位置情報）と、欄の前の「@」も同じ角", () => {
+    it("欄を包む枠（投稿の位置情報）も同じ角", () => {
         expect(readFileSync(join(ROOT, "app/user/upload/page.tsx"), "utf8"))
             .toMatch(/<div className="flex items-center gap-2 rounded-field bg-surface-2 border border-line px-3 focus-within:/);
-        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toContain("rounded-l-field\">@</span>");
     });
 });
 

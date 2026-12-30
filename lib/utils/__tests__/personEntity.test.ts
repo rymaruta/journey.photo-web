@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { personEntity, safeSameAs, instagramUrl } from "../personEntity";
+import { personEntity, safeSameAs } from "../personEntity";
 import { spacelessName } from "../nameVariants";
 
 /**
@@ -26,10 +26,10 @@ describe("人の構造化データ", () => {
 
     it("自己紹介と外部リンクを出す（同定の手がかり）", () => {
         const p = personEntity({ ...base, profile: {
-            bio: "旅の写真を撮っています", website: "https://example.com/me", instagram: "ryuhei",
+            bio: "旅の写真を撮っています", website: "https://example.com/me",
         } });
         expect(p.description).toBe("旅の写真を撮っています");
-        expect(p.sameAs).toEqual(["https://example.com/me", "https://www.instagram.com/ryuhei/"]);
+        expect(p.sameAs).toEqual(["https://example.com/me"]);
     });
 
     // **無い項目は生やさない**（空の description は出さない方がよい）
@@ -54,22 +54,12 @@ describe("人の構造化データ", () => {
         expect(safeSameAs(" http://example.com ")).toBe("http://example.com/");
     });
 
-    it("Instagram は @名でも URL でも受ける（他所のホストは受けない）", () => {
-        expect(instagramUrl("@ryuhei")).toBe("https://www.instagram.com/ryuhei/");
-        expect(instagramUrl("ryuhei")).toBe("https://www.instagram.com/ryuhei/");
-        expect(instagramUrl("https://www.instagram.com/ryuhei/")).toBe("https://www.instagram.com/ryuhei/");
-        expect(instagramUrl("https://evil.example/ryuhei"), "別のホストを通している").toBeUndefined();
-        expect(instagramUrl("ryu hei"), "空白入りを URL に混ぜている").toBeUndefined();
-        expect(instagramUrl("../../etc"), "パスを混ぜている").toBeUndefined();
-        expect(instagramUrl("")).toBeUndefined();
-    });
-
-    // **片方だけでも出す**（両方揃うまで待たない）
-    it("リンクが片方だけでも出す", () => {
-        expect(personEntity({ ...base, profile: { website: "https://a.example" } }).sameAs)
-            .toEqual(["https://a.example/"]);
-        expect(personEntity({ ...base, profile: { instagram: "x" } }).sameAs)
-            .toEqual(["https://www.instagram.com/x/"]);
+    // 編集の欄を消したので（2026-12-30）本人が直せない。控えに残っていても出さない
+    it("Instagram は sameAs に出さない", () => {
+        const stored = { website: "https://a.example", instagram: "ryuhei" };
+        expect(personEntity({ ...base, profile: stored }).sameAs).toEqual(["https://a.example/"]);
+        const only = { instagram: "ryuhei" };
+        expect("sameAs" in personEntity({ ...base, profile: only as object })).toBe(false);
     });
 });
 
