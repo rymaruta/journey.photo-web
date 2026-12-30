@@ -13,6 +13,7 @@ import { ROUTES } from "@/lib/routes";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import { MapIcon, ArrowUpOnSquareIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useToast } from "@/lib/hooks/useToast";
+import { dropUrlParam } from "@/lib/utils/urlParam";
 import { shareUrl } from "@/lib/utils/share";
 import type { PhotoCreator } from "@/lib/utils/photoCreators";
 import SpotRows, { type SpotRow } from "./SpotRows";
@@ -179,13 +180,9 @@ export default function SpotGuideClient({ spot, photos, creators = [], autoNote 
      */
     const [justPosted, setJustPosted] = React.useState(false);
     React.useEffect(() => {
-        try {
-            const url = new URL(window.location.href);
-            if (url.searchParams.get("posted") !== "1") return;
-            setJustPosted(true);
-            url.searchParams.delete("posted");
-            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-        } catch { /* ignore */ }
+        if (new URLSearchParams(window.location.search).get("posted") !== "1") return;
+        setJustPosted(true);
+        dropUrlParam("posted");
     }, []);
     const mapHero = usesMapHero(spot);
     // 上の写真の列で読めずに外した作例（頁の最後の「作例について」から外す）

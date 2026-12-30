@@ -18,6 +18,7 @@ import { extractExifFromFile, extractCameraExif, reverseGeocode } from "../../..
 import { readSharedResult, clearSharedPayload } from "../../../lib/utils/shareStore";
 import { saveUploadDraft, readUploadDraft, clearUploadDraft, allowUploadDraft, draftSlot, type DraftDest } from "../../../lib/utils/uploadDraft";
 import { ROUTES } from "../../../lib/routes";
+import { dropUrlParam } from "../../../lib/utils/urlParam";
 import { formatStoredDateTime } from "../../../lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import { uploadingAlert, useUnsavedWork } from "../../../lib/utils/unsavedWork";
@@ -111,8 +112,13 @@ type Item = {
     metaRead?: boolean;
 };
 
-/** 前回のサムネを使い回すときにアップロード処理を飛ばすための合図 */
-class SkipThumb extends Error {}
+type CameraExif = Awaited<ReturnType<typeof extractCameraExif>>;
+
+/** S3 に上げ終わって、あとは保存するだけの1枚 */
+type UploadedPhoto = {
+    item: Item; key: string; publicUrl: string; thumbUrl?: string;
+    dominantColor?: string | null; blurDataURL?: string | null;
+};
 
 function makeId() {
     return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -235,11 +241,7 @@ function UploadPageInner() {
         setSpotFailed(false);
         spotPendingRef.current.clear();
         spotPostedRef.current = false;
-        try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete("spot");
-            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-        } catch { /* ignore */ }
+        dropUrlParam("spot");
     }, []);
 
     /**
@@ -279,11 +281,7 @@ function UploadPageInner() {
         inspiredRemovedRef.current = inspiredParam;
         setInspired(null);
         inspiredCarrierRef.current = new InspiredCarrier();
-        try {
-            const url = new URL(window.location.href);
-            url.searchParams.delete("inspiredBy");
-            window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-        } catch { /* ignore */ }
+        dropUrlParam("inspiredBy");
     }, [inspiredParam]);
 
     /** 下の帯の高さを `--page-bar-h` に出す（`body` がそのぶん下を空ける）。
@@ -829,11 +827,7 @@ function UploadPageInner() {
             // **`history.state` は必ず引き継ぐ**——`replaceState({})` で
             // Next の内部キーを潰し、戻るが `location.reload()` に落ちた
             // 事故がある（`aadd283`）。
-            if (fromShare && typeof window !== "undefined") {
-                const url = new URL(window.location.href);
-                url.searchParams.delete("from");
-                window.history.replaceState(window.history.state, "", url.toString());
-            }
+            if (fromShare) dropUrlParam("from");
             // **黙って空の画面にしない。** 共有シートから送ると SW がここへ
             // 飛ばすので、利用者は「送ったのに写真が入っていない」画面を見る。
             // 受け皿を開けない端末（プライベートモード・ストレージ拒否）も、
@@ -1186,7 +1180,16 @@ function UploadPageInner() {
             // （しかも撮影日・サムネURL・代表色・ぼかしも受け取らないので全部捨てられる）。
             // ユーザーAPI側は isAdmin を見て100枚制限だけ免除している。
             const { userFetch, readApiError } = await import("../../../lib/utils/api");
-            const apiFetch = userFetch;
+            /** やめた（中断した）ための例外か。**`e` は null でも来る** */
+            const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === "AbortError" || signal.aborted;
+            /**
+             * 上げたかもしれない実体を捨てる。**やめたときは待つ**（投げっぱなしだと DELETE が飛ぶ前に離脱できる）が、
+             * 待ち続けない——返らない回線こそ「やめる」が要るので、上限を切って画面を先に返す
+             */
+            const discardStale = async (keys: string[]) => {
+                if (signal.aborted) await waitAtMost(discardKeys(keys), CANCEL_DISCARD_WAIT_MS);
+                else void discardKeys(keys);
+            };
 
             const tagList = tags ? uniqueTags(tags) : undefined;
             // 編集画面と同じ理由（`app/user/edit/page.tsx` を見よ）。
@@ -1224,10 +1227,7 @@ function UploadPageInner() {
             /** まとめる回に、S3 へ上げ終わったぶんを控える（1枚目が表紙） */
             // 寸法（`width`/`height`）はこの画面が持っていないので送らない
             // ——ビルド（`generate-thumbnails.js`）が埋める
-            const group: Array<{
-                item: Item; key: string; publicUrl: string; thumbUrl?: string;
-                dominantColor?: string | null; blurDataURL?: string | null;
-            }> = [];
+            const group: UploadedPhoto[] = [];
 
             let successCount = 0;
             // **失敗は別に数える。** やめたときは「上げていない残り」が出るので
@@ -1238,8 +1238,75 @@ function UploadPageInner() {
             let cancelled = false;
             /** まとめた保存の要求を送ったあとにやめた（サーバーで保存が通っているかもしれない） */
             let stoppedDuringGroupSave = false;
-            /** まとめた保存の要求を出して、まだ応答を受け取っていない */
-            let groupSaveSent = false;
+            /** 保存の要求を出して、通ったか断られたかがまだ分からない */
+            let saveUnanswered = false;
+
+            /** 投稿を1件保存する。`rest` は2枚目以降（1件にまとめる回だけ）で、題・説明・撮影地は1枚目のもの */
+            const savePost = async (cover: UploadedPhoto, exif: CameraExif, rest: UploadedPhoto[] = []) => {
+                const { item } = cover;
+                saveUnanswered = false;
+                // 撮影地座標: GPS自動入力がONのときのみ、約1km精度に丸めて保存
+                const coords = gpsAutofill && item.latitude !== undefined && item.longitude !== undefined
+                    ? { lat: Math.round(item.latitude * 100) / 100, lng: Math.round(item.longitude * 100) / 100 }
+                    : undefined;
+                // **重い処理のあとにもう一度見る。** 代表色・ぼかし・EXIF はどれも `signal` を見ない
+                if (signal.aborted) throw new DOMException("cancelled", "AbortError");
+                // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
+                const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
+                saveUnanswered = true;
+                const response = await userFetch("/upload/save", {
+                    method: "POST",
+                    signal,
+                    body: JSON.stringify({
+                        key: cover.key, publicUrl: cover.publicUrl,
+                        published,
+                        // 撮影日。送らないと投稿日で代わりにされ、年表の並びが狂う
+                        date: item.dateTimeOriginal || undefined,
+                        title: item.title || undefined,
+                        description: item.description || undefined,
+                        location: item.location || undefined,
+                        category: category || undefined,
+                        tags: tagList,
+                        coords,
+                        // 一覧での切り抜き位置。動かしていなければ送らない（中央が既定）
+                        focalPoint: item.focalPoint,
+                        dominantColor: cover.dominantColor || undefined,
+                        blurDataURL: cover.blurDataURL || undefined,
+                        thumbUrl: cover.thumbUrl || undefined,
+                        exif: Object.keys(exif).length > 0 ? exif : undefined,
+                        // 共同アルバム（案C）。メンバーでなければサーバーが断る
+                        albumId: albumId || undefined,
+                        // 撮影スポットの画面から来て、**この写真がその近くで、撮影地に名前を含むとき**だけ spotId。
+                        // 自動の候補は書かず、本人が切ったときだけ外した印（`spotUploadAuto.ts`）
+                        ...uploadSpotFields({ target: spot, index: autoIndex, item, off: autoOffFor(autoChoice, dismissal, item.id, autoUploadSpot(autoIndex, item)) }),
+                        inspiredBy: inspiredId || undefined,
+                        ...audienceForSave(audience),
+                        // サーバーは表紙と同じ厳しさで確かめ、通らないぶんは黙って落とす（`photoImages.ts`）
+                        extraImages: rest.length === 0 ? undefined : rest.map((g) => ({
+                            src: g.publicUrl, key: g.key,
+                            thumbSrc: g.thumbUrl || undefined,
+                            dominantColor: g.dominantColor || undefined,
+                            blurDataURL: g.blurDataURL || undefined,
+                        })),
+                    }),
+                });
+                // 4xx は確実に保存されていない（元の写真は次の1枚に引き継ぐ）。**5xx は届いたか分からない**
+                // （API Gateway の 504 でも保存が通っていることがある）ので、分からないままにする
+                saveUnanswered = response.status >= 500;
+                if (!response.ok) {
+                    if (inspiredId && !saveUnanswered) inspiredCarrierRef.current.notDelivered(item.id);
+                    throw new Error(await readApiError(response,
+                        locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
+                }
+                if (inspiredId) {
+                    inspiredCarrierRef.current.saved(item.id);
+                    noteInspiredDropped(inspiredId, response);
+                }
+                if (spotIdToSend(spot, item) && published && audience === "everyone") spotPostedRef.current = true;
+                // 残り枚数を1件ぶん減らす（まとめた投稿も1件。取れていない＝null のときは触らない）
+                setUsedSlots((n) => (n === null ? n : n + 1));
+            };
+
             for (const item of pending) {
                 // **1枚ごとに見る。** 5枚選んで2枚目でやめたとき、残りを上げ始めない
                 if (signal.aborted) { cancelled = true; break; }
@@ -1248,7 +1315,6 @@ function UploadPageInner() {
                 // catch で消す（残すと誰にも辿れない実体になる）。
                 // catch から見える必要があるので try の外に置く
                 let reservedKey: string | undefined;
-                let reservedThumbKey: string | undefined;
                 try {
                     // メタデータを除去できたものだけ上げる（消せない形式は上げない）
                     let uploadFile: File;
@@ -1303,70 +1369,32 @@ function UploadPageInner() {
                     }
                     updateItem(item.id, { progress: 70 });
 
-                    // 一覧グリッド用の 512px WebP サムネイルを併せてアップロードする。
-                    // グリッドがフル画像（〜1920px）を落とすのが読み込みの遅さの主因。
-                    // サムネ生成/アップロードに失敗しても本体の投稿は成立させる。
-                    try {
-                        if (thumbUrl) throw new SkipThumb(); // 前回上げた分を使う
-                        // **縮めた方から作る。** 原寸（24〜48MP）を読み直すと、1枚ごとに
-                        // 4回デコードすることになり、iPhone でタブが落ちやすかった（#26）。
-                        // 縮めた方は向きも反映済み（または EXIF の向きを残している）
-                        const thumb = await createThumbnail(uploadFile);
-                        if (thumb) {
-                            const thumbPresign = await apiFetch("/upload/presigned-url", {
-                                method: "POST",
-                                signal,
-                                body: JSON.stringify({ fileName: thumb.name, fileType: thumb.type, fileSize: thumb.size }),
-                            });
-                            if (thumbPresign.ok) {
-                                const t = await thumbPresign.json() as { presignedUrl: string; publicUrl: string; key?: string; contentType?: string };
-                                // 本体と同じ理由で PUT の前に控える。ここは
-                                // 失敗しても「サムネ無しで続行」なので、控えて
-                                // いないと **本体が保存できても** その 512px WebP は
-                                // 永久に誰も消せない（写真を消しても、退会しても残る）
-                                if (t.key) reservedThumbKey = t.key;
-                                const thumbPut = await fetch(t.presignedUrl, {
-                                    method: "PUT",
-                                    body: thumb,
-                                    headers: { "Content-Type": t.contentType ?? thumb.type, "Cache-Control": "max-age=31536000" },
+                    // 一覧グリッド用の 512px WebP サムネイルも上げる（前回上げた分があれば使い回す）。
+                    // 失敗しても本体の投稿は成立させる
+                    if (!thumbUrl) {
+                        let reservedThumbKey: string | undefined;
+                        try {
+                            // **縮めた方から作る。** 原寸（24〜48MP）を読み直すと iPhone でタブが落ちやすい（#26）
+                            const thumb = await createThumbnail(uploadFile);
+                            if (thumb) {
+                                thumbUrl = (await presignAndPut(thumb, {
                                     signal,
-                                });
-                                if (thumbPut.ok) {
-                                    thumbUrl = t.publicUrl;
-                                    reservedThumbKey = undefined;   // 使うので消さない
-                                } else if (reservedThumbKey) {
-                                    // **`!ok` もここで消す。** 本体の PUT は `!ok` で
-                                    // throw して外側の catch が消すが、サムネは
-                                    // 「無しで続行」なので投げない——`else` が無かった
-                                    // ので、403（署名切れ）や 5xx で上がった実体が
-                                    // 誰にも辿れず残っていた。控える意味が半分しか
-                                    // 無かった（コメントは全部塞いだように書いていた）
-                                    void discardKeys([reservedThumbKey]);
-                                    reservedThumbKey = undefined;
-                                }
+                                    startFailed: "thumbnail presign failed",
+                                    putFailed: "thumbnail PUT failed",
+                                    onKeyReserved: (k) => { reservedThumbKey = k; },
+                                    onUploaded: () => { reservedThumbKey = undefined; },
+                                })).publicUrl;
                             }
-                        }
-                    } catch (e) {
-                        // **中断はここで握らない。** サムネの失敗は「無しで続ける」
-                        // 設計だが、やめたときまで続けると原寸のデコードを3回と
-                        // セッションの待ち（最大10秒）を通ってからようやく止まる
-                        if ((e as { name?: string } | null)?.name === "AbortError" || signal.aborted) throw e;
-                        if (!(e instanceof SkipThumb)) log.error("thumbnail upload failed (continuing without thumb):", e);
-                        // **ここで消す。** サムネの失敗は握って本体の保存へ進むので、
-                        // 下の catch には来ない。控えたまま進むと、本体が保存
-                        // できても そのサムネだけが誰にも辿れず残る
-                        if (reservedThumbKey) {
-                            void discardKeys([reservedThumbKey]);
-                            reservedThumbKey = undefined;
+                        } catch (e) {
+                            // 控えた鍵はここで消す。放っておくと、本体が保存できてもサムネだけが誰にも辿れず残る
+                            if (reservedThumbKey) await discardStale([reservedThumbKey]);
+                            // **中断はここで握らない。** 「無しで続ける」と、止まるまでにデコードをもう数回通る
+                            if (isAbort(e)) throw e;
+                            log.error("thumbnail upload failed (continuing without thumb):", e);
                         }
                     }
                     // ここまでで S3 には上がっている。保存に失敗しても捨てないよう控える
                     updateItem(item.id, { uploaded: { key, publicUrl, ...(thumbUrl ? { thumbUrl } : {}) }, progress: 85 });
-
-                    // 撮影地座標: GPS自動入力がONのときのみ、約1km精度に丸めて保存
-                    const coords = gpsAutofill && item.latitude !== undefined && item.longitude !== undefined
-                        ? { lat: Math.round(item.latitude * 100) / 100, lng: Math.round(item.longitude * 100) / 100 }
-                        : undefined;
 
                     // 代表色: グリッドの読み込みプレースホルダーに使う（失敗しても続行）
                     const dominantColor = await extractDominantColor(uploadFile);
@@ -1374,80 +1402,23 @@ function UploadPageInner() {
                     // ぼかしプレビュー（blur-up 用の極小画像）。失敗しても続行
                     const blurDataURL = await createBlurPlaceholder(uploadFile);
 
-                    // 撮影情報（カメラ・レンズ・絞り等）: 圧縮で EXIF が失われる前に
-                    // 元ファイルから抽出して保存する。GPS は含めない（coords で別管理）
-                    const cameraExif = await extractCameraExif(item.file);
-
-                    // **重い処理のあとにもう一度見る。** 代表色・ぼかしのデコードと
-                    // EXIF の読み取りは、どれも `signal` を見ない。その間に
-                    // 押した「やめる」は保存まで効かず、写真が1枚できあがる
-                    // （実 `userFetch` はセッション取得に最大10秒使うので、
-                    //   保存の口に届いてから止まるのでは遅い）
-                    if (signal.aborted) throw new DOMException("cancelled", "AbortError");
-
+                    // カメラ・レンズ・絞り等は、圧縮で EXIF が失われる前の元ファイルから読む。GPS は含めない（coords で別管理）
+                    const exif = await extractCameraExif(item.file);
+                    const ready: UploadedPhoto = { item, key, publicUrl, thumbUrl, dominantColor, blurDataURL };
                     // **1件にまとめる回は、ここでは保存しない。** 2枚目以降は
                     // `extraImages` として最後の1回の保存に乗せる。
                     // **控えるのは S3 に上がったもの**（`item.uploaded` と同じ
                     // 中身）なので、保存に失敗しても押し直せば使い回せる
                     // ——1枚ずつの経路と同じ扱い
                     if (groupMode) {
-                        group.push({ item, key, publicUrl, thumbUrl, dominantColor, blurDataURL });
+                        group.push(ready);
                         updateItem(item.id, { progress: 90 });
                         continue;
                     }
 
-                    // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
-                    const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
-                    const saveResponse = await apiFetch("/upload/save", {
-                        method: "POST",
-                        signal,
-                        body: JSON.stringify({
-                            key, publicUrl,
-                            published,
-                            // 撮影日: EXIF から読み取った日時。年表を「撮った順」で並べるために必須。
-                            // 送らないと createdAt（アップロード日）にフォールバックしてしまう。
-                            ...(item.dateTimeOriginal ? { date: item.dateTimeOriginal } : {}),
-                            title: item.title || undefined,
-                            description: item.description || undefined,
-                            location: item.location || undefined,
-                            category: category || undefined,
-                            tags: tagList,
-                            ...(coords ? { coords } : {}),
-                            // 一覧での切り抜き位置。**動かしていなければ送らない**
-                            // ——中央は既定なので、属性を持たない今までの写真と
-                            // 同じ形で保存される
-                            ...(item.focalPoint ? { focalPoint: item.focalPoint } : {}),
-                            ...(dominantColor ? { dominantColor } : {}),
-                            ...(blurDataURL ? { blurDataURL } : {}),
-                            ...(thumbUrl ? { thumbUrl } : {}),
-                            ...(Object.keys(cameraExif).length > 0 ? { exif: cameraExif } : {}),
-                            // 共同アルバム（案C）。メンバーでなければサーバーが断る
-                            ...(albumId ? { albumId } : {}),
-                            // 撮影スポット。撮影スポットの画面から来て**この写真がその近くで、撮影地に名前を含むとき**だけ spotId。
-                            // 自動の候補は書かず、本人が切り替えを切ったときだけ外した印（`spotUploadAuto.ts`）
-                            ...uploadSpotFields({ target: spot, index: autoIndex, item, off: autoOffFor(autoChoice, dismissal, item.id, autoUploadSpot(autoIndex, item)) }),
-                            // この写真を見て撮影（形の合う ID だけ・付くかはサーバーが確かめる）
-                            ...(inspiredId ? { inspiredBy: inspiredId } : {}),
-                            ...audienceForSave(audience),
-                        }),
-                    });
-                    if (!saveResponse.ok) {
-                        // 4xx は確実に保存されていない（次の写真に引き継ぐ）。5xx は届いたか分からないので持ち越す
-                        if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(item.id);
-                        throw new Error(await readApiError(saveResponse,
-                            locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
-                    }
-                    if (inspiredId) {
-                        inspiredCarrierRef.current.saved(item.id);
-                        noteInspiredDropped(inspiredId, saveResponse);
-                    }
+                    await savePost(ready, exif);
                     updateItem(item.id, { status: "done", progress: 100 });
                     successCount++;
-                    if (spotIdToSend(spot, item) && published && audience === "everyone") spotPostedRef.current = true;
-                    // 残り枚数はマウント時に1回取るだけだった。3枚上げても
-                    // 「あと5枚」のままで、押して初めて 403 に戻ってしまう。
-                    // 成功した分をその場で引く（取れていない＝null のときは触らない）。
-                    setUsedSlots((n) => (n === null ? n : n + 1));
                 } catch (err) {
                     log.error(`Upload failed for ${item.file.name}:`, err);
                     // **上げたかもしれない実体を捨てる。** `fetch` が reject した
@@ -1455,28 +1426,11 @@ function UploadPageInner() {
                     // ここで消える。上がっていなくても S3 の DeleteObject は
                     // 成功するので、サーバーは 200 を返す（**404 にはならない**）
                     // ——空振りしても害は無い。消し損ねても画面は進める。
-                    const stale = [reservedKey, reservedThumbKey].filter((k): k is string => !!k);
-                    // **やめたときは待つ。** 投げっぱなしだと、利用者は DELETE が
-                    // 飛ぶ前に離脱できる（タブを閉じる・戻る）——この修正が目的に
-                    // している孤児がそのまま残る。手本も `await` している
-                    if (stale.length) {
-                        // **待つが、待ち続けない。** `discardKeys` は
-                        // `userFetch`（セッション最大10秒＋要求20秒）を
-                        // キーごとに直列で回すので、返らない回線では
-                        // 本体＋サムネで最悪60秒。**その回線こそ「やめる」が
-                        // 要る場面**なので、上限を切って画面を先に返す
-                        // （要求は投げたまま。捨て損ねても記録は残る）
-                        if (signal.aborted) await waitAtMost(discardKeys(stale), CANCEL_DISCARD_WAIT_MS);
-                        else void discardKeys(stale);
-                    }
+                    if (reservedKey) await discardStale([reservedKey]);
                     // **やめたのは失敗ではない。** 中断は利用者の操作なので、
                     // その写真を「エラー」にせず「待ち」に戻して畳む
                     // （ストーリー側と同じ扱い。あちらは下書きごと閉じる）
-                    // **`err` は null でも来る。** `(err as {…}).name` と書くと
-                    // そこで TypeError になり catch の外へ抜けて `uploading` が
-                    // 下りない——「押しても何も起きないボタンだけが残る」状態を、
-                    // それを直すための修正で作っていた
-                    if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
+                    if (isAbort(err)) {
                         updateItem(item.id, { status: "pending", progress: 0, error: undefined });
                         cancelled = true;
                         break;
@@ -1513,73 +1467,10 @@ function UploadPageInner() {
             }
             if (groupMode && group.length > 0 && !groupIncomplete) {
                 const [cover, ...rest] = group;
-                const c = cover.item;
                 try {
-                    const coords = gpsAutofill && c.latitude !== undefined && c.longitude !== undefined
-                        ? { lat: Math.round(c.latitude * 100) / 100, lng: Math.round(c.longitude * 100) / 100 }
-                        : undefined;
-                    const cameraExif = await extractCameraExif(c.file);
-                    // 元の写真。1件にまとめる回は表紙の1回の保存に載せる
-                    // **EXIF の読み取り（`signal` を見ない）の間にやめていたら、送らない。**
-                    // 元の写真を載せる1枚を決める（`idToSend`）より前に見る——1枚ずつの経路と同じ順
-                    if (signal.aborted) throw new DOMException("cancelled", "AbortError");
-                    const inspiredId = inspiredCarrierRef.current.idToSend(c.id, inspired?.id);
-                    // 送る前にやめた回を「保存されているかも」と言わないための印
-                    groupSaveSent = true;
-                    const saveResponse = await apiFetch("/upload/save", {
-                        method: "POST",
-                        signal,
-                        body: JSON.stringify({
-                            key: cover.key, publicUrl: cover.publicUrl,
-                            published,
-                            ...(c.dateTimeOriginal ? { date: c.dateTimeOriginal } : {}),
-                            title: c.title || undefined,
-                            description: c.description || undefined,
-                            location: c.location || undefined,
-                            category: category || undefined,
-                            tags: tagList,
-                            ...(coords ? { coords } : {}),
-                            ...(c.focalPoint ? { focalPoint: c.focalPoint } : {}),
-                            ...(cover.dominantColor ? { dominantColor: cover.dominantColor } : {}),
-                            ...(cover.blurDataURL ? { blurDataURL: cover.blurDataURL } : {}),
-                            ...(cover.thumbUrl ? { thumbUrl: cover.thumbUrl } : {}),
-                            ...(Object.keys(cameraExif).length > 0 ? { exif: cameraExif } : {}),
-                            ...(albumId ? { albumId } : {}),
-                            // 撮影スポット。1件にまとめる回は表紙の写真で決める（題・撮影地と同じ）
-                            ...uploadSpotFields({ target: spot, index: autoIndex, item: c, off: autoOffFor(autoChoice, dismissal, c.id, autoUploadSpot(autoIndex, c)) }),
-                            ...(inspiredId ? { inspiredBy: inspiredId } : {}),
-                            ...audienceForSave(audience),
-                            // **2枚目以降。** サーバーは表紙とまったく同じ厳しさで
-                            // 確かめる（`api-user/src/photoImages.ts`）ので、
-                            // 通らなかったぶんは黙って落ちる——だから枚数は
-                            // こちらでも上限内に収めてある
-                            extraImages: rest.map((g) => ({
-                                src: g.publicUrl, key: g.key,
-                                ...(g.thumbUrl ? { thumbSrc: g.thumbUrl } : {}),
-                                ...(g.dominantColor ? { dominantColor: g.dominantColor } : {}),
-                                ...(g.blurDataURL ? { blurDataURL: g.blurDataURL } : {}),
-                            })),
-                        }),
-                    });
-                    // 応答が来た。2xx・4xx なら通ったか断られたかは分かる。**5xx は分からない**
-                    // （API Gateway の 504 でも Lambda 側で保存が通っていることがある・
-                    // `notDelivered` を 5xx で呼ばないのと同じ考え）ので、印を残す
-                    groupSaveSent = saveResponse.status >= 500;
-                    if (!saveResponse.ok) {
-                        if (inspiredId && saveResponse.status < 500) inspiredCarrierRef.current.notDelivered(c.id);
-                        throw new Error(await readApiError(saveResponse,
-                            locale === "en" ? "Could not save the photo." : "写真を保存できませんでした。"));
-                    }
-                    if (inspiredId) {
-                        inspiredCarrierRef.current.saved(c.id);
-                        noteInspiredDropped(inspiredId, saveResponse);
-                    }
+                    await savePost(cover, await extractCameraExif(cover.item.file), rest);
                     for (const g of group) updateItem(g.item.id, { status: "done", progress: 100 });
                     successCount = group.length;
-                    if (spotIdToSend(spot, c) && published && audience === "everyone") spotPostedRef.current = true;
-                    // **枠は1件ぶんしか減らない**（投稿が1件なので）。
-                    // ここを枚数ぶん引くと「あと N 枚」が実際より少なく出る
-                    setUsedSlots((n) => (n === null ? n : n + 1));
                 } catch (err) {
                     log.error("grouped upload save failed:", err);
                     // **保存の最中に「やめる」を押した回は、失敗にしない。** 1枚ずつの経路と
@@ -1591,14 +1482,14 @@ function UploadPageInner() {
                     // 表紙の鍵から決まり（`idFromUploadKey`）、同じ鍵の再送はサーバーが
                     // 成功で返す（`api-user/src/upload.ts`）。**表紙を外したり「まとめる」を
                     // 切ったりしてから押すと、2件目ができうる**ので、やめた文でそう言う
-                    if ((err as { name?: string } | null)?.name === "AbortError" || signal.aborted) {
+                    if (isAbort(err)) {
                         for (const g of group) updateItem(g.item.id, { status: "pending", progress: 0, error: undefined });
                         cancelled = true;
                         // 要求を出したあと・応答が来る前にやめた回だけ（送る前にやめた回は、
                         // 何も届いていないので普通の「やめました」でよい）。トークンを
                         // 取り直す待ち（`userFetch` の中）は外から見えないので、その間に
                         // やめた回もこちらに入る——文が「ことがあります」なのはそのため
-                        stoppedDuringGroupSave = groupSaveSent;
+                        stoppedDuringGroupSave = saveUnanswered;
                     } else {
                         const msg = userFacingUploadError(err);
                         for (const g of group) updateItem(g.item.id, { status: "error", error: msg });
@@ -1893,6 +1784,19 @@ function UploadPageInner() {
         else router.push(ROUTES.HOME);
     };
 
+    /** 写真を選ぶ入口。**sr-only にする**（`hidden` だとフォーカスできず、キーボードだけの人が選べない） */
+    const filesInput = (
+        <input
+            id="files-input"
+            type="file"
+            multiple
+            className="sr-only"
+            accept="image/*"
+            onChange={handleFileSelect}
+            disabled={uploading}
+        />
+    );
+
     return (
         <main className="min-h-screen bg-bg text-white">
             {/* ── ヘッダー（モック①⑧）。✕ ／ 題 ／ 下書き保存 ──
@@ -2142,27 +2046,13 @@ function UploadPageInner() {
                                     <span className="text-center leading-tight" style={{ fontSize: "12px" }}>
                                         {isJa ? "追加する" : "Add"}
                                     </span>
-                                    <input
-                                        id="files-input"
-                                        type="file"
-                                        multiple
-                                        className="sr-only"
-                                        accept="image/*"
-                                        onChange={handleFileSelect}
-                                        disabled={uploading}
-                                    />
+                                    {filesInput}
                                 </label>
                             </div>
                         </>
                     ) : (
                         /* 1枚も選んでいないとき。モックに「空の状態」は無いので、
-                           ヒーローと同じ枠に選ぶ導線を置く。
-                           **入力は sr-only にする（hidden にしない）。**
-                           `hidden` は display:none なので、その input は**フォーカス
-                           できない**——`<label>` 自体もタブ順に入らないので、
-                           キーボードだけの人は写真を選ぶ手段が無く、このページで
-                           何もできなかった（ドロップも貼り付けも `ref.click()` も無い）。
-                           sr-only なら見た目はそのままで、Tab で届き Enter で開ける。 */
+                           ヒーローと同じ枠に選ぶ導線を置く */
                         <label
                             htmlFor="files-input"
                             className="flex flex-col items-center justify-center w-full rounded-2xl border-2 border-dashed border-line cursor-pointer hover:border-accent has-[:focus-visible]:border-accent transition-colors"
@@ -2175,15 +2065,7 @@ function UploadPageInner() {
                             <p className="text-white/50 mt-1" style={{ fontSize: "12px" }}>
                                 {isJa ? "複数選択OK、1枚50MBまで" : "Multiple selection supported (max 50MB each)"}
                             </p>
-                            <input
-                                id="files-input"
-                                type="file"
-                                multiple
-                                className="sr-only"
-                                accept="image/*"
-                                onChange={handleFileSelect}
-                                disabled={uploading}
-                            />
+                            {filesInput}
                         </label>
                     )}
 
