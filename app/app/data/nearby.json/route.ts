@@ -1,4 +1,5 @@
 import { nearbyIndexJson } from "@/lib/data/todayPlaces";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **近くの撮影スポットの索引**（`/app/data/nearby.json`・2026-11-07）。「今日の日の出・日の入り」のハブ（`/today`）の
@@ -12,10 +13,5 @@ import { nearbyIndexJson } from "@/lib/data/todayPlaces";
 export const dynamic = "force-static";
 
 export async function GET(): Promise<Response> {
-    return new Response(nearbyIndexJson(), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(nearbyIndexJson());
 }

@@ -1,5 +1,6 @@
 import { dailyQuizFor, quizDates } from "@/lib/data/quizFeed";
 import { withPlaceholderParam, EMPTY_PARAM_PLACEHOLDER } from "@/lib/server/staticParams";
+import { placeholderJson, staticJson } from "@/lib/server/staticJson";
 
 /**
  * **今日の一問**（`/app/data/quiz/<YYYY-MM-DD>.json`）。ビルドした日の前日から 60 日ぶん、
@@ -18,16 +19,9 @@ export function generateStaticParams(): { file: string }[] {
 
 export async function GET(_request: Request, { params }: { params: Promise<{ file: string }> }): Promise<Response> {
     const { file } = await params;
-    if (file === EMPTY_PARAM_PLACEHOLDER) {
-        return new Response("null", { headers: { "Content-Type": "application/json; charset=utf-8" } });
-    }
+    if (file === EMPTY_PARAM_PLACEHOLDER) return placeholderJson();
     const m = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(file);
     const quiz = m ? dailyQuizFor(m[1]) : null;
     if (!quiz) return new Response("Not Found", { status: 404 });
-    return new Response(JSON.stringify(quiz), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(JSON.stringify(quiz));
 }
