@@ -759,27 +759,6 @@ export async function mirrorStoryReplyToDm(
     }
 }
 
-/**
- * 返信（`replyId`）の写しが会話に入っていれば、その会話 ID。**読むだけ・1回**——同じ id で送り直された返信に
- * 初めと同じ形の返事（`dm`）を返すために使う。写し直しはしない。投げない（読めなければ null）
- */
-export async function storyReplyMirrorConv(
-    p: { from: string; to: string; replyId: string; storyId: string },
-): Promise<string | null> {
-    const me = p.from.toLowerCase();
-    const to = p.to.toLowerCase();
-    if (!isUserId(me) || !isUserId(to) || me === to) return null;
-    const [lo, hi] = me < to ? [me, to] : [to, me];
-    try {
-        const conv = await readConv(lo, hi);
-        const found = !!conv && visibleTo(conv, me).some((m) => m.id === p.replyId && m.from === me && m.storyId === p.storyId);
-        return found ? `${lo}_${hi}` : null;
-    } catch (e) {
-        console.error("storyReplyMirrorConv: 会話を読めませんでした:", errName(e));
-        return null;
-    }
-}
-
 // ---------------------------------------------------------------------------
 // 名前の解決（受信箱には名前を持たない。表示のたびに引く）
 // ---------------------------------------------------------------------------

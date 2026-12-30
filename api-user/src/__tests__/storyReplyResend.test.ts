@@ -48,10 +48,12 @@ function fake(name: string, i: Input) {
         store.set(DOC, { id: DOC, items: clone(v[":kept"] ?? [...items, ...(v[":new"] as Reply[])]) });
         return {};
     }
+    if (name === "UpdateCommand" && /attribute_not_exists\(replyCount\)/.test(i.ConditionExpression ?? "") && cur?.replyCount !== undefined) throw ccf();
     if (name === "UpdateCommand") { store.set(i.Key.id, { ...cur, replyCount: i.ExpressionAttributeValues?.[":n"] }); return {}; }
     throw new Error(`知らない命令 ${name}`);
 }
 
+const dmItems = () => (store.get(`dm#${OWNER}#${ME}`)?.items ?? []) as Row[];
 const replies = () => (store.get(DOC)?.items ?? []) as Reply[];
 const calls = (name: string, id: string) => mockSend.mock.calls.map(([c]) => c).filter((c) => c.constructor.name === name && c.input.Key?.id === id);
 type Res = { statusCode: number; body: string };
@@ -68,10 +70,10 @@ beforeEach(() => {
     for (const u of [ME, OTHER]) store.set(`follow#${OWNER}#${u}`, { id: "f" });
     mockSend.mockReset().mockImplementation(async (c: { constructor: { name: string }; input: Input }) => fake(c.constructor.name, c.input));
     mockPush.mockReset().mockResolvedValue(undefined);
-    // 写しは本物と同じく、会話の行に返信の id で1通入る
+    // 写しは本物と同じく、会話の行に返信の id で1通入る（同じ id なら足さない）
     mockMirror.mockReset().mockImplementation(async (p: { from: string; text: string; replyId: string; storyId: string }) => {
         const row = store.get(`dm#${OWNER}#${ME}`) ?? { id: `dm#${OWNER}#${ME}`, lo: OWNER, hi: ME, initiator: ME, state: "inbox", reqCount: 0, updatedAt: "x", items: [] };
-        store.set(row.id as string, { ...row, items: [...(row.items as Row[]), { id: p.replyId, from: p.from, text: p.text, t: new Date().toISOString(), via: "story", storyId: p.storyId }] });
+        if (!(row.items as Row[]).some((m) => m.id === p.replyId)) store.set(row.id as string, { ...row, items: [...(row.items as Row[]), { id: p.replyId, from: p.from, text: p.text, t: new Date().toISOString(), via: "story", storyId: p.storyId }] });
         return { mirrored: true, convId: CONV, delivered: "inbox" };
     });
 });
@@ -92,7 +94,7 @@ describe("ストーリーの返信の送り直し（id）", () => {
         expect(JSON.stringify([...store])).toBe(before);
         expect(replies()).toHaveLength(1);
         expect(mockPush).toHaveBeenCalledTimes(1);
-        expect(mockMirror).toHaveBeenCalledTimes(1);
+        expect(dmItems()).toHaveLength(1);
     });
 
     it("🔴 リアクションも同じ（2回目も dm: null・reaction）", async () => {
@@ -110,7 +112,8 @@ describe("ストーリーの返信の送り直し（id）", () => {
         expect(a.body.reply).toEqual(b.body.reply);
         expect(replies()).toHaveLength(1);
         expect(mockPush).toHaveBeenCalledTimes(1);
-        expect(mockMirror).toHaveBeenCalledTimes(1);
+        expect(dmItems()).toHaveLength(1);
+        expect(store.get("story-1")!.replyCount).toBe(1);
     });
 
     it("🔴 上限（200件）で古い方を落とす回でも、同時の2回は1つ（長さが変わらないので最後の id も条件にする）", async () => {
@@ -155,12 +158,31 @@ describe("ストーリーの返信の送り直し（id）", () => {
         expect(mockMirror).toHaveBeenCalledTimes(1);
     });
 
-    it("写しが会話に無い送り直しは dm: null・duplicate（写し直さない）", async () => {
-        mockMirror.mockResolvedValue({ mirrored: false, code: "requestUrl" });
-        await post(ME, { text: "きれい", id: KEY1 });
+    it("🔴 初めの回で写しだけ落ちたら、送り直しで補う（返信と知らせは1つのまま）", async () => {
+        mockMirror.mockResolvedValueOnce({ mirrored: false, code: "error" });
+        expect((await post(ME, { text: "きれい", id: KEY1 })).body).toMatchObject({ dm: null, dmSkipped: "error" });
         const again = await post(ME, { text: "きれい", id: KEY1 });
-        expect(again).toMatchObject({ status: 200, body: { reply: { id: KEY1 }, dm: null, dmSkipped: "duplicate" } });
-        expect(mockMirror).toHaveBeenCalledTimes(1);
+        expect(again).toMatchObject({ status: 200, body: { reply: { id: KEY1 }, dm: { conversationId: CONV } } });
+        expect(mockMirror.mock.calls[1][0]).toEqual(mockMirror.mock.calls[0][0]);
+        expect(dmItems()).toHaveLength(1);
+        expect(replies()).toHaveLength(1);
+        expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it("写せない理由があるときは、送り直しでも初めと同じ理由を返す", async () => {
+        mockMirror.mockResolvedValue({ mirrored: false, code: "requestUrl" });
+        const first = await post(ME, { text: "きれい", id: KEY1 });
+        expect(await post(ME, { text: "きれい", id: KEY1 })).toEqual(first);
+    });
+
+    it("🔴 初めの回が追記の直後に止まって数が無いとき、送り直しで補う（無いと投稿者が返信を開けない）", async () => {
+        await post(ME, { emoji: "😍", id: KEY1 });
+        delete store.get("story-1")!.replyCount;
+        await post(ME, { emoji: "😍", id: KEY1 });
+        expect(store.get("story-1")!.replyCount).toBe(1);
+        const writes = calls("UpdateCommand", "story-1").length;
+        await post(ME, { emoji: "😍", id: KEY1 });
+        expect(calls("UpdateCommand", "story-1"), "数が在るのに書いた").toHaveLength(writes);
     });
 
     it("id の無い回・形の違う id は今までどおり（2回送れば2つ・条件も読み方も同じ）", async () => {
