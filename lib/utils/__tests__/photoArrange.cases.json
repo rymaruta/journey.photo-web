@@ -1,0 +1,67 @@
+{
+  "note": "プロフィールの並びの答えの表。iOS（Tests/Fixtures/photo-arrange.json）と Web（lib/utils/__tests__/photoArrange.cases.json）に同じものを置く。片方だけ変えない",
+  "cases": [
+    { "why": "誰も並べていなければ、受け取った順のまま", "pinned": [],
+      "photos": [
+        {"id": "b", "createdAt": "2026-01-01T00:00:04.000Z"},
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "c", "createdAt": "2026-01-01T00:00:03.000Z"}
+      ],
+      "expect": ["b", "a", "c"] },
+    { "why": "いちばん前へ動かす", "pinned": [],
+      "photos": [
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "b", "createdAt": "2026-01-01T00:00:04.000Z"},
+        {"id": "c", "createdAt": "2026-01-01T00:00:03.000Z"},
+        {"id": "d", "createdAt": "2026-01-01T00:00:02.000Z", "profileAt": "2026-01-01T00:00:05.001Z"}
+      ],
+      "expect": ["d", "a", "b", "c"] },
+    { "why": "あいだへ動かす", "pinned": [],
+      "photos": [
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "b", "createdAt": "2026-01-01T00:00:04.000Z"},
+        {"id": "c", "createdAt": "2026-01-01T00:00:03.000Z", "profileAt": "2026-01-01T00:00:04.500Z"},
+        {"id": "d", "createdAt": "2026-01-01T00:00:02.000Z"}
+      ],
+      "expect": ["a", "c", "b", "d"] },
+    { "why": "並べたあとの新しい投稿は、いちばん前", "pinned": [],
+      "photos": [
+        {"id": "e", "createdAt": "2026-01-01T00:00:06.000Z"},
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "b", "createdAt": "2026-01-01T00:00:04.000Z"},
+        {"id": "c", "createdAt": "2026-01-01T00:00:03.000Z", "profileAt": "2026-01-01T00:00:04.500Z"},
+        {"id": "d", "createdAt": "2026-01-01T00:00:02.000Z"}
+      ],
+      "expect": ["e", "a", "c", "b", "d"] },
+    { "why": "同じ時刻は id の昇順", "pinned": [],
+      "photos": [
+        {"id": "y", "createdAt": "2026-01-01T00:00:03.000Z"},
+        {"id": "x", "createdAt": "2026-01-01T00:00:03.000Z"},
+        {"id": "z", "createdAt": "2026-01-01T00:00:01.000Z", "profileAt": "2026-01-01T00:00:04.000Z"}
+      ],
+      "expect": ["z", "x", "y"] },
+    { "why": "投稿日時の無い写真は末尾", "pinned": [],
+      "photos": [
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "n"},
+        {"id": "d", "createdAt": "2026-01-01T00:00:02.000Z", "profileAt": "2026-01-01T00:00:06.000Z"}
+      ],
+      "expect": ["d", "a", "n"] },
+    { "why": "ピン留めは先頭のまま。無い id は飛ばす", "pinned": ["b", "gone"],
+      "photos": [
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "b", "createdAt": "2026-01-01T00:00:04.000Z"},
+        {"id": "c", "createdAt": "2026-01-01T00:00:03.000Z"},
+        {"id": "d", "createdAt": "2026-01-01T00:00:02.000Z", "profileAt": "2026-01-01T00:00:05.001Z"}
+      ],
+      "expect": ["b", "d", "a", "c"] },
+    { "why": "並べていない人のピン留めは今までどおり", "pinned": ["c", "a"],
+      "photos": [
+        {"id": "a", "createdAt": "2026-01-01T00:00:05.000Z"},
+        {"id": "b", "createdAt": "2026-01-01T00:00:04.000Z"},
+        {"id": "c", "createdAt": "2026-01-01T00:00:03.000Z"},
+        {"id": "d", "createdAt": "2026-01-01T00:00:02.000Z"}
+      ],
+      "expect": ["c", "a", "b", "d"] }
+  ]
+}
