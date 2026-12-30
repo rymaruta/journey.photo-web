@@ -14,6 +14,7 @@ import type { Photo, LocalizedParagraphs } from "@/lib/data/photos";
 import { sourceStoryIdOf, findOwnStory, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
 import { log } from "../../../lib/utils/log";
+import { PageSpinner } from "../../components/MemberPageParts";
 import { ROUTES } from "../../../lib/routes";
 import { toastWithStaticPage } from "../../../lib/utils/staticPage";
 import { sessionErrorMessage } from "../../../lib/utils/api";
@@ -1362,15 +1363,7 @@ function EditContent() {
 
 export default function UserEditPage() {
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの fallback。** JS が走る前に見えるのは
-                    ここなので、ランドマークと見出しを持たせる
-                    （`sr-only` は position:absolute で描画に影響しない） */}
-                <h1 className="sr-only">写真を編集</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        }>
+        <Suspense fallback={<PageSpinner heading="写真を編集" />}>
             <EditContent />
         </Suspense>
     );
