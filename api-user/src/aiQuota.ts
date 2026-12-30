@@ -35,8 +35,9 @@
  *   写真が 0円のあいだは、旅行プランと「AI に頼む」の判定は前と同じ（`aiQuotaGlobal.test.ts`）
  */
 
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { json, NO_STORE_ANYWHERE } from "./http";
 import { PHOTO_PLACE_COST_SHARE, reserveCost, type AiKind, type TripAiTier } from "./tripAiConfig";
 import { globalMonthCap, limitOf, serverAiOn, userMonthCap } from "./aiConfig";
@@ -101,8 +102,7 @@ export function fitsGlobal(kind: AiKind, use: GlobalUse, cost: number, now: numb
 }
 
 async function readRow(id: string): Promise<Row> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id }, ConsistentRead: true }));
-    return (res.Item as Row | undefined) ?? {};
+    return (await getRow<Row>(id, { strong: true })) ?? {};
 }
 
 export function viewOf(tier: TripAiTier, kind: AiKind, row: Row, use: GlobalUse, now: number): QuotaView {

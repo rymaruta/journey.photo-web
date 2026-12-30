@@ -1,8 +1,10 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomUUID } from "node:crypto";
-import { GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
+import { getUser } from "./getUser";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { sanitizeText } from "./sanitize";
 import { isUserId } from "./userId";
@@ -13,10 +15,7 @@ import { maskDeletedMentions } from "./storyMentions";
 import { isBlocked } from "./blockCheck";
 import { isStoryExpired } from "./storyExpiry";
 import { isDeletedProfile } from "./types";
-import { requireEnv } from "./env";
 import { assertLiveCaller } from "./liveCaller";
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
 
 /**
  * ハイライト（⑦）。アーカイブのストーリーを束ねて、マイページに輪として置く。
@@ -115,12 +114,7 @@ const storyIdsOf = (h: HighlightItem | null): string[] =>
     Array.isArray(h?.storyIds) ? (h!.storyIds as unknown[]).filter((v): v is string => typeof v === "string") : [];
 
 async function getHighlightRow(hid: string, consistent = false): Promise<HighlightItem | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: highlightKey(hid) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    return (res.Item as HighlightItem | undefined) ?? null;
+    return (await getRow<HighlightItem>(highlightKey(hid), { strong: consistent })) ?? null;
 }
 
 /**
@@ -199,8 +193,7 @@ async function canSeeHighlights(ownerId: string, viewerId: string): Promise<bool
  */
 async function isDeletedUser(userId: string): Promise<boolean> {
     try {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ProjectionExpression: "deletedAt" }));
-        return isDeletedProfile(res.Item);
+        return isDeletedProfile(await getUser(userId, { fields: "deletedAt" }));
     } catch (e) {
         console.error("isDeletedUser error:", e);
         return true;
@@ -256,8 +249,7 @@ async function checkStories(userId: string, raw: unknown): Promise<{ ids: string
     if (ids.length > STORIES_PER_HIGHLIGHT) return { statusCode: 400, error: `1つのハイライトに入れられるのは${STORIES_PER_HIGHLIGHT}件までです` };
 
     const rows = await Promise.all(ids.map(async (id) => {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-        return res.Item as Record<string, unknown> | undefined;
+        return getRow(id);
     }));
     const now = new Date().toISOString();
     for (const row of rows) {
@@ -454,8 +446,7 @@ async function removeFromList(userId: string, hid: string): Promise<void> {
 
 /** ストーリー1件を引く（無ければ undefined） */
 async function getStoryRow(id: string): Promise<Record<string, unknown> | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-    return res.Item as Record<string, unknown> | undefined;
+    return getRow(id);
 }
 
 /**

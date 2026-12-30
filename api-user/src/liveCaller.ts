@@ -1,7 +1,5 @@
 import type { APIGatewayProxyStructuredResultV2 } from "aws-lambda";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb } from "./dynamodb";
-import { requireEnv } from "./env";
+import { getUser } from "./getUser";
 import { jsonError } from "./http";
 import { isDeletedProfile } from "./types";
 
@@ -38,8 +36,6 @@ import { isDeletedProfile } from "./types";
  * 射影を無視するので緑のまま穴が開く）。
  */
 
-const USERS_TABLE = requireEnv("USERS_TABLE");
-
 export const ACCOUNT_GONE_MESSAGE = "このアカウントは削除されています";
 
 /** 退会済みの本人への答え（410 Gone——通信の失敗でも権限でもなく「もう無い」） */
@@ -72,13 +68,7 @@ export async function readLiveCaller(
     attrs.forEach((a, i) => { names[`#a${i}`] = a; });
     let row: Record<string, unknown> | undefined;
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: uid },
-            ProjectionExpression: Object.keys(names).join(", "),
-            ExpressionAttributeNames: names,
-        }));
-        row = res.Item as Record<string, unknown> | undefined;
+        row = await getUser(uid, { fields: Object.keys(names).join(", "), names });
     } catch (e) {
         console.error(`readLiveCaller: 本人の行を読めませんでした（${uid}）:`, e);
         return { gone: jsonError(500, "アカウントの確認に失敗しました。もう一度お試しください") };

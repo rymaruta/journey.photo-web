@@ -18,8 +18,9 @@
  */
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { ListUsersCommand, type AttributeType } from "@aws-sdk/client-cognito-identity-provider";
-import { DeleteCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE_ANYWHERE } from "./http";
 import { isUserId } from "./userId";
@@ -74,11 +75,6 @@ type State = {
 const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 const noStore = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
-async function getRow(userId: string): Promise<Profile | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-    return res.Item as Profile | undefined;
-}
-
 /** Cognito の利用者のメール（sub で探す。ユーザー名は sub と違う） */
 async function cognitoEmail(uid: string): Promise<string | undefined> {
     const res = await federatedDeps.idp.send(new ListUsersCommand({
@@ -89,7 +85,7 @@ async function cognitoEmail(uid: string): Promise<string | undefined> {
 }
 
 async function loadState(uid: string): Promise<State | null> {
-    const profile = await getRow(uid);
+    const profile = await getUser<Profile>(uid, { strong: true });
     if (!profile || profile.deletedAt !== undefined) return null;
     const linked: State["linked"] = [];
     let createdByProvider = typeof profile[FEDERATED_SIGNUP_FIELD] === "string";
@@ -106,7 +102,7 @@ async function loadState(uid: string): Promise<State | null> {
         linked.push({ provider, sub, row });
     }
     const email = await cognitoEmail(uid);
-    const passwordSet = createdByProvider ? (await getRow(passwordKey(uid))) !== undefined : true;
+    const passwordSet = createdByProvider ? (await getUser(passwordKey(uid), { strong: true })) !== undefined : true;
     return { profile, email, emailUsable: !!email && passwordSet, linked };
 }
 

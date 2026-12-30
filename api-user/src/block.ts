@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isUserId } from "./userId";
 import { unfollowQuietly } from "./follow";
@@ -73,8 +74,8 @@ async function editList(id: string, field: string, add: string | null, remove: s
 }
 
 async function writeList(id: string, field: string, add: string | null, remove: string | null): Promise<void> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-    const cur = ids(res.Item as Record<string, unknown> | undefined, field);
+    const row = await getRow(id);
+    const cur = ids(row, field);
     const next = remove ? cur.filter((v) => v !== remove) : (cur.includes(add!) ? cur : [add!, ...cur]);
     // **変わらないなら書かない。** `&& !remove` を付けていたので、
     // 外す側は「もともと入っていない」回でも書きに行き、行が無ければ
@@ -111,8 +112,8 @@ export const blockUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     if (gone) return gone;
 
     try {
-        const mine = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: blocksId(me) } }));
-        const cur = ids(mine.Item as Record<string, unknown> | undefined, "blockedIds");
+        const mine = await getRow(blocksId(me));
+        const cur = ids(mine, "blockedIds");
         // **上限は入れる前に見る**（`following` の2000人切り捨てを作らない）
         if (!cur.includes(target) && cur.length >= BLOCKS_MAX) {
             return jsonError(403, `ブロックは${BLOCKS_MAX}人までです`);
@@ -197,8 +198,8 @@ export const unblockUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
  */
 export async function purgeBlocksFor(uid: string): Promise<void> {
     if (!uid) return;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: blocksId(uid) } }));
-    const blocked = ids(res.Item as Record<string, unknown> | undefined, "blockedIds");
+    const row = await getRow(blocksId(uid));
+    const blocked = ids(row, "blockedIds");
     for (const target of blocked) {
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: blockMarkerId(uid, target) } }))
             .catch((e) => console.error(`purgeBlocksFor: 印を消せませんでした（${target}）:`, e));
@@ -235,8 +236,8 @@ export const listBlocks: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
     const me = getUserId(event);
     if (!me) return jsonError(401, "認証が必要です");
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: blocksId(me) } }));
-        const blockedIds = ids(res.Item as Record<string, unknown> | undefined, "blockedIds");
+        const row = await getRow(blocksId(me));
+        const blockedIds = ids(row, "blockedIds");
         // **退会した人を「旅人」として並べない。**
         // 名前が引けないのは「未設定の人」も「退会した人」も同じなので、
         // 画面のフォールバック（`旅人`）に落ちると**生きている人に見える**。

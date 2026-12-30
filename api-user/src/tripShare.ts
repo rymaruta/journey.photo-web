@@ -1,7 +1,8 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, DeleteCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
@@ -102,8 +103,8 @@ function liveInvite(row: SharedTrip): { token: string; expiresAt: string } | und
 export async function canShareDirectly(me: string, other: string): Promise<boolean> {
     const parsed = parseConvId(convIdOf(me, other));
     if (!parsed) return false;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: dmConvKey(parsed.lo, parsed.hi) }, ConsistentRead: true }));
-    return res.Item?.state === "inbox" || (res.Item !== undefined && res.Item.initiator === other);
+    const row = await getRow(dmConvKey(parsed.lo, parsed.hi), { strong: true });
+    return row?.state === "inbox" || (row !== undefined && row.initiator === other);
 }
 
 /** 2人がブロックの間柄か（どちら向きでも） */
@@ -256,8 +257,8 @@ async function retireInvite(planId: string): Promise<string | undefined> {
         return { ...rest, pastInviteTokens: past.slice(dropped.length) };
     });
     if (token && isValidInviteToken(token)) {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) } }));
-        if (res.Item) await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: { ...res.Item, revoked: true } }));
+        const row = await getRow(inviteKey(token));
+        if (row) await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: { ...row, revoked: true } }));
     }
     for (const old of dropped) {
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(old) } }))
@@ -375,8 +376,8 @@ async function reportChat(me: string, planId: string, body: Record<string, unkno
     // **押し直しでも、前の写しの通は残す**（DM の `reportConversation` と同じ・2026-11-14 確かめ役の指摘1: 上書きで前の写しが消えていた）。
     // 前の写しと今の直近を id で合わせ、時刻の順に。多すぎれば古い方から落とすが、通報した通は残す
     const key = tripChatReportKey(planId, target.id, me);
-    const prev = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: key }, ConsistentRead: true }));
-    const kept = Array.isArray(prev.Item?.messages) ? (prev.Item!.messages as Array<Partial<Copy>>)
+    const prev = await getRow(key, { strong: true });
+    const kept = Array.isArray(prev?.messages) ? (prev!.messages as Array<Partial<Copy>>)
         .filter((m): m is Copy => typeof m?.id === "string" && typeof m?.from === "string" && typeof m?.t === "string") : [];
     const byId = new Map<string, Copy>(kept.map((m) => [m.id, m]));
     for (const m of fresh) byId.set(m.id, m);
@@ -555,8 +556,7 @@ async function join(me: string, token: string | undefined) {
         const r = inviteRejection("notfound");
         return jsonError(r.statusCode, r.error);
     }
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) }, ConsistentRead: true }));
-    const inv = (res.Item as InviteItem | undefined) ?? null;
+    const inv = (await getRow<InviteItem>(inviteKey(token), { strong: true })) ?? null;
     const state = tripInviteState(inv, Date.now());
     if (state !== "ok") {
         const r = inviteRejection(state);
@@ -650,8 +650,7 @@ export const getTripInvite: APIGatewayProxyHandlerV2 = async (event) => {
         return jsonError(r.statusCode, r.error);
     }
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) } }));
-        const inv = (res.Item as InviteItem | undefined) ?? null;
+        const inv = (await getRow<InviteItem>(inviteKey(token))) ?? null;
         const state = tripInviteState(inv, Date.now());
         if (state !== "ok") {
             const r = inviteRejection(state);

@@ -2,7 +2,8 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { GetCommand, PutCommand, QueryCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { createHash, randomInt } from "crypto";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
-import { requireEnv } from "./env";
+import { getRow } from "./getRow";
+import { getUser } from "./getUser";
 import { getUserId, jsonError, json, NO_STORE, decodeBody } from "./http";
 import { listMyPhotos } from "./ddb-photos";
 import { UserListError } from "./userList";
@@ -100,8 +101,6 @@ import { goneIfDeleted } from "./liveCaller";
  * - ガチャは硬貨1枚。段（70/25/5%）→ その段の部品から等確率。持っていれば硬貨を戻す（2026-11-29 判断・札 #763。
  *   かけらはやめた）。持っていない部品が 12 点以下なら、持っていない部品だけから出す。部品を全部持っていれば回さない（`allOwned`）
  */
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
 
 export const trunkId = (uid: string) => `trunk#${uid}`;
 export const trunkLedgerId = (uid: string) => `trunkledger#${uid}`;
@@ -1175,14 +1174,7 @@ function withoutMilestone(l: TrunkLabel): TrunkLabel {
  * 🔴 **`deletedAt` を射影から外さない。** 外すと墓石の印が返らず、`grantLabel` と口の
  * 退会の確かめ（`goneIfDeleted`）が常に「生きている」と読んで黙って死ぬ（`types.ts` の注記）
  */
-async function readProfileBits(uid: string): Promise<Record<string, unknown> | undefined> {
-    const res = await ddb.send(new GetCommand({
-        TableName: USERS_TABLE,
-        Key: { userId: uid },
-        ProjectionExpression: "userId, supporter, deletedAt",
-    }));
-    return res.Item as Record<string, unknown> | undefined;
-}
+const readProfileBits = (uid: string) => getUser(uid, { fields: "userId, supporter, deletedAt" });
 
 /**
  * 公開した投稿にラベルを1枚配る。読む・書くで落ちたら投げる（`grantLabelQuietly` が握る）。
@@ -1336,8 +1328,7 @@ function hasPlaceOk(doc: TrunkDoc, id: string): boolean {
  * （束の兄弟は見ない＝読みを増やさない）
  */
 export async function confirmPlaceOk(uid: string, photoId: string, match: (l: TrunkLabel) => boolean): Promise<boolean> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId }, ConsistentRead: true }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getRow(photoId, { strong: true });
     let removed = false;
     await updateTrunk(uid, (doc, exists) => {
         if (!exists) return null;
@@ -1362,8 +1353,7 @@ export async function grantLabelForPhotoQuietly(uid: string, photoId: string, la
         return await Promise.race([
             (async (): Promise<DealOutcome> => {
                 // **強い読み**（いま書いた公開の状態・撮影地を必ず見る）
-                const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId }, ConsistentRead: true }));
-                const row = res.Item as Photo | undefined;
+                const row = await getRow<Photo>(photoId, { strong: true });
                 // 持ち主の行だけ（読み直すあいだに消えた・別の人の行は配らない）
                 if (!row || (row.userId ?? row.uploadedBy) !== uid) return noDeal("draft");
                 if (!createdAfterLaunch(row)) return noDeal("notNew");
@@ -1536,11 +1526,7 @@ export async function welcomeCoins(uid: string, now: Date = new Date(), authTime
     const rows = await readTrunkRows(uid);
     const first = parseTrunk(rows.main, rows.ledger);
     if (first.welcomeCoinsAt || first.welcomeCheckedAt) return { granted: false, added: 0, coins: first.coins };
-    const profile = (await ddb.send(new GetCommand({
-        TableName: USERS_TABLE,
-        Key: { userId: uid },
-        ProjectionExpression: "userId, createdAt, deletedAt",
-    }))).Item as Record<string, unknown> | undefined;
+    const profile = await getUser(uid, { fields: "userId, createdAt, deletedAt" });
     if (isDeletedProfile(profile)) return { granted: false, added: 0, coins: first.coins };
     const ev: WelcomeEvidence = { profile, authTimeMs: authTimeMsOf(authTime) };
     const verdict = welcomeVerdictOf(decidedWithoutItems(ev) ? ev : { ...ev, hasOldItems: await hasItemsBeforeCoins(uid) });
@@ -1606,12 +1592,7 @@ export async function rewardCoins(uid: string, kind: RewardKind, now: Date = new
     const first = parseTrunk(rows.main, rows.ledger);
     const none: RewardResult = { granted: false, added: 0, coins: first.coins, rewarded: false };
     if (first[rewardAtKey(kind)]) return { ...none, rewarded: true };
-    const profile = (await ddb.send(new GetCommand({
-        TableName: USERS_TABLE,
-        Key: { userId: uid },
-        ProjectionExpression: "userId, deletedAt",
-        ConsistentRead: true,
-    }))).Item as Record<string, unknown> | undefined;
+    const profile = await getUser(uid, { fields: "userId, deletedAt", strong: true });
     if (isDeletedProfile(profile)) return none;
     const isSet = await profileImageExists(uid, kind);
     if (!isSet) return none;
@@ -2186,8 +2167,7 @@ async function groupSiblings(uid: string, group: string, exceptId: string): Prom
     let remains = false;
     const publicPlaces = new Set<string>();
     for (const id of ids) {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id }, ConsistentRead: true }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getRow(id, { strong: true });
         if (!row || (row.userId ?? row.uploadedBy) !== uid) continue;
         if (isCountablePhoto(row as unknown as Photo)) remains = true;
         // 2026-10-18: 絞った写真（closeFriends・フォロワー限定）は「公開で残っている」に数えない
@@ -2207,8 +2187,7 @@ async function strongSiblingPlaces(uid: string, group: string, exceptId: string,
     const out = new Set<string>();
     await Promise.all(ids.map(async (id) => {
         try {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id }, ConsistentRead: true }));
-            const row = res.Item as Record<string, unknown> | undefined;
+            const row = await getRow(id, { strong: true });
             if (row && (row.userId ?? row.uploadedBy) === uid && isPublicListPhoto(row)) out.add(placeKey(placeOf(row as unknown as Photo)));
         } catch (e) {
             console.error(`trunk: 束の兄弟の読みに失敗しました（${uid}・${id}）:`, e);
@@ -2272,8 +2251,7 @@ export async function refreshLabelPlaceQuietly(
     try {
         await Promise.race([
             (async () => {
-                const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId }, ConsistentRead: true }));
-                const after = res.Item as Record<string, unknown> | undefined;
+                const after = await getRow(photoId, { strong: true });
                 if (!placeOkMayChange(before, after)) return;
                 const row = after ?? before;
                 const g = typeof row.groupId === "string" ? row.groupId.trim() : "";
@@ -2402,18 +2380,12 @@ class HiddenTrunk extends Error {}
  */
 export async function readTheirTrunk(viewer: string, target: string, now: Date = new Date(), side: SideView = FRONT_ONLY) {
     const self = viewer === target;
-    const [profileRes, trunkRes, blocked] = await Promise.all([
-        ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: target },
-            ProjectionExpression: "userId, supporter, badges, deletedAt",
-        })),
-        ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: trunkId(target) } })),
+    const [profile, row, blocked] = await Promise.all([
+        getUser(target, { fields: "userId, supporter, badges, deletedAt" }),
+        getRow(trunkId(target)),
         self ? Promise.resolve(false)
             : Promise.all([isBlocked(viewer, target), isBlocked(target, viewer)]).then(([a, b]) => a || b),
     ]);
-    const profile = profileRes.Item as Record<string, unknown> | undefined;
-    const row = trunkRes.Item as Record<string, unknown> | undefined;
     if (!profile || isDeletedProfile(profile) || !row || blocked) throw new HiddenTrunk();
     // とおまわり号の書き込みだけで作られた行（トランクを使っていない人）は、今までどおり無いものとして扱う
     if (row.camperOnly === true) throw new HiddenTrunk();
@@ -2522,8 +2494,7 @@ async function confirmStale(doc: TrunkDoc, candidates: Map<string, string[]>, ui
     const rows = new Map<string, { ok: true; item?: Record<string, unknown> } | { ok: false }>();
     await Promise.all(ids.map(async (id) => {
         try {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id }, ConsistentRead: true }));
-            rows.set(id, { ok: true, item: res.Item as Record<string, unknown> | undefined });
+            rows.set(id, { ok: true, item: await getRow(id, { strong: true }) });
         } catch (e) {
             console.error(`trunk: 外しの確かめの読みに失敗しました（${uid}・${id}）:`, e);
             rows.set(id, { ok: false });
@@ -2672,8 +2643,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             if (b.ticket && typeof b.ticket === "object" && typeof (b.ticket as { photoId?: unknown }).photoId === "string") {
                 const photoId = (b.ticket as { photoId: string }).photoId;
                 if (PHOTO_ID_RE.test(photoId)) {
-                    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId }, ConsistentRead: true }));
-                    ticketOk = isOwnPublicPhoto(res.Item as Record<string, unknown> | undefined, uid);
+                    ticketOk = isOwnPublicPhoto(await getRow(photoId, { strong: true }), uid);
                 }
             }
             const doc = await mutateTrunk(uid, pro, now, settingsMutation(b, ticketOk));
@@ -2730,11 +2700,11 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
  * 同じ rev で書きに行って競合の往復が増える（結果整合の読みでも rev 条件で守られるが、やり直しが無駄に増える）
  */
 async function readTrunkRows(uid: string): Promise<{ main?: Record<string, unknown>; ledger?: Record<string, unknown> }> {
-    const [a, b] = await Promise.all([
-        ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: trunkId(uid) }, ConsistentRead: true })),
-        ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: trunkLedgerId(uid) }, ConsistentRead: true })),
+    const [main, ledger] = await Promise.all([
+        getRow(trunkId(uid), { strong: true }),
+        getRow(trunkLedgerId(uid), { strong: true }),
     ]);
-    return { main: a.Item as Record<string, unknown> | undefined, ledger: b.Item as Record<string, unknown> | undefined };
+    return { main, ledger };
 }
 
 const TRUNK_WRITE_ATTEMPTS = 4;
@@ -2829,15 +2799,7 @@ async function updateTrunks(list: TrunkUpdate[]): Promise<void> {
 const camperGone = () => new TrunkError(410, "このアカウントは削除されています", "deleted");
 
 /** users の行を**強い読み**で（墓石・登録の時刻・表示名） */
-async function readCamperUser(uid: string, fields: string): Promise<Record<string, unknown> | undefined> {
-    const res = await ddb.send(new GetCommand({
-        TableName: USERS_TABLE,
-        Key: { userId: uid },
-        ProjectionExpression: fields,
-        ConsistentRead: true,
-    }));
-    return res.Item as Record<string, unknown> | undefined;
-}
+const readCamperUser = (uid: string, fields: string) => getUser(uid, { fields, strong: true });
 
 /** 1回の問い合わせで読む写真の数（数え直し・贈る人の「投稿あり」の確かめ） */
 const CAMPER_PHOTO_PAGE = 50;
@@ -2923,15 +2885,15 @@ export async function readMyCamper(uid: string, now: Date = new Date()) {
     const [rows, dayRow] = await Promise.all([
         readTrunkRows(uid),
         launch !== null
-            ? ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: camperDayId(uid) }, ConsistentRead: true }))
-            : Promise.resolve({ Item: undefined }),
+            ? getRow(camperDayId(uid), { strong: true })
+            : undefined,
     ]);
     let c = parseTrunk(rows.main, rows.ledger).camper ?? emptyCamper();
     let added: string[] = [];
     let recounted = false;
     if (launch !== null) {
         const today = jstDay(now);
-        const recount = (dayRow.Item as { day?: unknown } | undefined)?.day !== today;
+        const recount = dayRow?.day !== today;
         const fromPhotos = recount ? photoParts(await camperPhotos(uid, launch)) : new Set<string>();
         const want = (cur: CamperDoc) => {
             const m = new Map(recordParts(cur));
@@ -3003,8 +2965,7 @@ async function camperFriendGate(me: string, target: string): Promise<{ mine?: Re
 export async function visitCamper(me: string, target: string, now: Date = new Date()) {
     await camperFriendGate(me, target);
     const launch = camperLaunchedAt();
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: trunkId(target) } }));
-    const theirDoc = parseTrunk(res.Item as Record<string, unknown> | undefined, {});
+    const theirDoc = parseTrunk(await getRow(trunkId(target)), {});
     const theirs = theirDoc.camper ?? emptyCamper();
     let counted = false;
     let added: string[] = [];

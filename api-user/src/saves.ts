@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { PutCommand, DeleteCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { updateUserList, readUserList } from "./userList";
 import { readVisiblePhoto, isPhotoId } from "./photoVisibility";
@@ -112,12 +113,7 @@ async function isVisiblePhoto(photoId: string, viewerId: string): Promise<boolea
 
 /** マーカーが在るか（＝保存済みか）。判定はここ1つ */
 async function hasMarker(photoId: string, userId: string): Promise<boolean> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: markerId(photoId, userId) },
-        ProjectionExpression: "id",
-    }));
-    return !!res.Item;
+    return !!(await getRow(markerId(photoId, userId), { fields: "id" }));
 }
 
 /**

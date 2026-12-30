@@ -1,6 +1,5 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "node:crypto";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { updateUserRow } from "./userList";
 import type { TripItem } from "./tripPlans";
 
@@ -148,8 +147,7 @@ export async function appendKeyedTripChat(planId: string, message: TripChatMessa
 
 /** 会話を読む（仲間かどうかは呼ぶ側が決めてから） */
 export async function readTripChat(planId: string): Promise<{ items: TripChatMessage[]; seq: number }> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: tripChatKey(planId) }, ConsistentRead: true }));
-    const item = res.Item as Record<string, unknown> | undefined;
+    const item = await getRow(tripChatKey(planId), { strong: true });
     return { items: chatItemsOf(item), seq: seqOf(item) };
 }
 

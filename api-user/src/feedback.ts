@@ -1,10 +1,11 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { cleanMultilineText } from "./textClean";
@@ -225,10 +226,7 @@ const ok = (id: string, uploadUrl?: string, contentType?: string): APIGatewayPro
  */
 export async function receiveFeedback(input: FeedbackInput, who: Who, now = Date.now()): Promise<APIGatewayProxyStructuredResultV2> {
     const key = feedbackKey(input.id);
-    const existing = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE, Key: { id: key }, ProjectionExpression: "id, uid, photoKey, photoType",
-    }));
-    const prev = existing.Item as { uid?: string; photoKey?: string; photoType?: string } | undefined;
+    const prev = await getRow<{ uid?: string; photoKey?: string; photoType?: string }>(key, { fields: "id, uid, photoKey, photoType" });
     if (prev) {
         // 別の人の id を当てても何も出さない（id は端末が作る UUID で、当てるのは現実的でないが念のため）
         const sameSender = "uid" in who ? prev.uid === who.uid : prev.uid === undefined;

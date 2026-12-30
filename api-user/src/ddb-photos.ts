@@ -1,5 +1,6 @@
-import { PutCommand, QueryCommand, GetCommand, BatchGetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, QueryCommand, BatchGetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
+import { getRow } from "./getRow";
 import type { Photo } from "./types";
 
 /**
@@ -126,8 +127,7 @@ export async function markStaticStale(id: string): Promise<void> {
 
 export async function getPhotoById(id: string): Promise<Photo | undefined> {
     if (!id || id.includes("#")) return undefined;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-    return res.Item as Photo | undefined;
+    return getRow<Photo>(id);
 }
 
 export async function countUserPhotos(userId: string): Promise<number> {

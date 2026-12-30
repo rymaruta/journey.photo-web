@@ -1,5 +1,7 @@
-import { GetCommand, UpdateCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { isBlocked, hiddenUserIds } from "./blockCheck";
@@ -259,12 +261,7 @@ export async function deletedAmong(ids: Iterable<unknown>): Promise<DeletedLooku
  */
 export async function lookupDisplayNameIfSet(uid: string): Promise<string | undefined> {
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: uid },
-            ProjectionExpression: "displayName",
-        }));
-        return displayNameOf(res.Item);
+        return displayNameOf(await getUser(uid, { fields: "displayName" }));
     } catch {
         return undefined;
     }
@@ -294,16 +291,14 @@ export function displayNameOf(row: Record<string, unknown> | undefined): string 
  */
 export async function lookupListIdentity(uid: string): Promise<{ name?: string; username?: string }> {
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: uid },
+        const row = await getUser(uid, {
             // 予約語かどうかに左右されないよう名前は置き換えて書く
-            ProjectionExpression: "#n, #u, #d",
-            ExpressionAttributeNames: { "#n": "displayName", "#u": "username", "#d": "deletedAt" },
-        }));
-        if (isDeletedProfile(res.Item)) return {};
-        const name = typeof res.Item?.displayName === "string" ? res.Item.displayName.trim() : "";
-        const username = typeof res.Item?.username === "string" ? res.Item.username.trim() : "";
+            fields: "#n, #u, #d",
+            names: { "#n": "displayName", "#u": "username", "#d": "deletedAt" },
+        });
+        if (isDeletedProfile(row)) return {};
+        const name = typeof row?.displayName === "string" ? row.displayName.trim() : "";
+        const username = typeof row?.username === "string" ? row.username.trim() : "";
         return { ...(name ? { name } : {}), ...(username ? { username } : {}) };
     } catch {
         return {};
@@ -329,13 +324,7 @@ export const NOTIFS_MAX = 50;
 async function alreadyLikedInBell(ownerId: string, notif: Notif): Promise<boolean> {
     if (notif.type !== "like" || !notif.byId || !notif.photoId) return false;
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: notifsId(ownerId) },
-            ProjectionExpression: "#items",
-            ExpressionAttributeNames: { "#items": "items" },
-        }));
-        const items = res.Item?.items;
+        const items = (await getRow(notifsId(ownerId), { fields: "#items", names: { "#items": "items" } }))?.items;
         return Array.isArray(items) && items.some((n: Partial<Notif> | null) =>
             n?.type === "like" && n.byId === notif.byId && n.photoId === notif.photoId);
     } catch (e) {
@@ -462,8 +451,8 @@ export async function pushNotification(ownerId: string, notif: Notif): Promise<v
 export async function scrubCommentNotifText(ownerId: string, commentId: string): Promise<void> {
     try {
         for (let attempt = 0; attempt < 3; attempt++) {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(ownerId) } }));
-            const items: unknown[] = Array.isArray(res.Item?.items) ? res.Item.items : [];
+            const res = await getRow(notifsId(ownerId));
+            const items: unknown[] = Array.isArray(res?.items) ? res.items : [];
             const index = items.findIndex((n) => {
                 const row = n as { commentId?: unknown; text?: unknown } | null;
                 return row?.commentId === commentId && typeof row?.text === "string";
@@ -754,10 +743,10 @@ async function sendToDevices(
         let bellUnread = bell?.unread;
         let bellItems = bell?.items;
         if (!bell) {
-            const row = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(ownerId) } }))
+            const row = await getRow(notifsId(ownerId))
                 .catch((e) => { console.error(`deliverPush: ベルを読めませんでした（${ownerId}）:`, e); return undefined; });
-            bellUnread = row?.Item?.unread;
-            bellItems = row?.Item?.items;
+            bellUnread = row?.unread;
+            bellItems = row?.items;
         }
         const badge = visibleUnread(bellUnread, bellItems, hidden, { skipDmMirrored: true }) + await dmUnreadConvCount(ownerId, hidden);
         const result = await sendPush(tokens, {

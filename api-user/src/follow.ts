@@ -1,18 +1,17 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { hasAnyUserItem } from "./ddb-photos";
-import { UpdateCommand, GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
+import { getUser } from "./getUser";
 import { updateUserList } from "./userList";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName, lookupListIdentity, deletedAmong } from "./notify";
-import { requireEnv } from "./env";
 import { isUserId } from "./userId";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
 import { followMarkerId, followingId, followersId } from "./followCheck";
 import { isDeletedProfile } from "./types";
 import { assertLiveCaller } from "./liveCaller";
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
 
 // `isUserId` は `userId.ts` へ移した（`block.ts` も同じ判定が要るため。
 // **複製した規則は静かにずれる**——このリポジトリが何度も踏んでいる形）。
@@ -30,17 +29,13 @@ const USERS_TABLE = requireEnv("USERS_TABLE");
  */
 async function userExists(userId: string): Promise<boolean | "unknown"> {
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId },
-            ProjectionExpression: "userId, deletedAt",
-        }));
+        const row = await getUser(userId, { fields: "userId, deletedAt" });
         // 退会の墓石は「実在する」に数えない。数えると、消えた ID を
         // フォローできてしまう。判定は types.ts に1か所だけ置く
         // （上の ProjectionExpression から deletedAt を外すと、この行は
         //  常に false になって黙って死ぬ——そこもテストで固定してある）。
-        if (isDeletedProfile(res.Item)) return false;
-        if (res.Item) return true;
+        if (isDeletedProfile(row)) return false;
+        if (row) return true;
         // 行が無い＝存在しない、ではない。PostConfirmation トリガーが
         // 失敗した人・トリガー導入前に登録した人には最初から行が無く、
         // **誰からもフォローできなかった**（プロフィールページは 200 で
@@ -77,9 +72,9 @@ const markerId = followMarkerId;
 const statsId = (uid: string) => `followstats#${uid}`;
 
 async function readStats(uid: string): Promise<{ followers: number; following: number }> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: statsId(uid) } }));
-    const f = res.Item?.followers;
-    const g = res.Item?.following;
+    const row = await getRow(statsId(uid));
+    const f = row?.followers;
+    const g = row?.following;
     return {
         followers: typeof f === "number" && f > 0 ? f : 0,
         following: typeof g === "number" && g > 0 ? g : 0,
@@ -108,8 +103,8 @@ function usableUserIds(list: unknown, label: string): string[] {
 }
 
 async function readFollowing(uid: string): Promise<string[]> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: followingId(uid) } }));
-    return usableUserIds(res.Item?.list, `following#${uid}`);
+    const row = await getRow(followingId(uid));
+    return usableUserIds(row?.list, `following#${uid}`);
 }
 
 /**
@@ -771,13 +766,13 @@ export const getUserFollowers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
     if (!uid || !isUserId(uid)) return jsonError(400, "不正なリクエスト");
     try {
         if (me && await isBlocked(uid, me)) return jsonError(404, "ユーザーが見つかりません");
-        const [res, stats] = await Promise.all([
-            ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: followersId(uid) } })),
+        const [row, stats] = await Promise.all([
+            getRow(followersId(uid)),
             // **数の Get が落ちただけで一覧を丸ごと失わせない。**
             // `Promise.all` に素で入れると、スロットル1回で 500 になる
             readStats(uid).catch((e) => { console.error("getUserFollowers readStats:", e); return null; }),
         ]);
-        const list = usableUserIds(res.Item?.list, `followers#${uid}`);
+        const list = usableUserIds(row?.list, `followers#${uid}`);
         const visible = await withoutHidden(list, me, "getUserFollowers");
         const page = visible.slice(0, FOLLOWING_PAGE);
         // 読めなかった人は生きている扱い（名前は `lookupListIdentity` が引き直し、墓石からは返らない）

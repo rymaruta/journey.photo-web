@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json } from "./http";
 import { notifsId, NOTIFS_MAX, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, visibleUnread } from "./notify";
 import { hiddenUserIds } from "./blockCheck";
@@ -19,8 +20,8 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
     // 実害はほぼ無いが、1か所だけ緩い状態を残さない。
     if (!uid) return jsonError(401, "認証が必要です");
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(uid) } }));
-        const all = (Array.isArray(res.Item?.items) ? res.Item.items : []).slice(0, NOTIFS_MAX);
+        const row = await getRow(notifsId(uid));
+        const all = (Array.isArray(row?.items) ? row.items : []).slice(0, NOTIFS_MAX);
 
         // **ブロックした相手の通知は出さない（両向き）。**
         //
@@ -60,7 +61,7 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
         // 見え方への影響は小さい（NotificationsBell は 9 を超えると "9+"
         // と描くので、ズレるのは「開くと50件しか無い」という点だけ）が、
         // 未読数と中身が食い違ったままにはしない。
-        const stored = typeof res.Item?.unread === "number" ? res.Item.unread : 0;
+        const stored = typeof row?.unread === "number" ? row.unread : 0;
         // **未読は「先頭 stored 件」＝位置の意味を持つ数**（追記は
         // `list_append(:new, existing)` で**先頭が新しい**——`notify.ts:170`）。
         // なので落としたぶんを**全体の長さ**で丸めるだけでは足りない

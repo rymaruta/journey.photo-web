@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
 import { isPublicListPhoto } from "./feed";
@@ -72,8 +73,7 @@ export async function readVisibleSource(
     people: readonly string[],
 ): Promise<Record<string, unknown> | null> {
     if (!sanitizeInspiredBy(sourceId)) return null;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: sourceId } }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getRow(sourceId);
     if (!row || !isPublicListPhoto(row)) return null;
     const owner = ownerOf(row);
     if (!owner) return null;
@@ -212,10 +212,9 @@ export async function notifyInspiredOnce(
 
 /** 正の文書（`inspiredNotif#<写真の id>`）の値。無ければ undefined。読めなければ投げる */
 async function readDecided(photoId: string): Promise<InspiredNotifStatus | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inspiredNotifId(photoId) } }));
-    const status = (res.Item as { status?: unknown } | undefined)?.status;
-    if (!res.Item) return undefined;
-    return status === "skipped" ? "skipped" : "sent";
+    const row = await getRow(inspiredNotifId(photoId));
+    if (!row) return undefined;
+    return row.status === "skipped" ? "skipped" : "sent";
 }
 
 /** 写真の行に控えを書く。**行が消えていたら作らない**。落ちても構わない（正は文書） */
@@ -261,8 +260,7 @@ export const getInspiredSource: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
     // 写真以外の文書（`notifs#…` など）は「無い」
     if (!sanitizeInspiredBy(id)) return jsonError(404, "写真が見つかりません");
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-        const photo = res.Item as Record<string, unknown> | undefined;
+        const photo = await getRow(id);
         const owner = photo ? ownerOf(photo) : "";
         if (!photo?.src || photo.story === true) return jsonError(404, "写真が見つかりません");
         // 下書きは本人だけ。公開範囲を絞った写真は見せてよい相手だけ（一覧と同じ判定）

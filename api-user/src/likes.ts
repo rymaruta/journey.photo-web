@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { PutCommand, DeleteCommand, UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName } from "./notify";
 import { updateUserList, readUserList } from "./userList";
@@ -122,14 +123,9 @@ function definitelyNotApplied(e: unknown): boolean {
  * `published` が無い古い行は公開扱い（一覧・書き込み側と同じ）。
  */
 async function readLikeCount(photoId: string, viewerId?: string): Promise<number | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: photoId },
-        ProjectionExpression: "likes, src, published, story, userId, audience",
-    }));
-    const item = res.Item as {
+    const item = await getRow<{
         likes?: unknown; src?: unknown; published?: unknown; story?: unknown; userId?: unknown; audience?: unknown;
-    } | undefined;
+    }>(photoId, { fields: "likes, src, published, story, userId, audience" });
     if (!item?.src || item.published === false || item.story === true) return null;
     // **公開範囲を絞った写真は、見せてよい相手にだけ数を返す**（S-1）。
     // 未認証の `getLikeCount` は閲覧者が分からないので、絞った写真は一律 null
@@ -195,12 +191,8 @@ export const getMyLike: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     const photoId = event.pathParameters?.id;
     if (!userId || !photoId) return jsonError(400, "不正なリクエスト");
     try {
-        const [res, count] = await Promise.all([
-            ddb.send(new GetCommand({
-                TableName: PHOTOS_TABLE,
-                Key: { id: markerId(photoId, userId) },
-                ProjectionExpression: "id",
-            })),
+        const [marker, count] = await Promise.all([
+            getRow(markerId(photoId, userId), { fields: "id" }),
             // **いいね数も、見せてよい相手にだけ一緒に返す**（S-1）。
             // 公開範囲を絞った写真では未認証の `GET /photos/{id}/like` が 404 に
             // なるので、フォロワーが数を見る道がここしか無い（新しい道は増やさない）。
@@ -215,7 +207,7 @@ export const getMyLike: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // 見せない相手（絞った写真で判定を通らない・下書き・ストーリー・不在）には
         // **`count` を含めない**。404 にはしない——`liked` は見えなくなった写真でも
         // 本人が解除の導線を出すのに要る（`likePhoto` の 404 + `liked: true` と同じ考え）
-        return json(200, { liked: !!res.Item, ...(count === null ? {} : { count }) }, NO_STORE);
+        return json(200, { liked: !!marker, ...(count === null ? {} : { count }) }, NO_STORE);
     } catch (e) {
         console.error("getMyLike error:", e);
         return jsonError(500, "取得に失敗しました");
@@ -267,14 +259,7 @@ async function incrementLikes(photoId: string, viewerId: string) {
         return await ddb.send(new UpdateCommand(incrementArgs(photoId)));
     } catch (e) {
         if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
-        const got = await ddb.send(new GetCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: photoId },
-            ProjectionExpression: "src, published, story, userId, audience",
-        }));
-        const photo = got?.Item as {
-            src?: unknown; published?: unknown; story?: unknown; userId?: unknown; audience?: unknown;
-        } | undefined;
+        const photo = await getRow(photoId, { fields: "src, published, story, userId, audience" });
         const live = !!photo?.src && photo.published !== false && photo.story !== true;
         if (!live || !isRestrictedRow(photo) || typeof photo.audience !== "string"
             || !await canViewPhoto(photo, viewerId)) {

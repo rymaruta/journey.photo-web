@@ -1,8 +1,9 @@
 import { findBlockedText, CONTENT_REJECTED_CODE, CONTENT_REJECTED_MESSAGE } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, UpdateCommand, DeleteCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand, DeleteCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { displayNameOf, DEFAULT_NAME, DELETED_USER_NAME, deletedAmong, pushDmMessage } from "./notify";
@@ -239,12 +240,7 @@ export function peerHasSpoken(c: Pick<DmConv, "initiator" | "items" | "replied">
 }
 
 async function readConv(lo: string, hi: string, consistent = true): Promise<DmConv | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: dmConvKey(lo, hi) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    return parseConv(res.Item as Record<string, unknown> | undefined);
+    return parseConv(await getRow(dmConvKey(lo, hi), { strong: consistent }));
 }
 
 /** `next` を足しても収まるように、**古い方から**落とす件数 */
@@ -1100,8 +1096,8 @@ async function reportConversation(uid: string, convId: string | undefined, body:
     const note = sanitizeText(body.note, REPORT_NOTE_MAX);
     // **押し直しでも、前の写しの通は残す**（2026-11-12・確かめ役の指摘: 通報 → 相手が取り消し → 押し直しで、
     // 写しから取り消された通が消えていた）。前の写しと今の直近を id で合わせ、時刻の順に。多すぎれば古い方から
-    const prev = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: dmReportKey(convId!, uid) }, ConsistentRead: true }));
-    const kept = Array.isArray(prev.Item?.messages) ? (prev.Item!.messages as { id?: unknown; t?: unknown }[])
+    const prev = await getRow(dmReportKey(convId!, uid), { strong: true });
+    const kept = Array.isArray(prev?.messages) ? (prev!.messages as { id?: unknown; t?: unknown }[])
         .filter((m): m is ReportCopy => typeof m?.id === "string" && typeof m?.t === "string") : [];
     const fresh: ReportCopy[] = last.map((m) => ({ id: m.id, from: m.from, text: m.text, t: m.t, ...(m.photoId ? { photoId: m.photoId } : {}), ...(m.tripPlanId ? { tripPlanId: m.tripPlanId } : {}) }));
     const byId = new Map<string, ReportCopy>(kept.map((m) => [m.id, m]));
@@ -1279,8 +1275,8 @@ export const STORY_REPLIES_KEY = (storyId: string) => `storyreplies#${storyId}`;
 
 async function removeStoryReplyFor(storyId: string, replyId: string, uid: string): Promise<void> {
     for (let attempt = 0; attempt < WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: STORY_REPLIES_KEY(storyId) }, ConsistentRead: true }));
-        const items = Array.isArray(res.Item?.items) ? (res.Item!.items as { id?: unknown; uid?: unknown }[]) : [];
+        const row = await getRow(STORY_REPLIES_KEY(storyId), { strong: true });
+        const items = Array.isArray(row?.items) ? (row!.items as { id?: unknown; uid?: unknown }[]) : [];
         const index = items.findIndex((r) => r?.id === replyId && r?.uid === uid);
         if (index < 0) return;
         try {

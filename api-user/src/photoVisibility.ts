@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { canViewPhoto } from "./restrictedFeed";
 import { isBlocked } from "./blockCheck";
 import { isRestrictedRow } from "./sanitize";
@@ -26,13 +25,10 @@ export type VisiblePhotoRow = {
  * 投げる（読めなかったら呼ぶ側が決める）。
  */
 export async function readVisiblePhoto(photoId: string, viewerId: string): Promise<VisiblePhotoRow | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: photoId },
-        ProjectionExpression: "#id, src, thumbSrc, published, story, userId, uploadedBy, audience, title, #loc",
-        ExpressionAttributeNames: { "#id": "id", "#loc": "location" },
-    }));
-    const item = res.Item as VisiblePhotoRow | undefined;
+    const item = await getRow<VisiblePhotoRow>(photoId, {
+        fields: "#id, src, thumbSrc, published, story, userId, uploadedBy, audience, title, #loc",
+        names: { "#id": "id", "#loc": "location" },
+    });
     if (!item?.src || item.published === false || item.story === true) return null;
     if (isRestrictedRow(item)) return await canViewPhoto(item, viewerId) ? item : null;
     const ownerRaw = item.userId ?? item.uploadedBy;

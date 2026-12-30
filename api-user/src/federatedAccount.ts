@@ -21,8 +21,9 @@ import {
     AdminListGroupsForUserCommand, AdminSetUserPasswordCommand, CognitoIdentityProviderClient, ListUsersCommand,
     type AttributeType,
 } from "@aws-sdk/client-cognito-identity-provider";
-import { DeleteCommand, GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { BUMP_REV, BUMP_REV_VALUES } from "./profileRev";
 import { requestLinkNotice } from "./federatedNoticeClient";
@@ -216,7 +217,7 @@ export async function findLinkableEmailUser(provider: Provider, email: string): 
             if (u.Enabled === false || u.UserStatus !== "CONFIRMED") continue;
             if (attr(u.Attributes, "email_verified") !== "true") continue;
             if (await isAdminUser(u.Username)) return null;
-            const profile = await getRow<Record<string, unknown>>(sub);
+            const profile = await getUser(sub, { strong: true });
             if (profile && typeof profile[subField(provider)] === "string") return null;
             // 🔴 本人が「サインインの方法」で外した提供元には、自動で結び直さない（`unlinkedField`）
             if (profile && profile[unlinkedField(provider)] !== undefined) return null;
@@ -238,7 +239,7 @@ export async function emailOwnerUnlinked(provider: Provider, email: string): Pro
         for (const u of res.Users ?? []) {
             const sub = attr(u.Attributes, "sub");
             if (!sub) continue;
-            const profile = await getRow<Record<string, unknown>>(sub);
+            const profile = await getUser(sub, { strong: true });
             if (profile && profile.deletedAt === undefined && profile[unlinkedField(provider)] !== undefined) return true;
         }
     }
@@ -249,7 +250,7 @@ export async function emailOwnerUnlinked(provider: Provider, email: string): Pro
 async function ownerAlive(row: FederatedRow): Promise<boolean> {
     if (!row.cognitoUsername || !row.cognitoSub) return false;
     if (!(await cognitoUserExists(row.cognitoUsername))) return false;
-    const profile = await getRow<Record<string, unknown>>(row.cognitoSub);
+    const profile = await getUser(row.cognitoSub, { strong: true });
     return !(profile && profile.deletedAt !== undefined);
 }
 
@@ -312,11 +313,6 @@ export function randomPassword(): string {
 
 // ────────────────────────────── users 表
 
-async function getRow<T>(userId: string): Promise<T | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-    return res.Item as T | undefined;
-}
-
 export type FederatedRow = {
     userId: string;
     provider?: string;
@@ -334,7 +330,7 @@ export type FederatedRow = {
     ticketExpiresAt?: number;
 };
 
-export const readFederatedRow = (provider: Provider, sub: string) => getRow<FederatedRow>(federatedKey(provider, sub));
+export const readFederatedRow = (provider: Provider, sub: string) => getUser<FederatedRow>(federatedKey(provider, sub), { strong: true });
 
 async function createProfile(sub: string, displayName: string | undefined, signupVia?: Provider): Promise<void> {
     try {
@@ -391,7 +387,7 @@ export type LinkResult = { username: string; sub: string; via: "known" | "email"
  */
 export async function linkOrCreate(identity: FederatedIdentity, displayName: string | undefined): Promise<LinkResult> {
     const key = federatedKey(identity.provider, identity.sub);
-    let row = await getRow<FederatedRow>(key);
+    let row = await getUser<FederatedRow>(key, { strong: true });
     // 🔴 解除して行だけ残した ID（取り消しが済まなかった）では入れない。ただし断るのは**持ち主が生きているときだけ**
     //    （Cognito に居て、プロフィールが墓石でない）。持ち主が退会していれば、消えた利用者を指す古い行として消し、
     //    新しく作り直す（2026-11-23 確かめ役の指摘: 退会した後も同じ Apple ID で二度と入れない、を作らない。users 表の TTL は無効・#295）

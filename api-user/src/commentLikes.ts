@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
@@ -49,8 +50,7 @@ type PhotoRow = {
 
 /** 写真を読む。下書き・ストーリー・不在は null（`commentsResponse` と同じ判定） */
 async function readLivePhoto(photoId: string): Promise<PhotoRow | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
-    const photo = res.Item as PhotoRow | undefined;
+    const photo = await getRow<PhotoRow>(photoId);
     if (!photo?.src || photo.published === false || photo.story === true) return null;
     return photo;
 }

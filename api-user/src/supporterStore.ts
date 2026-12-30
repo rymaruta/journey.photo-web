@@ -31,8 +31,9 @@
  *   プロフィールの書き込みが最後まで落ちたら、その番号は欠番になる（再利用はしない）
  * - **書けてから知らせる**（メダルの通知）
  */
-import { DeleteCommand, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { pushNotification } from "./notify";
@@ -59,15 +60,15 @@ export const appStoreLinkKey = (originalTransactionId: string) => `appstore#${or
 export async function allocateSupporterNumber(environment: AppStoreEnvironment): Promise<number> {
     const key = supporterCounterKey(environment);
     for (let attempt = 0; attempt <= COUNTER_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId: key }, ConsistentRead: true }));
-        const cur = typeof res.Item?.issued === "number" && Number.isInteger(res.Item.issued) ? res.Item.issued : 0;
+        const row = await getUser(key, { strong: true });
+        const cur = typeof row?.issued === "number" && Number.isInteger(row.issued) ? row.issued : 0;
         const next = cur + 1;
         try {
             await ddb.send(new PutCommand({
                 TableName: USERS_TABLE,
                 Item: { userId: key, issued: next, updatedAt: new Date().toISOString() },
-                ConditionExpression: res.Item ? "#issued = :cur" : "attribute_not_exists(userId)",
-                ...(res.Item
+                ConditionExpression: row ? "#issued = :cur" : "attribute_not_exists(userId)",
+                ...(row
                     ? { ExpressionAttributeNames: { "#issued": "issued" }, ExpressionAttributeValues: { ":cur": cur } }
                     : {}),
             }));
@@ -158,10 +159,7 @@ export function parseAppStoreLink(it: Record<string, unknown> | undefined): AppS
 
 /** 結び付けの行を、置き直すための生の行といっしょに読む */
 async function readLinkRow(originalTransactionId: string): Promise<{ link: AppStoreLink; row: Record<string, unknown> } | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: USERS_TABLE, Key: { userId: appStoreLinkKey(originalTransactionId) }, ConsistentRead: true,
-    }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getUser(appStoreLinkKey(originalTransactionId), { strong: true });
     const link = parseAppStoreLink(row);
     return link && row ? { link, row } : null;
 }
@@ -182,8 +180,7 @@ export async function readAppStoreLink(originalTransactionId: string): Promise<A
  * - 期間（`periods`）は originalTransactionId を持たないので、今の購読がこの取引のときだけ使う
  */
 async function legacyLatestPurchase(ownerId: string, originalTransactionId: string): Promise<number | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId: ownerId }, ConsistentRead: true }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getUser(ownerId, { strong: true });
     if (!row || isDeletedProfile(row)) return undefined;
     const s = readSupporter(row.supporter);
     if (!s || s.originalTransactionId !== originalTransactionId) return undefined;
@@ -416,8 +413,7 @@ export async function endPreviousOwnerAccess(
     previousOwnerId: string, originalTransactionId: string, now: () => number = () => Date.now(),
 ): Promise<"ended" | "skipped" | "conflict"> {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId: previousOwnerId }, ConsistentRead: true }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getUser(previousOwnerId, { strong: true });
         if (!row || isDeletedProfile(row)) return "skipped";
         const supporter = endTransferredSupporter(row.supporter, originalTransactionId, now());
         if (!supporter) return "skipped";
@@ -445,10 +441,7 @@ export async function endPreviousOwnerAccess(
 /** 処理した知らせを覚える（落ちても本流は止めない・次に同じ知らせが来ても結果は同じ） */
 export async function rememberNotification(originalTransactionId: string, notificationUUID: string): Promise<void> {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE, Key: { userId: appStoreLinkKey(originalTransactionId) }, ConsistentRead: true,
-        }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getUser(appStoreLinkKey(originalTransactionId), { strong: true });
         if (!row) return;
         const seen = Array.isArray(row.seen) ? row.seen.filter((x): x is string => typeof x === "string") : [];
         if (seen.includes(notificationUUID)) return;
@@ -471,8 +464,7 @@ export async function rememberNotification(originalTransactionId: string, notifi
 
 /** プロフィールの行を読むだけ（書かない）。墓石なら "deleted" */
 export async function readProfileRow(userId: string): Promise<Record<string, unknown> | "deleted" | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getUser(userId, { strong: true });
     return isDeletedProfile(row) ? "deleted" : row;
 }
 
@@ -496,8 +488,7 @@ export async function applyToProfile(
     /** この呼び出しで取った番号（競合して読み直しても取り直さない） */
     let reserved: number | undefined;
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-        const row = res.Item as Record<string, unknown> | undefined;
+        const row = await getUser(userId, { strong: true });
         if (isDeletedProfile(row)) return { status: "deleted" };
         if (!row && !opts.createIfMissing) return { status: "missing" };
 

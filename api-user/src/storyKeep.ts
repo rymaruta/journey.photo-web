@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json } from "./http";
 import { putPhoto } from "./ddb-photos";
 import { photoLimitError } from "./photoLimit";
@@ -63,8 +64,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
     } catch { /* 本文は任意。壊れていても残す方は続ける */ }
 
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-        const story = res.Item as Record<string, unknown> | undefined;
+        const story = await getRow(storyId);
         if (!story || story.story !== true) return jsonError(404, "ストーリーが見つかりません");
         // 持ち主でない相手には実在を教えない（`getStoryViewers` と同じ）。
         // **`userId ?? uploadedBy`**——`createStory` は必ず `userId` を書くが、
@@ -239,9 +239,7 @@ export const keepStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // 書けているのに失敗が返ることがある（そのまま写真を消すと
             // 印だけが残り、**誰も辿れない S3 の孤児**になる）。
             // **どちらも「読み直して現物を見る」で分かる。**
-            const after = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }))
-                .then((r) => r.Item as Record<string, unknown> | undefined)
-                .catch(() => undefined);
+            const after = await getRow(storyId).catch(() => undefined);
             if (after && after.keptAs === photoId) return;   // 実は立っていた
             console.error(`keepStory: 印を立てられませんでした（${storyId}）:`, e);
             // **印が立っていないなら、作った写真を片付ける。**

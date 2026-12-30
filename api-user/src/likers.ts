@@ -1,6 +1,5 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { updateUserList, readUserList } from "./userList";
 import { lookupListIdentity, deletedAmong } from "./notify";
@@ -71,12 +70,9 @@ export const getPhotoLikers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
     const photoId = event.pathParameters?.id;
     if (!me || !photoId || photoId.length > 128 || photoId.includes("#")) return jsonError(400, "不正なリクエスト");
     try {
-        const got = await ddb.send(new GetCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: photoId },
-            ProjectionExpression: "userId, uploadedBy, src, story, likes",
-        }));
-        const photo = got.Item as { userId?: unknown; uploadedBy?: unknown; src?: unknown; story?: unknown; likes?: unknown } | undefined;
+        const photo = await getRow<{ userId?: unknown; uploadedBy?: unknown; src?: unknown; story?: unknown; likes?: unknown }>(photoId, {
+            fields: "userId, uploadedBy, src, story, likes",
+        });
         const owner = photo?.userId ?? photo?.uploadedBy;
         if (!photo?.src || photo.story === true || typeof owner !== "string" || owner !== me) {
             return jsonError(404, "写真が見つかりません");

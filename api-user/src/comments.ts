@@ -1,8 +1,9 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { reserveComment } from "./dayUse";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, scrubCommentNotifText } from "./notify";
@@ -112,12 +113,7 @@ export async function readComments(photoId: string, consistent = false): Promise
     // 読み直しが**競合前の状態**を返し、同じ長さでまた条件が外れる
     // （待ち時間ゼロで即読み直すので当たりやすい）。上限の健全性は条件式が
     // 守るので壊れないが、正規の利用者に 409 が出やすくなる。
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: commentsId(photoId) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const items = res.Item?.items;
+    const items = (await getRow(commentsId(photoId), { strong: consistent }))?.items;
     return Array.isArray(items) ? (items as Comment[]) : [];
 }
 
@@ -176,10 +172,9 @@ async function commentsResponse(photoId: string, viewerId: string | undefined, l
         // だった。投稿側（postComment）は同じ条件で弾いているのに、
         // 読み取り側だけ何も見ていなかった。
         // 「不適切なコメントが付いたので非公開にする」が効かない状態。
-        const photoRes = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
-        const photo = photoRes.Item as {
+        const photo = await getRow<{
             src?: string; published?: boolean; story?: boolean; userId?: string; uploadedBy?: string; audience?: unknown;
-        } | undefined;
+        }>(photoId);
         if (!photo?.src || photo.published === false || photo.story === true) {
             return jsonError(404, "写真が見つかりません");
         }
@@ -288,11 +283,10 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
 
     try {
         // 写真の存在確認（通知先とサムネ取得も兼ねる）
-        const photoRes = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
-        const photo = photoRes.Item as {
+        const photo = await getRow<{
             src?: string; thumbSrc?: string; userId?: string; uploadedBy?: string; location?: string;
             published?: boolean; story?: boolean; audience?: unknown;
-        } | undefined;
+        }>(photoId);
         if (!photo || !photo.src) return jsonError(404, "写真が見つかりません");
         // 下書きとストーリーにはコメントさせない。以前は存在チェックだけだったので、
         // IDさえ分かれば非公開の写真にコメントを付けてオーナーに通知を飛ばせた
@@ -654,8 +648,8 @@ export const deleteComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
 
     try {
         // 写真オーナー判定
-        const photoRes = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
-        const ownerId = photoRes.Item ? String(photoRes.Item.userId ?? photoRes.Item.uploadedBy ?? "") : "";
+        const photoRes = await getRow(photoId);
+        const ownerId = photoRes ? String(photoRes.userId ?? photoRes.uploadedBy ?? "") : "";
 
         // 該当の1要素だけを添字で消す。
         //

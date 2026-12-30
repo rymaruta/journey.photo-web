@@ -25,8 +25,9 @@
  * 取ったメダルが消える。行が無い・墓石の行には書かない（作らない）。
  */
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isDeletedProfile } from "./types";
@@ -82,14 +83,8 @@ export async function refreshBadges(
 
     let last: BadgeResult | null = null;
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId },
-            // 置き直すので行をまるごと読む（射影を付けない）。競合のあとは強い読み（`supporterStore.ts` と同じ・
-            // 結果整合だと古い rev を読み直して外れ続ける・2026-12-04 判断）
-            ...(attempt > 0 ? { ConsistentRead: true } : {}),
-        }));
-        const row = res.Item as ({ badges?: unknown; rev?: unknown; deletedAt?: unknown; supporter?: unknown } & Record<string, unknown>) | undefined;
+        // 置き直すので行をまるごと読む（`fields` を付けない）。競合のあとは強い読み（結果整合だと古い rev を読み直して外れ続ける）
+        const row = await getUser(userId, { strong: attempt > 0 });
         // 墓石（退会済み）→ 何も渡さない・書かない
         if (isDeletedProfile(row)) return { badges: {}, progress: badgeProgress(counts, undefined) };
         const t = now();

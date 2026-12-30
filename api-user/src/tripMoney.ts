@@ -1,7 +1,6 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomBytes } from "node:crypto";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { rejectBlockedText } from "./contentFilter";
@@ -112,8 +111,7 @@ async function moneyBody(items: TripExpense[], memberIds: string[]) {
 }
 
 async function readExpenses(planId: string): Promise<TripExpense[]> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: tripMoneyKey(planId) }, ConsistentRead: true }));
-    return expensesOf(res.Item as Record<string, unknown> | undefined);
+    return expensesOf(await getRow(tripMoneyKey(planId), { strong: true }));
 }
 
 /** 入力の誤り（400）。`code` は画面が言い分けに使う */

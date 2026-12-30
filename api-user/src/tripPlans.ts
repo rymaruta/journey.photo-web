@@ -2,8 +2,9 @@ import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { randomUUID } from "crypto";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
-import { GetCommand, BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { updateUserList, updateUserRow, readUserRows, readUserList, UserListError } from "./userList";
 import { sanitizeText, sanitizeSpotId } from "./sanitize";
 import { assertLiveCaller } from "./liveCaller";
@@ -637,10 +638,8 @@ export function bookInOf(row: { memberIds?: unknown; bookIn?: unknown } | null |
 
 export async function readSharedTrip(planId: string, consistent = false): Promise<SharedTrip | null> {
     if (!isPlanId(planId)) return null;
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE, Key: { id: tripKey(planId) }, ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    return isStoredSharedTrip(res.Item) ? (res.Item as SharedTrip) : null;
+    const row = await getRow(tripKey(planId), { strong: consistent });
+    return isStoredSharedTrip(row) ? (row as SharedTrip) : null;
 }
 
 /**
@@ -824,8 +823,7 @@ function joinedFields(item: Record<string, unknown> | undefined): Joined {
 export const TRIPS_LEFT_MAX = 500;
 
 export async function readJoined(uid: string): Promise<Joined> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: tripsJoinedKey(uid) }, ConsistentRead: true }));
-    return joinedFields(res.Item as Record<string, unknown> | undefined);
+    return joinedFields(await getRow(tripsJoinedKey(uid), { strong: true }));
 }
 
 export async function joinIndexAdd(uid: string, planId: string): Promise<"ok" | "full"> {

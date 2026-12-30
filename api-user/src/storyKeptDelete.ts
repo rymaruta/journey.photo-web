@@ -1,5 +1,6 @@
-import { GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { s3DeleteMany } from "./s3Delete";
 import { sweepStoryVotes } from "./storyVotes";
 import { isStoryExpired } from "./storyExpiry";
@@ -31,8 +32,7 @@ export function parseWithStory(raw: unknown): WithStory {
 
 /** ストーリーの行を読む（ストーリーでなければ undefined） */
 export async function readStoryRow(storyId: string): Promise<Record<string, unknown> | undefined> {
-    const r = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-    const item = r.Item as Record<string, unknown> | undefined;
+    const item = await getRow(storyId);
     return item && item.story === true ? item : undefined;
 }
 

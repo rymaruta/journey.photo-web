@@ -1,8 +1,9 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { ScanCommand, QueryCommand, PutCommand, GetCommand, UpdateCommand, DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { ScanCommand, QueryCommand, PutCommand, UpdateCommand, DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "crypto";
 import { ddb, PHOTOS_TABLE, USER_INDEX, STORY_INDEX, STORY_FEED_KEY } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, isAdmin, json, NO_STORE, readJsonBody } from "./http";
 import { displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, pushNotification } from "./notify";
 import { isOwnUploadUrlFromEnv as isOwnUploadUrl, keyFromUploadUrl, canonicalUploadUrl } from "./uploadPolicy";
@@ -619,8 +620,7 @@ export const viewStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         return jsonError(400, "不正なリクエスト");
     }
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-        const item = res.Item as Record<string, unknown> | undefined;
+        const item = await getRow(storyId);
         if (!item || item.story !== true) {
             return jsonError(404, "ストーリーが見つかりません");
         }
@@ -735,8 +735,7 @@ export const getStoryViewers: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
     }
 
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-        const item = res.Item as Record<string, unknown> | undefined;
+        const item = await getRow(storyId);
         if (!item || item.story !== true) {
             return jsonError(404, "ストーリーが見つかりません");
         }
@@ -803,8 +802,7 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     if (!callerId || !storyId) return jsonError(400, "不正なリクエスト");
 
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-        const item = res.Item as Record<string, unknown> | undefined;
+        const item = await getRow(storyId);
         if (!item || item.story !== true) return jsonError(404, "ストーリーが見つかりません");
         // 見出しどおり「本人 or 管理者」。管理者の分岐が抜けていたため、
         // 全員のトレイに出る不適切なストーリーを消す手段が無かった
@@ -860,8 +858,8 @@ export const deleteStory: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         if (keptPhotoId && item.userId !== callerId) {
             // 印が死んだIDを指している場合まで断ると、管理者が**何もできなく
             // なる**。実在を確かめてから断る（この枝は管理者の削除だけ）。
-            const kept = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: keptPhotoId } }));
-            if (kept.Item) {
+            const kept = await getRow(keptPhotoId);
+            if (kept) {
                 // **どの写真かを言う。** 言わないと管理画面（下書きも並ぶ）から
                 // 人手で探すことになり、その間ずっとストーリーは全員のトレイに
                 // 残る（最大24時間）
@@ -996,7 +994,7 @@ async function shelveExpiredStory(id: string, item: Record<string, unknown>): Pr
         // 言わない**——それでは見分けるために読み直した意味が無い
         let fresh: Record<string, unknown> | undefined;
         try {
-            fresh = (await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }))).Item as Record<string, unknown> | undefined;
+            fresh = await getRow(id);
         } catch (e2) {
             console.warn(`cleanup: archive skipped for ${id}: re-read failed: ${(e2 as { name?: string }).name ?? "unknown"}`);
             return "skipped";

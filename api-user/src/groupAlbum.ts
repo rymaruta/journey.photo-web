@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, DeleteCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { albumKey, albumMemberKey, ALBUM_TITLE_MAX, PHOTOS_PER_ALBUM, photoOwnerOf, stringList } from "./invite";
 import { removePhotosFromAlbum } from "./albumCleanup";
 import { hiddenUserIds } from "./blockCheck";
@@ -80,8 +81,7 @@ export const GROUP_ALBUM_SCAN = 240;
 
 export async function readGroupAlbum(albumId: string): Promise<GroupAlbumRow | null> {
     if (!isAlbumId(albumId)) return null;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: albumKey(albumId) }, ConsistentRead: true }));
-    const item = res.Item as Record<string, unknown> | undefined;
+    const item = await getRow(albumKey(albumId), { strong: true });
     if (!item) return null;
     return {
         albumId,

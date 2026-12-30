@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { isFollowing } from "./followCheck";
 import { closeFriendOwnersAmong, isCloseFriendsStory } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
@@ -85,17 +84,15 @@ export async function storyQuotesFor(
     const rows = new Map<string, StoryRow>();
     try {
         await Promise.all(targets.map(async (id) => {
-            const res = await ddb.send(new GetCommand({
-                TableName: PHOTOS_TABLE,
-                Key: { id },
-                ProjectionExpression: "#id, #story, #uid, #up, #src, #mt, #exp, #arc, #aud, #sp",
-                ExpressionAttributeNames: {
+            const row = await getRow<StoryRow>(id, {
+                fields: "#id, #story, #uid, #up, #src, #mt, #exp, #arc, #aud, #sp",
+                names: {
                     "#id": "id", "#story": "story", "#uid": "userId", "#up": "uploadedBy", "#src": "src",
                     "#mt": "mediaType", "#exp": "expiresAt", "#arc": "archivedAt", "#aud": "audience",
                     "#sp": "sharedPhotoId",
                 },
-            }));
-            if (res.Item) rows.set(id, res.Item as StoryRow);
+            });
+            if (row) rows.set(id, row);
         }));
     } catch (e) {
         console.error("storyQuotesFor: ストーリーを読めませんでした:", errName(e));

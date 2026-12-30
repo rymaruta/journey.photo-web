@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { APIGatewayProxyHandlerV2, ScheduledHandler } from "aws-lambda";
-import { BatchGetCommand, BatchWriteCommand, GetCommand, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, BatchWriteCommand, PutCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { jsonError, json, decodeBody } from "./http";
 import { requireEnv } from "./env";
 import LEDGER from "./data/lightLedger.json";
@@ -158,8 +159,7 @@ async function bump(id: string, max: number): Promise<boolean> {
 
 /** その日の塩（無ければ作る・同時に作られたら先の方を使う） */
 async function daySalt(day: string): Promise<string> {
-    const got = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: saltId(day) } }));
-    const have = (got.Item as { salt?: unknown } | undefined)?.salt;
+    const have = (await getRow<{ salt?: unknown }>(saltId(day)))?.salt;
     if (typeof have === "string" && have) return have;
     const salt = randomBytes(32).toString("hex");
     try {
@@ -171,8 +171,8 @@ async function daySalt(day: string): Promise<string> {
         return salt;
     } catch (e) {
         if (!isConditionFailed(e)) throw e;
-        const again = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: saltId(day) }, ConsistentRead: true }));
-        return String((again.Item as { salt?: unknown } | undefined)?.salt ?? "");
+        const again = await getRow<{ salt?: unknown }>(saltId(day), { strong: true });
+        return String(again?.salt ?? "");
     }
 }
 
@@ -370,11 +370,12 @@ export const aggregateSpotWants: ScheduledHandler = async () => {
     const now = new Date();
     const { month } = jstParts(now);
     const counts = await readCounts(month);
-    const snap = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: snapId(month) } }));
-    const last = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: snapId(previousMonth(month)) } }));
-    const prev = ((snap.Item as { counts?: Record<string, number> } | undefined)?.counts) ?? {};
-    const lastMonth = ((last.Item as { counts?: Record<string, number> } | undefined)?.counts) ?? {};
-    const flagged = new Set<string>(((snap.Item as { flagged?: string[] } | undefined)?.flagged) ?? []);
+    type Snapshot = { counts?: Record<string, number>; flagged?: string[] };
+    const snap = await getRow<Snapshot>(snapId(month));
+    const last = await getRow<Snapshot>(snapId(previousMonth(month)));
+    const prev = snap?.counts ?? {};
+    const lastMonth = last?.counts ?? {};
+    const flagged = new Set(snap?.flagged ?? []);
     for (const [slug, n] of counts) {
         if (!flagged.has(slug) && isSpike(prev[slug] ?? 0, n, lastMonth[slug] ?? 0)) {
             flagged.add(slug);

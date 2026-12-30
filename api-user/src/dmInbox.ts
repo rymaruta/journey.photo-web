@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 
 /**
  * DM（ダイレクトメッセージ）の**受信箱の読み取りだけ**。`dm.ts` から切り出してある。
@@ -114,12 +113,7 @@ export type DmInbox = {
 };
 
 export async function readDmInbox(uid: string, consistent = false): Promise<DmInbox> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: dmInboxId(uid) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const item = res.Item as Record<string, unknown> | undefined;
+    const item = await getRow(dmInboxId(uid), { strong: consistent });
     return { convs: parseEntries(item), declined: parseDeclined(item) };
 }
 

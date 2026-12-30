@@ -1,8 +1,9 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
@@ -127,12 +128,7 @@ export function overBudgetCount(existing: readonly StoryReply[], next: StoryRepl
 async function readReplies(storyId: string, consistent = false): Promise<StoryReply[]> {
     // やり直しのときだけ強整合で読む（結果整合だと競合直後の読み直しが
     // 競合前の姿を返し、同じ長さでまた条件が外れる。`comments.ts` と同じ）
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: storyRepliesId(storyId) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const items = res.Item?.items;
+    const items = (await getRow(storyRepliesId(storyId), { strong: consistent }))?.items;
     return Array.isArray(items) ? (items as StoryReply[]) : [];
 }
 
@@ -191,8 +187,7 @@ type StoryItem = {
 
 /** ストーリーを引いて、返信を受け付けてよいかまで見る */
 async function loadStory(storyId: string): Promise<StoryItem | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-    const item = res.Item as StoryItem | undefined;
+    const item = await getRow<StoryItem>(storyId);
     if (!item || item.story !== true) return null;
     return item;
 }

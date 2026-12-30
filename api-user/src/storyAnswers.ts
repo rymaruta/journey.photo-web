@@ -1,8 +1,9 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
@@ -82,19 +83,13 @@ type StoryRow = {
 };
 
 async function loadStory(storyId: string): Promise<StoryRow | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-    const item = res.Item as StoryRow | undefined;
+    const item = await getRow<StoryRow>(storyId);
     if (!item || item.story !== true) return null;
     return item;
 }
 
 async function readAnswers(storyId: string, consistent = false): Promise<StoryAnswer[]> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: storyVotesId(storyId) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const a = res.Item?.answers;
+    const a = (await getRow(storyVotesId(storyId), { strong: consistent }))?.answers;
     return Array.isArray(a) ? (a as StoryAnswer[]) : [];
 }
 

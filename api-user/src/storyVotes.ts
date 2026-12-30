@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { isBlocked } from "./blockCheck";
 import { isFollowing } from "./followCheck";
@@ -91,12 +92,7 @@ export function storyHasVote(texts: unknown): boolean {
 }
 
 async function readVotes(storyId: string, consistent = false): Promise<VotesRow | null> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: storyVotesId(storyId) },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    return (res.Item as VotesRow | undefined) ?? null;
+    return (await getRow<VotesRow>(storyVotesId(storyId), { strong: consistent })) ?? null;
 }
 
 function stateOf(row: VotesRow | null, uid: string, isOwner: boolean): StoryVoteState {
@@ -134,8 +130,7 @@ type StoryItem = {
 };
 
 async function loadStory(storyId: string): Promise<StoryItem | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-    const item = res.Item as StoryItem | undefined;
+    const item = await getRow<StoryItem>(storyId);
     if (!item || item.story !== true) return null;
     return item;
 }
