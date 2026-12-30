@@ -333,12 +333,6 @@ export function sameAreaKey(s: Spot): string | null {
     return s.region?.country ? `${slug}:${s.region.country}` : null;
 }
 
-/** 同じ区画のスポットか。**海外は一括の区画なので、国まで同じもの** */
-export function sameAreaAs(a: Spot, b: Spot): boolean {
-    const key = sameAreaKey(a);
-    return key !== null && key === sameAreaKey(b);
-}
-
 /**
  * 公開できるスポットが**1件以上ある区画だけ**を、件数つきで返す。
  *

@@ -520,8 +520,6 @@ export type FeaturePlace =
     | { kind: "prefecture"; slug: string; name: string; nameEn: string; region: RegionName }
     | { kind: "region"; slug: string; name: string; region: RegionName };
 export type FeatureTopic = { place: FeaturePlace | null; spots: Spot[] };
-export type MomijiPlace = FeaturePlace;
-export type MomijiTopic = FeatureTopic;
 
 export function featureTopics(feature: FeatureKey, spots: readonly Spot[] = SPOTS): FeatureTopic[] {
     let cache = featureCache.get(feature);
@@ -557,9 +555,6 @@ export const featurePath = (feature: FeatureKey, t: Pick<FeatureTopic, "place">)
 export const featureHeading = (feature: FeatureKey, t: Pick<FeatureTopic, "place">) => `${t.place ? t.place.name : ""}の${FEATURES[feature].noun}の観光スポット`.replace(/^の/, "");
 export const featureHeadingEn = (feature: FeatureKey, t: Pick<FeatureTopic, "place">) =>
     `${FEATURES[feature].headEn}${t.place ? ` in ${t.place.kind === "prefecture" ? t.place.nameEn : REGION_EN[t.place.region]}` : ""}`;
-export const momijiPath = (t: Pick<FeatureTopic, "place">) => featurePath("momiji", t);
-export const momijiHeading = (t: Pick<FeatureTopic, "place">) => featureHeading("momiji", t);
-export const momijiHeadingEn = (t: Pick<FeatureTopic, "place">) => featureHeadingEn("momiji", t);
 
 // ─────────────────────────────────────────────────────────────
 // 題・道・導入文
@@ -1434,7 +1429,6 @@ const featureLink = (feature: FeatureKey, t: FeatureTopic): TopicLink => ({
     ...link(featurePath(feature, t), t.place ? `${t.place.name}の${FEATURES[feature].noun}` : `${FEATURES[feature].noun}の観光スポット`, t.spots.length),
     labelEn: t.place ? `${FEATURES[feature].nounEn} in ${t.place.kind === "prefecture" ? t.place.nameEn : REGION_EN[t.place.region]}` : FEATURES[feature].headEn,
 });
-const momijiLink = (t: FeatureTopic): TopicLink => featureLink("momiji", t);
 
 export function featureIntro(feature: FeatureKey, t: FeatureTopic, cards: readonly TopicCard[]): string {
     const def = FEATURES[feature];
@@ -1457,7 +1451,6 @@ export function featureIntro(feature: FeatureKey, t: FeatureTopic, cards: readon
     // 最後に「見頃」の1文（日付は書かない・2026-11-18）
     return `${lead}${timeNote}${def.peakNote}`;
 }
-export const momijiIntro = (t: FeatureTopic, cards: readonly TopicCard[]): string => featureIntro("momiji", t, cards);
 
 /** まとめの頁に並べる数（全部は並べない・`SEASON_TOP_CARDS` と同じ理由）。地方・県の頁が無い行は全部残す */
 export const FEATURE_TOP_CARDS = 36;
