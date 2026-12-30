@@ -76,7 +76,7 @@ export async function recordReportDay(entry: { kind: ReportKind; reason: string;
         }));
         return true;
     } catch (e) {
-        const name = errName(e) ?? "";
+        const name = errName(e);
         // 満杯は想定の内。それ以外も、通報は失敗にせず名前だけ残す（エラーの文には ARN が入ることがある）
         if (name === "ConditionalCheckFailedException") console.warn(JSON.stringify({ metric: "report_day_full" }));
         else console.warn("report day index failed:", name);

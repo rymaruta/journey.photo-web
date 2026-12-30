@@ -70,7 +70,7 @@ import { VisitAccessRows, VisitHoursFees, VisitPhotoRules, VisitSeasons } from "
  */
 type Props = {
     spot: Spot;
-    /** そのスポットの公開写真（本人が選んだ `spotId` と、自動の結び・`SpotGuidePage` の `photosForSpot`） */
+    /** そのスポットの公開写真（本人が選んだ `spotId` と、自動の結び・`SpotGuidePage`） */
     photos: Photo[];
     /**
      * 写真を載せた人（枚数の多い順・`photoCreators`）。グリッドの下にプロフィールへのリンクで出す

@@ -77,7 +77,7 @@ export async function notifyReport(n: ReportNotice): Promise<boolean> {
         console.log(JSON.stringify({ metric: "report_notice_email", kind: n.kind }));
         return true;
     } catch (e) {
-        console.warn("report notice email failed:", errName(e) ?? "");
+        console.warn("report notice email failed:", errName(e));
         return false;
     }
 }

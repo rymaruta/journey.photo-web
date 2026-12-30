@@ -9,11 +9,10 @@ import { isDeletedProfile } from "./types";
 import { truncate, isRestrictedRow } from "./sanitize";
 import { badgeFields, isBadgeKey, isPro, isProMarkStyle, ownsBadge, showsEarlyMark } from "./badgeKeys";
 import type { BadgeKey, BadgeMap, ProMarkStyle } from "./badgeKeys";
-import { isConditionFailed } from "./writeResult";
+import { isConditionFailed, wrote } from "./writeResult";
 import { stringList } from "./invite";
 import { omit } from "./omit";
 import { parseSong } from "./songEntry";
-import { wrote } from "./writeResult";
 
 const ddb = new DynamoDBClient({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 const USERS_TABLE = requireEnv("USERS_TABLE");

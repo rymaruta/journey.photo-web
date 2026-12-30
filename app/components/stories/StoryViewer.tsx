@@ -768,7 +768,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             else setKeepError(failed);
         } catch (e) {
             const { sessionErrorMessage } = await loadApi();
-            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? (failed));
+            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? failed);
         } finally {
             if (thumbKey && !thumbUsed) {
                 const { userFetch } = await loadApi();
