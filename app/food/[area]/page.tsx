@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { withPlaceholderParam } from "@/lib/server/staticParams";
-import { appItunes, siteConfig, pageRobots, shareOgImage, generateBreadcrumbStructuredData } from "@/lib/utils/seo";
+import { appItunes, siteConfig, pageRobots, generateBreadcrumbStructuredData, openGraphOf } from "@/lib/utils/seo";
 import { ROUTES } from "@/lib/routes";
 import SectionHead from "@/app/components/SectionHead";
 import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "@/app/components/chipStyles";
@@ -52,12 +52,8 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
         alternates: { canonical: url },
         itunes: appItunes(url),
         robots: pageRobots(isFoodIndexable(v.a)),
-        openGraph: {
-            type: "website", url, siteName: siteConfig.name,
-            locale: siteConfig.locale.ja, title, description,
-            // 料理の写真は使わない（権利）。サイトの固定の代表画像
-            images: [shareOgImage()],
-        },
+        // 料理の写真は使わない（権利）。サイトの固定の代表画像
+        openGraph: openGraphOf({ url, title, description }),
     };
 }
 

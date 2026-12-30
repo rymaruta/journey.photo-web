@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { searchSpotRows, searchSpotsByName, type SpotSearchRow } from "../spots";
+import { searchSpotRows, type SpotSearchRow } from "../spots";
 import { filterMapSpots } from "../mapFilter";
-import type { Spot } from "../../data/spots";
 
 /**
  * 「さがす」と地図が撮影スポットを語で引く規則（2026-09-30 のレビュー:
@@ -35,13 +34,6 @@ describe("searchSpotRows", () => {
     it("空の語は何も当てない", () => {
         expect(searchSpotRows(ROWS, "")).toEqual([]);
         expect(searchSpotRows(ROWS, "   ")).toEqual([]);
-    });
-
-    it("既存の searchSpotsByName の並び（完全 → 前方 → 部分）は変わらない", () => {
-        const spot = (slug: string, name: string, aliases?: string[]) => ({ slug, name, aliases } as Spot);
-        const spots = [spot("b", "高屋神社"), spot("a", "たかや"), spot("c", "天空の鳥居", ["高屋神社の鳥居"])];
-        expect(searchSpotsByName(spots, "高屋神社").map((s) => s.slug)).toEqual(["b", "c"]);
-        expect(searchSpotsByName(spots, "たか").map((s) => s.slug)).toEqual(["a"]);
     });
 });
 

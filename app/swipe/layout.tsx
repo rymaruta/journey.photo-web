@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ROUTES } from "../../lib/routes";
-import { appItunes, INDEXABLE_ROBOTS, shareImageUrl, shareOgImage, siteConfig } from "../../lib/utils/seo";
+import { appItunes, INDEXABLE_ROBOTS, shareCards, siteConfig } from "../../lib/utils/seo";
 
 // 観光スポットをスワイプで選ぶ（`/swipe`・2026-11-11。2026-12-02 に「払う」から「スワイプ」へ）。**ログイン不要の公開頁で、検索に出す**（題と説明を持つ。
 // 頁の頭の見出しと説明は静的な HTML に入る・札の山は画面が `/app/data/swipe.json` から読む）。
@@ -16,22 +16,7 @@ export const metadata: Metadata = {
     alternates: { canonical: URL },
     itunes: appItunes(URL),
     robots: INDEXABLE_ROBOTS,
-    openGraph: {
-        type: "website",
-        locale: siteConfig.locale.ja,
-        url: URL,
-        siteName: siteConfig.name,
-        title: SWIPE_TITLE,
-        description: SWIPE_DESCRIPTION,
-        images: [shareOgImage()],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: SWIPE_TITLE,
-        description: SWIPE_DESCRIPTION,
-        images: [shareImageUrl()],
-        creator: siteConfig.twitterHandle,
-    },
+    ...shareCards({ url: URL, title: SWIPE_TITLE, description: SWIPE_DESCRIPTION }),
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {

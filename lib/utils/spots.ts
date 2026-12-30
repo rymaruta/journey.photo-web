@@ -16,45 +16,7 @@ export function normalizeSpotName(value?: string): string {
         .replace(/[()（）「」『』,、，]/g, "");
 }
 
-/** ID 一発引き（台帳が小さいうちは線形で十分——実データは0件、想定は数十件） */
-export function spotById(spots: Spot[], spotId?: string): Spot | undefined {
-    if (!spotId) return undefined;
-    return spots.find((s) => s.spotId === spotId);
-}
-
-export function spotBySlug(spots: Spot[], slug?: string): Spot | undefined {
-    if (!slug) return undefined;
-    return spots.find((s) => s.slug === slug);
-}
-
-/** 公開してよい台帳だけ（下書きは画面にもサイトマップにも出さない） */
-export function publishedSpots(spots: Spot[]): Spot[] {
-    return spots.filter((s) => s.status !== "draft");
-}
-
-/**
- * 名前で探す。正式名と別名の**両方**を見る。
- *
- * 前方一致を先に、部分一致を後に出す（「たか」で「高屋神社」が先頭に来る）。
- */
-export function searchSpotsByName(spots: Spot[], query: string, limit = 20): Spot[] {
-    const q = normalizeSpotName(query);
-    if (q.length < 1) return [];
-    const scored: Array<{ spot: Spot; rank: number }> = [];
-    for (const spot of spots) {
-        const rank = rankByNames([spot.name, ...(spot.aliases ?? [])], q);
-        if (rank >= 0) scored.push({ spot, rank });
-    }
-    return scored
-        .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.spot.name.localeCompare(b.spot.name)))
-        .slice(0, limit)
-        .map((s) => s.spot);
-}
-
-/**
- * 名前の並びに対する当たり方。完全一致 0・前方一致 1・部分一致 2・外れ -1
- * （`searchSpotsByName` と `searchSpotRows` が共有する——同じ語で並びが割れないように）
- */
+/** 名前の並びに対する当たり方。完全一致 0・前方一致 1・部分一致 2・外れ -1 */
 function rankByNames(names: readonly (string | undefined)[], q: string): number {
     let rank = -1;
     for (const raw of names) {
@@ -93,54 +55,6 @@ export function searchSpotRows(rows: readonly SpotSearchRow[], query: string, li
         .sort((a, b) => a.rank - b.rank || a.i - b.i)
         .slice(0, limit)
         .map((x) => x.row);
-}
-
-/**
- * 地域で並べる。**指定した階層だけを見る**
- * （`{ country: "日本" }` なら都道府県の指定は要らない）。
- */
-export function spotsInRegion(spots: Spot[], region: { country?: string; prefecture?: string; city?: string }): Spot[] {
-    const want = {
-        country: normalizeSpotName(region.country),
-        prefecture: normalizeSpotName(region.prefecture),
-        city: normalizeSpotName(region.city),
-    };
-    return spots.filter((s) => {
-        const have = s.region ?? {};
-        if (want.country && normalizeSpotName(have.country) !== want.country) return false;
-        if (want.prefecture && normalizeSpotName(have.prefecture) !== want.prefecture) return false;
-        if (want.city && normalizeSpotName(have.city) !== want.city) return false;
-        return true;
-    }).sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
- * 近くのスポット（近い順）。
- *
- * **座標は約1km に丸めてある**ので、半径を1km以下にしても意味は増えない
- * （丸めの粒より細かい問いには答えられない）。既定は5km。
- */
-export function nearbySpots(spots: Spot[], point: { lat: number; lng: number }, radiusKm = 5, limit = 20): Spot[] {
-    return spots
-        .filter((s) => !!s.coords)
-        .map((s) => ({ spot: s, km: haversineKm(point, s.coords!) }))
-        .filter((x) => x.km <= radiusKm)
-        .sort((a, b) => a.km - b.km)
-        .slice(0, limit)
-        .map((x) => x.spot);
-}
-
-/**
- * そのスポットの公開写真（新しい順）。
- *
- * **`spotId` でしか数えない。** 撮影地の文字列が似ているというだけの写真を
- * 混ぜると、スポットページの枚数が「実際に紐づけた数」より多く見える
- * ——`/location/*` が緩い一致で水増ししていた穴と同じ轍を踏まない。
- */
-export function photosForSpot(photos: Photo[], spotId: string): Photo[] {
-    return photos
-        .filter((p) => p.spotId === spotId && p.published !== false && !!p.src)
-        .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")));
 }
 
 /**
@@ -315,11 +229,3 @@ export function linkStates(
     return out;
 }
 
-/**
- * @deprecated 名前が判定の意味とずれるので `linkStates` を使う。
- * 残してあるのは、外から呼んでいる箇所を1つずつ移すため。
- */
-export function suggestSpotLinks(photos: Photo[], spots: Spot[]): LinkSuggestion[] {
-    // **確認の記録を渡さない＝`confirmed` は出ない**
-    return linkStates(photos, spots, []);
-}

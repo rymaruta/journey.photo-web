@@ -1,22 +1,8 @@
 /**
  * 写真の日時を「保存されている通り」に整える。
  *
- * **`toLocaleString` を描画中に使わない。** 使っていた頃は2つ壊れていた:
- *
- *  1. ハイドレーション不一致
- *     静的書き出しのビルドは UTC で走り、閲覧者は各自のゾーンで描き直す。
- *     同じノードの文字列が食い違うので、全写真ページで React が警告を出し、
- *     その部分を捨てて描き直していた。
- *
- *  2. 日付が1日ずれる
- *     保存されている撮影日は `"2024-10-12"` という**日付だけ**の形で、
- *     `new Date()` はこれを UTC 0時として読む。そこにローカル時刻の
- *     整形を当てると、UTC より西の閲覧者（ニューヨークは UTC−5）には
- *     **2024年10月11日**と表示される。
- *
- * 撮影日時は「その土地で撮った時刻」であって、閲覧者のゾーンに
- * 変換すべき値ではない。書かれている通りに出す。
- * 年表側（app/users/UserProfileClient.tsx）が UTC で切っているのと同じ立場。
+ * 描画中に `toLocaleString` を使わない（ビルドは UTC、閲覧者は各自の時刻帯なので、
+ * 水和が食い違い、日付だけの撮影日は UTC より西で1日ずれる）。
  */
 
 type Parts = { y: number; m: number; d: number; hh?: number; mm?: number };
@@ -40,6 +26,8 @@ export function splitStoredDate(value: unknown): Parts | null {
 /** 英語の月名。年表の見出しでも使う（同じ並びを2か所に持たない） */
 export const EN_MONTHS = ["January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December"];
+/** 英語の月の短い名前（"Jan"…） */
+export const MONTH_EN = EN_MONTHS.map((m) => m.slice(0, 3));
 
 /** 撮影日時の表示文字列。整形できなければ null（＝その行を出さない） */
 export function formatStoredDateTime(value: unknown, locale: "ja" | "en"): string | null {
@@ -52,55 +40,10 @@ export function formatStoredDateTime(value: unknown, locale: "ja" | "en"): strin
         : `${p.y}年${p.m}月${p.d}日${time}`;
 }
 
-/**
- * 撮影日時の短い1行「9月12日 17:42」（今年）か「2025年9月12日 17:42」（iOS の `PhotoMetaLine.stamp`）。
- * 英語は「September 12 17:42」「September 12, 2025 17:42」。数字は等幅の数字で組む（呼ぶ側が `tabular-nums`）。
- *
- * 2026-11-30 判断: 日付は iOS と同じ書き方（`TakenDay.label`・今年なら年を省く）。前は板 02 の「2026.09.23 · 14:29」で、
- * 「·」で区切っていた（画面の文は「·」で区切らない・owner の好み）。日付と時刻の間は iOS と同じ半角より広い空き（U+2002）
- *
- * **日付は `date`（撮影日）。時刻はカメラが書いた撮影時刻（EXIF）を先に見る。**
- * EXIF に時刻が無い写真だけ、`date` に付いている時刻で出す（直す前の画面はこれを出していた・
- * 2026-10-21 の見直し）。
- *
- * EXIF の日付が `date` と食い違うときは**時刻を出さない**——持ち主が撮影日を
- * 直した写真に、別の日の時刻を添えることになる（`date` の時刻にも落とさない）。
- * `date` が無ければ EXIF の日付で出す。
- *
- * EXIF の値は3通り来る: 保存済みの `2024-10-12T09:00:00`、アプリが送る生の
- * `2024:10:12 09:00:00`、画面で抜いた `Date`（exifr はカメラの壁時計を
- * 端末の時刻として読むので、端末の時刻の部品で読み戻す）。
- * 読めなければ null（＝その行を出さない）
- */
-export function formatPhotoStamp(date: unknown, exifDateTime: unknown, locale: "ja" | "en",
-                                 now: number = Date.now()): string | null {
-    const exif = splitExifDateTime(exifDateTime);
-    const day = splitStoredDate(date) ?? exif;
-    if (!day) return null;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const sameYear = day.y === new Date(now).getFullYear();
-    let line = locale === "en"
-        ? (sameYear ? `${EN_MONTHS[day.m - 1]} ${day.d}` : `${EN_MONTHS[day.m - 1]} ${day.d}, ${day.y}`)
-        : (sameYear ? `${day.m}月${day.d}日` : `${day.y}年${day.m}月${day.d}日`);
-    const sameDay = !!exif && exif.y === day.y && exif.m === day.m && exif.d === day.d;
-    // EXIF が別の日を言うなら、どちらの時刻も添えない
-    const clock = exif && exif.hh !== undefined
-        ? (sameDay ? exif : null)
-        : (exif && !sameDay ? null : day);
-    if (clock && clock.hh !== undefined) line += `${STAMP_SEPARATOR}${pad(clock.hh)}:${pad(clock.mm ?? 0)}`;
-    return line;
-}
-
-/** 日付と時刻の間の空き（iOS の `PhotoMetaLine.separator` と同じ U+2002） */
-export const STAMP_SEPARATOR = "\u2002";
-
-/** EXIF の撮影日時（文字列2通りか `Date`）を成分へ。読めなければ null */
-export function splitExifDateTime(value: unknown): Parts | null {
-    if (value instanceof Date) {
-        if (Number.isNaN(value.getTime())) return null;
-        return { y: value.getFullYear(), m: value.getMonth() + 1, d: value.getDate(), hh: value.getHours(), mm: value.getMinutes() };
-    }
-    if (typeof value !== "string") return null;
-    // EXIF の生の形（`2024:10:12 09:00:00`）は区切りを `-` に直してから同じ読み方で
-    return splitStoredDate(value.trim().replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3"));
+/** "YYYY-MM-DD" に日数を足す（暦の上で。時刻帯に依らない） */
+export function addDays(ymd: string, days: number): string | null {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
+    if (!m) return null;
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
+    return d.toISOString().slice(0, 10);
 }
