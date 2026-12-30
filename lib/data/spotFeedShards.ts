@@ -131,7 +131,16 @@ export const OTHER_KEY = "other";
 const JAPAN_UNKNOWN_KEY = "jp-other";
 
 /**
- * 1行の区分の鍵。日本は県（`jp-<県のスラッグ>`・47区分）、海外は国。
+ * アメリカのうち、太平洋の側の州（区分 `us-pacific`）。ほかの州と領は `us`。
+ * 2026-12-26: 写真を足して `us` が 520KB になり、区分の上限（500KB）を超えたので2つに割った（約 180KB と 340KB）。
+ * 州ごと（40あまり）にしないのは、1州 数件が多く、要求が細かくなりすぎるため
+ */
+const US_PACIFIC_STATES: ReadonlySet<string> = new Set([
+    "カリフォルニア州", "ハワイ州", "アラスカ州", "ワシントン州", "オレゴン州", "ネバダ州",
+]);
+
+/**
+ * 1行の区分の鍵。日本は県（`jp-<県のスラッグ>`・47区分）、海外は国（アメリカだけ2つ）。
  * 2026-10-07 判断: 日本を県で割ると、そのころは1区分20件前後で要求が細かすぎた（地方・8区分 約130件・約110KB）。
  *
  * **2026-11-14: 地方 → 県に割り直した。** owner の「県ごとに100」（2026-10-30）で国内が増え、観光第9束の
@@ -141,13 +150,14 @@ const JAPAN_UNKNOWN_KEY = "jp-other";
  */
 export function shardKey(item: Pick<SpotFeedItem, "region">): string {
     const country = item.region?.country?.trim();
+    if (country === "アメリカ" && US_PACIFIC_STATES.has(item.region?.prefecture?.trim() ?? "")) return "us-pacific";
     if (country && country !== "日本") return COUNTRY_SHARD_KEYS[country] ?? OTHER_KEY;
     const pref = prefectureByName(item.region?.prefecture);
     return pref ? `jp-${pref.slug}` : JAPAN_UNKNOWN_KEY;
 }
 
 /**
- * 索引の1行。**文は入れない**（季節・時間帯は「種類」だけ・写真は「有る」だけ）。
+ * 索引の1行。**文は入れない**（季節・時間帯は「種類」だけ・写真は「有る」と縦横比だけ）。
  * 名前の鍵は `spots.json` の行と同じ（アプリは同じ読み方で読む）
  */
 export type SpotIndexRow = {
@@ -173,6 +183,12 @@ export type SpotIndexRow = {
     sights?: SpotSight[];
     /** 写真（`image`）が詳細にある */
     hasImage?: true;
+    /**
+     * その写真の縦横比（幅 ÷ 高さ・小数3桁まで・`spotImageRatio`）。2026-12-27。詳細の `image.ar` と同じ値。
+     * アプリの観光スポットの頁が、写真の住所が届く前から枠の高さを決めるために読む（届いてから下の字を動かさない）。
+     * 分からない行は鍵ごと出さない。鍵を `ar` と短くしたのは、約1万行の索引に載るから
+     */
+    ar?: number;
     /**
      * 頁に代表写真か作例がある（`spotPageHasEditorialPhotos`・利用者の写真は数えない）。2026-11-29。
      * アプリの「最初の1枚」の誘いが、写真の並ぶ頁に誘わないために読む。**頁の写真の数え方（`spotPageEditorialPhotoCount`）と同じ関数**
@@ -249,6 +265,7 @@ export function toSpotIndexRow(item: SpotFeedItem, spot: Spot | undefined): Spot
         times: item.timeOfDayGuide?.length ? item.timeOfDayGuide.map((g) => g.time) : undefined,
         sights: sights.length ? sights : undefined,
         hasImage: item.image ? (true as const) : undefined,
+        ar: item.image?.ar,
         pagePhotos: spot && spotPageHasEditorialPhotos(spot) ? (true as const) : undefined,
         fame: SPOT_FAME[item.spotId] || undefined,
     });

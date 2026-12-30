@@ -21,29 +21,29 @@ const GUIDES = [
   { id: "thirdsDiagonals", ja: "3×3＋対角", en: "Thirds + diagonals", sceneJa: "街並み、道路", sceneEn: "Streets and roads", tipJa: "三分割と対角線の交点を意識します。", tipEn: "Use intersections of thirds and diagonals." },
   { id: "triangle", ja: "三角", en: "Triangle", sceneJa: "山、人物の配置", sceneEn: "Mountains and subject groups", tipJa: "三角形の頂点に視線を集めて安定感を出します。", tipEn: "Arrange subjects around a triangle for stability." },
   { id: "radial", ja: "放射線", en: "Radial lines", sceneJa: "建築、トンネル", sceneEn: "Architecture and tunnels", tipJa: "線が集まる一点に主役を置きます。", tipEn: "Place the focal point where the lines converge." },
-  { id: "square", ja: "1:1", en: "1:1", sceneJa: "正方形の切り取り", sceneEn: "Square crop", tipJa: "正方形の枠内で主役の位置を整えます。", tipEn: "Compose within the square crop." },
-  { id: "ratio4x5", ja: "4:5", en: "4:5", sceneJa: "縦長の人物写真", sceneEn: "Vertical portraits", tipJa: "4:5の枠に収まるように配置します。", tipEn: "Compose within a 4:5 crop." },
-  { id: "ratio9x16", ja: "9:16", en: "9:16", sceneJa: "縦長の風景", sceneEn: "Vertical landscapes", tipJa: "9:16の縦長の余白を生かします。", tipEn: "Use the tall frame to emphasize vertical space." },
-  { id: "ratio16x9", ja: "16:9", en: "16:9", sceneJa: "広い風景", sceneEn: "Wide landscapes", tipJa: "横方向の広がりを意識します。", tipEn: "Emphasize width and panoramic balance." },
-  { id: "goldenSpiral", ja: "黄金螺旋", en: "Golden spiral", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "fibonacciGrid", ja: "フィボナッチ格子", en: "Fibonacci grid", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "goldenTriangle", ja: "黄金三角形", en: "Golden triangles", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "diagonal45", ja: "45°の対角", en: "45° diagonals", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "obliqueThirds", ja: "斜めの三分割", en: "Oblique thirds", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "dynamicSymmetry", ja: "ダイナミックシンメトリー", en: "Dynamic symmetry", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "armature", ja: "アーマチュア", en: "Armature", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "rootRectangle", ja: "ルート長方形", en: "Root rectangle", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "tunnel", ja: "トンネル", en: "Tunnel", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "frameWithin", ja: "額縁", en: "Frame within a frame", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "negativeSpace", ja: "余白", en: "Negative space", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "lShape", ja: "L字", en: "L shape", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "zShape", ja: "Z字", en: "Z shape", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "sCurve", ja: "S字", en: "S curve", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "cCurve", ja: "C字", en: "C curve", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "otherRatios", ja: "3:2、2:1、XPan、√2", en: "3:2, 2:1, XPan, √2", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "grid6x4", ja: "6×4", en: "6×4 grid", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "iphone", ja: "iPhone 標準", en: "iPhone default", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
-  { id: "level", ja: "水準器", en: "Level", sceneJa: "構図の配置を確認", sceneEn: "Composition placement", tipJa: "ガイド線と被写体の位置関係を確認します。", tipEn: "Compare your subject placement with the guide." },
+  { id: "square", ja: "1:1", en: "1:1", sceneJa: "真上から見た料理、花、左右対称の建物", sceneEn: "Flat lays, flowers and symmetrical buildings", tipJa: "上下と左右の余白を同じくらいにそろえると、中央に置いた主役が落ち着きます。", tipEn: "Even out the margins on all sides so a centered subject feels settled." },
+  { id: "ratio4x5", ja: "4:5", en: "4:5", sceneJa: "人物の上半身、縦に長い建物", sceneEn: "Half-length portraits and tall buildings", tipJa: "頭の上に少し空きを残し、足もとの余計な物を枠の外へ出します。", tipEn: "Leave a little room above the head and push clutter below out of the frame." },
+  { id: "ratio9x16", ja: "9:16", en: "9:16", sceneJa: "滝、塔、路地、ストーリーの写真", sceneEn: "Waterfalls, towers, alleys and stories", tipJa: "足もとから空まで縦に積み、文字やボタンが重なる上下の端に主役を置かないようにします。", tipEn: "Stack the scene from ground to sky and keep the subject away from the top and bottom edges." },
+  { id: "ratio16x9", ja: "16:9", en: "16:9", sceneJa: "山並み、海、夜景の街", sceneEn: "Ridgelines, seas and city lights", tipJa: "空と地面を減らして横の広がりを見せ、主役を左右どちらかへ寄せます。", tipEn: "Trim sky and ground to show the width, and set the subject to one side." },
+  { id: "goldenSpiral", ja: "黄金螺旋", en: "Golden spiral", sceneJa: "花、貝、らせん階段", sceneEn: "Flowers, shells and spiral stairs", tipJa: "渦が巻き込む先に主役を置き、外側の弧に沿って脇役や道を流します。", tipEn: "Put the subject where the spiral tightens and let paths follow the outer curve." },
+  { id: "fibonacciGrid", ja: "フィボナッチ格子", en: "Fibonacci grid", sceneJa: "静物、料理、店先", sceneEn: "Still life, food and shopfronts", tipJa: "いちばん小さなマスに主役を、大きなマスに背景を入れて、大小の差をつけます。", tipEn: "Give the smallest cell to the subject and the largest to the background." },
+  { id: "goldenTriangle", ja: "黄金三角形", en: "Golden triangles", sceneJa: "斜面、階段、寝転ぶ人", sceneEn: "Slopes, stairs and reclining figures", tipJa: "長い対角線に稜線や手すりを重ね、短い線とぶつかる所に主役を置きます。", tipEn: "Lay a ridge or handrail on the long diagonal and place the subject where a short line meets it." },
+  { id: "diagonal45", ja: "45°の対角", en: "45° diagonals", sceneJa: "影、横断歩道、階段の手すり", sceneEn: "Shadows, crossings and handrails", tipJa: "影や段差の線を45°にそろえると、平らな場面にも勢いが出ます。", tipEn: "Match shadows or steps to 45° to add energy to a flat scene." },
+  { id: "obliqueThirds", ja: "斜めの三分割", en: "Oblique thirds", sceneJa: "坂道、川岸、列に並ぶ物", sceneEn: "Sloping streets, riverbanks and rows", tipJa: "平行な斜めの線で画面を3つの帯に分け、手前、主役、奥を1つずつ入れます。", tipEn: "Split the frame into three slanted bands for foreground, subject and distance." },
+  { id: "dynamicSymmetry", ja: "ダイナミックシンメトリー", en: "Dynamic symmetry", sceneJa: "踊る人、祭り、スポーツ", sceneEn: "Dancers, festivals and sports", tipJa: "体や腕の向きを斜めの線に合わせ、線どうしが交わる所に顔を置きます。", tipEn: "Align limbs with the slanted lines and put the face where they cross." },
+  { id: "armature", ja: "アーマチュア", en: "Armature", sceneJa: "群像、市場、にぎやかな街角", sceneEn: "Groups, markets and busy corners", tipJa: "人や物が多い場面で、顔や手を線の交点に散らし、視線の通り道を作ります。", tipEn: "In crowded scenes, spread faces and hands over the crossings to lead the eye." },
+  { id: "rootRectangle", ja: "ルート長方形", en: "Root rectangle", sceneJa: "横に長い建物、海岸線", sceneEn: "Long buildings and coastlines", tipJa: "√2の枠に主役を収め、上下にはみ出す空や地面は切り落とすつもりで構えます。", tipEn: "Fit the subject in the √2 frame and plan to crop the sky and ground outside it." },
+  { id: "tunnel", ja: "トンネル", en: "Tunnel", sceneJa: "並木道、洞窟、アーチ", sceneEn: "Tree-lined paths, caves and arches", tipJa: "まわりを暗く落とし、明るい出口の中心に主役を置いて奥へ引き込みます。", tipEn: "Keep the edges dark and place the subject in the bright opening." },
+  { id: "frameWithin", ja: "額縁", en: "Frame within a frame", sceneJa: "窓、鳥居、門、木の枝", sceneEn: "Windows, torii, gates and branches", tipJa: "手前の窓や枝で四辺を囲み、枠ではなく奥の主役にピントを合わせます。", tipEn: "Surround the scene with a window or branches and focus on the subject beyond." },
+  { id: "negativeSpace", ja: "余白", en: "Negative space", sceneJa: "空、雪原、霧、壁", sceneEn: "Sky, snowfields, fog and walls", tipJa: "主役は小さく端に寄せ、何もない面を広く残して静けさを出します。", tipEn: "Keep the subject small and off to one side, and leave the empty area wide." },
+  { id: "lShape", ja: "L字", en: "L shape", sceneJa: "木と地面、塔と街、崖と海", sceneEn: "A tree and the ground, a tower and its town", tipJa: "縦の柱と横の地面でL字を作り、空いた角に光や遠景を入れます。", tipEn: "Form an L with an upright and the ground, then let light or distance fill the open corner." },
+  { id: "zShape", ja: "Z字", en: "Z shape", sceneJa: "つづら折りの道、棚田、看板の並ぶ通り", sceneEn: "Switchbacks, terraces and signed streets", tipJa: "上の横線から斜めに下り、下の横線で止まるように、目を引く物を順に並べます。", tipEn: "Place points of interest along the top, down the slant and across the bottom." },
+  { id: "sCurve", ja: "S字", en: "S curve", sceneJa: "川、海岸道路、参道", sceneEn: "Rivers, coastal roads and approaches", tipJa: "曲がる道や川を手前から奥まで入れ、終わりに山や建物を置きます。", tipEn: "Follow a winding road or river from front to back and end it on a landmark." },
+  { id: "cCurve", ja: "C字", en: "C curve", sceneJa: "入り江、皿の縁、曲がり角", sceneEn: "Coves, plate rims and bends", tipJa: "弧の内側を空けておき、そこに船や人など主役を1つだけ入れます。", tipEn: "Leave the inside of the curve open and place a single subject there." },
+  { id: "otherRatios", ja: "3:2、2:1、XPan、√2", en: "3:2, 2:1, XPan, √2", sceneJa: "映画のような横長の景色、プリント用の写真", sceneEn: "Cinematic scenes and prints", tipJa: "3:2は標準、2:1とXPanは横の広がり、√2は用紙向けです。撮る前に仕上がりの形を決めます。", tipEn: "3:2 is standard, 2:1 and XPan stretch wide, √2 suits paper. Decide before you shoot." },
+  { id: "grid6x4", ja: "6×4", en: "6×4 grid", sceneJa: "窓の並ぶビル、棚、タイル", sceneEn: "Window façades, shelves and tiles", tipJa: "くり返す窓や棚をマス目にそろえ、1マスだけ違う物を入れて目を留めます。", tipEn: "Line up repeating windows or shelves, then let one cell break the pattern." },
+  { id: "iphone", ja: "iPhone 標準", en: "iPhone default", sceneJa: "旅のスナップ、ふだんの1枚", sceneEn: "Travel snaps and everyday shots", tipJa: "カメラの設定で出せるグリッドと同じ線です。迷ったら地平線を横線に、人を縦線に合わせます。", tipEn: "The same lines as the Camera app grid. Rest the horizon on one and a person on another." },
+  { id: "level", ja: "水準器", en: "Level", sceneJa: "海、湖、建物の正面、真上からの料理", sceneEn: "Seas, lakes, façades and flat lays", tipJa: "地平線や床の線を中央の線と平行にします。傾けるなら、はっきり傾けます。", tipEn: "Keep the horizon parallel to the line. If you tilt, tilt on purpose." },
 ] as const;
 type GuideId = (typeof GUIDES)[number]["id"];
 
@@ -145,7 +145,7 @@ export default function CompositionGuidePage() {
             <input type="range" min="0.15" max="0.7" step="0.05" value={lineOpacity} onChange={(event) => setLineOpacity(Number(event.target.value))} aria-label={isJa ? "ガイド線の濃さ" : "Guide line opacity"} className="w-full accent-[#C9A66B]" />
           </label>
           {photoUrl && <button type="button" onClick={() => setPhotoUrl(null)} className="min-h-11 rounded-xl border border-white/20 px-4 text-sm">{isJa ? "写真を取り除く" : "Remove photo"}</button>}
-          <p className="text-sm leading-relaxed text-white/75">{isJa ? guide.tipJa : guide.tipEn}</p>
+          <p data-testid="composition-tip" className="text-sm leading-relaxed text-white/75">{isJa ? guide.tipJa : guide.tipEn}</p>
         </section>
       </div>
     </main>

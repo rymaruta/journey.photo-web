@@ -331,6 +331,7 @@ export async function readApiError(res: Response, fallback: string): Promise<str
     `{id, state:"live", mediaType:"image", src, expiresAt}` / `{id, state:"live", mediaType:"video", expiresAt}`（動画は絵を返さない）/ `{id, state:"ended"}`。
     `src` は `getStories` がその人に返すものと同じ URL で、**同じ門（期限・棚・投稿者を今もフォロー・親しい友達だけ）を通るときだけ**返す。外れたら `ended`（理由は区別しない）。photos の表は1件ずつ GetItem（`BatchGetItem` の権限は無い）で、1回に引くのは**最後に出てきたのが新しい方から**20件のストーリーまで（越えた分の通は `story` なし＝分からない）。親しい友達の名簿は投稿者ごとに1回だけ読む
   - `POST /stories/{id}/replies` の応答に `dm: {conversationId}`（DM に写った）/ `dm: null` ＋ `dmSkipped`（写らなかった理由。`sendDm` の `code`・`reaction`・`error`・`timeout`＝写しが3秒を過ぎた。裏で続いた写しが後で入ることはあるが、返信の id が冪等の鍵なので二重にはならない）。**相手の受信箱かリクエストの棚かは出さない**
+  - 送り直しの鍵（2026-12-30）: `POST /stories/{id}/replies` の `id`、`POST /trip-share/{planId}/chat` の `clientId`（どちらも任意・`[A-Za-z0-9_-]` の 8〜64 文字。形が違えば無視）。同じ人の同じ鍵がもう在れば、足しも知らせもせず初めの1件を 200 で返す。ほかの人とぶつかったら新しい id を振る。返信の送り直しでは、初めの回で欠けた DM の写しと返信の数だけを補う（写しは返信の id が鍵なので2通にならない）。`dm`・`dmSkipped` は初めの回と同じ決まり
   - ベルの `storyreply` に `replyKind: "text"|"reaction"` と `dmConvId`（**受け取った人のふつうの受信箱に入ったときだけ**）。ベルには今までどおり積み、DM 画面を持つアプリが `dmConvId` の行を隠す。端末のバッジはこの行をベルの側で数えない（DM の未読で1回）。プッシュの中身に `convId`。写しが3秒を過ぎた回は `dmConvId` を付けない
   - `GET /user/notifications` に `unreadExcludingDm`（`unread` のうち `dmConvId` を持つ行を除いた数。DM 画面を持つアプリのベルのバッジ用）。**`unread` の意味は変えない**
 - **2026-11-11 に足した欄（写真を送る・札 #541。後方互換・新しい GSI と表は無し）**:
@@ -365,7 +366,7 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 `GET /highlights/{userId}` / `GET /highlights/{userId}/{id}`
 
 **共同アルバム**
-`GET,POST /albums` / `PATCH,DELETE /albums/{id}` /
+`GET,POST /albums` / `GET,PATCH,DELETE /albums/{id}`（GET は持ち主だけ。`?before=<写真の id>` で続き） /
 `POST,DELETE /albums/{id}/invite` / `POST /invites/{token}/join`
 
 **行きたい場所・旅行プラン**

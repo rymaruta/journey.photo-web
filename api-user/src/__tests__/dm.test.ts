@@ -1766,6 +1766,21 @@ describe("ストーリーへの返信: 写った会話・お知らせの欄", ()
         expect(lastNotif().dmConvId).toBeUndefined();
     });
 
+    it("🔴 同じ id の送り直し: 会話に通が在れば足さず、数も進めず、受信箱の行だけ直す（初めの回が途中で落ちた続き）", async () => {
+        const id = "client-key-0001";
+        const t = "2026-11-09T00:00:00.000Z";
+        rows["story-1"] = { ...STORY, replyCount: 1 };
+        rows["storyreplies#story-1"] = { id: "storyreplies#story-1", items: [{ id, uid: ME, name: "旅人A", text: "きれい", t, rq: "aaaaaaaa" }] };
+        rows[KEY] = convRow([{ id, from: ME, text: "きれい", t, via: "story", storyId: "story-1" }]);
+        const r = await reply({ text: "きれい", id });
+        expect(r.statusCode).toBe(200);
+        expect(bodyOf(r)).toEqual({ success: true, reply: { id, uid: ME, name: "旅人A", text: "きれい", t }, dm: { conversationId: CONV } });
+        expect(convWrites()).toHaveLength(0);
+        expect(dayWrites()).toHaveLength(0);
+        expect([entryWrites(PEER).length, entryWrites(ME).length]).toEqual([1, 1]);
+        expect(mockPushNotification).not.toHaveBeenCalled();
+    });
+
     it("🔴 写しが上限時間を過ぎたら、dmConvId を付けずに通知を積み、応答は dm: null（timeout）。裏で終わっても二重にならない", async () => {
         const saved = storyReplyTimeouts.mirrorMs;
         storyReplyTimeouts.mirrorMs = 30;

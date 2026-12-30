@@ -4,7 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { MapIcon, ArrowsRightLeftIcon, HashtagIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { ROUTES } from "@/lib/routes";
-import { weeklyThemeFor } from "@/lib/utils/weeklyTheme";
+import type { HomeFirstSeats } from "@/lib/data/homeHero";
+import { tagKey } from "@/lib/utils/collections";
+import { pickOfWeek, themeHasEnoughPhotos, weeklyThemeFor } from "@/lib/utils/weeklyTheme";
 import { readSwipeStarted } from "@/lib/utils/spotSwipe";
 import { PREF_HASH_KEY } from "@/lib/utils/japanMap";
 import { CARD, ROW_TALL, ROW_ICON_BOX, ROW_ICON, ROW_TITLE, ROW_SUB, ROW_CHEVRON } from "../rowStyles";
@@ -26,13 +28,39 @@ const subscribeHash = (fn: () => void) => {
  *   開いた形で出す
  * - **スワイプで探す** … 観光スポットを写真のスワイプで選ぶ画面（`/swipe`）。一度始めた端末は「続きから選ぶ」
  * - **今週のお題** … 今週のお題のタグの写真（さがす）。お題は描いたあとに決める（静的な HTML はさがすの頁へ）。
- *   下の行はお題の一言（「澄んだ空気の中の山を。」など・iOS の札と同じ文）。2026-12-15 のレビューで、決まり文句だけでは何を撮るのか伝わらないと言われた
+ *   下の行はお題の一言（「澄んだ空気の中の山を。」など・iOS の札と同じ文）。2026-12-15 のレビューで、決まり文句だけでは何を撮るのか伝わらないと言われた。
+ *   2026-12-25 owner: お題のタグの写真が8枚（`THEME_MIN_PHOTOS`）に満たない週は、まだ誰も写真を載せていない観光スポット1か所の
+ *   お題に替える（`firstSeats` から週ごとに1つ）。それも無ければ行ごと出さない
  */
-export default function HomeMoreRows({ map, signedIn, locale = "ja" }: { map: React.ReactNode; signedIn: boolean; locale?: "ja" | "en" }) {
+export default function HomeMoreRows({ map, signedIn, photos, firstSeats = null, locale = "ja" }: {
+    map: React.ReactNode;
+    signedIn: boolean;
+    /** 公開の写真の全部（お題のタグの枚数を数える） */
+    photos: readonly { tags?: unknown }[];
+    /** まだ写真の無い観光スポット（ビルドの時に選ぶ・`homeFirstSeats`） */
+    firstSeats?: HomeFirstSeats | null;
+    locale?: "ja" | "en";
+}) {
     const en = locale === "en";
     // 今週のお題と「一度スワイプを始めたか」は見ている端末の日付と覚えで決まるので、描いたあとに読む（静的な HTML には焼かない）。
     // お題は決まった一覧の1つを返す（同じ週なら同じもの）
     const theme = React.useSyncExternalStore(subscribeNone, () => weeklyThemeFor(), () => null);
+    const enough = React.useMemo(() => theme !== null && themeHasEnoughPhotos(theme, photos, tagKey), [theme, photos]);
+    const seat = theme && !enough ? pickOfWeek(firstSeats?.spots ?? []) : null;
+    const weekly = !theme
+        // 描く前（静的な HTML）は、どの週かがまだ決まらない
+        ? { href: ROUTES.SEARCH, title: en ? "This week's theme" : "今週のお題", sub: en ? "Everyone shoots the same theme" : "みんなで同じテーマを撮る" }
+        : enough
+            ? {
+                href: `${ROUTES.SEARCH}?tags=${encodeURIComponent(theme.tag)}`,
+                title: en ? `This week's theme: ${theme.title.en}` : `今週のお題「${theme.title.ja}」`,
+                sub: en ? theme.prompt.en : theme.prompt.ja,
+            }
+            : seat && {
+                href: `/spots/${seat.slug}`,
+                title: en ? "This week's theme: a first photo" : `今週のお題「${seat.name}」`,
+                sub: en ? `Nobody has posted ${seat.name} yet` : "まだ写真がありません。最初の1枚を募集中",
+            };
     const swipeStarted = React.useSyncExternalStore(subscribeNone, readSwipeStarted, () => false);
     // 地図から県の頁へ行って戻った（`/#pref=…`）ときは開いておく。描いたあとだけ読む
     const fromMap = React.useSyncExternalStore(subscribeHash, () => window.location.hash.includes(`${PREF_HASH_KEY}=`), () => false);
@@ -66,17 +94,18 @@ export default function HomeMoreRows({ map, signedIn, locale = "ja" }: { map: Re
                         <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} />
                     </Link>
                 </li>
-                <li>
-                    <Link href={theme ? `${ROUTES.SEARCH}?tags=${encodeURIComponent(theme.tag)}` : ROUTES.SEARCH} prefetch={false}
-                          className={ROW_TALL} data-testid="home-theme-row">
-                        <span className={ROW_ICON_BOX}><HashtagIcon aria-hidden="true" className={ROW_ICON} /></span>
-                        <span className="flex-1 min-w-0">
-                            <span className={ROW_TITLE}>{en ? `This week's theme${theme ? `: ${theme.title.en}` : ""}` : `今週のお題${theme ? `「${theme.title.ja}」` : ""}`}</span>
-                            <span className={ROW_SUB}>{theme ? (en ? theme.prompt.en : theme.prompt.ja) : (en ? "Everyone shoots the same theme" : "みんなで同じテーマを撮る")}</span>
-                        </span>
-                        <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} />
-                    </Link>
-                </li>
+                {weekly && (
+                    <li>
+                        <Link href={weekly.href} prefetch={false} className={ROW_TALL} data-testid="home-theme-row">
+                            <span className={ROW_ICON_BOX}><HashtagIcon aria-hidden="true" className={ROW_ICON} /></span>
+                            <span className="flex-1 min-w-0">
+                                <span className={ROW_TITLE}>{weekly.title}</span>
+                                <span className={ROW_SUB}>{weekly.sub}</span>
+                            </span>
+                            <ChevronRightIcon aria-hidden="true" className={ROW_CHEVRON} />
+                        </Link>
+                    </li>
+                )}
             </ul>
         </nav>
     );

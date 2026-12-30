@@ -1,10 +1,12 @@
 "use client";
 
 import React from "react";
+import { preload } from "react-dom";
 import Link from "next/link";
 import type { HomeHeroData, HomeStats } from "@/lib/data/homeHero";
 import { getLocalized } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
+import { dropCachedPhoto } from "@/lib/utils/photoCache";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { shortPlace } from "@/lib/utils/editorialLayout";
 import { heroAuthorName, type HomeHeroPhoto } from "@/lib/utils/homeHeroPhoto";
@@ -45,6 +47,56 @@ export function heroPickCss(n: number): string {
     return rules.join("");
 }
 
+/**
+ * 大きな写真の段。読めなければ1つずつ下がる（2026-12-25「トップの写真が真っ黒」）。
+ *
+ *     avif（長い辺 1600）→ original（元の JPEG）→ spot（観光スポットの代表写真）→ none（色のグラデーションと観光スポットの名前）
+ *
+ * それまでは素の `<img>` で、読めないと絵の無い暗い面が残った。しかも Service Worker の写真の控えは
+ * キャッシュ優先なので、壊れた応答が一度入ると**再読み込みしても直らなかった**（`Thumb` には控えを捨てる処理があり、ここだけ無かった）
+ */
+/** 利用者の写真が無いとき（最初から観光スポットの写真）の鍵 */
+const SPOT_KEY = "spot";
+type HeroStage = "avif" | "original" | "spot" | "none";
+const NEXT_STAGE: Record<HeroStage, HeroStage> = { avif: "original", original: "spot", spot: "none", none: "none" };
+
+/** 写真が届く前と、写真を1枚も出せないときの面。写真の代表色（`dominantColor`）は使わない（黒に近い写真だと、届くまで真っ黒に見える） */
+const HERO_FALLBACK_BG = "linear-gradient(160deg, #6f9cc4 0%, #c79a8c 45%, #e8a765 100%)";
+
+/**
+ * 大きな写真の `<img>` に付ける ref。読めなかったら控えを捨てて `onFail` を呼ぶ。失敗の見つけ方は3つ:
+ *   - `error`（React が付いたあとに失敗した）
+ *   - 付いた時点で `complete` なのに大きさが無い（静的な HTML の `<img>` は React より先に失敗し終える。`error` はもう来ない）
+ *   - `decode()` が断る（途中で切れた画像は `load` が来て大きさも分かるのに、何も描かれない）
+ *
+ * まだ読み始めていない写真（ランダムで隠した候補）は `complete` にならないので触らない
+ */
+export function watchHeroImg(onFail: () => void) {
+    return (img: HTMLImageElement | null) => {
+        if (!img) return;
+        let alive = true;
+        const failed = () => {
+            if (!alive) return;
+            alive = false;
+            void dropCachedPhoto(img.currentSrc || img.src);
+            onFail();
+        };
+        const check = () => {
+            if (!alive || !img.complete) return;
+            if (img.naturalWidth === 0) failed();
+            else if (typeof img.decode === "function") img.decode().catch(failed);
+        };
+        img.addEventListener("load", check);
+        img.addEventListener("error", failed);
+        check();
+        return () => {
+            alive = false;
+            img.removeEventListener("load", check);
+            img.removeEventListener("error", failed);
+        };
+    };
+}
+
 export default function HomeHero({ hero, photos = [], stats, heading, locale }: {
     hero: HomeHeroData;
     /** 大きく出す利用者の写真。1枚なら固定、2枚以上なら開いた人ごとにどれか1枚（ランダム）。空なら観光スポットの写真 */
@@ -57,6 +109,43 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
     const en = locale === "en";
     const users = photos.map((p) => p.photo);
     const random = users.length > 1;
+    // 写真ごとの段（鍵は写真の id。観光スポットの写真だけのときは "spot"）
+    const [stages, setStages] = React.useState<Record<string, HeroStage>>({});
+    const stageOf = (id: string): HeroStage => stages[id] ?? (id === SPOT_KEY ? "spot" : "avif");
+    /** 失敗した段から1つ下げる。同じ段の失敗が2度届いても、1つしか下げない */
+    const failFrom = (id: string, from: HeroStage) => setStages((prev) => {
+        const now = prev[id] ?? (id === SPOT_KEY ? "spot" : "avif");
+        return now === from ? { ...prev, [id]: NEXT_STAGE[from] } : prev;
+    });
+    // LCP の写真なので `<head>` で先に読み始める（`<picture>` の中の `<img>` は React が自動で先読みに上げない）。
+    // ランダムのときはどれが出るか HTML では決まらないので出さない（`HERO_EAGER_SCRIPT` が急がせる）
+    if (users.length === 1 && stageOf(users[0].id) === "avif" && users[0].srcAvif) {
+        preload(publicImageUrl(users[0].srcAvif), { as: "image", type: "image/avif", fetchPriority: "high" });
+    }
+    const spotPhoto = (id: string, index?: number) => (
+        <Link key={id} href={hero.href} prefetch={false} tabIndex={-1} aria-hidden="true"
+              className="absolute inset-0 -z-10" data-testid="home-hero-photo" data-kind={stageOf(id) === "none" ? "none" : "spot"} data-hero-i={index}
+              style={{ background: HERO_FALLBACK_BG }}>
+            {stageOf(id) !== "none" && (
+                // eslint-disable-next-line @next/next/no-img-element -- 静的書き出し。サイトに置いた横 960px の版をそのまま使う（`SpotsEntry` と同じ）
+                <img ref={watchHeroImg(() => failFrom(id, "spot"))} src={hero.src} alt="" width={960} height={720} decoding="async" fetchPriority="high"
+                         className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "50% 40%" }} />
+            )}
+            <HeroShade />
+        </Link>
+    );
+    const spotCaption = (id: string, index?: number) => (
+        <div key={id} className="mt-3" data-testid="home-hero-caption" data-hero-i={index}>
+            <p className="m-0 text-white" style={{ fontSize: "12px", lineHeight: "18px" }}>
+                <Link href={hero.href} prefetch={false} className="text-white underline underline-offset-[3px] hover:text-white/80">
+                    {hero.name}
+                </Link>
+                {hero.area ? (en ? ` (${hero.area})` : `（${hero.area}）`) : null}
+            </p>
+            {/* 写真を出せなかったときは、出典も出さない（無い写真の作者を書かない） */}
+            {hero.credit && stageOf(id) !== "none" && <TopicCreditLine credit={hero.credit} />}
+        </div>
+    );
     return (
         <>
             <section data-testid="home-hero" aria-labelledby="site-title" data-hero-n={random ? users.length : undefined}
@@ -64,17 +153,22 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
                      className="relative -mx-4 -mt-4 sm:mx-0 sm:mt-0 sm:rounded-2xl overflow-hidden bg-surface isolate h-[min(560px,74svh)] min-h-[460px] lg:h-[520px]">
                 {random && <script dangerouslySetInnerHTML={{ __html: HERO_PICK_SCRIPT }} />}
                 {random && <style dangerouslySetInnerHTML={{ __html: heroPickCss(users.length) }} />}
-                {users.length > 0 ? users.map((user, i) => (
+                {users.length > 0 ? users.map((user, i) => {
+                    const stage = stageOf(user.id);
+                    if (stage === "spot" || stage === "none") return spotPhoto(user.id, random ? i : undefined);
+                    return (
                     // 写真そのものも、押すと写真の頁へ。読み上げとキーボードは下の名前のリンクで足りるので、こちらは外す
                     <Link key={user.id} href={ROUTES.PHOTO(user.id)} prefetch={false} tabIndex={-1} aria-hidden="true"
                           className="absolute inset-0 -z-10" data-testid="home-hero-photo" data-kind="user" data-hero-i={random ? i : undefined}
-                          style={user.dominantColor ? { backgroundColor: user.dominantColor } : undefined}>
-                        <picture>
-                            <source type="image/avif" srcSet={publicImageUrl(user.srcAvif)} />
+                          style={{ background: HERO_FALLBACK_BG }}>
+                        {/* 段が下がったら `<picture>` ごと作り直す（失敗した `<img>` を使い回さない） */}
+                        <picture key={stage}>
+                            {stage === "avif" && <source type="image/avif" srcSet={publicImageUrl(user.srcAvif)} />}
                             {/* 詳細と同じ版（長い辺 1600 まで）を使う（`ModalImage` と同じ）。
                                 ランダムのときは見せない候補を落とさないよう、全部を遅れて読む（隠した写真は読まれない） */}
                             {/* 選んだ1枚は水和の前に `HERO_EAGER_SCRIPT` が eager と high に替える（自分の属性の食い違いは警告しない） */}
-                            <img src={publicImageUrl(user.src)} alt="" width={user.width} height={user.height} decoding="async"
+                            <img ref={watchHeroImg(() => failFrom(user.id, stage))}
+                                 src={publicImageUrl(user.src)} alt="" width={user.width} height={user.height} decoding="async"
                                  loading={random ? "lazy" : undefined} fetchPriority={random ? undefined : "high"}
                                  suppressHydrationWarning={random}
                                  draggable={false} onContextMenu={(e) => e.preventDefault()}
@@ -83,15 +177,8 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
                         </picture>
                         <HeroShade />
                     </Link>
-                )) : (
-                    <Link href={hero.href} prefetch={false} tabIndex={-1} aria-hidden="true"
-                          className="absolute inset-0 -z-10" data-testid="home-hero-photo" data-kind="spot">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- 静的書き出し。サイトに置いた横 960px の版をそのまま使う（`SpotsEntry` と同じ） */}
-                        <img src={hero.src} alt="" width={960} height={720} decoding="async" fetchPriority="high"
-                             className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: "50% 40%" }} />
-                        <HeroShade />
-                    </Link>
-                )}
+                    );
+                }) : spotPhoto(SPOT_KEY)}
                 {random && <script dangerouslySetInnerHTML={{ __html: HERO_EAGER_SCRIPT }} />}
 
                 <div className="absolute inset-x-0 bottom-0 px-5 pb-4 sm:px-8 sm:pb-6 lg:px-10 pointer-events-none">
@@ -117,6 +204,8 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
                             ))}
                         </ul>
                         {users.length > 0 ? users.map((user, i) => {
+                            const stage = stageOf(user.id);
+                            if (stage === "spot" || stage === "none") return spotCaption(user.id, random ? i : undefined);
                             const place = shortPlace(user.location);
                             return (
                                 <div key={user.id} className="mt-3" data-testid="home-hero-caption" data-hero-i={random ? i : undefined}>
@@ -135,17 +224,7 @@ export default function HomeHero({ hero, photos = [], stats, heading, locale }: 
                                     </p>
                                 </div>
                             );
-                        }) : (
-                            <div className="mt-3" data-testid="home-hero-caption">
-                                <p className="m-0 text-white" style={{ fontSize: "12px", lineHeight: "18px" }}>
-                                    <Link href={hero.href} prefetch={false} className="text-white underline underline-offset-[3px] hover:text-white/80">
-                                        {hero.name}
-                                    </Link>
-                                    {hero.area ? (en ? ` (${hero.area})` : `（${hero.area}）`) : null}
-                                </p>
-                                {hero.credit && <TopicCreditLine credit={hero.credit} />}
-                            </div>
-                        )}
+                        }) : spotCaption(SPOT_KEY)}
                     </div>
                 </div>
             </section>

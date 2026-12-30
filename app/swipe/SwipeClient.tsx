@@ -219,8 +219,10 @@ export default function SwipeClient() {
         setSaid(en ? `Undid: ${last.card.name}` : `ひとつ戻しました: ${last.card.name}`);
     }, [flying, decisions, continuedAt, isAuthenticated, en]);
 
-    // キーボード: → 行きたい・← 見送る（入力欄にいるときは使わない）
-    React.useEffect(() => {
+    // キーボード: → 行きたい・← 見送る（入力欄にいるときは使わない）。
+    // **`useLayoutEffect`**: 札が画面に出るのと同時に替える。`useEffect` だと描いたあとに走るので、
+    // 出た直後のキーを前の `choose`（まだ札が無い）が受けて、捨てていた
+    React.useLayoutEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             const t = e.target as HTMLElement | null;
             if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;

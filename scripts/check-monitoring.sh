@@ -73,8 +73,10 @@ echo "管理 API（本番）の呼び出し数:"
 per_minute AWS/ApiGateway Count Sum --dimensions Name=ApiId,Value="$ADMIN_API_ID"
 echo "Lambda の同時に動いた数（地域の全部・1分の最大）:"
 per_minute AWS/Lambda ConcurrentExecutions Maximum
-echo "Bedrock の呼び出し数（Nova Lite）:"
+echo "Bedrock の呼び出し数（旅行プランと「AI に頼む」）:"
 per_minute AWS/Bedrock Invocations Sum --dimensions Name=ModelId,Value=amazon.nova-lite-v1:0
+echo "Bedrock の呼び出し数（写真から撮影地を探す）:"
+per_minute AWS/Bedrock Invocations Sum --dimensions Name=ModelId,Value=qwen.qwen3-vl-235b-a22b
 
 # ---------------------------------------------------------------------------
 section "2. 知らせの宛先（SNS）"

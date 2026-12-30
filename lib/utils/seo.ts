@@ -140,21 +140,19 @@ export const HOME_DESCRIPTION = `${siteConfig.description}観光スポットの�
  * 最新の利用者の投稿（2026-10-31 はスーパーのぶどう・値札つき）がそのまま出ていた。
  * サイトの顔は**投稿に左右されない固定の1枚**にする。
  *
- * 画像は `public/images/og/journey-photo.jpg`（1200×630）。黒地にワードマーク・明朝の見出し・
- * 真鍮の眉ラベル（デザインの板「黒塗りの真鍮」の色。真鍮と字は黒地の上だけ、写真の上には何も置かない）、
- * 右に撮影スポットの作例の写真を置いた。写真は銀山温泉（Wikimedia Commons
- * 「Ginzan Onsen in blue hour.jpg」・lumoplank・**CC0**——表示の義務は無いが出典は下に残す）。
- * サイト内の縮小版（`public/images/spots/ginzan-onsen.jpg`・横 960）を縮めて使った（拡大していない）。
+ * 画像は `public/images/og/share-ginzan.jpg`（1200×630）。黒地にワードマーク・明朝の見出し・
+ * 真鍮の眉ラベル（真鍮と字は黒地の上だけ、写真の上には何も置かない）、右に銀山温泉の写真。
+ * 写真は運営者がサイトに投稿したもの（2026-12-29 owner。前は Wikimedia Commons の別の人の写真だった）。
+ * **差し替えるときは名前も変える**（SNS は画像を URL で覚える）。前の `journey-photo.jpg` は、
+ * すでに共有された投稿が指しているので残す。
  */
 export const SHARE_IMAGE = {
-    path: "/images/og/journey-photo.jpg",
+    path: "/images/og/share-ginzan.jpg",
     width: 1200,
     height: 630,
     alt: "Journey Photo — 旅の写真を、気軽に眺める。",
-    /** 右の写真の出典（CC0。構造化データの `creditText` に使う） */
-    photoCredit: "Ginzan Onsen in blue hour — lumoplank / CC0 / Wikimedia Commons",
-    /** 右の写真の作者（上の出典の lumoplank。構造化データの `creator`。Search Console の「画像メタデータ: creator がありません」への答え・2026-11-04） */
-    photoCreator: "lumoplank",
+    /** 右の写真の出し手（構造化データの `creditText` と `creator`。Search Console が `creator` を求める） */
+    photoCredit: "Journey Photo",
 } as const;
 
 /** 代表画像の絶対 URL（og:image・twitter:image） */
@@ -177,7 +175,7 @@ export function shareImageObject() {
         height: SHARE_IMAGE.height,
         caption: SHARE_IMAGE.alt,
         creditText: SHARE_IMAGE.photoCredit,
-        creator: { "@type": "Person", name: SHARE_IMAGE.photoCreator },
+        creator: { "@type": "Organization", name: SHARE_IMAGE.photoCredit, url: siteConfig.url },
     };
 }
 

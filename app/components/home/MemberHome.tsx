@@ -4,6 +4,7 @@ import React from "react";
 import dynamic from "next/dynamic";
 import type { Photo } from "@/lib/data/photos";
 import type { HomePlaceCard } from "@/lib/data/homePlaceTiles";
+import type { HomeFirstSeats } from "@/lib/data/homeHero";
 import type { HomeSeasonal } from "@/lib/data/spotTopics";
 import { useSavedSpots } from "@/lib/hooks/useSavedSpots";
 import { useIsWide } from "@/lib/hooks/useIsWide";
@@ -60,7 +61,7 @@ export const HOME_PANEL_MIN_HEIGHT = "calc(100dvh - var(--header-h) - 57px)";
  *
  * 行きたい場所はここで1回だけ引いて、フォロー中（旗と棚）と柱に配る
  */
-export default function MemberHome({ locale, userId, scope, onScope, recommended, allPhotos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, featured, offlineBand }: {
+export default function MemberHome({ locale, userId, scope, onScope, recommended, allPhotos, loaded, failed, onRetry, placeCards, seasonal, map, firstPostIds, featured, offlineBand, firstSeats = null }: {
     locale: "ja" | "en";
     userId: string;
     scope: string;
@@ -79,6 +80,8 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
     /** 運営が選んだ写真の段（選ばれた写真があるときだけ・`FeaturedSections`） */
     featured: React.ReactNode;
     offlineBand: React.ReactNode;
+    /** まだ写真の無い観光スポット（今週のお題の替わり・`HomeMoreRows`） */
+    firstSeats?: HomeFirstSeats | null;
 }) {
     const en = locale === "en";
     const spots = useSavedSpots(true, false);
@@ -113,7 +116,7 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
             {recommended.length > GUEST_FIRST_RING && (
                 <HomeMosaic photos={recommended.slice(GUEST_FIRST_RING) as Photo[]} locale={locale} priorityCount={0} firstPostIds={firstPostIds} />
             )}
-            <div className="pt-7"><HomeMoreRows map={map} signedIn locale={locale} /></div>
+            <div className="pt-7"><HomeMoreRows map={map} signedIn photos={allPhotos} firstSeats={firstSeats} locale={locale} /></div>
         </>
     );
 

@@ -7,7 +7,7 @@ import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
 import { isUserId } from "./userId";
 import { UserListError, updateUserRow } from "./userList";
-import { convIdOf, dmConvKey, parseConvId, peerInfos, reserveTripChatDaily } from "./dm";
+import { convIdOf, dmConvKey, parseConvId, peerInfos, releaseTripChatDaily, reserveTripChatDaily } from "./dm";
 import { cleanMultilineText } from "./textClean";
 import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 import { sanitizeText } from "./sanitize";
@@ -27,7 +27,7 @@ import {
     type SharedTrip,
 } from "./tripPlans";
 import {
-    appendTripChat, readTripChat, stripTripChatFrom, textMessage, tripChatKey, TRIP_CHAT_TEXT_MAX,
+    appendKeyedTripChat, appendTripChat, readTripChat, sameKeyMessage, stripTripChatFrom, textMessage, tripChatKey, TRIP_CHAT_TEXT_MAX,
     tripChatReportKey, isTripMessageId, TRIP_REPORT_LAST, TRIP_REPORT_KEEP_MAX,
     type TripChatMessage, type TripChatLast,
 } from "./tripChat";
@@ -306,7 +306,13 @@ async function readChat(me: string, planId: string) {
     return ok({ messages: items, members: await membersOf(row) });
 }
 
-/** POST /trip-share/{planId}/chat — 送る */
+/**
+ * POST /trip-share/{planId}/chat — 送る。本文 `{ text, clientId? }`。
+ *
+ * `clientId` は送り直しで二重にしない鍵（2026-12-30）。**同じ人の同じ鍵の通がもう在れば、足しも知らせもせず
+ * その通を返す**。形が違う鍵は無いものとして扱う（DM の `id` と同じ）。1日の数は先に進め、足さなかった回は戻す
+ * ——先に会話を読んで確かめる形だと、ふつうの1通のたびに会話の行を1回余計に読む
+ */
 async function sendChat(me: string, planId: string, body: Record<string, unknown>) {
     // 字数はプランの会話の上限（DM と同じ 500 字だが、DM の値に寄りかからない・2026-11-12 指摘10）
     const text = cleanMultilineText(body.text, TRIP_CHAT_TEXT_MAX);
@@ -317,13 +323,22 @@ async function sendChat(me: string, planId: string, body: Record<string, unknown
     const row = await readSharedTrip(planId, true);
     if (!row || !isTripMember(row, me)) return notFound();
     // 1日に送れる数（DM の歯止めの仕組みを使い回す・2026-11-12 指摘6）。仲間かを見てから数える（外の人に数を進めさせない）
+    const clientId = isTripMessageId(body.clientId) ? body.clientId : undefined;
     if (!await reserveTripChatDaily(me)) {
+        // 上限ちょうどの1通の送り直し。もう入っているのに「送れません」と言わない（会話を読むのはこの回だけ）
+        const prior = clientId ? sameKeyMessage((await readTripChat(planId)).items, clientId, me) : undefined;
+        if (prior) return ok({ message: shapeMessage(prior, me) });
         return jsonError(429, "今日はこれ以上送れません。明日またお試しください", "dailyLimit");
     }
-    const msg = textMessage(me, text);
-    const seq = await appendTripChat(planId, [msg]);
+    let msg = textMessage(me, text, clientId);
+    let seq: number;
+    let duplicate = false;
+    if (clientId) ({ seq, message: msg, duplicate } = await appendKeyedTripChat(planId, msg));
+    else seq = await appendTripChat(planId, [msg]);
+    if (duplicate) await releaseTripChatDaily(me);
     // 自分の通は読んだことにする（自分の送った通で未読を数えない）
     await markTripRead(me, planId, seq).catch(() => undefined);
+    if (duplicate) return ok({ message: shapeMessage(msg, me) });
     await notify(memberIdsOf(row), me, {
         title: titleOf(row),
         body: `${await nameOf(me)} からメッセージが届きました`,

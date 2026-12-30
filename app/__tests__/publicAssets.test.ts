@@ -56,6 +56,7 @@ function listPublic(dir = PUBLIC_DIR): string[] {
  */
 function referenced(file: string): boolean {
     const base = file.split("/").pop()!;
+    if (jpgNames().has(base)) return true;
     for (const { full, text } of sourceTexts()) {
         if (full.endsWith(join("public", base))) continue;   // 自分自身は数えない
         if (text.includes(base)) return true;
@@ -89,6 +90,16 @@ function sourceTexts(): { full: string; text: string }[] {
         }
     }
     return (cachedTexts = out);
+}
+
+/**
+ * 走査する中身に出る `.jpg` の名前を、先に1回だけ集めた早道（2026-12-26）。スポットの写真が 9,600 枚を超え、
+ * 1枚ごとに全部の中身を探すと1台で28秒かかり、上限（30秒）を超えて落ちた。ここに無い名前は、
+ * これまでどおり中身を探す（判定は変わらない。`.jpg` は中身を走査しないので「自分自身」の除きも要らない）
+ */
+let cachedJpgNames: Set<string> | null = null;
+function jpgNames(): Set<string> {
+    return (cachedJpgNames ??= new Set(sourceTexts().flatMap(({ text }) => text.match(/[\w.-]+\.jpg/g) ?? [])));
 }
 
 /**

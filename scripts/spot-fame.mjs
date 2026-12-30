@@ -13,6 +13,8 @@
 //   4. 番号の相手が違う行（「魚津 蜃気楼」は蜃気楼という現象の記事）→ `spot-fame-notes.json` の表で外す・直す
 // 最後に対数に近い目盛り（`STEPS`・隣との比が約 1.6）で段にする。1段目に届かない行は書かない。
 //
+// あわせて、自治体そのものの行の一覧 `content/spot-towns.json` も書く（`townIds`・写真の自動の結びが読む）。
+//
 // 使い方（ネットには出ない）:
 //   node scripts/spot-fame.mjs                        作り直す
 //   node scripts/spot-fame.mjs --add <数の表.json>    数を足してから作り直す（{ spotId: { qid, wikipedias } }）
@@ -35,6 +37,9 @@ export const STEPS = [3, 5, 8, 13, 21, 34, 55, 80, 120];
  * 6 では数 85 前後の町が代表の名所と並び、フィンランドの段6が自治体11か所で埋まった（2026-12-23 の読み直し）
  */
 export const TOWN_MAX = 5;
+
+/** 自治体そのものの行（`townIds`）。写真の自動の結び（`lib/utils/spotAutoLink.ts` の決まり 4b）が読む */
+export const TOWNS_PATH = path.join(ROOT, "content", "spot-towns.json");
 
 const TOWN = 0.4;
 const ISLAND = 0.6;
@@ -117,6 +122,26 @@ export function buildFame(spots, counts, notes) {
     return out;
 }
 
+/** 地域の名前を比べる形（括弧の中・空白・中黒と、末尾の市町村を落とす） */
+const placeKey = (v) => (v ?? "").normalize("NFKC").replace(/\(.*?\)/g, "").replace(/[\s・]/g, "").replace(/(?<=..)[市町村]$/, "");
+
+/**
+ * 純関数。自治体そのものの公開行の spotId（並びは id の順）。写真の自動の結びで名所に譲る行なので、
+ * 段の計算（`isTown` だけ）より狭く取る: 直しの表に `kind: town` がある行か、`isTown` で、**行の名前が
+ * 同じ国の台帳の行の地域（県・市区町村）の欄にある**行だけ（「上島古墳」「先斗町」を自治体に数えない）
+ * @returns {string[]}
+ */
+export function townIds(spots, notes) {
+    const regions = new Set(spots.flatMap((s) => [s.region?.prefecture, s.region?.city]
+        .filter(Boolean).map((r) => `${countryOf(s)}/${placeKey(r)}`)));
+    return spots.filter((s) => {
+        if (s.status !== "published") return false;
+        const kind = notes[s.spotId]?.kind;
+        if (kind === "town" || kind === "place") return kind === "town";
+        return isTown(s) && regions.has(`${countryOf(s)}/${placeKey(s.name)}`);
+    }).map((s) => s.spotId).sort();
+}
+
 /** 数も直しの表の行も無い公開行（アプリは段の無い行を 0 と読むので、有名どころが混ざっていないか見る） */
 export function missingRows(spots, counts, notes) {
     return spots.filter((s) => s.status === "published" && !counts[s.spotId] && !notes[s.spotId]);
@@ -137,6 +162,7 @@ function main(argv) {
     const notes = read(NOTES_PATH).spots;
     const fame = buildFame(spots, counts, notes);
     fs.writeFileSync(FAME_PATH, `${JSON.stringify(fame, null, 2)}\n`);
+    fs.writeFileSync(TOWNS_PATH, `${JSON.stringify(townIds(spots, notes), null, 1)}\n`);
     const tally = Array(10).fill(0);
     for (const v of Object.values(fame)) tally[v]++;
     console.log(`書いた ${Object.keys(fame).length} 行 / 段ごと ${tally.slice(1).map((n, i) => `${i + 1}:${n}`).join(" ")}`);

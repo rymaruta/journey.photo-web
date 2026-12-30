@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { SPOTS, type Spot } from "../spots";
+import { SPOTS, type Spot, type SpotSeason } from "../spots";
+import { peakSeasonsOf } from "../spotPeakMonths";
+import { THEME_TEXT_TRIAL } from "../searchTextTrial";
+import { visitFactsFor } from "../spotVisitFacts";
 import {
     CATEGORY_SLUGS, REGION_SLUGS, MIN_TOPIC_SPOTS, MIN_INDEXABLE_COUNTRY, SEASONS,
     topicSpots, countryTopics, themeTopics, seasonTopics, cityTopics, seasonThemeTopics, momijiTopics, momijiView, hasSeasonKeyword, MOMIJI_TOP_CARDS,
@@ -21,6 +24,7 @@ import { titleWidth } from "../../utils/titleWidth";
  */
 
 const shown = topicSpots();
+const inSeason = (s: Spot, season: SpotSeason) => peakSeasonsOf(s, visitFactsFor(s.slug)?.bestSeasons ?? []).has(season);
 const jp = (s: Spot) => s.region?.country === "日本";
 
 /** 公開済みの行を写して、鍵・綴りと指定の項目だけ変える */
@@ -218,10 +222,10 @@ describe("国", () => {
 describe("季節", () => {
     const seasons = seasonTopics();
 
-    it("載るのはその季節の案内を持つスポットだけ・地方別は MIN_TOPIC_SPOTS 件以上", () => {
+    it("載るのは見頃の月がその季節に入るスポットだけ・地方別は MIN_TOPIC_SPOTS 件以上", () => {
         expect(seasons.filter((t) => t.area === null).map((t) => t.season)).toEqual([...SEASONS]);
         for (const t of seasons) {
-            for (const s of t.spots) expect(s.seasonalGuide?.some((g) => g.season === t.season), `${seasonPath(t)} ${s.slug}`).toBe(true);
+            for (const s of t.spots) expect(inSeason(s, t.season), `${seasonPath(t)} ${s.slug}`).toBe(true);
             if (t.area) expect(t.spots.length).toBeGreaterThanOrEqual(MIN_TOPIC_SPOTS);
         }
         expect(seasons.map(seasonPath)).toContain("/spots/season/autumn/kinki");
@@ -518,14 +522,14 @@ describe("市区町村の頁（2026-11-05）", () => {
 });
 
 describe("季節 × 種類の頁（2026-11-05）", () => {
-    it("頁はその季節の案内を持つ行のうち、そのカテゴリの MIN_TOPIC_SPOTS 件以上", () => {
+    it("頁は見頃の月がその季節に入る行のうち、そのカテゴリの MIN_TOPIC_SPOTS 件以上", () => {
         const all = seasonThemeTopics();
         expect(all.length).toBeGreaterThan(20);
         for (const t of all) {
             expect(t.spots.length).toBeGreaterThanOrEqual(MIN_TOPIC_SPOTS);
             for (const s of t.spots) {
                 expect(s.category).toBe(t.category);
-                expect((s.seasonalGuide ?? []).some((g) => g?.season === t.season)).toBe(true);
+                expect(inSeason(s, t.season)).toBe(true);
             }
         }
     });
@@ -787,12 +791,13 @@ describe("テーマの頁の題・説明・導入文（2026-11-11・#527 GSC: 8�
     const len = (t: string) => [...t].length;
 
     it("題はサイト名を付けない完全な形（absolute）・全角33以内・載っている名所の名前を入れる", () => {
-        const v = themeView("churches", "it")!;
+        // イタリアの教会は題の実験の頁（`searchTextTrial.ts`）なので、ドイツで見る
+        const v = themeView("churches", "de")!;
         const m = topicMetadata(v);
         // 以前は「イタリアの教会の観光スポット54選 | Journey Photo 旅フォトギャラリー」（どの教会かが題に無い）
-        expect(m.title).toEqual({ absolute: `イタリアの教会の写真と観光スポット${v.cards.length}選｜${v.cards[0].name}ほか` });
+        expect(m.title).toEqual({ absolute: `ドイツの教会の写真と観光スポット${v.cards.length}選｜${v.cards[0].name}ほか` });
         expect((m.openGraph as { title?: string }).title).toBe(topicTitle(v));
-        for (const x of views) {
+        for (const x of views.filter((y) => !(y.path in THEME_TEXT_TRIAL))) {
             const t = topicTitle(x);
             const head = `${withPhotoWord(x.heading, x.cards)}${x.cards.length}選`;
             expect(t.startsWith(head), x.path).toBe(true);
@@ -903,7 +908,7 @@ describe("県とテーマの頁の題に「写真と」（2026-11-23・#701）",
             const v = themeView(t.categorySlug, t.place.slug)!;
             const title = topicTitle(v);
             const [a, b] = v.cards.map((c) => c.name);
-            if (a && b && title.includes(b)) expect(title, v.path).toContain(`｜${a}、${b}`);
+            if (a && b && title.includes(b) && !(v.path in THEME_TEXT_TRIAL)) expect(title, v.path).toContain(`｜${a}、${b}`);
             expect(String(topicMetadata(v).description), v.path).not.toMatch(/\d+か所・/);
         }
     });

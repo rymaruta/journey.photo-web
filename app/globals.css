@@ -450,10 +450,9 @@ body {
   }
 }
 
-/* 帯の後ろの暗がり（`BottomNav`）。上は透明、下は地の黒の 88%。
-   写真の上でも字の上でも、カプセルの周りに中身がくっきり残らないようにする */
+/* 帯の後ろ（`BottomNav`）。**透けさせない**——頁の途中で帯が出たときに、本文がカプセルの裏に重なって見えないように */
 .tabbar-scrim {
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.55) 45%, rgb(0 0 0 / 0.88) 100%);
+  background: var(--color-bg);
 }
 
 /* HeaderNav で使用 */

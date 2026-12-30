@@ -122,9 +122,10 @@ describe("ホームの下の行のスワイプ（2026-11-11 の札から 2026-12
         }
     });
 
-    it("今週のお題の行は、今週のお題のタグの写真（さがす）へ", async () => {
+    it("今週のお題の行は、お題のタグの写真が8枚あれば、その写真（さがす）へ", async () => {
         const { weeklyThemeFor } = await import("@/lib/utils/weeklyTheme");
         const theme = weeklyThemeFor();
+        photosState.current = Array.from({ length: 8 }, (_, i) => ({ id: `t${i}`, src: `/t${i}.jpg`, tags: [theme.tag], createdAt: "2026-12-01T00:00:00Z" }));
         render(<ToastProvider><GalleryPageClient /></ToastProvider>);
         const row = await screen.findByTestId("home-theme-row");
         await waitFor(() => expect(row.getAttribute("href")).toBe(`/search?tags=${encodeURIComponent(theme.tag)}`));

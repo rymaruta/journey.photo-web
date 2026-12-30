@@ -14,6 +14,7 @@
 
 import type { Photo } from "@/lib/data/photos";
 import { SPOTS } from "@/lib/data/spots";
+import SPOT_TOWNS from "@/content/spot-towns.json";
 import {
     buildSpotMatchIndex, spotMatcher, autoSpotIdFor, autoLinkTable,
     type SpotMatchIndex, type SpotMatcher, type AutoLinkPhoto,
@@ -23,7 +24,7 @@ let cached: { index: SpotMatchIndex; matcher: SpotMatcher } | null = null;
 
 function ledger(): { index: SpotMatchIndex; matcher: SpotMatcher } {
     if (!cached) {
-        const index = buildSpotMatchIndex(SPOTS);
+        const index = buildSpotMatchIndex(SPOTS, new Set(SPOT_TOWNS));
         cached = { index, matcher: spotMatcher(index) };
     }
     return cached;

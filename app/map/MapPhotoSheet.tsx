@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ChevronLeftIcon, ChevronRightIcon, MapPinIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { MapPhoto } from "../components/PhotoMap";
 import { getLocalizedParagraphs } from "../../lib/data/photos";
-import { photoOwnTitle, photoTitleFor } from "../../lib/utils/photoTitle";
+import { photoLinkTitle, photoTitleFor } from "../../lib/utils/photoTitle";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import { publicImageUrl } from "../../lib/utils/seo";
 import { ROUTES } from "../../lib/routes";
@@ -256,7 +256,7 @@ export default function MapPhotoSheet({
                                             prefetch={false}
                                             className="block overflow-hidden rounded-lg bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                                             style={{ width: "48px", height: "48px" }}
-                                            aria-label={photoOwnTitle(r, locale) || (en ? "Photo" : "写真")}
+                                            aria-label={photoLinkTitle(r, locale)}
                                         >
                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                             <img

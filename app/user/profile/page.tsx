@@ -59,7 +59,6 @@ type UserProfile = {
     username?: string;
     displayName?: string;
     bio?: string;
-    instagram?: string;
     website?: string;
     songUrl?: string;
     songStart?: number;
@@ -188,7 +187,6 @@ export default function ProfileEditPage() {
     // 色が入っている＝虹の丸をその色で塗って選択中に見せる（パレットで選んだ色も、前の見本の色も）。
     // 入っていなければ「なし」が選択中。いつもどちらか1つだけが選ばれる
     const hasThemeColor = isThemeColor(themeColor);
-    const [instagram, setInstagram] = useState("");
     const [website, setWebsite] = useState("");
     // マイBGMプレイリスト: アプリ内検索で選んだ曲（最大5曲・順に再生）
     // 曲ごとの「好きな部分」（`startSec`）はアプリで選ぶ。ここでは**持っている値を落とさずに送り返す**
@@ -239,7 +237,7 @@ export default function ProfileEditPage() {
      */
     //
     // **両側とも `trim()` して比べる。** サーバーは保存時に
-    // `displayName` / `bio` / `instagram` / `website` を trim して返す
+    // `displayName` / `bio` / `website` を trim して返す
     // （`api-user/src/userProfile.ts`）が、画面は打った文字をそのまま
     // 持つ。素で比べると**末尾に空白を1つ打って保存しただけで、成功後も
     // true のまま固まる**——「保存しました」の直後に「この内容は保存
@@ -249,7 +247,6 @@ export default function ProfileEditPage() {
         || displayName.trim() !== (profile.displayName ?? "").trim()
         || bio.trim() !== (profile.bio ?? "").trim()
         || homeLocation.trim() !== (profile.homeLocation ?? "").trim()
-        || instagram.trim() !== (profile.instagram ?? "").trim()
         || website.trim() !== (profile.website ?? "").trim()
     );
 
@@ -330,7 +327,6 @@ export default function ProfileEditPage() {
                     setBio(data.bio ?? "");
                     setHomeLocation(data.homeLocation ?? "");
                     setThemeColor(data.themeColor ?? "");
-                    setInstagram(data.instagram ?? "");
                     setWebsite(data.website ?? "");
                     // 検索の曲と貼付リンクは独立して復元する（両方保持される）
                     setSelectedSongs(storedSongs(data));
@@ -606,7 +602,7 @@ export default function ProfileEditPage() {
         setSaving(true);
         try {
             // PUT は部分更新なので、このページで編集する項目だけ送る。
-            // 旅アルバム・ピン留め・ひとことは送らなければ触られない
+            // 旅アルバム・ピン留め・ひとこと・Instagram（2026-12-30 に欄を消した）は送らなければ触られない
             // （以前は全置換で、送り忘れた項目が消えていた）。
             //
             // さらに **実際に変えた項目だけ**へ絞る。開いた時点の値を毎回
@@ -616,7 +612,7 @@ export default function ProfileEditPage() {
             // きた側が勝つ」ので、これは rev では守れない）。
             const nextFields: Record<string, unknown> = {
                 username: username.trim().toLowerCase().replace(/^@/, ""),
-                displayName, bio, instagram, website,
+                displayName, bio, website,
                 homeLocation,
                 themeColor,
                 ...songPayload,
@@ -625,7 +621,6 @@ export default function ProfileEditPage() {
                 username: profile?.username ?? "",
                 displayName: profile?.displayName ?? "",
                 bio: profile?.bio ?? "",
-                instagram: profile?.instagram ?? "",
                 website: profile?.website ?? "",
                 homeLocation: profile?.homeLocation ?? "",
                 themeColor: profile?.themeColor ?? "",
@@ -942,7 +937,7 @@ export default function ProfileEditPage() {
 
                 <div className="space-y-5">
                     {/* 2026-11-04: 欄の順と組を iOS の `ProfileEditView` に合わせた（基本情報: 表示名 → ユーザー名 → 自己紹介 ／
-                        場所とリンク: 居住地 → Instagram → ウェブサイト ／ テーマカラー → マイBGM）。見出しは静かな節の見出し（`SectionTitle`） */}
+                        場所とリンク: 居住地 → ウェブサイト ／ テーマカラー → マイBGM）。見出しは静かな節の見出し（`SectionTitle`） */}
                     <SectionTitle id="profile-section-about" className="m-0 pt-2 -mb-3">{locale === "en" ? "About you" : "基本情報"}</SectionTitle>
                     <div>
                         <label className={labelClass} htmlFor="profile-display-name">
@@ -1033,28 +1028,6 @@ export default function ProfileEditPage() {
                             className={inputClass}
                             autoComplete="address-level2"
                         />
-                    </div>
-
-                    <div>
-                        <label className={labelClass} htmlFor="profile-instagram">Instagram</label>
-                        <div className="flex items-center">
-                            <span className="text-white/50 text-sm px-3 py-3 bg-surface-2 border border-r-0 border-line-strong rounded-l-field">@</span>
-                            <input
-                                id="profile-instagram"
-                                type="text"
-                                value={instagram}
-                                // 全角の「＠」（日本語キーボード）も落とす
-                                onChange={e => setInstagram(e.target.value.replace(/^[@＠]/, ""))}
-                                // iPhone は先頭を大文字にし、自動修正で英単語に置き換える。
-                                // 黙って別人のアカウントへのリンクが保存されるので切る
-                                autoCapitalize="none"
-                                autoCorrect="off"
-                                spellCheck={false}
-                                maxLength={100}
-                                placeholder="username"
-                                className={`${inputClass} rounded-l-none`}
-                            />
-                        </div>
                     </div>
 
                     <div>

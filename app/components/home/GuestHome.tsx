@@ -206,7 +206,7 @@ export default function GuestHome({ locale, heading, hero = null, heroSetting, s
                 )}
 
                 <div className="pt-7">
-                    <HomeMoreRows map={map} signedIn={false} locale={locale} />
+                    <HomeMoreRows map={map} signedIn={false} photos={photos} firstSeats={firstSeats} locale={locale} />
                 </div>
             </div>
 

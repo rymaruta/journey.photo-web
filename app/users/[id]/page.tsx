@@ -191,7 +191,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
             mainEntity: personEntity({
                 id,
                 displayName: summary.displayName,
-                profile: { ...(PROFILES as Record<string, { bio?: string; website?: string; instagram?: string }>)[id], username: usernameOf(id) },
+                profile: { ...(PROFILES as Record<string, { bio?: string; website?: string }>)[id], username: usernameOf(id) },
             }),
         }
         : null;

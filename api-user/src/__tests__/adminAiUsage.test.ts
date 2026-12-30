@@ -179,13 +179,13 @@ describe("people=1（利用者の行を数える）", () => {
 
     it("人数と回数の合計と、1人の止めに届いた人数だけを返す。全体の行と日の行は数えない", async () => {
         scanPages = [[
-            { count: 3, ask: 10, costMilliYen: 20_000 },
+            { count: 3, ask: 10, photo: 7, costMilliYen: 20_000 },
             { count: 0, ask: 5, costMilliYen: cap },
             { ask: 2, costMilliYen: room + 1 },
             { count: 1, costMilliYen: room },
         ]];
         const r = await call(ev({ query: { people: "1" } }));
-        expect(r.body.people).toEqual({ available: true, usersWithUse: 4, usersAtCostCap: 2, byKind: { trip: { calls: 4 }, ask: { calls: 17 } } });
+        expect(r.body.people).toEqual({ available: true, usersWithUse: 4, usersAtCostCap: 2, byKind: { trip: { calls: 4 }, ask: { calls: 17 }, photo: { calls: 7 } } });
         const scan = mockSend.mock.calls.map((c) => c[0]).find((c) => c.constructor.name === "ScanCommand").input;
         // 全体の行（月と日）を外し、今月の行だけを読む
         expect(scan.FilterExpression).toContain("NOT begins_with(id, :all)");
@@ -197,7 +197,7 @@ describe("people=1（利用者の行を数える）", () => {
     it("誰も使っていなければ 0 人（available は true）", async () => {
         scanPages = [[]];
         const r = await call(ev({ query: { people: "1" } }));
-        expect(r.body.people).toEqual({ available: true, usersWithUse: 0, usersAtCostCap: 0, byKind: { trip: { calls: 0 }, ask: { calls: 0 } } });
+        expect(r.body.people).toEqual({ available: true, usersWithUse: 0, usersAtCostCap: 0, byKind: { trip: { calls: 0 }, ask: { calls: 0 }, photo: { calls: 0 } } });
     });
 
     it("読む量の上限（ページ数）を越えたら、数字を出さず available: false", async () => {

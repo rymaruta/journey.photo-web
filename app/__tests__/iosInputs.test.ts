@@ -36,7 +36,7 @@ describe("#2 入力欄の文字でフォーカス時に拡大させない", () =
 });
 
 describe("#33 検索欄", () => {
-    const files = ["app/components/FilterBar.tsx", "app/users/search/page.tsx", "app/map/MapControls.tsx"];
+    const files = ["app/components/FilterBar.tsx", "app/users/search/UserSearchClient.tsx", "app/map/MapControls.tsx"];
 
     it("確定キーは「検索」と出し、押したらキーボードを閉じる（変換の確定は除く）", () => {
         for (const f of files) {
@@ -98,16 +98,8 @@ describe("#22 テーマソングの開始・終了（m:ss）", () => {
     });
 });
 
-describe("#28 Instagram の欄", () => {
-    it("先頭の大文字化・自動修正を切り、全角の「＠」も落とす", () => {
-        const tag = inputById(code("app/user/profile/page.tsx"), "profile-instagram");
-        expect(tag).toContain('autoCapitalize="none"');
-        expect(tag).toContain('autoCorrect="off"');
-        expect(tag).toContain("spellCheck={false}");
-        expect(tag).toContain("/^[@＠]/");
-    });
-
-    it("タグの欄も先頭を大文字にしない", () => {
+describe("#28 タグの欄", () => {
+    it("先頭を大文字にしない", () => {
         expect(inputById(code("app/user/edit/page.tsx"), "edit-tags")).toContain('autoCapitalize="none"');
         const up = code("app/user/upload/page.tsx");
         const i = up.indexOf("onChange={(e) => setTags(e.target.value)}");

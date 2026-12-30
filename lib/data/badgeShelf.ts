@@ -133,23 +133,27 @@ export function readBadgeProgress(raw: unknown): BadgeProgressMap {
 }
 
 /**
- * 「あと◯」の単位（「あと270枚で虹」「あと8県で銀」「あと4冊で銀」）。英語は単数形と複数形。
- * **全部の鍵をここに並べる**（単位の無いものは空と明示）。国と地域・行けた場所は数だけ（「あと2」）。
+ * 「あと◯」の単位（「あと270枚で虹」「あと8か所で銀」「あと4冊で銀」）。英語は単数形と複数形。
+ * **全部の鍵をここに並べる**（単位の無いものは空と明示）。アプリの `BadgeCatalog.kinds` と同じ値にする。
+ * 場所の数は日本語では全部「か所」（都道府県、国と地域、行けた場所も）。英語はアプリと同じく、
+ * 都道府県は prefecture、国と地域と行けた場所は数だけ（"2 more to earn"）。
  * 四季は季節の数（サーバーの `countSeasons`。「あと2つの季節で金」）
  */
 const PLACE_UNIT = { ja: "か所", en: ["place", "places"] } as const;
+/** 日本語は「か所」、英語は数だけ */
+const PLACE_COUNT_ONLY_EN = { ja: "か所", en: ["", ""] } as const;
 const PHOTO_UNIT = { ja: "枚", en: ["photo", "photos"] } as const;
 const NO_UNIT = { ja: "", en: ["", ""] } as const;
 export const UNITS: Record<FixedBadgeKey, { ja: string; en: readonly [string, string] }> = {
     first: PHOTO_UNIT, photos: PHOTO_UNIT, spots: PLACE_UNIT,
     books: { ja: "冊", en: ["book", "books"] },
-    wish: NO_UNIT,
+    wish: PLACE_COUNT_ONLY_EN,
     morning: PHOTO_UNIT, evening: PHOTO_UNIT, night: PHOTO_UNIT,
     seasons: { ja: "つの季節", en: ["season", "seasons"] },
     months: { ja: "か月", en: ["month", "months"] },
     place: PLACE_UNIT,
-    prefectures: { ja: "県", en: ["prefecture", "prefectures"] },
-    countries: NO_UNIT,
+    prefectures: { ja: "か所", en: ["prefecture", "prefectures"] },
+    countries: PLACE_COUNT_ONLY_EN,
     ends: PLACE_UNIT,
     mountain: PLACE_UNIT, coast: PLACE_UNIT, water: PLACE_UNIT, island: PLACE_UNIT, castle: PLACE_UNIT, shrine: PLACE_UNIT,
     earlyUser: NO_UNIT, supporter: NO_UNIT,
@@ -157,7 +161,7 @@ export const UNITS: Record<FixedBadgeKey, { ja: string; en: readonly [string, st
 };
 
 /**
- * 棚の1枚の下に出す進み具合。持っていて上がない → 「達成」、持っていて上がある → 「あと8県で銀」
+ * 棚の1枚の下に出す進み具合。持っていて上がない → 「達成」、持っていて上がある → 「あと8か所で銀」
  * （次の段の名前を言う・2026-12-22）、まだ → 「あと5枚」。続けた年は金属の段でないので「で次」のまま
  */
 export function progressText(key: FixedBadgeKey, p: BadgeProgressEntry | undefined, owned: boolean, locale: Locale): string {

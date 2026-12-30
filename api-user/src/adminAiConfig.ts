@@ -13,9 +13,11 @@ import {
  * 管理者（Cognito の `admin` の組。ひゃんさん1人）だけが読み書きできる。ほかの人には 404（口があることも見せない。`siteHero.ts` と同じ）。
  *
  *     GET /user/admin/ai-config   いまの設定と、決められる範囲と、既定の値
- *     PUT /user/admin/ai-config   設定を変える（全部の項目を送る。範囲の外が1つでもあれば 400 で何も変えない）
+ *     PUT /user/admin/ai-config   設定を変える（全部の項目を送る。範囲の外が1つでもあれば 400 で何も変えない。
+ *                                 写真の上限 `limits.photo` だけは、無ければ今の値を残す）
  *
- * 変えた値は、この Lambda ではすぐ、AI の口（`tripAi.ts`）では最大 `CACHE_MS`（1分）で効く。
+ * 変えた値は、この Lambda ではすぐ、写真から撮影地を探す口（`photoPlace.ts`）では最大 `CACHE_MS`（1分）で効く。
+ * 🔴 旅行プランと「AI に頼む」の口（`tripAi.ts`）には、いまは効いていない（`aiConfig.ts` の「どの口に効くか」）。
  * 持ち方と決められる範囲は `aiConfig.ts`。
  */
 
@@ -44,7 +46,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             case "PUT /user/admin/ai-config": {
                 const body = parseJsonObject(decodeBody(event));
                 if (!body) return jsonError(400, BAD_REQUEST_MESSAGE, "bad_request");
-                const parsed = parseAiConfig(body);
+                const parsed = parseAiConfig(body, await loadAiConfig(Date.now(), true));
                 if (!parsed.ok) return jsonError(400, parsed.error, "out_of_range");
                 const now = Date.now();
                 await ddb.send(new PutCommand({

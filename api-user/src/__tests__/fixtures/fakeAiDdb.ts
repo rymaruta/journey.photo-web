@@ -30,6 +30,8 @@ export function makeFakeDdb() {
         if (/ OR /.test(e)) return e.split(/ OR /).some((x) => atom(x, item, names, values));
         const ne = /^attribute_not_exists\((#\w+)\)$/.exec(e);
         if (ne) return item[names[ne[1]]] === undefined;
+        const ex = /^attribute_exists\((#\w+)\)$/.exec(e);
+        if (ex) return item[names[ex[1]]] !== undefined;
         const cmp = /^(#\w+)\s*(<=|>=|<|>|=)\s*(:\w+)$/.exec(e);
         if (!cmp) throw new Error(`知らない条件: ${e}`);
         const a = operand(cmp[1], item, names, values) as number;
@@ -51,10 +53,12 @@ export function makeFakeDdb() {
 
     function value(rhs: string, item: Item, names: Record<string, string>, values: Record<string, unknown>): unknown {
         const r = rhs.trim();
-        const ine = /^if_not_exists\((#\w+),\s*(:\w+)\)\s*([+-])\s*(:\w+)$/.exec(r);
+        // if_not_exists(#欄, :値 か もう1つの if_not_exists) に、あれば足し引き1つ
+        const ine = /^if_not_exists\((#\w+),\s*(.+?\)?)\)(?:\s*([+-])\s*(:\w+))?$/.exec(r);
         if (ine) {
             const cur = item[names[ine[1]]];
-            const base = (cur === undefined ? values[ine[2]] : cur) as number;
+            const base = (cur === undefined ? value(ine[2], item, names, values) : cur) as number;
+            if (!ine[3]) return base;
             const d = values[ine[4]] as number;
             return ine[3] === "+" ? base + d : base - d;
         }
