@@ -6,7 +6,7 @@
 // すべて表に入っていることを見張る。国と都道府県の表は `placeParts.ts` にある。
 //
 // ⚠️ **クライアントの部品から直に import しない**（gzip 約 26KB が公開の頁に載る）。ブラウザは、写真に出てくる
-// 言葉の控え（`app/data/place-index.json`）だけを持ち、足りないときだけ `placeTable.ts` が後から読む（2026-12-30）。
+// 言葉の控え（`app/data/place-index.json`）だけを持ち、足りないときだけ `usePlaceTable`（`lib/hooks`）が後から読む（2026-12-30）。
 
 /** 海外の都市・州・県（台帳の公開済みの行の `region.city` / `region.prefecture`） */
 export const OVERSEAS_AREAS: readonly string[] = [
