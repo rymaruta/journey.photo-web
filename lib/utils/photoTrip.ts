@@ -10,6 +10,9 @@
 
 import { sunTimes, clockIn, roundToMinute, todayIn } from "./sunTimes";
 import { ROUTES } from "../routes";
+import { addDays } from "./spotLight";
+
+export { addDays };
 
 type Coords = { lat: number; lng: number };
 
@@ -33,14 +36,6 @@ export function photoLightZone(
 ): string | null {
     if (!spotZone || !finite(spotCoords)) return null;
     return spotZone;
-}
-
-/** "YYYY-MM-DD" に日数を足す（暦の計算だけ。時刻帯は関わらない） */
-export function addDays(ymd: string, days: number): string | null {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
-    if (!m) return null;
-    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
-    return d.toISOString().slice(0, 10);
 }
 
 export type NextGolden = {

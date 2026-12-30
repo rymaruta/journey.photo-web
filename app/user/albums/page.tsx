@@ -160,99 +160,53 @@ export default function AlbumsPage() {
         router.push(`/j?t=${encodeURIComponent(token)}`);
     };
 
-    const create = useCallback(async () => {
-        const name = title.trim();
-        if (!name || busy) return;
-        setBusy(true);
-        try {
-            const res = await userFetch("/albums", { method: "POST", body: JSON.stringify({ title: name }) });
-            if (!res.ok) {
-                showToast(await readApiError(res, "アルバムを作れませんでした"), "error");
-                return;
-            }
-            setTitle("");
-            await load();
-        } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "アルバムを作れませんでした", "error");
-        } finally {
-            setBusy(false);
-        }
-    }, [title, busy, load, showToast]);
-
-    const issue = useCallback(async (albumId: string) => {
+    /** サーバーに1つ頼み、通ったら一覧を読み直す。二度押しは無視し、失敗はトーストで言う */
+    const send = async (path: string, init: RequestInit, failed: string, done?: () => void) => {
         if (busy) return;
         setBusy(true);
         try {
-            const res = await userFetch(`/albums/${encodeURIComponent(albumId)}/invite`, { method: "POST" });
+            const res = await userFetch(path, init);
             if (!res.ok) {
-                showToast(await readApiError(res, "招待リンクを作れませんでした"), "error");
+                showToast(await readApiError(res, failed), "error");
                 return;
             }
+            done?.();
             await load();
-            showToast("招待リンクを作りました。前のリンクは使えなくなります", "success");
+            return true;
         } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "招待リンクを作れませんでした", "error");
-        } finally {
-            setBusy(false);
-        }
-    }, [busy, load, showToast]);
-
-    const revoke = useCallback(async (albumId: string) => {
-        if (busy) return;
-        setBusy(true);
-        try {
-            const res = await userFetch(`/albums/${encodeURIComponent(albumId)}/invite`, { method: "DELETE" });
-            if (!res.ok) {
-                showToast(await readApiError(res, "取り消せませんでした"), "error");
-                return;
-            }
-            await load();
-            showToast("招待リンクを取り消しました", "success");
-        } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "取り消せませんでした", "error");
-        } finally {
-            setBusy(false);
-        }
-    }, [busy, load, showToast]);
-
-    const rename = async () => {
-        if (!editing || busy) return;
-        const name = editing.title.trim();
-        if (!name) return;
-        setBusy(true);
-        try {
-            const res = await userFetch(`/albums/${encodeURIComponent(editing.id)}`, {
-                method: "PATCH", body: JSON.stringify({ title: name }),
-            });
-            if (!res.ok) {
-                showToast(await readApiError(res, "名前を変えられませんでした"), "error");
-                return;
-            }
-            setEditing(null);
-            await load();
-        } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "名前を変えられませんでした", "error");
+            showToast(sessionErrorMessage(e) ?? failed, "error");
         } finally {
             setBusy(false);
         }
     };
+    const albumPath = (id: string, rest = "") => `/albums/${encodeURIComponent(id)}${rest}`;
+
+    const create = async () => {
+        const name = title.trim();
+        if (name) await send("/albums", { method: "POST", body: JSON.stringify({ title: name }) }, "アルバムを作れませんでした", () => setTitle(""));
+    };
+
+    const issue = async (albumId: string) => {
+        if (await send(albumPath(albumId, "/invite"), { method: "POST" }, "招待リンクを作れませんでした")) {
+            showToast("招待リンクを作りました。前のリンクは使えなくなります", "success");
+        }
+    };
+
+    const revoke = async (albumId: string) => {
+        if (await send(albumPath(albumId, "/invite"), { method: "DELETE" }, "取り消せませんでした")) {
+            showToast("招待リンクを取り消しました", "success");
+        }
+    };
+
+    const rename = async () => {
+        const name = editing?.title.trim();
+        if (!editing || !name) return;
+        await send(albumPath(editing.id), { method: "PATCH", body: JSON.stringify({ title: name }) }, "名前を変えられませんでした", () => setEditing(null));
+    };
 
     const remove = async (a: Album) => {
-        if (busy) return;
-        setBusy(true);
-        try {
-            const res = await userFetch(`/albums/${encodeURIComponent(a.id)}`, { method: "DELETE" });
-            if (!res.ok) {
-                showToast(await readApiError(res, "消せませんでした"), "error");
-                return;
-            }
-            setConfirming(null);
-            await load();
+        if (await send(albumPath(a.id), { method: "DELETE" }, "消せませんでした", () => setConfirming(null))) {
             showToast("アルバムを消しました（写真は残ります）", "success");
-        } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "消せませんでした", "error");
-        } finally {
-            setBusy(false);
         }
     };
 

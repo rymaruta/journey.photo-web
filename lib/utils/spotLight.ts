@@ -43,7 +43,6 @@ export type LightSheet = {
 export const LIGHT_MAX_OFFSET = 366;
 
 const HORIZON = SUNRISE_ALTITUDE;
-const pad = (n: number) => String(n).padStart(2, "0");
 
 /**
  * 座標と国（と台帳の `timeZone`）から、節を出す場所か（日付に依らない＝サーバーと水和の最初の描画で同じ答え）。
@@ -63,7 +62,7 @@ export function addDays(ymd: string, days: number): string | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
     if (!m) return null;
     const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + days));
-    return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+    return d.toISOString().slice(0, 10);
 }
 
 /** その時刻帯での「今日から `offset` 日」の暦日 */

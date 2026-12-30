@@ -201,6 +201,16 @@ export function usePhotoLikes(
         // Aで押した結果がBのハートと件数に反映されていた
         // （Bがいいね済みでも空になり、次の一押しが POST になる）。
         const stillSamePhoto = () => photoIdRef.current === photoId;
+        /** 失敗した。楽観更新を巻き戻す */
+        const undo = () => {
+            failed = true;
+            if (didToggleFavorite) toggleFavorite(photoId);
+            if (!stillSamePhoto()) return;
+            setServerLiked(wasLiked);
+            setCount((c) => Math.max(0, c + (wasLiked ? 1 : -1)));
+            // 「押す前」の姿に戻ったので、番人も下ろす（立てたままだと、遅れて届くサーバーの真値まで弾く）
+            touchedRef.current = false;
+        };
 
         try {
             const res = await userFetch(`/photos/${encodeURIComponent(photoId)}/like`, {
@@ -272,16 +282,7 @@ export function usePhotoLikes(
                 //   直っていたのは例外の側だけだった）。
                 // 既定文は呼び出し側が持つので、ここでは空にして落とす
                 message = (await readApiError(res, "")) || undefined;
-                // 失敗 → 楽観更新を巻き戻す
-                if (didToggleFavorite) toggleFavorite(photoId);
-                if (stillSamePhoto()) {
-                    setServerLiked(wasLiked);
-                    setCount((c) => Math.max(0, c + (wasLiked ? 1 : -1)));
-                    // 巻き戻した＝「押す前」の姿に戻ったので、番人も下ろす。
-                    // 立てたままだと、遅れて届くサーバーの真値まで弾く
-                    touchedRef.current = false;
-                }
-                failed = true;
+                undo();
             }
         } catch (e) {
             log.warn("like toggle error:", e);
@@ -290,13 +291,7 @@ export function usePhotoLikes(
             // 前から見分けているのに、いいねだけ戻り値が boolean で
             // 理由を運べず、一律「もう一度お試しください」になっていた
             message = sessionErrorMessage(e) ?? undefined;
-            if (didToggleFavorite) toggleFavorite(photoId);
-            if (stillSamePhoto()) {
-                setServerLiked(wasLiked);
-                setCount((c) => Math.max(0, c + (wasLiked ? 1 : -1)));
-                touchedRef.current = false;   // 上と同じ
-            }
-            failed = true;
+            undo();
         } finally {
             busyRef.current = false;
             setPending(false);
