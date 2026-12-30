@@ -69,6 +69,20 @@ export async function listPhotos(): Promise<Photo[]> {
 }
 
 /**
+ * 管理の一覧が返す項目。**アプリの `Photo`（iOS `Models/Photo.swift`）が読む物と同じ**（2026-12-30 に過去の版も含めて洗った）。
+ * アプリが `Photo` に足した項目を管理画面で使うときは、ここにも足す（無いと、その項目だけ空で届く）。
+ *
+ * 前は行を丸ごと返していたので、画面が使わない2枚目以降の画像（`extraImages`）や中の印、EXIF を落とす前の
+ * 原本の URL（`srcOriginal`）まで載っていた
+ */
+export const ADMIN_LIST_FIELDS = [
+    "id", "src", "thumbSrc", "src256", "thumbAvif", "thumbSm", "thumbSmAvif", "srcAvif", "blurDataURL", "dominantColor",
+    "width", "height", "title", "description", "category", "tags", "location", "date", "exif", "song",
+    "published", "audience", "featured", "featuredAt", "likes", "groupId", "userId", "uploadedBy", "displayName",
+    "createdAt", "updatedAt", "coords", "geoApprox", "spotId", "spotAuto", "inspiredBy", "keptFrom", "fromStory", "focalPoint",
+] as const;
+
+/**
  * 下書き（published:false）も含めた全写真。管理画面専用。
  *
  * 公開APIは下書きを隠すため、管理画面が公開APIだけを見ていると
@@ -79,10 +93,14 @@ export async function listPhotos(): Promise<Photo[]> {
 export async function listAllPhotosForAdmin(): Promise<Photo[]> {
     const items: Photo[] = [];
     let lastKey: Record<string, unknown> | undefined;
+    // 予約語（`location`・`date` など）があるので、全部を別名で指す
+    const names = Object.fromEntries(ADMIN_LIST_FIELDS.map((f) => [`#${f}`, f]));
     do {
         const res = await ddb.send(new ScanCommand({
             TableName: TABLE,
             ExclusiveStartKey: lastKey,
+            ProjectionExpression: Object.keys(names).join(", "),
+            ExpressionAttributeNames: names,
             // published は見ない（下書きも欲しい）。写真以外のレコードだけ除く。
             FilterExpression: "attribute_exists(src) AND attribute_not_exists(story)",
         }));
