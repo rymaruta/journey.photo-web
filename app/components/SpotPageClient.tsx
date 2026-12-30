@@ -33,15 +33,8 @@ import SpotLinkCard from "./SpotLinkCard";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "./buttonStyles";
 
 /**
- * **ビューアは後ろへ回す**（レビューの指摘6）。
- *
- * 静的 import だと、**写真を1枚も開かない訪問者にも**`/location/*` の
- * 全ページでビューア一式（送り・スワイプ・いいね・保存・共有・
- * キーボード補助）の JS が配られる。開いたときに取りに行けばよい。
- *
- * `ssr: false` にするのは、ビューアが `window` と `document` を前提に
- * するため（静的書き出しの HTML には最初から出さない ＝ 開くまで
- * 存在しない、が正しい姿）。
+ * ビューアは開いたときに取りに行く（写真を開かない人にまで配らない）。
+ * `window` と `document` を前提にするので `ssr: false`。
  */
 /**
  * 帯の絵を一度に読む枚数（格子の `GRID_INITIAL_VISIBLE`／`GRID_STEP` と同じ 60）。
@@ -66,12 +59,8 @@ type Props = {
     /** そのページの canonical（共有するURL）。**画面側で組み立てない** */
     canonicalUrl: string;
     /**
-     * ふりがな（モック③）と概要（モック⑤）。**人が書いたぶんだけ**
-     * （`content/spot-master.json`）。無ければ `null` で、**枠ごと出さない**。
-     *
-     * 🔴 **`heading` や `description` に混ぜない。** 混ぜると `<title>` と
-     * `<meta name=description>` が動く＝検索結果の見え方が変わる
-     * （`docs/spot-master.md` の4節）。ここは本文にだけ出す。
+     * ふりがなと概要。人が書いたぶんだけ（`content/spot-master.json`）。無ければ枠ごと出さない。
+     * `heading` や `description` に混ぜない（`<title>` と説明文が動く・`docs/spot-master.md` の4節）。
      */
     reading: string | null;
     summary: string | null;
@@ -94,31 +83,10 @@ type Props = {
 };
 
 /**
- * 撮影スポット詳細。
- *
- * ## クチコミは作らない
- *
- * モックには無いが、この手の画面には付き物なので明記しておく——
- * **投稿する口も、荒れたものを裁く仕組みも持っていない**。枠だけ置くと
- * 「いつまでも0件の欄」か「誰も見ていない投稿欄」のどちらかになる。
- *
- * ## 概要に文章を作らない
- *
- * 出すのは `spotFacts` が**数えた結果**と、写真が持っていた値そのものだけ
- * （owner の指示）。紹介文は生成しない。人気の根拠を持っていないので
- * 「最近人気」のような肩書きも名乗らない。
- *
- * ## タブは全部 DOM に残す
- *
- * `/location/*` は**検索に載っているページ**。切り替えで中身を差し替えると、
- * 本文がその時の状態でしか HTML に出ない。3つとも描いて `hidden` で隠す
- * （画面に出るのは1つ、HTML には3つとも在る）。
- *
- * **初期タブは「写真」。** このページは今まで写真グリッドが本体で、
- * 既に索引に載っている。既定を「概要」にすると、**20ページぶんの
- * 最初に見えるものが変わる**——`CLAUDE.md` の「デザインは勝手に変えない」に
- * 倒して、既定は今まで見えていたものを保つ。タブの並びはモックの通り。
- * JS が動かない環境でも写真が見える、という副産物もある。
+ * 撮影スポット詳細（`/location/*`＝検索に載る頁）。
+ * - クチコミの欄は作らない（投稿の口も裁く仕組みも無い）。
+ * - 出すのは `spotFacts` が数えた結果と写真の値だけ。紹介文や「人気」の肩書きは作らない。
+ * - 節はすべて HTML に出し、`hidden` で隠さない。
  */
 export default function SpotPageClient({
     slug, name, canonicalUrl, reading, summary, heading, description, breadcrumb,
@@ -128,24 +96,11 @@ export default function SpotPageClient({
     const en = locale === "en";
     const { showToast } = useToast();
 
-    /**
-     * ヒーローに出している写真の位置（モック②の「1/10」）。
-     *
-     * **並びは変えない。** `photosInCollection` が返した順（投稿の新しい順）
-     * そのままなので、最初に出るのは**いちばん新しい1枚**。
-     * 「代表」を選ぶ規則をここで発明しない——`featured` は実データで 0/30 で、
-     * 人気の根拠も持っていない（`lib/utils/spot.ts` の「無い情報を作らない境界」）。
-     */
+    /** ヒーローに出している写真の位置（「1/10」）。並びは `photosInCollection` の順（投稿の新しい順）のまま。 */
     const [shown, setShown] = React.useState(0);
     const hero = photos[shown];
 
-    /**
-     * 共有する URL は**サーバーが組み立てた canonical**。
-     *
-     * `window.location.href` を使うと、クエリ（`?utm_...`）やタブの状態が
-     * 付いたまま配られる。集約ページの canonical は
-     * `canonicalCollectionPath` に一本化してあるので、そこから受け取る。
-     */
+    /** 共有する URL はサーバーが組み立てた canonical（`location.href` だとクエリが付いたまま配られる）。 */
     const shareText = heading;
 
     const handleShare = async () => {
@@ -168,27 +123,12 @@ export default function SpotPageClient({
     };
 
     /**
-     * その場で開いている写真の位置（モック⑧「タップで拡大表示に切り替わる」）。
-     *
-     * **`GalleryModal` を使い回す。2つ目のビューアは作らない**（PM の指示）。
-     * 送り・スワイプ・キーボード・フォーカスの閉じ込め・いいね・保存は
-     * 全部あちらが持っている。
-     *
-     * **URL は変えない。** ホームの `?photo=` は「静的ページの無い新着写真を
-     * 見せる」ための仕掛けで、こちらの写真は**全部 `/photo/<id>` を持っている**
-     * ——深いリンクはその URL が既に担っているので、同じことを2通りで
-     * できるようにしない。
+     * その場で開いている写真の位置。ビューアは `GalleryModal` を使い回す。
+     * URL は変えない（どの写真も `/photo/<id>` を持っている）。
      */
     /**
-     * 撮影地マップ（`/map`）へ、**このスポットに寄せて**飛ぶためのハッシュ。
-     *
-     * 写真ページ（`PhotoPageClient`）が同じ形で作っているのと**同じ関数**
-     * （`formatMapHash`）。座標が無ければ空文字が返るので、そのまま
-     * 「寄せずに開く」側へ倒れる——**`formatMapHash` 自身が非有限を弾く**
-     * （`clampView` が `null` を返す）ので、ここで数の検査を写さない。
-     *
-     * ズームは `PHOTO_LINK_ZOOM`（12）。**座標は約1km に丸めてある**ので、
-     * これ以上寄せてもピンの位置に意味が無い、という既にある判断に乗る。
+     * 撮影地マップへこのスポットに寄せて飛ぶハッシュ。座標が無い・数でないときは空文字＝寄せずに開く。
+     * 座標は約1km に丸めてあるので `PHOTO_LINK_ZOOM` より寄せない。
      */
     const mapHash = coords ? formatMapHash({ lat: coords.lat, lng: coords.lng, zoom: PHOTO_LINK_ZOOM }) : "";
     const mapHref = `${ROUTES.MAP}${mapHash}`;
@@ -203,13 +143,7 @@ export default function SpotPageClient({
         if (id) runPhotoZoom(id, "close", () => setOpenIndex(null));
         else setOpenIndex(null);
     }, []);
-    /**
-     * **端末の「戻る」でビューアを閉じる**（履歴を1件積む）。
-     *
-     * 積まないと、戻るで**ページごと離脱する**——`/location/*` は検索の
-     * 着地点なので、そこで押すと**サイトの外**へ出る。その場で拡大する形に
-     * した回（③）の取りこぼしで、2026-09-22 のレビューで発覚した。
-     */
+    /** 端末の「戻る」でビューアを閉じる（履歴を1件積む。積まないと頁ごと離れる）。 */
     useViewerHistory(openIndex !== null, closeViewer);
     const openById = React.useCallback((photoId: string) => {
         const i = photos.findIndex((p) => p.id === photoId);
@@ -287,33 +221,12 @@ export default function SpotPageClient({
 
     return (
         <main className={`mx-auto max-w-6xl px-4 ${hero ? "pt-0 sm:pt-6" : "pt-6"} pb-28`}>
-            {/* ── ヘッダー行（モック①: 戻る・シェア・⋯）──────────────
-                **全体ヘッダー（ロゴ・ハンバーガー）は layout のもの**なので、
-                この行はその下に置く（重ねない）。寸法は `PhotoPageClient` の
-                同じ行に揃えた——40px の的・22px の絵・px 直書き
-                （以前は 640px 未満で root が 14px に落ちていた（2026-10-30 束 0a で外した）。台帳 `96eb86db`）。
-
-                **戻るは `router.back()` にしない。** `/location/*` は検索の
-                着地点なので、直接開かれた回の `back()` は**サイトの外**へ出る。
-                写真ページが同じ理由で `<Link href="/">` にしている
-                （`history.length` を見る書き方は `/users/search` と
-                `/user/upload` に既に2つあり、3つ目を作らない）。 */}
+            {/* ヘッダー行（戻る・シェア・⋯）。全体ヘッダーの下に置き、寸法は `PhotoPageClient` の同じ行に揃える。
+                戻るは `router.back()` にしない（検索から直接開かれた回はサイトの外へ出る）。 */}
             {!hero && topRow(false)}
 
-            {/* ── 代表画像（モック②）───────────────────────────
-                「そのスポットを象徴する写真を大きく表示。複数あれば枚数と
-                現在の位置を表示」。**運営が選ぶ『注目』ではない**——
-                `featured` は実データで 0/30 で、人気の根拠も持っていない。
-                出しているのは**いま並んでいる写真の1枚目**（投稿の新しい順）で、
-                前/次で送れる＝**バッジの「1/N」が実際に動く**。
-
-                押すと**その場で拡大する**（格子と同じ振る舞い）。`href` は
-                `/photo/<id>` のまま残すので、検索に載っているこのページから
-                写真の個別ページへの内部リンクは減らない。
-
-                画像は `Thumb`（`<picture>`・AVIF/WebP・blur-up・
-                `publicImageUrl` での1オリジン化・毒を食った控えの破棄まで
-                入っている共通部品）。**2つ目の実装を作らない。** */}
+            {/* 代表画像。並んでいる写真の1枚目で、前/次で送れる。運営が選ぶ『注目』ではない。
+                押すとその場で拡大する。`href` は `/photo/<id>` のまま残す（個別の頁への内部リンク）。 */}
             {hero && (
                 <section
                     aria-label={en ? "Featured photo" : "この撮影地の写真"}
@@ -428,15 +341,8 @@ export default function SpotPageClient({
                 （「高屋」は たかや／こうや、「山中湖」は やまなかこ） */}
             {reading && <p data-testid="spot-reading" className="m-0 mb-1 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{reading}</p>}
 
-            {/* 所在地。**推測しない**——同じ一覧にある「この場所を含む撮影地」
-                だけを出す（書かれている字から読み取れるぶん）。
-                無ければ何も出さない（国名を当てに行かない）。
-
-                **`/` 区切りの住所のようには描かない。** 一度そう描いていたが、
-                この並びは**広い順であることを保証できない**——
-                `photoIsInLocation` は名前として含むかの判定なので「パリ」と「フランス」は
-                互いに含まず、どちらが広いかをこのデータは知らない。
-                住所の形に描くと、知らない順序を主張することになる。 */}
+            {/* 所在地。推測せず、同じ一覧にある「この場所を含む撮影地」だけを出す。
+                広い順とは限らないので、`/` 区切りの住所のようには描かない。 */}
             {broader.length > 0 && (
                 // iOS の `placeLine`（印＋15・text-2、「・」で区切る）
                 <p className="m-0 mt-1 mb-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-text-2" style={{ fontSize: "15px", lineHeight: "22px" }} data-testid="spot-place-line">
@@ -457,24 +363,8 @@ export default function SpotPageClient({
                 </p>
             )}
 
-            {/* ── 操作（モック⑥）─────────────────────────────
-
-                🔴 **タブを畳んで、節を縦に並べた**（2026-09-22・PM の指示。
-                owner の最終版モックは「節が縦に並ぶ1枚のページ」）。
-
-                畳んだことで本文は `hidden` から出て、**常に見える本文**になった。
-                元の docstring が守っていたのは「検索に載っているページなので、
-                本文が HTML から消えてはいけない」という一点で、**節に
-                すればその心配自体が消える**（隠す仕組みが無くなる）。
-                `SpotPageClient.test.tsx` が「`hidden` を持つ節が無いこと」と
-                「3つぶんの中身が1回の描画で全部在ること」を固定している。
-
-                置くのは**実体のある操作だけ**:
-                  - **行きたい** … `spots#<uid>`（`SaveSpotButton`）
-                  - **地図で見る** … この場所に寄せて `/map` へ
-                  - **シェア** … ヘッダー行に在る（2つ置かない）
-                  - ~~保存~~ … **置かない。** 場所に対する「保存」の実体が無く、
-                    「行きたい」と同じものが2つ並ぶだけになる */}
+            {/* 操作。節は縦に並べ、本文を `hidden` で隠さない（`SpotPageClient.test.tsx` が見張る）。
+                置くのは実体のある操作だけ。シェアはヘッダー行にあるので2つ置かず、「保存」は「行きたい」と同じなので置かない。 */}
             {/* 行動の札（同じ幅の札を 8 の隙間で・高さ 44・角 12・印 18 を 14 の字の左。観光スポットの頁と同じ `TILE`・2026-12-02 判断。
                 以前は iOS の `actionLabel` の 64・印を字の上）。
                 並びも iOS と同じ「行きたい・シェア・地図で見る」（2026-10-31 束 2 L4）。以前は丸い札が2つ（行きたい・撮影地マップを開く）。
@@ -575,13 +465,7 @@ export default function SpotPageClient({
             {facts.cameras.length > 0 && (
                 <Chips
                     heading={en ? "Cameras used here" : "ここで使われたカメラ"}
-                    // **`collectionPath` は正規化しない**（デコードして1回
-                    // エンコードするだけ）。生の機種名を渡していたので
-                    // `/camera/SONY%20ILCE-7M3` を出していたが、実体は
-                    // `out/camera/sony-ilce-7m3.html`——`dynamicParams = false`
-                    // の静的書き出しなので、**カメラのチップが出る全ページで
-                    // ハード404**だった（実ビルドの `out/location/パリ.html` で確認）。
-                    // 隣のタグが `t.slug` を渡しているのと同じ形に揃える
+                    // 正規化した slug を渡す（`collectionPath` は正規化しない。生の機種名だと 404 になる）。
                     items={facts.cameras.map((c) => ({
                         key: c.name, label: c.name, count: c.count,
                         path: collectionPath("camera", slugify(c.name, "camera")),
