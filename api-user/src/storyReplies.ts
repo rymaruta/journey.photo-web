@@ -12,7 +12,7 @@ import { storyAllowsReplies } from "./storyVisibility";
 import { canViewStoryAudience } from "./storyAudience";
 import { isStoryExpired } from "./storyExpiry";
 import { readLiveCaller, assertLiveCaller } from "./liveCaller";
-import { mirrorStoryReplyToDm, type StoryMirror } from "./dm";
+import { isMessageId, mirrorStoryReplyToDm, type StoryMirror } from "./dm";
 import { isReportReason, REPORT_NOTE_MAX, saveReport } from "./report";
 
 /**
@@ -48,6 +48,11 @@ export type StoryReply = {
     /** 一言の返信。絵文字だけの回は持たない */
     text?: string;
     t: string;
+    /**
+     * 鍵（`id`）つきで送られた要求の印。書けたのに応答だけ落ちた回と、別の要求の送り直しを見分けるためだけに持つ。
+     * **応答には出さない**（`publicReply`）
+     */
+    rq?: string;
     /** 返信した人が退会している（読むときにサーバーが立てる） */
     deleted?: boolean;
 };
@@ -63,6 +68,12 @@ export const REACTIONS = ["❤️", "😍", "😂", "😮", "😢", "👏"] as c
 const REACTION_SET: ReadonlySet<string> = new Set(REACTIONS);
 
 export const REPLIES_MAX = 200;
+
+/** 応答に出す形（要求の印 `rq` を外す） */
+function publicReply({ rq, ...rest }: StoryReply): StoryReply {
+    void rq;
+    return rest;
+}
 
 /**
  * 返信の数（`replyCount`）を書けなかったときのやり直し。
@@ -174,6 +185,8 @@ type StoryItem = {
     allowReplies?: unknown;
     /** 見せる範囲。無い＝全員（`storyAudience.ts`） */
     audience?: unknown;
+    /** 届いた返信の数。一度も書けていなければ無い */
+    replyCount?: unknown;
 };
 
 /** ストーリーを引いて、返信を受け付けてよいかまで見る */
@@ -184,13 +197,19 @@ async function loadStory(storyId: string): Promise<StoryItem | null> {
     return item;
 }
 
-/** POST /stories/{id}/replies — 返信またはリアクションを送る（認証必要） */
+/**
+ * POST /stories/{id}/replies — 返信またはリアクションを送る（認証必要）。本文 `{ text?, emoji?, id? }`。
+ *
+ * `id` は送り直しで二重にしない鍵（2026-12-30・形は DM の `id` と同じ）。**同じ人の同じ id の返信がもう在れば、
+ * 足しも知らせもせず、初めと同じ形の 200 を返す**（DM の写しも2通にしない。欠けていたときだけ補う・`sameReplyAgain`）。ほかの人の返信とぶつかったら新しい id を振る。
+ * 形が違う id は無いものとして扱う。無い回は今までどおり
+ */
 export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const uid = getUserId(event);
     const storyId = event.pathParameters?.id;
     if (!uid || !storyId) return jsonError(400, "不正なリクエスト");
 
-    const parsed = readJsonBody<{ text?: unknown; emoji?: unknown }>(event);
+    const parsed = readJsonBody<{ text?: unknown; emoji?: unknown; id?: unknown }>(event);
     if (!parsed.ok) return parsed.response;
     const body = parsed.body;
     // 一覧に無い絵文字は本文として扱う（上限と切り詰めを必ず通す）
@@ -255,36 +274,51 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         const caller = await readLiveCaller(uid, ["displayName"]);
         if ("gone" in caller) return caller.gone;
 
+        const clientId = isMessageId(body.id) ? body.id : undefined;
         const reply: StoryReply = {
-            id: uuidv4(),
+            id: clientId ?? uuidv4(),
             uid,
             name: displayNameOf(caller.row) ?? DEFAULT_NAME,
             ...(emoji ? { emoji } : {}),
             ...(text ? { text } : {}),
             t: new Date().toISOString(),
+            ...(clientId ? { rq: uuidv4().slice(0, 8) } : {}),
         };
 
         // 追記。**読みと書きを条件でつなぐ**——「読んで数える → 無条件に
         // list_append」だと、同時に投げれば全部が「既存0件」を読んで全部通り、
         // 1人あたりの上限が並行実行で消える（`comments.ts` が踏んだ形）。
-        const appendArgs = (guard: { len: number }) => ({
+        //
+        // 鍵つきの回は、長さに加えて**最後の1件の id** も条件にする。上限（200件・容量）で古い方を落とす書き込みは
+        // 長さが変わらないので、同時に届いた同じ鍵の2回が両方通り、知らせと写しが2つになる
+        type TailGuard = { cond: string; names: Record<string, string>; values: Record<string, string> };
+        const tailGuard = (existing: readonly StoryReply[]): TailGuard => {
+            const last = existing[existing.length - 1];
+            if (!clientId || typeof last?.id !== "string") return { cond: "", names: {}, values: {} };
+            return {
+                cond: ` AND #items[${existing.length - 1}].#rid = :last`,
+                names: { "#rid": "id" }, values: { ":last": last.id },
+            };
+        };
+        const appendArgs = (guard: { len: number; tail: TailGuard }) => ({
             TableName: PHOTOS_TABLE,
             Key: { id: storyRepliesId(storyId) },
             UpdateExpression:
                 "SET #items = list_append(if_not_exists(#items, :empty), :new), storyId = :sid, updatedAt = :now",
             ConditionExpression: guard.len === 0
                 ? "attribute_not_exists(#items) OR size(#items) = :len"
-                : "size(#items) = :len",
-            ExpressionAttributeNames: { "#items": "items" },
+                : `size(#items) = :len${guard.tail.cond}`,
+            ExpressionAttributeNames: { "#items": "items", ...guard.tail.names },
             ExpressionAttributeValues: {
-                ":new": [reply], ":empty": [], ":sid": storyId, ":now": reply.t, ":len": guard.len,
+                ":new": [reply], ":empty": [], ":sid": storyId, ":now": reply.t, ":len": guard.len, ...guard.tail.values,
             },
             ReturnValues: "UPDATED_NEW" as const,
         });
 
         let stored: StoryReply[] | undefined;
         for (let attempt = 0; attempt < REPLY_APPEND_RETRIES; attempt++) {
-            const existing = await readReplies(storyId, attempt > 0);
+            // 鍵つきの回は1回目から強整合で読む（直前に入った1件を見落とさない。読む回数は同じ）
+            const existing = await readReplies(storyId, attempt > 0 || clientId !== undefined);
             // **前回の追記が通っていたら、もう足さない。**
             // 追記がサーバー側では成功したのに応答が失われると、SDK が自前で
             // 再送し（既定 maxAttempts=3）、再送は `size(#items) = :len` に
@@ -296,10 +330,16 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
             // **上限より先に見る。** 逆にすると、前回の追記でちょうど上限に
             // 達した回に 429 を返すことになる——**保存は成功しているのに
             // 「10件までです」**と言う形で、押した人には何が起きたか分からない。
-            if (existing.some((r) => r.id === reply.id)) {
+            const known = existing.find((r) => r.id === reply.id && r.uid === uid);
+            if (known) {
+                // **前の要求が入れた返信**（送り直し・同時の押し直し）。この要求が今書いて応答だけ落ちた回とは
+                // 要求の印（`rq`）で分ける——そちらは知らせがまだなので、下へ進む
+                if (clientId && known.rq !== reply.rq) return await sameReplyAgain(story, storyId, ownerId, known, existing.length);
                 stored = existing;
                 break;
             }
+            // ほかの人の返信と id がぶつかった。別の返信として新しい id で足す
+            if (existing.some((r) => r.id === reply.id)) reply.id = uuidv4();
             if (existing.filter((r) => r.uid === uid).length >= REPLIES_MAX_PER_USER) {
                 return jsonError(429, `このストーリーへの返信は${REPLIES_MAX_PER_USER}件までです`);
             }
@@ -308,6 +348,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
             // 「古いものから落ちる」が「新しいものが入らない」に化ける
             const drop = overBudgetCount(existing, reply);
             const kept = [...existing.slice(drop), reply].slice(-REPLIES_MAX);
+            const tail = tailGuard(existing);
             try {
                 if (drop > 0 || existing.length + 1 > REPLIES_MAX) {
                     // 落とすのと足すのを1回の書き込みで（別々にすると、
@@ -318,14 +359,14 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
                         UpdateExpression: "SET #items = :kept, storyId = :sid, updatedAt = :now",
                         ConditionExpression: existing.length === 0
                             ? "attribute_not_exists(#items) OR size(#items) = :len"
-                            : "size(#items) = :len",
-                        ExpressionAttributeNames: { "#items": "items" },
+                            : `size(#items) = :len${tail.cond}`,
+                        ExpressionAttributeNames: { "#items": "items", ...tail.names },
                         ExpressionAttributeValues: {
-                            ":kept": kept, ":sid": storyId, ":now": reply.t, ":len": existing.length,
+                            ":kept": kept, ":sid": storyId, ":now": reply.t, ":len": existing.length, ...tail.values,
                         },
                     }));
                 } else {
-                    await ddb.send(new UpdateCommand(appendArgs({ len: existing.length })));
+                    await ddb.send(new UpdateCommand(appendArgs({ len: existing.length, tail })));
                 }
                 stored = kept;
                 break;
@@ -368,13 +409,7 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
         // **待つのは `storyReplyTimeouts.mirrorMs` まで**（2026-11-10 判断）。過ぎたら `dmConvId` を付けずに通知を積む
         // （ベルと受信箱の二重は出うるが、知らせが遅れる・消えるよりよい）。打ち切っても写しは裏で続き、
         // 終わったときに二重にはならない——返信の id を冪等の鍵にしている（`sendDm` が同じ id の通を足さない）
-        const mirror: StoryMirror | null = ownerId && reply.text
-            ? await withTimeout(
-                mirrorStoryReplyToDm({ from: uid, to: ownerId, text: reply.text, replyId: reply.id, name: reply.name, storyId }),
-                storyReplyTimeouts.mirrorMs,
-                { mirrored: false, code: "timeout" } as const,
-            )
-            : null;
+        const mirror = await mirrorReply(storyId, ownerId, reply);
         if (ownerId) {
             await pushNotification(ownerId, {
                 type: "storyreply",
@@ -453,18 +488,64 @@ export const postStoryReply: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (
             }
         }
 
-        // **DM に写ったか**（2026-11-10・iOS の「送りました ›メッセージを見る」）。写ったら会話 ID だけ、
-        // 写らなかったら `dm: null` と理由（`dmSkipped`）。**相手の受信箱かリクエストの棚かは出さない**
-        // （相手が自分をフォローしているかが読み取れる・`SendOk.delivered`）
-        const dmFields = mirror?.mirrored
-            ? { dm: { conversationId: mirror.convId } }
-            : { dm: null, dmSkipped: mirror ? mirror.code : (reply.text ? "error" : "reaction") };
-        return json(200, { success: true, reply, ...dmFields });
+        return replyDone(reply, mirror);
     } catch (e) {
         console.error("postStoryReply error:", e);
         return jsonError(500, "送信に失敗しました");
     }
 };
+
+/** 文字の返信を DM の会話へ写す（絵文字だけなら写さず null）。待つのは `mirrorMs` まで。返信の id が鍵なので何度呼んでも1通 */
+async function mirrorReply(storyId: string, ownerId: string | undefined, reply: StoryReply): Promise<StoryMirror | null> {
+    if (!ownerId || !reply.text) return null;
+    return withTimeout(
+        mirrorStoryReplyToDm({ from: reply.uid, to: ownerId, text: reply.text, replyId: reply.id, name: reply.name, storyId }),
+        storyReplyTimeouts.mirrorMs,
+        { mirrored: false, code: "timeout" } as const,
+    );
+}
+
+/**
+ * 送れたときの返事。**DM に写ったか**（2026-11-10・iOS の「送りました ›メッセージを見る」）は、写ったら会話 ID だけ、
+ * 写らなかったら `dm: null` と理由（`dmSkipped`）。**相手の受信箱かリクエストの棚かは出さない**
+ * （相手が自分をフォローしているかが読み取れる・`SendOk.delivered`）
+ */
+function replyDone(reply: StoryReply, mirror: StoryMirror | null) {
+    const dmFields = mirror?.mirrored
+        ? { dm: { conversationId: mirror.convId } }
+        : { dm: null, dmSkipped: mirror ? mirror.code : (reply.text ? "error" : "reaction") };
+    return json(200, { success: true, reply: publicReply(reply), ...dmFields });
+}
+
+/**
+ * 同じ鍵の送り直しへの返事。返信は足さず、知らせも出さない。
+ *
+ * **初めの回が途中で落ちて欠けた物だけ補う**（鍵が無かった頃は、送り直しが別の1件になって届いていた。
+ * 何もしないと「送れた」と答えたまま、写しや数が永久に欠ける）:
+ *   - DM の写し: もう一度写す。`sendDm` が同じ id の通を足さず、未読も二重に数えず、受信箱の行だけ欠けていれば直す。
+ *     取り消した通は返信の行も消えているので、ここには来ない（`unsendMessage`）
+ *   - 返信の数: 一度も書けていないとき（投稿者が返信の一覧を開けない）だけ書く
+ */
+async function sameReplyAgain(
+    story: StoryItem, storyId: string, ownerId: string | undefined, reply: StoryReply, count: number,
+) {
+    const mirror = await mirrorReply(storyId, ownerId, reply);
+    if (typeof story.replyCount !== "number") {
+        await ddb.send(new UpdateCommand({
+            TableName: PHOTOS_TABLE,
+            Key: { id: storyId },
+            UpdateExpression: "SET replyCount = :n",
+            // 同時に走っている初めの回が書いた、より新しい数を戻さない
+            ConditionExpression: "attribute_exists(id) AND attribute_not_exists(archivedAt) AND attribute_not_exists(replyCount)",
+            ExpressionAttributeValues: { ":n": count },
+        })).catch((e) => {
+            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") {
+                console.error(`postStoryReply: 送り直しで件数を補えませんでした（${storyId}）:`, e);
+            }
+        });
+    }
+    return replyDone(reply, mirror);
+}
 
 /** GET /stories/{id}/replies — 届いた返信（投稿者だけ） */
 export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
@@ -514,7 +595,7 @@ export const getStoryReplies: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
                 return new Set<string>();
             });
         const visible = hidden.size === 0 ? all : all.filter((r) => !hidden.has(r.uid));
-        const items = visible.slice(-REPLIES_MAX).reverse();   // 末尾追記なので後ろが新しい
+        const items = visible.slice(-REPLIES_MAX).reverse().map(publicReply);   // 末尾追記なので後ろが新しい
         // 退会した人の名前は出さない（`getComments` と同じ）。0件なら引きに行かない
         const gone = items.length === 0 ? new Set<string>() : withUnreadAsDeleted(await deletedAmong(items.map((r) => r.uid)));
         const safeItems = gone.size === 0
