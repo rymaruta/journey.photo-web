@@ -33,6 +33,8 @@ export type Photo = {
     tags?: string[];
     location?: string;
     published?: boolean;
+    /** 運営が非公開にした印（`hiddenByAdmin.ts`）。本人の「自分の写真」と管理の一覧にだけ出す */
+    hiddenByAdmin?: boolean;
     blurDataURL?: string; // 極小ぼかしプレビュー（data:image/webp;base64,...）
     thumbAvif?: string;   // 512 AVIF（レスポンシブ/AVIF 派生）
     thumbSm?: string;     // 256 WebP
