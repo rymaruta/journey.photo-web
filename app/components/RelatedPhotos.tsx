@@ -9,6 +9,7 @@ import Link from "next/link";
 import type { Photo } from "@/lib/data/photos";
 import { photoOwnTitle } from "@/lib/utils/photoTitle";
 import { relatedPhotoAlt } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { ROUTES } from "../../lib/routes";
 
 type Props = {
@@ -29,6 +30,7 @@ type Props = {
  * ——写真から写真への内部リンク（SEO・回遊）を減らさない
  */
 export default function RelatedPhotos({ title, photos, locale, fallbackAlt }: Props) {
+    usePlaceTable();
     if (!photos || photos.length === 0) return null;
 
     return (

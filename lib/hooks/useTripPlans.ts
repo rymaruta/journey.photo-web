@@ -143,29 +143,33 @@ export function useTripPlans(isAuthenticated: boolean, authLoading: boolean): Tr
     // 戻すと、条件が変わるたびに余分な描画が1回増える
     const token = `${authLoading ? "?" : isAuthenticated ? "in" : "out"}|${reloadKey}`;
 
+    /** いま使っている読み込み。書き込みが成功したら、その答えを捨てるのに使う */
+    const reading = useRef<{ token: string; controller: AbortController } | null>(null);
+
     const retry = useCallback(() => { setReloadKey((k) => k + 1); }, []);
 
     useEffect(() => {
         if (authLoading || !isAuthenticated) return;
-        let aborted = false;
         const controller = new AbortController();
+        const { signal } = controller;
+        reading.current = { token, controller };
         void (async () => {
             try {
-                const res = await userFetch("/user/trips", { signal: controller.signal });
-                if (aborted) return;
+                const res = await userFetch("/user/trips", { signal });
+                if (signal.aborted) return;
                 if (!res.ok) { setFetched({ token, plans: [], failed: true }); return; }
                 const list = readPlans(await res.json());
-                if (aborted) return;
+                if (signal.aborted) return;
                 setFetched(list === null
                     ? { token, plans: [], failed: true }
                     : { token, plans: list, failed: false });
             } catch (e) {
-                if (aborted) return;
+                if (signal.aborted) return;
                 log.warn("旅行プランを取得できませんでした:", e);
                 setFetched({ token, plans: [], failed: true });
             }
         })();
-        return () => { aborted = true; controller.abort(); };
+        return () => { controller.abort(); reading.current = null; };
     }, [isAuthenticated, authLoading, token]);
 
     const current = fetched && fetched.token === token ? fetched : null;
@@ -207,7 +211,13 @@ export function useTripPlans(isAuthenticated: boolean, authLoading: boolean): Tr
             }
             const list = readPlans(await res.json());
             if (list === null) { setError(fallback); return null; }
-            setFetched({ token, plans: list, failed: false });
+            // **飛んでいる読み込みの答えは捨てる**（2026-12-30）。書く前の一覧を持って遅れて届くと、
+            // いま作ったプランが画面から消える。書いているあいだに「もう一度試す」を押していたら、
+            // その回の条件で置く（捨てた読み込みを待ち続けない）。ログアウトしていれば `reading` は空で、
+            // 前の条件で置くので画面には出ない
+            const latest = reading.current;
+            latest?.controller.abort();
+            setFetched({ token: latest?.token ?? token, plans: list, failed: false });
             return list;
         } catch (e) {
             log.warn("旅行プランを更新できませんでした:", e);

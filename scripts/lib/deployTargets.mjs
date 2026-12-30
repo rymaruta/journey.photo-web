@@ -47,6 +47,9 @@ export const SHARED = [
     "api-user/src/contentFilter.ts",
     "api-user/src/data/blockedTerms.json",
     "api-user/src/http.ts",
+    "api-user/src/hiddenByAdmin.ts",
+    // 写真と一緒に消す行の一覧（管理者の削除・`api/src/ddb-photos.ts` が読む）。種類を足したら両方に配る
+    "api-user/src/photoRows.ts",
 ];
 
 /**

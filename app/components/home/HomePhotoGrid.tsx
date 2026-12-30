@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
 
@@ -30,6 +31,7 @@ export function SquarePhotoLink({ photo, locale, sizes }: { photo: Photo; locale
  * ホームは写真の頁へのリンクを並べるだけなので、ここで小さく持つ。写真を開く動きの札（`PhotoZoomSource`）は同じ部品を使う
  */
 export default function HomePhotoGrid({ photos, locale }: { photos: readonly Photo[]; locale: Locale }) {
+    usePlaceTable();
     if (photos.length === 0) return null;
     return (
         <ul className="-mx-4 sm:mx-0 m-0 p-0 grid grid-cols-3" style={{ gap: 4, listStyle: "none" }} data-testid="home-photo-grid">

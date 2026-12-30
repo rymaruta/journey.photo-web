@@ -161,6 +161,61 @@ describe("作る・直す・消す", () => {
     });
 });
 
+/** 読み込みが終わる前に作れる（作る口は、一覧が取れていなくても出している） */
+describe("読み込みと書き込みが重なったとき（2026-12-30）", () => {
+    const later = () => {
+        let land!: (v: unknown) => void;
+        return { p: new Promise((r) => { land = r; }), land: (v: unknown) => land(v) };
+    };
+
+    it("🔴 作った直後に、書く前の古い一覧が遅れて届いても、作ったプランは消えない", async () => {
+        const read = later();
+        mockUserFetch.mockReturnValueOnce(read.p).mockResolvedValueOnce(ok({ plans: [P("new"), P("old")] }));
+        const { result } = mount();
+        await act(async () => { await result.current.create("北欧の冬"); });
+        expect(result.current.plans.map((p) => p.planId)).toEqual(["new", "old"]);
+        await act(async () => { read.land(ok({ plans: [P("old")] })); await read.p; });
+        expect(result.current.plans.map((p) => p.planId)).toEqual(["new", "old"]);
+        expect(result.current.pending).toBe(false);
+    });
+
+    it("🔴 書いているあいだに「もう一度試す」を押しても、書いた後の一覧が残る", async () => {
+        const write = later();
+        const read = later();
+        mockUserFetch.mockResolvedValueOnce(bad(500, "だめ")).mockReturnValueOnce(write.p).mockReturnValueOnce(read.p);
+        const { result } = mount();
+        await waitFor(() => expect(result.current.failed).toBe(true));
+        let done!: Promise<unknown>;
+        act(() => { done = result.current.create("北欧の冬"); });
+        act(() => result.current.retry());
+        await act(async () => { write.land(ok({ plans: [P("new")] })); await done; });
+        expect(result.current.plans.map((p) => p.planId)).toEqual(["new"]);
+        await act(async () => { read.land(ok({ plans: [] })); await read.p; });
+        expect(result.current.plans.map((p) => p.planId)).toEqual(["new"]);
+    });
+
+    it("書き込みに失敗したら、読み込みの答えは捨てない", async () => {
+        const read = later();
+        mockUserFetch.mockReturnValueOnce(read.p).mockResolvedValueOnce(bad(503, "混み合っています"));
+        const { result } = mount();
+        await act(async () => { await result.current.create("北欧の冬"); });
+        await act(async () => { read.land(ok({ plans: [P("old")] })); await read.p; });
+        expect(result.current.plans.map((p) => p.planId)).toEqual(["old"]);
+    });
+
+    it("書いているあいだにログアウトしたら、届いた一覧は出さない", async () => {
+        const write = later();
+        mockUserFetch.mockResolvedValueOnce(ok({ plans: [] })).mockReturnValueOnce(write.p);
+        const { result, rerender } = mount();
+        await waitFor(() => expect(result.current.pending).toBe(false));
+        let done!: Promise<unknown>;
+        act(() => { done = result.current.create("北欧の冬"); });
+        rerender({ a: false, l: false });
+        await act(async () => { write.land(ok({ plans: [P("new")] })); await done; });
+        expect(result.current.plans).toEqual([]);
+    });
+});
+
 describe("応答の均し（`usableTripPlan` / `readPlans`）", () => {
     it("`planId` の無い行は落とす", () => {
         expect(usableTripPlan({ title: "t", days: [] })).toBeNull();

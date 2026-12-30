@@ -29,6 +29,7 @@ import { getLocalizedParagraphs, getPreferredMapLink, makeGoogleSearch } from "@
 import { usePhotoLikes } from "../../../lib/hooks/usePhotoLikes";
 import { hapticTap } from "../../../lib/utils/haptics";
 import { photoAltText, relatedPhotoAlt } from "../../../lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { photoOwnTitle, fallbackPhotoTitle, photoLinkTitle, photoTitleFor } from "../../../lib/utils/photoTitle";
 import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { parseMusicEmbed, isYouTubeMvUrl } from "../../../lib/utils/music";
@@ -375,6 +376,7 @@ type PhotoPageClientProps = {
 };
 
 export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null }: PhotoPageClientProps) {
+    usePlaceTable();
     // 戻る（‹）が来た頁へ戻るか（サイトの中から開いた・`cameFromSite`）。読み上げの名前を合わせる。
     // 水和の回はサーバーの値（false）で描き、すぐ端末の値に描き直す（`useSyncExternalStore` の決まり）
     const backToPrevious = useSyncExternalStore(subscribeNever, cameFromSite, () => false);

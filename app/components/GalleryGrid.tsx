@@ -11,6 +11,7 @@ import { ROUTES } from "../../lib/routes";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
 import { photoAltText } from "../../lib/utils/photoAlt";
+import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
 import { photoOwnTitle } from "../../lib/utils/photoTitle";
 import { editorialLargeIndexes, shortPlace } from "../../lib/utils/editorialLayout";
 import { categoryLabel as categoryNameOf } from "../../lib/utils/collections";
@@ -94,6 +95,7 @@ export default function GalleryGrid({
     heroSizes,
     searchTiles = false,
 }: Props) {
+    usePlaceTable();
     const labels = React.useMemo(() => getLabels(locale), [locale]);
     const emptyMessage = labels.gallery?.emptyMessage ?? (locale === "en" ? "No photos found." : "該当する写真がありません。");
     const total = photos?.length ?? 0;

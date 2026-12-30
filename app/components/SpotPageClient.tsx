@@ -22,6 +22,7 @@ import { useToast } from "../../lib/hooks/useToast";
 import { formatStoredDateTime } from "../../lib/utils/photoDate";
 import { collectionPath, slugify } from "../../lib/utils/collections";
 import { photoAltText } from "../../lib/utils/photoAlt";
+import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
 import { formatMapHash, PHOTO_LINK_ZOOM } from "../../lib/utils/mapView";
 import { useViewerHistory } from "../../lib/hooks/useViewerHistory";
 import { track } from "../../lib/utils/analytics";
@@ -92,6 +93,7 @@ export default function SpotPageClient({
     slug, name, canonicalUrl, reading, summary, heading, description, breadcrumb,
     photos, nearbyPhotos, facts, coords, broader, narrower, nearby, related, guides = [],
 }: Props) {
+    usePlaceTable();
     const { locale } = useLocale();
     const en = locale === "en";
     const { showToast } = useToast();

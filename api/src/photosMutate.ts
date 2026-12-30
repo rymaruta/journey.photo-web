@@ -1,4 +1,4 @@
-import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
+import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getPhotoById, updatePhotoFields, deletePhotoById, unmarkKeptStory } from "./ddb-photos";
 import { removePhotoFromAlbum } from "./albumCleanup";
@@ -17,6 +17,7 @@ import {
     sanitizeTitle, sanitizeDescription, sameStoredValue,
 } from "./sanitize";
 import { json, jsonError, readJsonBody } from "../../api-user/src/http";
+import { hiddenByAdminError, opensPhoto } from "../../api-user/src/hiddenByAdmin";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 // **未設定なら起動時に止める。** `?? ""` / `!` にしていた頃は、環境変数が
@@ -81,7 +82,29 @@ export function pickEditableFields(
 /** 持ち主だけが書き換えられる項目（管理者でも、ほかの人の写真では触れない） */
 export const OWNER_ONLY_KEYS = ["title", "description", "location", "category", "date", "tags", "exif"] as const;
 
-export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
+/** 読んでから書くまでに、ほかの保存がこの写真を変えた（読み直してやり直す合図） */
+const CONFLICT = Symbol("conflict");
+/** やり直す回数の上限（1回目を含む。`api-user/src/photoUpdate.ts` と同じ） */
+const UPDATE_ATTEMPTS = 3;
+type Event = Parameters<APIGatewayProxyHandlerV2WithJWTAuthorizer>[0];
+
+/** `once` が `CONFLICT` を返す間、読み直しからやり直す */
+const retryOnConflict = (
+    once: (event: Event) => Promise<APIGatewayProxyStructuredResultV2 | typeof CONFLICT>,
+): APIGatewayProxyHandlerV2WithJWTAuthorizer => async (event) => {
+    for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+        const res = await once(event);
+        if (res !== CONFLICT) return res;
+    }
+    return jsonError(409, "ほかの保存と重なりました。もう一度お試しください");
+};
+
+/**
+ * PUT /photos/{id}（管理の側）。**読んだときのままの行にだけ書く**（2026-12-30）。一覧の印は読んだ行の公開範囲から
+ * 決めるので、読んだあとに持ち主が「フォロワーのみ」へ変えると、絞った写真に「全体に公開」の印を付けていた。
+ * 重なったら読み直してやり直す（対の `api-user/src/photoUpdate.ts` と同じ）
+ */
+export const updatePhoto = retryOnConflict(async (event) => {
     const id = event.pathParameters?.id;
     if (!id) {
         return jsonError(400, "IDが必要です");
@@ -108,7 +131,7 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
     }
 
     try {
-        const photo = await getPhotoById(id);
+        const photo = await getPhotoById(id, true);
         if (!photo) {
             return jsonError(404, "写真が見つかりません");
         }
@@ -142,6 +165,9 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             return jsonError(403, "ほかの人の写真は、公開とおすすめだけ変えられます");
         }
         const fields = pickEditableFields(body, { admin: isAdmin(event) });
+        // **運営が非公開にした写真は、投稿した人が公開に戻せない**（`api-user/src/hiddenByAdmin.ts`。この口は持ち主も叩ける）
+        const ownerOpens = opensPhoto(fields, photo) && !isAdmin(event);
+        if (ownerOpens && photo.hiddenByAdmin) return hiddenByAdminError();
         const changedText = ["title", "description", "location", "category", "tags"]
             .filter((k) => k in fields && !sameStoredValue(fields[k], (photo as Record<string, unknown>)[k]))
             .map((k) => fields[k]);
@@ -169,6 +195,10 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             updates.publicFeed = fields.published === false
                 ? undefined
                 : (restricted ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY);
+            // 運営の印: ほかの人の写真を非公開にしたら付ける（もう非公開の写真でも、もう一度送れば付く＝
+            // 前に隠した写真に後から付ける口）。公開に戻したら消す。ここで他人の写真に触れるのは管理者だけ
+            if (othersPhoto && fields.published === false) updates.hiddenByAdmin = true;
+            else if (fields.published === true && photo.hiddenByAdmin) updates.hiddenByAdmin = undefined;
         }
         // 地名から補った座標（geoApprox）は地名に付随する。地名を直したら
         // 座標ごと捨てる（ユーザーAPI側 api-user/src/photoUpdate.ts と同じ扱い。
@@ -177,7 +207,16 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             updates.coords = undefined;
             updates.geoApprox = undefined;
         }
-        const updated = await updatePhotoFields(id, updates);
+        let updated: Awaited<ReturnType<typeof updatePhotoFields>>;
+        try {
+            updated = await updatePhotoFields(id, updates, { updatedAt: photo.updatedAt, notHiddenByAdmin: ownerOpens });
+        } catch (e) {
+            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            // 自分の書き込みが届いていた回（SDK が応答を取り逃して送り直した）は、書けたものとして先へ進む。
+            // それ以外は、消えたのか重なったのかを、読み直した次の回で決める（消えていれば 404）
+            updated = await getPhotoById(id, true);
+            if (updated?.updatedAt !== now) return CONFLICT;
+        }
         // **旅のトランクのラベルの地名を人に見せてよい印を外す**（2026-10-18・`trunkLabelPlaceDrop.ts`）: 非公開にした・撮影地を
         // 変えた（消した）とき。付け直しは本人の編集に任せる（ここは外すだけ＝見せない側に倒す）。投げない
         const hidingNow = fields.published === false && photo.published !== false;
@@ -258,18 +297,10 @@ export const updatePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
                 : staticOutdated ? { success: true, photo: updated, staticOutdated: true }
                     : { success: true, photo: updated });
     } catch (e) {
-        // 条件が外れた＝Get と Update の間に写真が消えた。
-        // 対の api-user/src/photoUpdate.ts と同じく 404 で返す
-        // （500 のままだと利用者は「失敗したので再試行」と読んで押し直す）。
-        // 条件（attribute_exists(id)）は揃えてあったのに、エラーの
-        // 読み替えだけ揃っていなかった（調査ラウンド2の指摘）。
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
-            return jsonError(404, "写真が見つかりません");
-        }
         console.error("updatePhoto error:", e);
         return jsonError(500, "更新に失敗しました");
     }
-};
+});
 
 export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const id = event.pathParameters?.id;
@@ -419,11 +450,10 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             return jsonError(500, "画像の削除を完了できませんでした。時間をおいてもう一度お試しください");
         }
 
-        // 元のストーリーも消す（返信の文書を先に。`deleteMyPhoto` と同じ順序）。
+        // 元のストーリーも消す（返信と票の文書は `deletePhotoById` が先に消す。`deleteMyPhoto` と同じ順序）。
         // 消せなくても写真の削除は成功で返す——実体はもう消えている
         if (sourceStory) {
             try {
-                await deletePhotoById(`storyreplies#${sourceStory}`);
                 await deletePhotoById(sourceStory);
             } catch (e) {
                 console.error(`deletePhoto: 元のストーリーを消せませんでした（${sourceStory}）:`, e);

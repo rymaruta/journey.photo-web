@@ -16,7 +16,7 @@ import {
     type CollectionType,
 } from "@/lib/utils/collections";
 import { dedupeCameraName } from "@/lib/utils/cameraName";
-import { placeParts } from "@/lib/utils/placeName";
+import { placeParts } from "@/lib/utils/placeParts";
 import { siteConfig, generateBreadcrumbStructuredData } from "@/lib/utils/seo";
 
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");

@@ -100,8 +100,8 @@ const { savePhoto, presignedUrl, discardUpload, PHOTO_LIMIT_PER_USER } = await i
 import type { Photo } from "../types";
 import { idFromUploadKey } from "../uploadPolicy";
 
-// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）だけ
-const UPLOAD_RULES = { allowed: { content_rejected: ["matched"] } };
+// 失敗で `error` のほかに持ってよいのは、ひどい言葉の断り（`content_rejected` と `matched`）と、運営が非公開にした写真の断りだけ
+const UPLOAD_RULES = { allowed: { content_rejected: ["matched"], HIDDEN_BY_ADMIN: [] } };
 
 type LambdaResult = { statusCode: number; body: string };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -649,7 +649,15 @@ describe("savePhoto: 公開範囲を絞った写真では作り直しを頼ま�
 // `uploads/` のまま＝URL を手にした人は取り続けられた
 describe("savePhoto: 公開範囲を絞った写真は private/ へ移す", () => {
     const PRIV = "https://cdn.example.com/private/u1/p1.webp";
-    beforeEach(() => { mockListMyMedia.mockReset().mockResolvedValue([]); });
+    beforeEach(() => {
+        mockListMyMedia.mockReset().mockResolvedValue([]);
+        // 消す直前に読み直す自分の行（`dropUnusedKeys`）。いま書いた姿を返す
+        const users = mockDdbSend.getMockImplementation()!;
+        mockDdbSend.mockImplementation(async (cmd: { input: { Key?: { id?: string } } }) => {
+            if (cmd.input.Key?.id !== idFromUploadKey(BASE.key)) return users(cmd);
+            return { Item: mockOverwriteOwnPhoto.mock.calls.at(-1)?.[0] ?? mockPutPhoto.mock.calls.at(-1)?.[0] };
+        });
+    });
     const droppedFrom = () => mockDropOld.mock.calls.flatMap((c) => c[0] as { from: string }[]).map((m) => m.from);
 
     it("コピー → 行を書く（新しい置き場を指す）→ 元を消す、の順", async () => {
@@ -2003,6 +2011,26 @@ describe("savePhoto: 旅のトランクのラベル", () => {
         dup();
         await invoke(event("u1", { ...BASE, published: true }));
         expect(savedRewrite().firstPublishedAt).toBe("2026-10-17T01:00:00.000Z");
+    });
+
+    it("運営が非公開にした写真は、送り直しで公開に戻せない。下書きの送り直しでは印を引き継ぐ", async () => {
+        for (const updatedAt of ["2026-10-17T01:00:00.000Z", "2026-10-18T00:00:00.000Z"]) {
+            mockGetPhotoById.mockResolvedValue(stored({ published: false, hiddenByAdmin: true, updatedAt }));
+            dup();
+            const res = await invoke(event("u1", { ...BASE, published: true }));
+            expect(res.statusCode).toBe(403);
+            expect(JSON.parse(res.body).code).toBe("HIDDEN_BY_ADMIN");
+        }
+        expect(mockOverwriteOwnPhoto).not.toHaveBeenCalled();
+        mockGetPhotoById.mockResolvedValue(stored({ published: false, hiddenByAdmin: true }));
+        dup();
+        await invoke(event("u1", { ...BASE, published: false }));
+        expect(savedRewrite()).toMatchObject({ published: false, hiddenByAdmin: true });
+    });
+
+    it("投稿の本文に運営の印を書いても保存しない", async () => {
+        await invoke(event("u1", { ...BASE, published: false, hiddenByAdmin: true }));
+        expect(savedPhoto()).not.toHaveProperty("hiddenByAdmin");
     });
 
     it("保存に失敗したら配らない", async () => {

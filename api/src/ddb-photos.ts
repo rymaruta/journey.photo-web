@@ -9,6 +9,8 @@ import {
 import { ddb } from "./dynamodb";
 import type { Photo } from "./types";
 import { requireEnv } from "./env";
+import { NOT_HIDDEN_BY_ADMIN } from "../../api-user/src/hiddenByAdmin";
+import { photoSideRowIds } from "../../api-user/src/photoRows";
 import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
 
 const TABLE = requireEnv("PHOTOS_TABLE");
@@ -68,6 +70,20 @@ export async function listPhotos(): Promise<Photo[]> {
 }
 
 /**
+ * 管理の一覧が返す項目。**アプリの `Photo`（iOS `Models/Photo.swift`）が読む物と同じ**（2026-12-30 に過去の版も含めて洗った）。
+ * アプリが `Photo` に足した項目を管理画面で使うときは、ここにも足す（無いと、その項目だけ空で届く）。
+ *
+ * 前は行を丸ごと返していたので、画面が使わない2枚目以降の画像（`extraImages`）や中の印、EXIF を落とす前の
+ * 原本の URL（`srcOriginal`）まで載っていた
+ */
+export const ADMIN_LIST_FIELDS = [
+    "id", "src", "thumbSrc", "src256", "thumbAvif", "thumbSm", "thumbSmAvif", "srcAvif", "blurDataURL", "dominantColor",
+    "width", "height", "title", "description", "category", "tags", "location", "date", "exif", "song",
+    "published", "hiddenByAdmin", "audience", "featured", "featuredAt", "likes", "groupId", "userId", "uploadedBy", "displayName",
+    "createdAt", "updatedAt", "coords", "geoApprox", "spotId", "spotAuto", "inspiredBy", "keptFrom", "fromStory", "focalPoint",
+] as const;
+
+/**
  * 下書き（published:false）も含めた全写真。管理画面専用。
  *
  * 公開APIは下書きを隠すため、管理画面が公開APIだけを見ていると
@@ -78,10 +94,14 @@ export async function listPhotos(): Promise<Photo[]> {
 export async function listAllPhotosForAdmin(): Promise<Photo[]> {
     const items: Photo[] = [];
     let lastKey: Record<string, unknown> | undefined;
+    // 予約語（`location`・`date` など）があるので、全部を別名で指す
+    const names = Object.fromEntries(ADMIN_LIST_FIELDS.map((f) => [`#${f}`, f]));
     do {
         const res = await ddb.send(new ScanCommand({
             TableName: TABLE,
             ExclusiveStartKey: lastKey,
+            ProjectionExpression: Object.keys(names).join(", "),
+            ExpressionAttributeNames: names,
             // published は見ない（下書きも欲しい）。写真以外のレコードだけ除く。
             FilterExpression: "attribute_exists(src) AND attribute_not_exists(story)",
         }));
@@ -91,8 +111,8 @@ export async function listAllPhotosForAdmin(): Promise<Photo[]> {
     return items.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
-export async function getPhotoById(id: string): Promise<Photo | null> {
-    const res = await ddb.send(new GetCommand({ TableName: TABLE, Key: { id } }));
+export async function getPhotoById(id: string, consistent = false): Promise<Photo | null> {
+    const res = await ddb.send(new GetCommand({ TableName: TABLE, Key: { id }, ...(consistent ? { ConsistentRead: true } : {}) }));
     return (res.Item as Photo | undefined) ?? null;
 }
 
@@ -108,7 +128,13 @@ export async function putPhoto(photo: Photo): Promise<void> {
     }));
 }
 
-export async function updatePhotoFields(id: string, updates: Record<string, unknown>): Promise<Photo | null> {
+/**
+ * 写真の項目を書き換える。`read`（読んだ行）を渡すと、**読んだときのままの行にだけ書く**（`updatedAt` を条件にする。
+ * 変わっていれば条件が外れて投げる）。理由は `api-user/src/photoUpdate.ts` の `updatePhotoVisibility`（対）
+ */
+export async function updatePhotoFields(
+    id: string, updates: Record<string, unknown>, read?: { updatedAt?: unknown; notHiddenByAdmin?: boolean },
+): Promise<Photo | null> {
     // undefined は「その項目を空にする」指定。SET に混ぜてはいけない。
     //
     // DocumentClient は removeUndefinedValues: true なので、
@@ -133,20 +159,27 @@ export async function updatePhotoFields(id: string, updates: Record<string, unkn
     if (sets.length === 0 && removes.length === 0) return getPhotoById(id);
     let expr = sets.length ? `SET ${sets.join(", ")}` : "";
     if (removes.length) expr += `${expr ? " " : ""}REMOVE ${removes.join(", ")}`;
+    let condition = "attribute_exists(id)";
+    if (read) {
+        // `updatedAt` を持たない古い行は「まだ持っていない」を条件にする
+        condition += read.updatedAt === undefined ? " AND attribute_not_exists(updatedAt)" : " AND updatedAt = :readAt";
+        if (read.updatedAt !== undefined) values[":readAt"] = read.updatedAt;
+        if (read.notHiddenByAdmin) condition += ` AND ${NOT_HIDDEN_BY_ADMIN}`;
+    }
     const res = await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { id },
         UpdateExpression: expr,
         ExpressionAttributeNames: names,
         ...(Object.keys(values).length ? { ExpressionAttributeValues: values } : {}),
-        ConditionExpression: "attribute_exists(id)",
+        ConditionExpression: condition,
         ReturnValues: "ALL_NEW",
     }));
     return (res.Attributes as Photo | undefined) ?? null;
 }
 
 /**
- * 写真そのものと、その写真にぶら下がる文書を消す。
+ * 写真（かストーリー）そのものと、ぶら下がる文書を消す。消す鍵の一覧は `api-user/src/photoRows.ts`（本人の削除・退会と同じ）。
  *
  * 以前は写真の item だけを消していた。コメントは写真ごとに
  * `comments#<photoId>` という別文書に溜まっており、そちらが残るので、
@@ -175,10 +208,14 @@ export async function updatePhotoFields(id: string, updates: Record<string, unkn
  * 全件 Scan が要るので今回は対象外。中身を持たないので実害は軽い。
  */
 export async function deletePhotoById(id: string): Promise<void> {
-    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `comments#${id}` } }));
-    // いいねした人の一覧（`likers#<id>`・api-user の `likers.ts`）も、行より先に消す
-    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `likers#${id}` } }));
+    for (const sideId of photoSideRowIds(id)) {
+        await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: sideId } }));
+    }
     await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id } }));
+    // 票の文書だけもう一度（文書 → 行 の間に通った票が作り直す。行が消えたあとは作れないので、これで確定する・
+    // `api-user/src/storyVotes.ts` の `sweepStoryVotes` と対）。失敗しても、行はもう無いので投げない
+    await ddb.send(new DeleteCommand({ TableName: TABLE, Key: { id: `storyvotes#${id}` } }))
+        .catch((e) => console.error(`deletePhotoById: 票の文書を消せませんでした（${id}）:`, e));
 }
 
 export async function listPhotosByUser(userId: string): Promise<Photo[]> {
