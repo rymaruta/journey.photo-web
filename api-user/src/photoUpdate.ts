@@ -1,5 +1,5 @@
 import { changedExifText, rejectBlockedText } from "./contentFilter";
-import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
+import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { UpdateCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
@@ -61,7 +61,6 @@ export function isValidYouTubeUrl(raw: unknown): string | undefined {
     return /^[A-Za-z0-9_-]{6,20}$/.test(id) ? s : undefined;
 }
 
-// PUT /photos/{id} — 自分の写真の更新（公開/非公開・写真BGM）
 /**
  * 初めての公開の時刻（`firstPublishedAt`）を**まだ無ければ**書く。書けたらその時刻（＝初めての公開）。
  * 既にある・行が消えた・書けなかったときは null（ラベルを配らない側に倒す）。投げない
@@ -114,7 +113,44 @@ async function releaseFirstPublish(id: string, t: string): Promise<void> {
 // `replace`（写真の差し替え）は EXIF から座標が変わりうる
 const PLACE_INPUTS = ["published", "audience", "location", "coords", "spotId", "replace"] as const;
 
-export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
+/** いまの行の `updatedAt`（強整合）。行や属性が無ければ undefined */
+async function currentUpdatedAt(id: string): Promise<unknown> {
+    const now = await ddb.send(new GetCommand({
+        TableName: PHOTOS_TABLE, Key: { id }, ConsistentRead: true, ProjectionExpression: "updatedAt",
+    }));
+    return now?.Item?.updatedAt;
+}
+
+/** 読んでから書くまでに、ほかの保存がこの写真を変えた（読み直してやり直す合図） */
+const CONFLICT = Symbol("conflict");
+/** やり直す回数の上限（1回目を含む） */
+const UPDATE_ATTEMPTS = 3;
+type Event = Parameters<APIGatewayProxyHandlerV2WithJWTAuthorizer>[0];
+const conflictError = () => jsonError(409, "ほかの保存と重なりました。もう一度お試しください");
+
+/** `once` が `CONFLICT` を返す間、読み直しからやり直す */
+const retryOnConflict = (
+    once: (event: Event, seenKeys: Set<string>) => Promise<APIGatewayProxyStructuredResultV2 | typeof CONFLICT>,
+): APIGatewayProxyHandlerV2WithJWTAuthorizer => async (event) => {
+    /** 前の回で読んだ行が指していた画像の鍵（重なった相手が、これから消す物） */
+    const seenKeys = new Set<string>();
+    for (let attempt = 0; attempt < UPDATE_ATTEMPTS; attempt++) {
+        const res = await once(event, seenKeys);
+        if (res !== CONFLICT) return res;
+    }
+    return conflictError();
+};
+
+/**
+ * PUT /photos/{id} — 自分の写真を直す。
+ *
+ * 🔴 **読んだときのままの行にだけ書く**（2026-12-30）。書く中身（公開の一覧の印・画像の置き場）は読んだ行の
+ * 公開範囲から決めるので、2つの保存が重なると食い違いが残った——「フォロワーのみ」へ移した直後の行に、
+ * 移す前に読んだ「全体に公開」を重ねると、**公開なのに画像は `private/` のまま（開けない）**。逆に重なると
+ * **絞ったのに画像は公開の置き場**。外れたら読み直して最初からやり直す（`updatedAt` を条件にする。
+ * いいねの数などは `updatedAt` を動かさないので、やり直しにならない）
+ */
+export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => {
     const id = event.pathParameters?.id;
     if (!id) {
         return jsonError(400, "IDが必要です");
@@ -258,7 +294,8 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
 
     try {
         // 所有権チェック
-        const existing = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
+        // 強整合で読む: 古い姿を読むと、下の条件で必ず外れてやり直しになる
+        const existing = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id }, ConsistentRead: true }));
         if (!existing.Item) {
             return jsonError(404, "写真が見つかりません");
         }
@@ -620,7 +657,15 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             // （元はもう消えているのでコピーが失敗し、500 で止まってしまう）
             const existingKeys = new Set(mediaKeys(existing.Item));
             const pending = plan.moves.filter((m) => !existingKeys.has(m.to));
+            // 🔴 **重なった相手が動かしたばかりの画像を、元の置き場へ戻さない。** 相手は行を書いたあとに元を消す
+            // ので、そこへ写すと、写した先を相手に消されて**写真の画像がどこにも無くなる**。後で押し直してもらう
+            if (pending.some((m) => seenKeys.has(m.to))) return conflictError();
             if (pending.length > 0 && !await copyAll(pending, `photoUpdate(${id})`)) {
+                // 元が無い: 重なった保存が先に移し終えていた。読み直してやり直す
+                if (await currentUpdatedAt(id) !== existing.Item.updatedAt) {
+                    for (const k of existingKeys) seenKeys.add(k);
+                    return CONFLICT;
+                }
                 return jsonError(500, audienceChanged
                     ? "画像を移せませんでした。公開範囲は変えていません"
                     : "画像を移せませんでした。写真は差し替えていません");
@@ -652,7 +697,10 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
 
         let expr = `SET ${sets.join(", ")}`;
         if (removes.length) expr += ` REMOVE ${removes.join(", ")}`;
-        await ddb.send(new UpdateCommand({
+        // **読んだときのままの行にだけ書く**（関数の頭）。`updatedAt` を持たない古い行は「まだ持っていない」を条件にする
+        const readAt = existing.Item.updatedAt;
+        if (readAt !== undefined) values[":readAt"] = readAt;
+        const write = new UpdateCommand({
             TableName: PHOTOS_TABLE,
             Key: { id },
             UpdateExpression: expr,
@@ -666,8 +714,21 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             // 詳細（!photo.src で404）のどれからも辿れず、本人には消す手段がない。
             // 対の api/src/ddb-photos.ts:115 は同じ理由で同じ条件を付けている。
             // stories.ts の viewStory も同型の穴をこれで塞いだ。
-            ConditionExpression: "attribute_exists(id)",
-        }));
+            ConditionExpression: `attribute_exists(id) AND ${readAt === undefined ? "attribute_not_exists(updatedAt)" : "updatedAt = :readAt"}`,
+        });
+        try {
+            await ddb.send(write);
+        } catch (e) {
+            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            // **自分の書き込みが届いていた回は、書けたものとして先へ進む。** SDK は応答を取り逃すと同じ書き込みを
+            // 送り直すので、2回目が条件で落ちる。やり直すと「変わっていない」と見て、絞った写真の元の画像の削除と
+            // サイトの作り直しの依頼を飛ばしてしまう
+            if (await currentUpdatedAt(id) !== values[":t"]) {
+                // 消えたのか、ほかの保存と重なったのかは、読み直した次の回で決まる（消えていれば 404）
+                for (const k of mediaKeys(existing.Item)) seenKeys.add(k);
+                return CONFLICT;
+            }
+        }
 
         // **行を書き換えたあとに、元を消す。** ここで落ちても S3 に孤児が
         // 残るだけで、画面は正しく出る（行は新しい URL を指している）。
@@ -951,16 +1012,10 @@ export const updatePhotoVisibility: APIGatewayProxyHandlerV2WithJWTAuthorizer = 
             ...(dealt ?? {}),
         });
     } catch (e) {
-        // 条件が外れた＝Get と Update の間に写真が消えた。作り直さずに
-        // 「見つかりません」と返す（stories.ts の viewStory と同じ扱い）。
-        // 500 のままだと、利用者は「失敗したので再試行」と読んで押し直す。
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") {
-            return jsonError(404, "写真が見つかりません");
-        }
         console.error("updatePhotoVisibility error:", e);
         return jsonError(500, "更新に失敗しました");
     }
-};
+});
 
 
 // **`UPLOAD_BUCKET` の確認と S3 クライアントは `s3Delete.ts` が持つ。**

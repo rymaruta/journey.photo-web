@@ -91,8 +91,8 @@ export async function listAllPhotosForAdmin(): Promise<Photo[]> {
     return items.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
-export async function getPhotoById(id: string): Promise<Photo | null> {
-    const res = await ddb.send(new GetCommand({ TableName: TABLE, Key: { id } }));
+export async function getPhotoById(id: string, consistent = false): Promise<Photo | null> {
+    const res = await ddb.send(new GetCommand({ TableName: TABLE, Key: { id }, ...(consistent ? { ConsistentRead: true } : {}) }));
     return (res.Item as Photo | undefined) ?? null;
 }
 
@@ -108,7 +108,13 @@ export async function putPhoto(photo: Photo): Promise<void> {
     }));
 }
 
-export async function updatePhotoFields(id: string, updates: Record<string, unknown>): Promise<Photo | null> {
+/**
+ * 写真の項目を書き換える。`read`（読んだ行）を渡すと、**読んだときのままの行にだけ書く**（`updatedAt` を条件にする。
+ * 変わっていれば条件が外れて投げる）。理由は `api-user/src/photoUpdate.ts` の `updatePhotoVisibility`（対）
+ */
+export async function updatePhotoFields(
+    id: string, updates: Record<string, unknown>, read?: { updatedAt?: unknown },
+): Promise<Photo | null> {
     // undefined は「その項目を空にする」指定。SET に混ぜてはいけない。
     //
     // DocumentClient は removeUndefinedValues: true なので、
@@ -133,13 +139,19 @@ export async function updatePhotoFields(id: string, updates: Record<string, unkn
     if (sets.length === 0 && removes.length === 0) return getPhotoById(id);
     let expr = sets.length ? `SET ${sets.join(", ")}` : "";
     if (removes.length) expr += `${expr ? " " : ""}REMOVE ${removes.join(", ")}`;
+    let condition = "attribute_exists(id)";
+    if (read) {
+        // `updatedAt` を持たない古い行は「まだ持っていない」を条件にする
+        condition += read.updatedAt === undefined ? " AND attribute_not_exists(updatedAt)" : " AND updatedAt = :readAt";
+        if (read.updatedAt !== undefined) values[":readAt"] = read.updatedAt;
+    }
     const res = await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { id },
         UpdateExpression: expr,
         ExpressionAttributeNames: names,
         ...(Object.keys(values).length ? { ExpressionAttributeValues: values } : {}),
-        ConditionExpression: "attribute_exists(id)",
+        ConditionExpression: condition,
         ReturnValues: "ALL_NEW",
     }));
     return (res.Attributes as Photo | undefined) ?? null;
