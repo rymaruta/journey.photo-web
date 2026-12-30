@@ -258,12 +258,12 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         resetGuestSpotMigrationForTest();
         hang = false;
         render(<SaveSpotButton slug="c" name="c" locale="ja" kind="spot" />);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
         expect(server).toEqual(["SPOT-c", "SPOT-b", "SPOT-a"]);
         expect(localStorage.getItem("jp.guestSpots")).toBeNull();
     });
 
-    it("ほかのタブが残りを先に移したら、引き直して「保存済み」を出す", async () => {
+    it("ほかのタブが残りを先に移したら、引き直して「入っています」を出す", async () => {
         localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-b" }, { k: "SPOT-a" }]));
         auth.isAuthenticated = true;
         let server: string[] = [];
@@ -277,7 +277,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
             return ok(seen);
         });
         render(<SaveSpotButton slug="b" name="b" locale="ja" kind="spot" />);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
         expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(1);
     });
 
@@ -294,7 +294,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
             return ok(server);
         });
         render(<SaveSpotButton slug="c" name="c" locale="ja" kind="spot" />);
-        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
         expect(server).toEqual(["SPOT-c", "SPOT-a"]);
         expect(stored()).toEqual([{ k: "SPOT-b" }]);
     });
@@ -306,7 +306,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
             auth.isAuthenticated = true;
             fetchMock.mockImplementation(async (url: string, init?: { method?: string }) => ok(init?.method === "POST" ? ["SPOT-a"] : []));
             render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
-            await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+            await waitFor(() => expect(screen.getByRole("button", { name: "行きたい場所に入っています。押すと外します" })).toBeTruthy());
             await new Promise((r) => setTimeout(r, 20));
             expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(1);
         } finally {
