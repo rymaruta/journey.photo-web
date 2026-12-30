@@ -24,6 +24,7 @@ vi.mock("../dynamodb", () => ({
                 if (c === "attribute_exists(id)") return !!row;
                 if (c === "attribute_not_exists(updatedAt)") return row?.updatedAt === undefined;
                 if (c === "updatedAt = :readAt") return row?.updatedAt === v[":readAt"];
+                if (c === "attribute_not_exists(hiddenByAdmin)") return row?.hiddenByAdmin === undefined;
                 throw new Error(`知らない条件 ${c}`);
             });
             if (!ok) throw Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" });
@@ -42,10 +43,10 @@ vi.stubEnv("PHOTOS_TABLE", "photos-test");
 vi.stubEnv("UPLOAD_BUCKET", "bucket-test");
 const { updatePhoto } = await import("../photosMutate");
 
-const save = async (body: Row) => {
+const save = async (body: Row, claims: Row = { sub: "admin-1", "cognito:groups": "admin" }) => {
     const res = await (updatePhoto as unknown as (e: unknown) => Promise<{ statusCode: number; body: string }>)({
         pathParameters: { id: "p1" }, body: JSON.stringify(body),
-        requestContext: { authorizer: { jwt: { claims: { sub: "admin-1", "cognito:groups": "admin" } } } },
+        requestContext: { authorizer: { jwt: { claims } } },
     });
     return { status: res.statusCode, body: JSON.parse(res.body) as Row };
 };
@@ -80,5 +81,52 @@ describe("updatePhoto: 持ち主の保存と重なる", () => {
         expect((await save({ published: false })).status).toBe(200);
         expect(store.get("p1")).toMatchObject({ published: false });
         expect(store.get("p1")!.publicFeed).toBeUndefined();
+    });
+});
+
+/** 運営が非公開にした印（`hiddenByAdmin`・2026-12-30 owner 承認・`api-user/src/hiddenByAdmin.ts`） */
+describe("updatePhoto: 運営が非公開にした写真", () => {
+    const OWNER = { sub: "owner" };
+    const ADMIN_OWNER = { sub: "owner", "cognito:groups": "admin" };
+    const row = () => store.get("p1")!;
+
+    it("管理者がほかの人の写真を非公開にすると印が付き、公開に戻すと消える", async () => {
+        expect((await save({ published: false })).status).toBe(200);
+        expect(row()).toMatchObject({ published: false, hiddenByAdmin: true });
+        expect((await save({ published: true })).status).toBe(200);
+        expect(row()).toMatchObject({ published: true, publicFeed: "1" });
+        expect(row()).not.toHaveProperty("hiddenByAdmin");
+    });
+
+    it("もう非公開の写真は、もう一度「非公開」を送ると印だけ付く。おすすめだけなら付かない", async () => {
+        store.set("p1", { ...row(), published: false, publicFeed: undefined });
+        await save({ featured: true });
+        expect(row()).not.toHaveProperty("hiddenByAdmin");
+        await save({ published: false });
+        expect(row()).toMatchObject({ published: false, hiddenByAdmin: true });
+    });
+
+    it("本人が非公開にした写真には付かず、本人が戻せる。管理者自身の写真も今までどおり", async () => {
+        for (const who of [OWNER, ADMIN_OWNER]) {
+            expect((await save({ published: false }, who)).status).toBe(200);
+            expect(row()).not.toHaveProperty("hiddenByAdmin");
+            expect((await save({ published: true }, who)).status).toBe(200);
+            expect(row().published).toBe(true);
+        }
+    });
+
+    it("印がある間、本人の公開は 403。題の直しは通り、印は送っても消せない", async () => {
+        store.set("p1", { ...row(), published: false, hiddenByAdmin: true });
+        const r = await save({ published: true }, OWNER);
+        expect(r).toEqual({ status: 403, body: { error: "運営が非公開にしました。お問い合わせください", code: "HIDDEN_BY_ADMIN" } });
+        expect((await save({ published: false, title: "直した題", hiddenByAdmin: null }, OWNER)).status).toBe(200);
+        expect(row()).toMatchObject({ published: false, title: "直した題", hiddenByAdmin: true });
+    });
+
+    it("本人が読んだあとに運営が非公開にしたら、公開で上書きしない（時刻が同じでも）", async () => {
+        store.set("p1", { ...row(), published: false });
+        beforeWrite.push(touch({ published: false, hiddenByAdmin: true }, row().updatedAt as string));
+        expect((await save({ published: true }, OWNER)).status).toBe(403);
+        expect(row()).toMatchObject({ published: false, hiddenByAdmin: true });
     });
 });

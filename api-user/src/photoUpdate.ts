@@ -4,7 +4,8 @@ import { UpdateCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb"
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { removePhotoFromAlbum, addPhotoToAlbum, isAlbumMember } from "./albums";
-import { getUserId, json, jsonError, readJsonBody } from "./http";
+import { getUserId, isAdmin, json, jsonError, readJsonBody } from "./http";
+import { hiddenByAdminError, NOT_HIDDEN_BY_ADMIN, opensPhoto } from "./hiddenByAdmin";
 import { sanitizeExif, sanitizeText, sanitizeTags, sanitizeTitle, sanitizeDescription, sanitizeCoords, sanitizeFocalPoint, sanitizeDate, dateWasRejected, sameStoredValue, truncate, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { requestSiteRebuild } from "./rebuild";
 import { safeSongPreviewUrl, safeSongArtworkUrl, safeSongTrackUrl } from "./mediaHosts";
@@ -314,6 +315,9 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         if (existing.Item.story === true) {
             return jsonError(404, "写真が見つかりません");
         }
+        // **運営が非公開にした写真は、投稿した人が公開に戻せない**（`hiddenByAdmin.ts`）。画像を動かす前に断る
+        const ownerOpens = opensPhoto(body, existing.Item) && !isAdmin(event);
+        if (ownerOpens && existing.Item.hiddenByAdmin) return hiddenByAdminError();
 
         // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。**変えた項目だけを見る**——画面は保存の
         // たびに全部の項目を送るので、保存済みの文で断ると、その写真を非公開にする・公開範囲を絞る保存まで止まる
@@ -433,6 +437,8 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
                 removes.push("#audience");
             }
         }
+        // ここまで来て公開にするのは管理者だけ（自分の写真）。印も外す
+        if (body.published === true && existing.Item.hiddenByAdmin) removes.push("hiddenByAdmin");
         if (song) { sets.push("song = :s"); values[":s"] = song; }
         if (youtubeUrl) { sets.push("songYoutubeUrl = :yt"); values[":yt"] = youtubeUrl; }
         if (removeSong) removes.push("song");
@@ -706,7 +712,7 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
             // 詳細（!photo.src で404）のどれからも辿れず、本人には消す手段がない。
             // 対の api/src/ddb-photos.ts:115 は同じ理由で同じ条件を付けている。
             // stories.ts の viewStory も同型の穴をこれで塞いだ。
-            ConditionExpression: `attribute_exists(id) AND ${readAt === undefined ? "attribute_not_exists(updatedAt)" : "updatedAt = :readAt"}`,
+            ConditionExpression: `attribute_exists(id) AND ${readAt === undefined ? "attribute_not_exists(updatedAt)" : "updatedAt = :readAt"}${ownerOpens ? ` AND ${NOT_HIDDEN_BY_ADMIN}` : ""}`,
         });
         try {
             await ddb.send(write);

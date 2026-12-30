@@ -83,9 +83,9 @@ const UID = "11111111-2222-4333-8444-555555555555";
 const url = (place: string) => `https://cdn.example/${place}/${UID}/p.jpg`;
 const PUB = `uploads/${UID}/p.jpg`;
 const PRIV = `private/${UID}/p.jpg`;
-const save = async (body: Row) => {
+const save = async (body: Row, claims: Row = { sub: UID }) => {
     const res = await (updatePhotoVisibility as unknown as (e: unknown) => Promise<{ statusCode: number; body: string }>)({
-        requestContext: { authorizer: { jwt: { claims: { sub: UID } } } }, pathParameters: { id: "p1" }, body: JSON.stringify(body),
+        requestContext: { authorizer: { jwt: { claims } } }, pathParameters: { id: "p1" }, body: JSON.stringify(body),
     });
     return { status: res.statusCode, body: JSON.parse(res.body) as Row };
 };
@@ -197,5 +197,55 @@ describe("写真を同時に2か所で直す", () => {
         expectOpens();
         expect(objects.has(PUB), "絞ったのに公開の置き場に残っている").toBe(false);
         expect(rebuild).toHaveBeenCalledTimes(1);
+    });
+});
+
+/** 運営が非公開にした印（`hiddenByAdmin`・2026-12-30 owner 承認・`hiddenByAdmin.ts`） */
+describe("運営が非公開にした写真", () => {
+    const REFUSED = { status: 403, body: { error: "運営が非公開にしました。お問い合わせください", code: "HIDDEN_BY_ADMIN" } };
+    const hide = (over: Row = {}) => store.set("p1", { ...store.get("p1")!, published: false, publicFeed: undefined, hiddenByAdmin: true, ...over });
+
+    it.each<[string, Row, Row]>([
+        ["公開", { published: true }, {}],
+        ["フォロワーに見せる", { published: true, audience: "followers" }, {}],
+        ["親しい友達に見せる", { published: true, audience: "closeFriends" }, {}],
+        ["題の直しと一緒に公開", { published: true, title: "直した題" }, {}],
+        ["非公開のまま範囲だけ全体へ", { published: false, audience: null }, { audience: "followers", src: url("private") }],
+        ["範囲だけ親しい友達からフォロワーへ", { audience: "followers" }, { audience: "closeFriends", src: url("private") }],
+    ])("%sは 403 で、行も画像も動かさない", async (_, body, over) => {
+        hide(over);
+        const before = structuredClone(store.get("p1"));
+        expect(await save(body)).toEqual(REFUSED);
+        expect(store.get("p1")).toEqual(before);
+        expect(copies).toEqual([]);
+    });
+
+    it("非公開のままの直しと、範囲を狭める直しは通り、印は残る（本文で消せない）", async () => {
+        hide();
+        expect((await save({ published: false, title: "直した題", hiddenByAdmin: null })).status).toBe(200);
+        expect((await save({ title: "もう一度", audience: "followers" })).status).toBe(200);
+        expect(store.get("p1")).toMatchObject({ published: false, title: "もう一度", audience: "followers", hiddenByAdmin: true });
+    });
+
+    it("本人が非公開にした写真は、本人が戻せる。本文に印を書いても付かない", async () => {
+        await save({ published: false, hiddenByAdmin: true });
+        expect(store.get("p1")).not.toHaveProperty("hiddenByAdmin");
+        vi.setSystemTime(Date.now() + 5);
+        expect((await save({ published: true })).status).toBe(200);
+        expect(store.get("p1")!.published).toBe(true);
+    });
+
+    it("管理者は自分の写真を公開に戻せて、印も消える", async () => {
+        hide();
+        expect((await save({ published: true }, { sub: UID, "cognito:groups": "admin" })).status).toBe(200);
+        expect(store.get("p1")).toMatchObject({ published: true, publicFeed: "1" });
+        expect(store.get("p1")).not.toHaveProperty("hiddenByAdmin");
+    });
+
+    it("公開を書く直前に運営が非公開にしたら、上書きしない（時刻が同じでも）", async () => {
+        store.set("p1", { ...store.get("p1")!, published: false });
+        hooks.beforeWrite.push(async () => { hide(); });
+        expect(await save({ published: true })).toEqual(REFUSED);
+        expect(store.get("p1")).toMatchObject({ published: false, hiddenByAdmin: true });
     });
 });

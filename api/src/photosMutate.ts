@@ -17,6 +17,7 @@ import {
     sanitizeTitle, sanitizeDescription, sameStoredValue,
 } from "./sanitize";
 import { json, jsonError, readJsonBody } from "../../api-user/src/http";
+import { hiddenByAdminError, opensPhoto } from "../../api-user/src/hiddenByAdmin";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
 // **未設定なら起動時に止める。** `?? ""` / `!` にしていた頃は、環境変数が
@@ -164,6 +165,9 @@ export const updatePhoto = retryOnConflict(async (event) => {
             return jsonError(403, "ほかの人の写真は、公開とおすすめだけ変えられます");
         }
         const fields = pickEditableFields(body, { admin: isAdmin(event) });
+        // **運営が非公開にした写真は、投稿した人が公開に戻せない**（`api-user/src/hiddenByAdmin.ts`。この口は持ち主も叩ける）
+        const ownerOpens = opensPhoto(fields, photo) && !isAdmin(event);
+        if (ownerOpens && photo.hiddenByAdmin) return hiddenByAdminError();
         const changedText = ["title", "description", "location", "category", "tags"]
             .filter((k) => k in fields && !sameStoredValue(fields[k], (photo as Record<string, unknown>)[k]))
             .map((k) => fields[k]);
@@ -191,6 +195,10 @@ export const updatePhoto = retryOnConflict(async (event) => {
             updates.publicFeed = fields.published === false
                 ? undefined
                 : (restricted ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY);
+            // 運営の印: ほかの人の写真を非公開にしたら付ける（もう非公開の写真でも、もう一度送れば付く＝
+            // 前に隠した写真に後から付ける口）。公開に戻したら消す。ここで他人の写真に触れるのは管理者だけ
+            if (othersPhoto && fields.published === false) updates.hiddenByAdmin = true;
+            else if (fields.published === true && photo.hiddenByAdmin) updates.hiddenByAdmin = undefined;
         }
         // 地名から補った座標（geoApprox）は地名に付随する。地名を直したら
         // 座標ごと捨てる（ユーザーAPI側 api-user/src/photoUpdate.ts と同じ扱い。
@@ -201,7 +209,7 @@ export const updatePhoto = retryOnConflict(async (event) => {
         }
         let updated: Awaited<ReturnType<typeof updatePhotoFields>>;
         try {
-            updated = await updatePhotoFields(id, updates, { updatedAt: photo.updatedAt });
+            updated = await updatePhotoFields(id, updates, { updatedAt: photo.updatedAt, notHiddenByAdmin: ownerOpens });
         } catch (e) {
             if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
             // 自分の書き込みが届いていた回（SDK が応答を取り逃して送り直した）は、書けたものとして先へ進む。
