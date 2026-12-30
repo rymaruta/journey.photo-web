@@ -83,6 +83,13 @@ describe("招待の取り消し", () => {
         expect(JSON.parse(after.body).error).toBe("この招待リンクは取り消されています");
     });
 
+    it("発行した直後に古い姿が読めても、取り消したと言うなら本当に取り消す", async () => {
+        stale.set("album#a1", structuredClone(store.get("album#a1")!));
+        const token = await issue();
+        expect((await run(revokeInvite, "owner", { id: "a1" })).statusCode).toBe(200);
+        expect((await open(token)).statusCode).toBe(410);
+    });
+
     it("招待の行がもう無いときは、アルバムの印を外して成功で返す（ずっと 500 にしない）", async () => {
         const token = await issue();
         store.delete(`invite#${token}`);

@@ -649,7 +649,15 @@ describe("savePhoto: 公開範囲を絞った写真では作り直しを頼ま�
 // `uploads/` のまま＝URL を手にした人は取り続けられた
 describe("savePhoto: 公開範囲を絞った写真は private/ へ移す", () => {
     const PRIV = "https://cdn.example.com/private/u1/p1.webp";
-    beforeEach(() => { mockListMyMedia.mockReset().mockResolvedValue([]); });
+    beforeEach(() => {
+        mockListMyMedia.mockReset().mockResolvedValue([]);
+        // 消す直前に読み直す自分の行（`dropUnusedKeys`）。いま書いた姿を返す
+        const users = mockDdbSend.getMockImplementation()!;
+        mockDdbSend.mockImplementation(async (cmd: { input: { Key?: { id?: string } } }) => {
+            if (cmd.input.Key?.id !== idFromUploadKey(BASE.key)) return users(cmd);
+            return { Item: mockOverwriteOwnPhoto.mock.calls.at(-1)?.[0] ?? mockPutPhoto.mock.calls.at(-1)?.[0] };
+        });
+    });
     const droppedFrom = () => mockDropOld.mock.calls.flatMap((c) => c[0] as { from: string }[]).map((m) => m.from);
 
     it("コピー → 行を書く（新しい置き場を指す）→ 元を消す、の順", async () => {
