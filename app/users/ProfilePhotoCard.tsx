@@ -7,6 +7,7 @@ import { StarIcon as StarSolidIcon } from "@heroicons/react/24/solid";
 import type { Photo } from "@/lib/data/photos";
 import { fallbackPhotoTitle, photoOwnTitle } from "@/lib/utils/photoTitle";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { readAudience } from "../../lib/utils/audience";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "../components/Thumb";
@@ -48,6 +49,7 @@ export type OwnPhotoActions = {
 export function PhotoCard({ photo, locale, own, pinned = false, priority = false }: {
     photo: Photo; locale: string; own?: OwnPhotoActions; pinned?: boolean; priority?: boolean;
 }) {
+    usePlaceTable();
     const loc = locale === "en" ? "en" : "ja";
     const en = loc === "en";
     // alt と名前は写真の頁と同じ `photoAltText`（題（撮影地）→ 撮影地 → 「写真」）。何も無いときの決まり文句

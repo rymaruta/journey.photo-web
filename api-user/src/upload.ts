@@ -6,6 +6,7 @@ import { v4 as uuidv4 } from "uuid";
 import { putPhoto, getPhotoById, overwriteOwnPhoto, listMyMediaItems, markStaticStale, listMyPhotos } from "./ddb-photos";
 import type { Photo } from "./types";
 import { getUserId, isAdmin, json, jsonError, NO_STORE, readJsonBody } from "./http";
+import { hiddenByAdminError } from "./hiddenByAdmin";
 import { displayNameOf } from "./notify";
 import { sanitizeExif, sanitizeCoords, sanitizeBlurDataURL, sanitizeDate, sanitizeTitle, sanitizeDescription, sanitizeText, sanitizeTags, sanitizeFocalPoint, sanitizeGroupId, sanitizeAudience, sanitizeSpotId, sanitizeSpotAuto } from "./sanitize";
 import { extForType, uploadPrefix, canonicalUploadUrl, idFromUploadKey, isOwnUploadUrlFromEnv as isOwnUploadUrl } from "./uploadPolicy";
@@ -579,6 +580,10 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // 中身まで見るのは、他人のIDとぶつかった場合に「成功しました」と
             // 返さないため（存在を教えることにもなる）。
             const existing = await getPhotoById(photo.id);
+            // 運営が非公開にした写真は、送り直しでも公開に戻さない（`hiddenByAdmin.ts`）
+            if (existing?.hiddenByAdmin && isPublished && (existing.userId ?? existing.uploadedBy) === userId) {
+                return hiddenByAdminError();
+            }
             // **公開範囲を変えた再送は断る。** 画像の置き場（`uploads/` と `private/`）が
             // 変わるので、今回の本文で書き直すと行と実体が食い違う。変えるなら写真の編集から
             if (existing && (existing.userId ?? existing.uploadedBy) === userId
@@ -655,6 +660,8 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 "inspiredNotified",
                 // **初めて公開した時刻。** 一度書いたら変えない（下で前回の値を勝たせる）
                 "firstPublishedAt",
+                // **運営が非公開にした印。** 落とすと、送り直しのあと本人が公開に戻せる
+                "hiddenByAdmin",
             ] as const;
             const serverOwned: Record<string, unknown> = {};
             for (const k of SERVER_OWNED_FIELDS) {

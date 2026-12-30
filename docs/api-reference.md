@@ -224,7 +224,7 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 |---|---|---|---|
 | GET | `/photos` | **不要** | 公開写真の一覧。`?userId=` で絞れる。`Cache-Control: public, s-maxage=60`。**絞った写真と非公開の項目は落としてから返す** |
 | GET | `/photos/{id}` | **不要** | 写真1枚 |
-| GET | `/admin/photos` | 管理者 | 非公開・下書きも含む全件 |
+| GET | `/admin/photos` | 管理者 | 非公開・下書きも含む全件。`hiddenByAdmin: true` は運営が非公開にした写真（下の「運営が非公開にした写真」） |
 | PUT | `/photos/{id}` | 管理者 | 編集 |
 | DELETE | `/photos/{id}` | 管理者 | 削除（S3 の実体・CloudFront の無効化・再ビルド依頼まで） |
 | POST | `/upload/presigned-url` | 管理者 | — |
@@ -607,6 +607,16 @@ Nominatim を直に叩かずここを通すこと）
 - `count` … いいね数（0以上の整数）。**無いときは数を表示しない**（0 と読まない）。
   見せない相手でも 404 にはしない（`liked` を返すため）
 - `DELETE /photos/{id}/like` も、見せない相手には数を返さず 404
+
+### 運営が非公開にした写真（`hiddenByAdmin`・2026-12-30）
+
+- 管理者がほかの人の写真に `published: false` を送ると `hiddenByAdmin: true` が付き、`published: true` で消える。
+  **もう非公開の写真に `published: false` をもう一度送ると、公開に戻さずに印だけ付く**（前に隠した写真用）
+- 印がある間、投稿した人が `PUT /photos/{id}` で公開する・公開範囲を広げる、`POST /upload/save`（ユーザーAPI）で公開として送り直すと
+  **403** `{ "error": "運営が非公開にしました。お問い合わせください", "code": "HIDDEN_BY_ADMIN" }`。
+  題や説明の直し（非公開のまま）と削除はできる
+- 欄が出るのは `GET /user/photos`（本人）と `GET /admin/photos` だけ。任意の欄で、無ければ印なし。
+  管理の一覧では、`published: false` で欄が無い写真は、本人の非公開・下書きか、印が無かった頃に運営が隠したもの
 
 ### 公開写真のページ（`GET /feed`）
 

@@ -6,6 +6,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { BTN_LINE } from "../buttonStyles";
 import Thumb from "../Thumb";
 import { PhotoZoomSource } from "../PhotoZoom";
@@ -36,6 +37,7 @@ export default function HomePhotoGrid({ gridId, photos, locale, layout = "page",
     layout?: "page" | "column";
     moreLabel: string;
 }) {
+    usePlaceTable();
     const [open, setOpen] = React.useState(false);
     const list = React.useRef<HTMLUListElement>(null);
     // 描いたあと、画面に出る前に戻す。最初の描画は畳んだ形なので、静的な HTML と食い違わない

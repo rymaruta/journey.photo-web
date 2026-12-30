@@ -481,6 +481,54 @@ describe("🔴 5. 送信の上限", () => {
         expect(texts(await read(A, g))).toEqual(["一度だけ"]);
         expect(store.get(`dmday#${A}#${today()}`)!.groupSent).toBe(1);
     });
+
+    /** 1回目の送信で、会話に足したあと・受信箱の行（`group#`）を書く所だけ落とす */
+    async function sendWithLostSummary(g: string, body: { text: string; id: string }) {
+        const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        mockSend.mockImplementation(async (cmd) => {
+            if (cmd.constructor.name === "PutCommand" && cmd.input.Item?.id === `group#${g}`) throw new Error("throttled");
+            return fakeSend(cmd);
+        });
+        await api(A, "POST /groups/{groupId}/messages", { groupId: g }, body);
+        mockSend.mockImplementation(async (cmd) => fakeSend(cmd));
+        spy.mockRestore();
+    }
+    const rowOf = async (who: string, g: string) =>
+        (json(await api(who, "GET /groups")).groups as Array<{ groupId: string; unread: number; last?: { excerpt?: string } }>).find((x) => x.groupId === g)!;
+
+    it("受信箱の行を書けずに切れた通は、同じ id の送り直しで相手の一覧と知らせに追いつく", async () => {
+        mutual(A, B); mutual(A, C);
+        const g = await createBy(A, [B, C]);
+        await read(B, g);
+        mockPush.mockClear();
+        resetQuiet(g);
+        const body = { text: "とどいて", id: "client-lost-1" };
+        await sendWithLostSummary(g, body);
+        expect((await rowOf(B, g)).unread, "この試験の前提（一覧に載っていない）").toBe(0);
+        expect(mockPush).not.toHaveBeenCalled();
+
+        await api(A, "POST /groups/{groupId}/messages", { groupId: g }, body);
+        const b = await rowOf(B, g);
+        expect(b.unread).toBe(1);
+        expect(JSON.stringify(b)).toContain("とどいて");
+        expect((await rowOf(A, g)).unread, "自分の通が自分に未読で残る").toBe(0);
+        expect(mockPush).toHaveBeenCalledTimes(1);
+        expect(texts(await read(B, g))).toEqual(["とどいて"]);
+    });
+
+    it("追いつかせるときは会話のいちばん新しい通を出す。もう載っている通の送り直しでは知らせを鳴らさない", async () => {
+        mutual(A, B); mutual(A, C);
+        const g = await createBy(A, [B, C]);
+        const body = { text: "さきの通", id: "client-lost-2" };
+        await sendWithLostSummary(g, body);
+        await say(B, g, "あとの通");
+        resetQuiet(g);
+        mockPush.mockClear();
+        await api(A, "POST /groups/{groupId}/messages", { groupId: g }, body);
+        expect(JSON.stringify(await rowOf(C, g))).toContain("あとの通");
+        expect(mockPush, "届いている通をもう一度知らせた").not.toHaveBeenCalled();
+        expect((await rowOf(A, g)).unread, "まだ見ていないBの通まで読んだことにした").toBe(1);
+    });
 });
 
 describe("🔴 6. 招待の承諾前は中身が見えない", () => {

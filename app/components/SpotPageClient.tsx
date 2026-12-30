@@ -8,13 +8,14 @@ import { runPhotoZoom } from "@/lib/utils/photoZoom";
 import type { Photo } from "@/lib/data/photos";
 import type { SpotLink as GuideLink } from "@/lib/data/spotLink";
 import { periodMonths, type SpotCoords, type SpotFacts } from "@/lib/utils/spot";
-import { leadingAreas, placeListParts } from "@/lib/utils/placeName";
+import { leadingAreas, placeListParts } from "@/lib/utils/placeParts";
 import { photoOwnTitle } from "@/lib/utils/photoTitle";
 import { ROUTES } from "../../lib/routes";
 import { useViewerHistory } from "../../lib/hooks/useViewerHistory";
 import { collectionIndexCopy, collectionIndexPath, collectionPath, slugify } from "../../lib/utils/collections";
 import { formatMapHash, PHOTO_LINK_ZOOM } from "../../lib/utils/mapView";
 import { photoAltText } from "../../lib/utils/photoAlt";
+import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
 import { useLocale } from "../i18n/context";
 import { BTN_LINE } from "./buttonStyles";
 import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "./chipStyles";
@@ -112,6 +113,7 @@ export default function SpotPageClient({
     slug, name, canonicalUrl, reading, summary, heading, description,
     photos, nearbyPhotos, facts, coords, broader, narrower, nearby, related, guides = [],
 }: Props) {
+    usePlaceTable();
     const { locale } = useLocale();
     const en = locale === "en";
 

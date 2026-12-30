@@ -19,7 +19,7 @@
  * `placeParts` と同じく、台帳の地域名の表に頼る。**切れない文字列は名前をそのまま返す**
  * （「山中湖」「パリ」は `head` だけ・`area` は空）。
  */
-import { placeParts, areaKind, PREFECTURES } from "./placeName";
+import { placeParts, areaKind, PREFECTURES } from "./placeParts";
 
 export type MetaPlace = { head: string; area: string; pref: string };
 

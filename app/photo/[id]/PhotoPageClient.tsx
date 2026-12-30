@@ -27,6 +27,7 @@ import { getLocalizedParagraphs, getPreferredMapLink, makeGoogleSearch } from "@
 import { usePhotoLikes } from "../../../lib/hooks/usePhotoLikes";
 import { hapticTap } from "../../../lib/utils/haptics";
 import { photoAltText } from "../../../lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { photoOwnTitle, fallbackPhotoTitle, photoLinkTitle, photoTitleFor } from "../../../lib/utils/photoTitle";
 import { dropCachedPhoto } from "../../../lib/utils/photoCache";
 import { useAuth } from "../../auth/context";
@@ -460,6 +461,7 @@ type PhotoPageClientProps = {
 };
 
 export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null }: PhotoPageClientProps) {
+    usePlaceTable();
     const { locale, labels } = useLocale();
     const [extractedExif, setExtractedExif] = useState<ExtractedExif | null>(null);
 

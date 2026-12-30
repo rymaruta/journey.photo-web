@@ -7,6 +7,7 @@ import type { Photo } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoFrameAspect } from "@/lib/utils/editorialLayout";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { photoOwnTitle } from "@/lib/utils/photoTitle";
 import { SPOT_HERO_SINGLE_SIZES, SPOT_HERO_SIZES } from "./gridSizes";
 import { PhotoZoomSource } from "./PhotoZoom";
@@ -36,6 +37,7 @@ export function openInPlace(e: React.MouseEvent, open: () => boolean) {
 export default function SpotPhotoCarousel({ photos, locale, onOpen }: {
     photos: Photo[]; locale: "ja" | "en"; onOpen: (photoId: string) => boolean;
 }) {
+    usePlaceTable();
     const en = locale === "en";
     const n = photos.length;
     const [shown, setShown] = useState(0);

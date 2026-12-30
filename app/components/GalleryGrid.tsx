@@ -9,6 +9,7 @@ import { useGrowingCount } from "../../lib/hooks/useGrowingCount";
 import { ROUTES } from "../../lib/routes";
 import PhotoCaptionTile from "./PhotoCaptionTile";
 import { photoAltText } from "../../lib/utils/photoAlt";
+import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
 import { photoOwnTitle } from "../../lib/utils/photoTitle";
 import { columnFrame } from "../../lib/utils/photoColumns";
 import { ROW_ITEM, ROW_LIST, rowsOf, type RowsLayout } from "../../lib/utils/photoRows";
@@ -94,6 +95,7 @@ export default function GalleryGrid({
     priorityCount = 8,
     rows,
 }: Props) {
+    usePlaceTable();
     const labels = React.useMemo(() => getLabels(locale), [locale]);
     const emptyMessage = labels.gallery?.emptyMessage ?? (locale === "en" ? "No photos found." : "該当する写真がありません。");
     const total = photos?.length ?? 0;

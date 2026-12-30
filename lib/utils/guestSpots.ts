@@ -4,7 +4,7 @@
  *
  * 未ログインで「行きたい」を押すと、登録の頁へ送らずに、この端末（`localStorage`）に入れる。
  * 新規登録かログインをしたら、今のサーバーの口（`POST /user/spots`）で1件ずつアカウントへ移し、
- * 端末からは消す（`useSavedSpots` の移す処理）。**サーバーの形は変えていない。**
+ * 入った分から端末の控えを外す（`useSavedSpots` の移す処理）。**サーバーの形は変えていない。**
  *
  * それまでの決まりは「端末に控えを持たない」だった（同じ端末を使う別の人に見える）。
  * 置くのは場所の鍵と、登録の頁に載せる名前と絵だけ。上限は 50 件（いっぱいなら入れない）。
@@ -152,21 +152,6 @@ export function addGuestSpot(k: string, info: GuestSpotInfo = {}): boolean {
 
 export function removeGuestSpot(k: string): void {
     write(readGuestSpots().filter((x) => x.k !== k));
-}
-
-/** アカウントへ移すために、全部取り出して端末から消す（取り出した方だけが送る） */
-export function takeGuestSpots(): GuestSpot[] {
-    const list = readGuestSpots();
-    if (list.length > 0) write([]);
-    return list;
-}
-
-/** 送れなかった分を戻す（今ある分の後ろへ） */
-export function restoreGuestSpots(list: readonly GuestSpot[]): void {
-    if (list.length === 0) return;
-    const now = readGuestSpots();
-    const have = new Set(now.map((g) => g.k));
-    write([...now, ...list.filter((g) => !have.has(g.k))]);
 }
 
 /** 登録の頁に載せる、いちばん新しく入れた場所（名前のあるもの） */
