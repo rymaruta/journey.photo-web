@@ -8,6 +8,7 @@ import type { Photo } from "@/lib/data/photos";
 import { getLocalized, getLocalizedParagraphs } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { relativeTime } from "@/lib/utils/relativeTime";
 import { shortPlace } from "@/lib/utils/editorialLayout";
 import { slugify } from "@/lib/utils/collections";
@@ -75,6 +76,7 @@ export default function FeedPost({ photo, locale, likedKnown, spots, priority = 
     /** 先頭の1枚（先に読む） */
     priority?: boolean;
 }) {
+    usePlaceTable();
     const isJa = locale !== "en";
     const { isAuthenticated, loading: authLoading } = useAuth();
     const { showToast } = useToast();

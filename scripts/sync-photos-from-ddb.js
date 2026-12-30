@@ -91,6 +91,20 @@ function buildIndex(photos) {
             .map((p) => p.userId))],
     };
 }
+/**
+ * **写真の撮影地に出てくる言葉の、海外の地名の表の答え**（2026-12-30）。ブラウザは表（gzip 約 26KB）の代わりに
+ * これだけを読む（`lib/utils/placeParts.ts`）。索引と同じく、写真と同じ書き込みで作る。
+ * 作り方は頁と同じ関数（`lib/utils/placeIndex.ts`）を tsx で読み込んで使う（写さない。写すと食い違う）
+ */
+const PLACE_INDEX_OUTPUT = path.resolve(__dirname, "../app/data/place-index.json");
+function placeIndexOf(photos) {
+    const tsx = require("tsx/cjs/api").register();
+    try {
+        return require("../lib/utils/placeIndex.ts").buildPlaceIndex(photos);
+    } finally {
+        tsx();
+    }
+}
 const DRY_RUN = process.env.DRY_RUN === "1";
 const FORCE = process.argv.includes("--force");
 const IS_CI = !!process.env.CI;
@@ -570,6 +584,8 @@ async function main() {
     // 控えに落ちる（個別ページは在るのに）状態を作る
     fs.writeFileSync(INDEX_OUTPUT, JSON.stringify(buildIndex(photos), null, 2) + "\n", "utf-8");
     console.log(`[sync] ${INDEX_OUTPUT} に書き込みました（${photos.length}枚ぶんの索引）`);
+    fs.writeFileSync(PLACE_INDEX_OUTPUT, JSON.stringify(placeIndexOf(photos), null, 2) + "\n", "utf-8");
+    console.log(`[sync] ${PLACE_INDEX_OUTPUT} に書き込みました`);
     const { profiles: writtenProfiles, readFailures } = lastPublicProfiles();
     fs.writeFileSync(PROFILE_OUTPUT, JSON.stringify(writtenProfiles, null, 2) + "\n", "utf-8");
     for (const line of profileWriteNotes(PROFILE_OUTPUT, writtenProfiles, readFailures)) console.log(line);
@@ -588,4 +604,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { siteHeroFields, SITE_HERO_ID, pruneInspiredBy, blockMarkerIds, checkWriteSafety, existingCount, readLastSyncedCount, writeLastSyncedCount, SYNC_STATS_ID, stripPrivateFields, PRIVATE_FIELDS, freshDisplayNames, buildIndex, publicProfileFields, lastPublicProfiles, profileWriteNotes };
+module.exports = { siteHeroFields, SITE_HERO_ID, pruneInspiredBy, blockMarkerIds, checkWriteSafety, existingCount, readLastSyncedCount, writeLastSyncedCount, SYNC_STATS_ID, stripPrivateFields, PRIVATE_FIELDS, freshDisplayNames, buildIndex, placeIndexOf, publicProfileFields, lastPublicProfiles, profileWriteNotes };

@@ -6,6 +6,7 @@ import { HeartIcon, Square2StackIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { relativeTime } from "@/lib/utils/relativeTime";
 import { editorialLargeIndexes, shortPlace } from "@/lib/utils/editorialLayout";
 import Thumb from "./Thumb";
@@ -77,6 +78,7 @@ export function HomeTile({ photo, locale, large = false, priority = false, lcp =
     /** 先頭の1枚（スマホの LCP）。これだけ `fetchPriority="high"` と `<head>` の先読みを付ける */
     lcp?: boolean;
 }) {
+    usePlaceTable();
     const isJa = locale !== "en";
     const alt = photoAltText(photo, locale);
     const place = shortPlace(photo.location);

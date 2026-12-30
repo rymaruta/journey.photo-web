@@ -24,6 +24,7 @@ import { useToast } from "../../lib/hooks/useToast";
 import type { Photo } from "@/lib/data/photos";
 import { fallbackPhotoTitle } from "@/lib/utils/photoTitle";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { HIT_44, HIT_44_AREA } from "../components/chipStyles";
 import { log } from "../../lib/utils/log";
 // **公開ページ**（サイトマップに載る）なので、未ログインの訪問者にも描かれる。
@@ -179,6 +180,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
      */
     onDelete?: (photo: Photo) => void;
 }) {
+    usePlaceTable();
     // 旧い「無題」は題として扱わない（空なら `photoCardLabel` が「写真を開く」に落とす）
     // 2026-12-21 判断: alt と名前は写真の頁と同じ `photoAltText`（題（撮影地）→ 撮影地 → 「写真」）。題の無い写真でも
     // 撮影地があれば名前に出す。何も無いときの決まり文句（「写真」）だけは名前に入れず「写真を開く」に任せる
