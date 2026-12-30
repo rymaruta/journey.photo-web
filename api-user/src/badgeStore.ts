@@ -28,6 +28,7 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
 import { getUser } from "./getUser";
+import { withTimeout } from "./withTimeout";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isDeletedProfile } from "./types";
@@ -141,17 +142,9 @@ export const QUIET_LIMIT_MS = 2500;
  */
 export async function refreshBadgesQuietly(userId: string, label: string, photosRead?: Promise<Photo[]>): Promise<void> {
     if (!userId) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        await Promise.race([
-            refreshBadges(userId, undefined, photosRead).catch((e) => {
-                console.error(`${label}: メダルを数え直せませんでした（${userId}）:`, e);
-            }),
-            new Promise<void>((resolve) => { timer = setTimeout(resolve, QUIET_LIMIT_MS); }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    await withTimeout(refreshBadges(userId, undefined, photosRead).catch((e) => {
+        console.error(`${label}: メダルを数え直せませんでした（${userId}）:`, e);
+    }), QUIET_LIMIT_MS, undefined);
 }
 
 /**

@@ -4,6 +4,8 @@ import { createHash, randomInt } from "crypto";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
 import { getRow } from "./getRow";
 import { getUser } from "./getUser";
+import { omit } from "./omit";
+import { withTimeout } from "./withTimeout";
 import { getUserId, jsonError, json, NO_STORE, decodeBody } from "./http";
 import { listMyPhotos } from "./ddb-photos";
 import { UserListError } from "./userList";
@@ -311,7 +313,7 @@ export function sideViewOf(event: { queryStringParameters?: Record<string, strin
 
 /** おまかせの置き場の数（アプリの `TrunkSlots.slots`） */
 export const SLOT_COUNT = 11;
-const isSlot = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < SLOT_COUNT;
+const isSlot = (v: unknown): v is number => isIndex(v, SLOT_COUNT);
 
 export type Equipped = { [K in SingleSlot]?: string } & { pins: string[]; patches: string[] };
 
@@ -420,7 +422,9 @@ export const isTrunkModel = (v: unknown): v is TrunkModel => isIn(FREE_MODELS, v
 const isFreeModel = (v: unknown): v is TrunkModel => isIn(FREE_MODELS, v);
 
 const LABEL_ID_RE = /^[A-Za-z0-9-]{1,64}$/;
-const isSeed = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 2 ** 31;
+const isIntIn = (v: unknown, min: number, max: number): v is number =>
+    typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+const isSeed = (v: unknown): v is number => isIntIn(v, 0, 2 ** 31);
 
 /** 保存されているラベルの形か（形の違うものは読むときに落とす） */
 export function isTrunkLabel(v: unknown): v is TrunkLabel {
@@ -470,7 +474,6 @@ function shortHash(v: string): string {
 const strings = (v: unknown): string[] =>
     Array.isArray(v) ? (v as unknown[]).filter((x): x is string => typeof x === "string") : [];
 
-/** 行（無ければ undefined）を、使ってよい形に読み直す */
 /**
  * 行（無ければ undefined）を、使ってよい形に読み直す。
  * 台帳は `ledger`（`trunkledger#` の行）が在ればそこから、無ければ古い形として `item` の中から読む
@@ -494,7 +497,7 @@ export function parseTrunk(item: Record<string, unknown> | undefined, ledger?: R
         stuck: labels(item?.stuck),
         rerolls: {
             month: typeof r?.month === "string" ? r.month : "",
-            used: typeof r?.used === "number" && Number.isInteger(r.used) && r.used >= 0 ? r.used : 0,
+            used: count(r?.used),
         },
         ...(pending ? { pendingReroll: pending } : {}),
         custom: parseCustomProgress(item?.custom),
@@ -553,8 +556,8 @@ const CUSTOM_LOG_MAX = 20;
 /** 行の `custom`（#706）。形が違えば 0・0。範囲の外は丸める */
 function parseCustomProgress(v: unknown): CustomProgress {
     const c = v as { n?: unknown; t?: unknown; l?: unknown } | undefined;
-    const n = c && isCount(c.n) ? Math.min(c.n, CUSTOM_EVERY_FREE - 1) : 0;
-    const t = c && isCount(c.t) ? Math.min(c.t, CUSTOM_TICKETS_MAX) : 0;
+    const n = Math.min(count(c?.n), CUSTOM_EVERY_FREE - 1);
+    const t = Math.min(count(c?.t), CUSTOM_TICKETS_MAX);
     const l = Array.isArray(c?.l)
         ? (c!.l as unknown[]).filter((e): e is { k: string; a: number } =>
             !!e && typeof e === "object" && typeof (e as { k?: unknown }).k === "string"
@@ -601,7 +604,7 @@ export function effectiveTagPicks(doc: TrunkDoc): string[] {
     return trimPicks(out) ?? [];
 }
 
-const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const isCount = (v: unknown): v is number => isIntIn(v, 0, Infinity);
 
 /** 保存されている乗車券を読む（形の違うものは無いことにする） */
 function storedTicket(v: unknown): TrunkTicket | undefined {
@@ -614,7 +617,7 @@ function storedTicket(v: unknown): TrunkTicket | undefined {
         note: str(t.note),
         origin: str(t.origin),
         destination: str(t.destination),
-        face: typeof t.face === "number" && Number.isInteger(t.face) && t.face >= 0 && t.face <= 255 ? t.face : 0,
+        face: isIntIn(t.face, 0, 255) ? t.face : 0,
         showsFrom: t.showsFrom !== false,
     };
 }
@@ -642,8 +645,8 @@ export function parseTicket(v: unknown): TrunkTicket | undefined {
     const origin = cleanTicketText(t.origin, TICKET_LABEL_MAX, TICKET_LABEL_BYTES);
     const destination = cleanTicketText(t.destination, TICKET_LABEL_MAX, TICKET_LABEL_BYTES);
     if (note === null || origin === null || destination === null) throw bad();
-    const face = t.face === undefined || t.face === null ? 0 : t.face;
-    if (typeof face !== "number" || !Number.isInteger(face) || face < 0 || face > 255) throw bad();
+    const face = t.face ?? 0;
+    if (!isIntIn(face, 0, 255)) throw bad();
     if (t.showsFrom !== undefined && typeof t.showsFrom !== "boolean") throw bad();
     return { photoId: t.photoId, note, origin, destination, face, showsFrom: t.showsFrom !== false };
 }
@@ -658,7 +661,7 @@ export function isOwnPublicPhoto(row: Record<string, unknown> | undefined, uid: 
 }
 
 /** 0 以上の整数（違えば 0） */
-const count = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : 0);
+const count = (v: unknown): number => (isCount(v) ? v : 0);
 
 /** 付けている部品を読み直す。持っていない・kind の合わない・知らない id は落とす */
 function parseEquipped(v: unknown, owned: Set<string>): Equipped {
@@ -790,14 +793,13 @@ function decodeLabel(v: unknown): unknown {
         ...(r.o === 1 ? { placeOk: true } : {}),
         ...(posOfStored(r.p, r.b) ? { pos: posOfStored(r.p, r.b) } : {}),
         ...(!posOfStored(r.p) && isSlot(r.q) ? { slot: r.q } : {}),
-        ...(isRerollCount(r.rr) && r.rr > 0 ? { rr: r.rr } : {}),
+        ...(isIntIn(r.rr, 1, REROLLS_PER_LABEL) ? { rr: r.rr } : {}),
         ...(Array.isArray(r.cs) && r.cs.length > 0 && r.cs.length <= REROLLS_PER_LABEL + 1 && r.cs.every(isSeed) ? { cs: r.cs } : {}),
         ...(customOfStored(r.cu) ? { cu: customOfStored(r.cu) } : {}),
     };
 }
 
-const isRerollCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= REROLLS_PER_LABEL;
-const isIndex = (v: unknown, n: number): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0 && v < n;
+const isIndex = (v: unknown, n: number): v is number => isIntIn(v, 0, n - 1);
 
 /**
  * 保存の `cu` は1つの数（形×144＋色×12＋絵・0〜1439）。2026-11-23 判断: 貼った 1200 枚に持たせても1行を小さく保つ
@@ -837,18 +839,14 @@ const isPos = (p: TrunkPos) => p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && p
  * 面は `side`（"back" で背面・無いか "front" で正面）。**背面は置き場が要る**（おまかせは正面だけ）。違えば 400 `badPlace`
  */
 export function parsePos(b: Record<string, unknown>): TrunkPos | undefined {
-    if (b.side !== undefined && b.side !== "front" && b.side !== "back") {
-        throw new TrunkError(400, "置き場が正しくありません", "badPlace");
-    }
+    if (b.side !== undefined && b.side !== "front" && b.side !== "back") throw badPlace();
     if (b.x === undefined && b.y === undefined && b.rot === undefined) {
-        if (b.side === "back") throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+        if (b.side === "back") throw badPlace();
         return undefined;
     }
     const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : NaN);
     const pos = { x: num(b.x), y: num(b.y), rot: num(b.rot) };
-    if (![pos.x, pos.y, pos.rot].every(Number.isFinite) || !isPos(pos)) {
-        throw new TrunkError(400, "置き場が正しくありません", "badPlace");
-    }
+    if (![pos.x, pos.y, pos.rot].every(Number.isFinite) || !isPos(pos)) throw badPlace();
     return {
         x: Math.round(pos.x * 1000) / 1000,
         y: Math.round(pos.y * 1000) / 1000,
@@ -862,7 +860,7 @@ export function parsePos(b: Record<string, unknown>): TrunkPos | undefined {
  */
 export function parseSlot(b: Record<string, unknown>): number | undefined {
     if (b.slot === undefined) return undefined;
-    if (!isSlot(b.slot)) throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+    if (!isSlot(b.slot)) throw badPlace();
     return b.slot;
 }
 
@@ -873,12 +871,12 @@ export function parseSlot(b: Record<string, unknown>): number | undefined {
 export function parseSlots(b: Record<string, unknown>): Record<string, number> {
     if (b.slots === undefined) return {};
     const v = b.slots;
-    if (!v || typeof v !== "object" || Array.isArray(v)) throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+    if (!v || typeof v !== "object" || Array.isArray(v)) throw badPlace();
     const entries = Object.entries(v as Record<string, unknown>);
     const used = new Set<number>();
-    if (entries.length > SLOT_COUNT) throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+    if (entries.length > SLOT_COUNT) throw badPlace();
     for (const [id, n] of entries) {
-        if (!LABEL_ID_RE.test(id) || !isSlot(n) || used.has(n)) throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+        if (!LABEL_ID_RE.test(id) || !isSlot(n) || used.has(n)) throw badPlace();
         used.add(n);
     }
     return Object.fromEntries(entries) as Record<string, number>;
@@ -889,9 +887,7 @@ export function parseSlots(b: Record<string, unknown>): Record<string, number> {
  */
 export function parseRerollCount(b: Record<string, unknown>): number | undefined {
     if (b.n === undefined) return undefined;
-    if (typeof b.n !== "number" || !Number.isInteger(b.n) || b.n < 1 || b.n > REROLLS_PER_LABEL) {
-        throw new TrunkError(400, "不正なリクエスト", "badRequest");
-    }
+    if (!isIntIn(b.n, 1, REROLLS_PER_LABEL)) throw badRequest();
     return b.n;
 }
 
@@ -929,7 +925,7 @@ export function countPosts(photos: Photo[]): number {
 }
 
 function postKey(p: Photo): string {
-    const g = typeof p.groupId === "string" ? p.groupId.trim() : "";
+    const g = groupIdOf(p);
     return g ? `g:${g}` : `p:${p.id}`;
 }
 
@@ -991,7 +987,7 @@ export function buildLabel(p: Photo, others: Photo[], now: Date, rand: Rand = cr
     const c = coordsOf(p);
     const season = ym ? SEASONS[seasonOf(ym.m, !!c && c.lat < 0)] : undefined;
     const kind: LabelKind = milestone ? "milestone" : timeslot ? "timeslot" : season ? "season" : "place";
-    const g = typeof p.groupId === "string" ? p.groupId.trim() : "";
+    const g = groupIdOf(p);
     return {
         id: p.id,
         photoId: p.id,
@@ -1007,6 +1003,12 @@ export function buildLabel(p: Photo, others: Photo[], now: Date, rand: Rand = cr
         ...(g ? { groupId: groupKey(g) } : {}),
     };
 }
+
+/** 手持ちか貼った方から探す */
+const findLabel = (doc: TrunkDoc, id: string) => doc.pocket.find((l) => l.id === id) ?? doc.stuck.find((l) => l.id === id);
+
+/** 写真の束の id（束でなければ空） */
+const groupIdOf = (p: Photo | Record<string, unknown>): string => (typeof p.groupId === "string" ? p.groupId.trim() : "");
 
 /** 束の見分けに使う短い鍵（`groupId` は最大64文字。台帳を小さく保つ） */
 export const groupKey = (groupId: string) => `g:${shortHash(groupId.trim())}`;
@@ -1063,7 +1065,7 @@ export function dealInto(
     doc: TrunkDoc, label: TrunkLabel, limit: number, fingerprint: string, now: Date,
     opts: { siblingPlaces?: Set<string>; pro?: boolean } = {},
 ): { doc: TrunkDoc | null; outcome: DealOutcome } {
-    const existing = doc.pocket.find((l) => l.id === label.id) ?? doc.stuck.find((l) => l.id === label.id);
+    const existing = findLabel(doc, label.id);
     if (existing) {
         // 配り済みの写真がまた来た（再送）: 地名を見せてよいかを、今の写真で付け直す（同じ書き込み）。決まりは `placeOkNext`:
         // 付けるのは今の写真が誰にでも見える公開で（`label.placeOk`）撮影地がラベルと同じとき。束の兄弟（強い読み・
@@ -1071,7 +1073,7 @@ export function dealInto(
         const self = !!label.placeOk && placeKey(existing.place) === placeKey(label.place);
         const ok = self || (!!existing.placeOk && !!opts.siblingPlaces?.has(placeKey(existing.place)));
         const next = setPlaceOk(doc, (l) => l.id === label.id, () => ok);
-        const shown = next ? (next.pocket.find((l) => l.id === label.id) ?? next.stuck.find((l) => l.id === label.id)!) : existing;
+        const shown = next ? findLabel(next, label.id)! : existing;
         return { doc: next, outcome: { label: stripInternal(shown), coin: 0, fragment: 0 } };
     }
     const skip = (why: DealOutcome["labelSkipped"]) => ({ doc: null, outcome: noDeal(doc.receiveLabels ? why : "off") });
@@ -1164,8 +1166,7 @@ export function milestoneKey(l: TrunkLabel): string | null {
 }
 
 function withoutMilestone(l: TrunkLabel): TrunkLabel {
-    const { milestone: _m, ...rest } = l;
-    void _m;
+    const rest = omit(l, "milestone");
     return { ...rest, kind: rest.timeslot ? "timeslot" : rest.season ? "season" : "place" };
 }
 
@@ -1207,14 +1208,14 @@ export async function grantLabel(
     // **読むのは要るときだけ**: 再送で、配り済みのラベル（印つき）に当たり、今の写真では印を残せないとき。
     // そのときは一度書かずに戻り、兄弟を並べて上限まで読んでから、もう一度配りを通す（trunk の読みが1回増える）。
     // 再送でない回は兄弟を読まない（束の2枚目以降は `samePost` で配り済みには当たらない＝見せない側に倒す）
-    const g = typeof photo.groupId === "string" ? photo.groupId.trim() : "";
+    const g = groupIdOf(photo);
     let siblingPlaces: Set<string> | undefined;
     let outcome: DealOutcome = noDeal("error");
     let wroteOk = false;
     for (let pass = 0; pass < 2; pass++) {
         let needSiblings = false;
         await updateTrunk(uid, (doc) => {
-            const existing = doc.pocket.find((l) => l.id === label.id) ?? doc.stuck.find((l) => l.id === label.id);
+            const existing = findLabel(doc, label.id);
             const selfOk = !!label.placeOk && !!existing && placeKey(existing.place) === placeKey(label.place);
             if (opts.resend && g && siblingPlaces === undefined && existing?.placeOk && !selfOk) {
                 needSiblings = true;
@@ -1244,9 +1245,7 @@ export async function grantLabel(
     const kept = wroteOk ? await confirmWithin(uid, photo.id, deadline) : true;
     if (!kept && outcome.label) {
         // 外し直したら、応答の1枚も印なしにする（`GET /user/trunk` と食い違わせない）
-        const { placeOk: _o, ...rest } = outcome.label;
-        void _o;
-        outcome = { ...outcome, label: rest };
+        outcome = { ...outcome, label: omit(outcome.label, "placeOk") };
     }
     return outcome;
 }
@@ -1268,7 +1267,7 @@ export function camperOnPost(
     if (launch === null || !isCamperPhoto(photo, uid, launch)) return { doc: null, added: [] };
     const before = base.camper ?? emptyCamper();
     let c = before;
-    const g = typeof photo.groupId === "string" ? photo.groupId.trim() : "";
+    const g = groupIdOf(photo);
     if (newDeal && g.startsWith("trip-")) c = countTrip(c, groupKey(g), shotDayOf(photo), now);
     const photos = [photo, ...mine.filter((o) => o.id !== photo.id)].filter((p) => isCamperPhoto(p, uid, launch));
     const want = new Map(recordParts(c));
@@ -1287,15 +1286,7 @@ async function confirmWithin(uid: string, photoId: string, deadline?: number): P
         return true;
     });
     if (deadline === undefined) return confirm;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        return await Promise.race([
-            confirm,
-            new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), Math.max(0, deadline - Date.now())); }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    return withTimeout(confirm, Math.max(0, deadline - Date.now()), true);
 }
 
 /** 外側の待ち（`TRUNK_QUIET_LIMIT_MS`）より少し前に、確かめを待つのをやめる（配りの答えを時間切れにしない） */
@@ -1317,9 +1308,7 @@ export function placeOkNext(
 }
 
 /** そのラベル（手持ち・貼った方）に「地名を見せてよい」印があるか */
-function hasPlaceOk(doc: TrunkDoc, id: string): boolean {
-    return !!(doc.pocket.find((l) => l.id === id) ?? doc.stuck.find((l) => l.id === id))?.placeOk;
-}
+const hasPlaceOk = (doc: TrunkDoc, id: string) => !!findLabel(doc, id)?.placeOk;
 
 /**
  * 印を**付けた**あとに呼ぶ: 写真を強い読みで読み直し、もう見せてよくない（公開でない・無い・撮影地が違う）なら
@@ -1348,28 +1337,22 @@ export async function grantLabelForPhotoQuietly(uid: string, photoId: string, la
     // 2026-10-17 判断: 呼ぶ側（`photoUpdate.ts`）が「初めての公開」（`firstPublishedAt` を条件つきで書けた）
     // ときだけ呼ぶ。ここでは機能を出した日より前に作られた写真を落とす
     const deadline = Date.now() + TRUNK_QUIET_LIMIT_MS - CONFIRM_MARGIN_MS;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        return await Promise.race([
-            (async (): Promise<DealOutcome> => {
-                // **強い読み**（いま書いた公開の状態・撮影地を必ず見る）
-                const row = await getRow<Photo>(photoId, { strong: true });
-                // 持ち主の行だけ（読み直すあいだに消えた・別の人の行は配らない）
-                if (!row || (row.userId ?? row.uploadedBy) !== uid) return noDeal("draft");
-                if (!createdAfterLaunch(row)) return noDeal("notNew");
-                return grantLabel(uid, row, new Date(), cryptoRand, undefined, deadline);
-            })().catch((e): DealOutcome => {
-                console.error(`${label}: ラベルを配れませんでした（${uid}）:`, e);
-                return noDeal("error");
-            }),
-            new Promise<DealOutcome>((resolve) => {
-                timer = setTimeout(() => resolve(noDeal("timeout")), TRUNK_QUIET_LIMIT_MS);
-            }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    return dealQuietly(uid, label, async () => {
+        // **強い読み**（いま書いた公開の状態・撮影地を必ず見る）
+        const row = await getRow<Photo>(photoId, { strong: true });
+        // 持ち主の行だけ（読み直すあいだに消えた・別の人の行は配らない）
+        if (!row || (row.userId ?? row.uploadedBy) !== uid) return noDeal("draft");
+        if (!createdAfterLaunch(row)) return noDeal("notNew");
+        return grantLabel(uid, row, new Date(), cryptoRand, undefined, deadline);
+    });
 }
+
+/** 配りを上限つきで待つ。落ちたら記録だけして `error`、上限を越えたら `timeout`（配りは裏で続く） */
+const dealQuietly = (uid: string, label: string, deal: () => Promise<DealOutcome>): Promise<DealOutcome> =>
+    withTimeout(deal().catch((e): DealOutcome => {
+        console.error(`${label}: ラベルを配れませんでした（${uid}）:`, e);
+        return noDeal("error");
+    }), TRUNK_QUIET_LIMIT_MS, noDeal("timeout"));
 
 /** 機能を出した日より後に作られた写真か（作成の時刻が読めなければ、配らない側に倒す） */
 export function createdAfterLaunch(p: { createdAt?: unknown }): boolean {
@@ -1392,21 +1375,9 @@ export async function grantLabelQuietly(
 ): Promise<DealOutcome> {
     if (!uid || !isCountablePhoto(photo)) return noDeal("draft");
     if (opts.requireNew && !createdAfterLaunch(photo)) return noDeal("notNew");
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        return await Promise.race([
-            grantLabel(uid, photo, new Date(), cryptoRand, opts.photos, Date.now() + TRUNK_QUIET_LIMIT_MS - CONFIRM_MARGIN_MS,
-                { resend: !!opts.requireNew }).catch((e): DealOutcome => {
-                console.error(`${label}: ラベルを配れませんでした（${uid}）:`, e);
-                return noDeal("error");
-            }),
-            new Promise<DealOutcome>((resolve) => {
-                timer = setTimeout(() => resolve(noDeal("timeout")), TRUNK_QUIET_LIMIT_MS);
-            }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    const deadline = Date.now() + TRUNK_QUIET_LIMIT_MS - CONFIRM_MARGIN_MS;
+    return dealQuietly(uid, label, () =>
+        grantLabel(uid, photo, new Date(), cryptoRand, opts.photos, deadline, { resend: !!opts.requireNew }));
 }
 
 // ─── はじめての硬貨（2026-10-18 owner 承認） ─────────────────────
@@ -1534,8 +1505,7 @@ export async function welcomeCoins(uid: string, now: Date = new Date(), authTime
     await updateTrunk(uid, (doc) => {
         const r = welcomeInto(doc, verdict, now);
         result = r.result;
-        if (r.doc && !fitsBudget(r.doc)) throw new TrunkError(409, "トランクの容量がいっぱいです", "storage");
-        return r.doc;
+        return r.doc && withinBudget(r.doc);
     });
     return result;
 }
@@ -1600,8 +1570,7 @@ export async function rewardCoins(uid: string, kind: RewardKind, now: Date = new
     await updateTrunk(uid, (doc) => {
         const r = rewardInto(doc, kind, isSet, now);
         result = r.result;
-        if (r.doc && !fitsBudget(r.doc)) throw new TrunkError(409, "トランクの容量がいっぱいです", "storage");
-        return r.doc;
+        return r.doc && withinBudget(r.doc);
     });
     return result;
 }
@@ -1654,16 +1623,36 @@ function viewEquipped(e: Equipped) {
 export type PublicLabel = Omit<TrunkLabel, "groupId">;
 
 /** 束の印は配るときの見分けだけに使う（応答には出さない） */
-export function stripInternal(l: TrunkLabel): PublicLabel {
-    const { groupId: _g, ...rest } = l;
-    void _g;
-    return rest;
-}
+export const stripInternal = (l: TrunkLabel): PublicLabel => omit(l, "groupId");
 
 /** 手で返す失敗（`updateUserRow` の mutate から投げて、口で応答に直す） */
 class TrunkError extends Error {
     constructor(readonly status: number, message: string, readonly code: string) { super(message); }
 }
+const badRequest = () => new TrunkError(400, "不正なリクエスト", "badRequest");
+const badSettings = () => new TrunkError(400, "設定が正しくありません", "badRequest");
+const badPlace = () => new TrunkError(400, "置き場が正しくありません", "badPlace");
+const labelNotFound = () => new TrunkError(404, "ラベルが見つかりません", "notFound");
+
+/** 1行に入る形ならそのまま返す。越えるなら 409（黙って切り詰めない） */
+function withinBudget(doc: TrunkDoc, message = "トランクの容量がいっぱいです"): TrunkDoc {
+    if (!fitsBudget(doc)) throw new TrunkError(409, message, "storage");
+    return doc;
+}
+
+/** 手持ちのラベル。無ければ 404 */
+function pocketLabel(doc: TrunkDoc, id: string): TrunkLabel {
+    const label = doc.pocket.find((l) => l.id === id);
+    if (!label) throw labelNotFound();
+    return label;
+}
+
+/** このラベルの選びかけの作り直しを捨てる（使った回数は戻らない） */
+const dropPending = (doc: TrunkDoc, id: string) => (doc.pendingReroll?.labelId === id ? { pendingReroll: undefined } : {});
+
+/** このラベルを載せていたタグの枠を、おまかせに戻す */
+const dropTagPick = (doc: TrunkDoc, id: string) =>
+    (doc.tagPicks?.includes(id) ? { tagPicks: trimPicks(doc.tagPicks.map((p) => (p === id ? "" : p))) } : {});
 
 type Mutation = (doc: TrunkDoc, ctx: { pro: boolean; now: Date }) => TrunkDoc | null;
 
@@ -1672,8 +1661,7 @@ async function mutateTrunk(uid: string, pro: boolean, now: Date, fn: Mutation): 
     await updateTrunk(uid, (doc) => {
         const next = fn(doc, { pro, now });
         last = next ?? doc;
-        if (next && !fitsBudget(next)) throw new TrunkError(409, "トランクの容量がいっぱいです", "storage");
-        return next;
+        return next && withinBudget(next);
     });
     return last ?? parseTrunk(undefined);
 }
@@ -1685,7 +1673,7 @@ function body(event: { body?: string | null; isBase64Encoded?: boolean }): Recor
         const v = JSON.parse(decodeBody(event) ?? "");
         return v && typeof v === "object" && !Array.isArray(v) ? v : {};
     } catch {
-        throw new TrunkError(400, "不正なリクエスト", "badRequest");
+        throw badRequest();
     }
 }
 
@@ -1695,13 +1683,10 @@ function body(event: { body?: string | null; isBase64Encoded?: boolean }): Recor
  */
 export const stickMutation = (id: string, pos?: TrunkPos, slot?: number, take = false): Mutation => (doc) => {
     if (doc.stuck.some((l) => l.id === id)) return null;
-    const label = doc.pocket.find((l) => l.id === id);
-    if (!label) throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+    const label = pocketLabel(doc, id);
     if (doc.stuck.length >= STUCK_MAX) throw new TrunkError(409, "トランクがいっぱいです", "full");
     // 作り直しの候補（`cs`）は貼ったら消す（#706・選べるのは手持ちの間だけ）。回数（`rr`）は残す
-    const { slot: _s, cs: _c, ...plain } = label;
-    void _s;
-    void _c;
+    const plain = omit(label, "slot", "cs");
     // 置き場があればそれ（番号は付けない）。無ければ、送られたおまかせの置き場の番号（2026-10-19・アプリが貼るたびに決める）。
     // **いま貼ってあるラベルがもう使っている番号は書かない**（古い画面・別の端末から重ならないように）。
     // ただし `take`（置き場が全部埋まっていて、いちばん古い番号つきのラベルから番号を移す）のときは、
@@ -1709,20 +1694,13 @@ export const stickMutation = (id: string, pos?: TrunkPos, slot?: number, take = 
     const owner = slot !== undefined && !pos ? doc.stuck.find((l) => !l.pos && l.slot === slot) : undefined;
     const write = !pos && slot !== undefined && (!owner || take);
     const stuck = pos ? { ...plain, pos } : write ? { ...plain, slot } : plain;
-    const rest = write && owner
-        ? doc.stuck.map((l) => {
-            if (l !== owner) return l;
-            const { slot: _o, ...freed } = l;
-            void _o;
-            return freed;
-        })
-        : doc.stuck;
+    const rest = write && owner ? doc.stuck.map((l) => (l === owner ? omit(l, "slot") : l)) : doc.stuck;
     return {
         ...doc,
         pocket: doc.pocket.filter((l) => l.id !== id),
         stuck: [stuck, ...rest],
         // 選びかけの作り直しは手持ちのラベルだけのもの。貼ったら捨てる（使った回数は戻らない）
-        ...(doc.pendingReroll?.labelId === id ? { pendingReroll: undefined } : {}),
+        ...dropPending(doc, id),
     };
 };
 
@@ -1731,19 +1709,18 @@ export const stickMutation = (id: string, pos?: TrunkPos, slot?: number, take = 
  * 手持ちのラベルは 409 `notStuck`（先に貼る）・どこにも無ければ 404
  */
 export const placeMutation = (id: string, pos: TrunkPos | undefined): Mutation => (doc) => {
-    if (!pos) throw new TrunkError(400, "置き場が正しくありません", "badPlace");
+    if (!pos) throw badPlace();
     const label = doc.stuck.find((l) => l.id === id);
     if (!label) {
         if (doc.pocket.some((l) => l.id === id)) throw new TrunkError(409, "まだ貼っていないラベルです", "notStuck");
-        throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+        throw labelNotFound();
     }
     // 面を移すのも置き直し（2026-12-11）。背面へ移したラベルは正面の番号の数え方では置き場つきと同じに数える
     // （アプリの `TrunkPlacement.layout`）ので、ほかのおまかせのラベルは動かない＝番号を書き直さない
     const cur = label.pos;
     if (cur && cur.x === pos.x && cur.y === pos.y && cur.rot === pos.rot && isBackLabel(label) === (pos.side === "back")) return null;
-    const { slot: _s, ...plain } = label;
-    void _s;
-    return { ...doc, stuck: doc.stuck.map((l) => (l.id === id ? { ...plain, pos } : l)) };
+    const placed = { ...omit(label, "slot"), pos };
+    return { ...doc, stuck: doc.stuck.map((l) => (l.id === id ? placed : l)) };
 };
 
 /**
@@ -1753,17 +1730,14 @@ export const placeMutation = (id: string, pos: TrunkPos | undefined): Mutation =
 export const unstickMutation = (id: string, slots: Record<string, number> = {}): Mutation => (doc, { pro }) => {
     if (doc.pocket.some((l) => l.id === id)) return null;
     const label = doc.stuck.find((l) => l.id === id);
-    if (!label) throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+    if (!label) throw labelNotFound();
     if (doc.pocket.length >= pocketLimit(pro)) throw new TrunkError(409, "手持ちがいっぱいです", "full");
-    const { pos: _p, slot: _s, ...rest } = label;
-    void _p;
-    void _s;
     const plain = {
         ...doc,
         stuck: doc.stuck.filter((l) => l.id !== id),
-        pocket: [rest, ...doc.pocket],
+        pocket: [omit(label, "pos", "slot"), ...doc.pocket],
         // 2026-11-08: タグに載せていたラベルをはがしたら、その枠はおまかせに戻す（貼り直しても勝手に戻さない）
-        ...(doc.tagPicks?.includes(id) ? { tagPicks: trimPicks(doc.tagPicks.map((p) => (p === id ? "" : p))) } : {}),
+        ...dropTagPick(doc, id),
     };
     // 2026-10-19: ずれるラベルにおまかせの置き場の番号を、はがすのと同じ1回で書く（置き場つきのラベル・
     // はがす1枚・どこにも無い id には書かない）。番号を書くと容量を越えるなら、番号なしではがす（はがせない、をしない）
@@ -1897,11 +1871,11 @@ export const equipMutation = (b: Record<string, unknown>): Mutation => (doc) => 
 
 /** 手持ちから削除（貼ったものは消せない） */
 export const removeMutation = (id: string): Mutation => (doc) => {
-    if (!doc.pocket.some((l) => l.id === id)) throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+    if (!doc.pocket.some((l) => l.id === id)) throw labelNotFound();
     return {
         ...doc,
         pocket: doc.pocket.filter((l) => l.id !== id),
-        ...(doc.pendingReroll?.labelId === id ? { pendingReroll: undefined } : {}),
+        ...dropPending(doc, id),
     };
 };
 
@@ -1924,8 +1898,7 @@ export const removeMutation = (id: string): Mutation => (doc) => {
  */
 export const rerollMutation = (id: string, n: number | undefined, seeds: number[]): Mutation => (doc, { pro, now }) => {
     if (n === undefined && !pro) throw new TrunkError(403, "Pro の機能です", "proOnly");
-    const label = doc.pocket.find((l) => l.id === id);
-    if (!label) throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+    const label = pocketLabel(doc, id);
     const used = label.rr ?? 0;
     if (n === undefined) {
         if (doc.pendingReroll) {
@@ -1955,8 +1928,7 @@ export const rerollMutation = (id: string, n: number | undefined, seeds: number[
  * 選びかけ（古いアプリ）はこのラベルのものなら外す。2026-10-17 判断: 作り直しのあとに Pro が切れても選べる
  */
 export const chooseMutation = (id: string, seed: unknown): Mutation => (doc) => {
-    const label = doc.pocket.find((l) => l.id === id);
-    if (!label) throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+    const label = pocketLabel(doc, id);
     const pending = doc.pendingReroll?.labelId === id ? doc.pendingReroll : undefined;
     if (!pending && !label.cs?.length) throw new TrunkError(404, "作り直しの候補がありません", "noPending");
     if (!isSeed(seed) || (seed !== label.seed && !label.cs?.includes(seed) && !pending?.seeds.includes(seed))) {
@@ -1981,7 +1953,7 @@ export const customMutation = (id: string, cu: TrunkCustom): Mutation => (doc) =
     const label = doc.pocket.find((l) => l.id === id);
     if (!label) {
         if (doc.stuck.some((l) => l.id === id)) throw new TrunkError(409, "貼ったラベルです", "notInPocket");
-        throw new TrunkError(404, "ラベルが見つかりません", "notFound");
+        throw labelNotFound();
     }
     if (label.cu && label.cu.shape === cu.shape && label.cu.palette === cu.palette && label.cu.art === cu.art) return null;
     if (doc.custom.t < 1) throw new TrunkError(409, "好きなデザインで作れる回数がありません", "noCustom");
@@ -1989,7 +1961,7 @@ export const customMutation = (id: string, cu: TrunkCustom): Mutation => (doc) =
         ...doc,
         pocket: doc.pocket.map((l) => (l.id === id ? { ...l, cu } : l)),
         custom: { ...doc.custom, t: doc.custom.t - 1 },
-        ...(doc.pendingReroll?.labelId === id ? { pendingReroll: undefined } : {}),
+        ...dropPending(doc, id),
     };
 };
 
@@ -2018,14 +1990,14 @@ export const modelMutation = (model: unknown): Mutation => (doc, { pro }) => {
  */
 export const settingsMutation = (b: Record<string, unknown>, ticketOk = true): Mutation => (doc) => {
     const keys = ["receiveLabels", "showTrunk", "ticket", "tagPicks"].filter((k) => k in b);
-    if (keys.length === 0) throw new TrunkError(400, "設定が正しくありません", "badRequest");
+    if (keys.length === 0) throw badSettings();
     const next: TrunkDoc = { ...doc };
     if ("receiveLabels" in b) {
-        if (typeof b.receiveLabels !== "boolean") throw new TrunkError(400, "設定が正しくありません", "badRequest");
+        if (typeof b.receiveLabels !== "boolean") throw badSettings();
         next.receiveLabels = b.receiveLabels;
     }
     if ("showTrunk" in b) {
-        if (typeof b.showTrunk !== "boolean") throw new TrunkError(400, "設定が正しくありません", "badRequest");
+        if (typeof b.showTrunk !== "boolean") throw badSettings();
         next.showTrunk = b.showTrunk;
     }
     if ("ticket" in b) {
@@ -2038,10 +2010,10 @@ export const settingsMutation = (b: Record<string, unknown>, ticketOk = true): M
         const picks = b.tagPicks;
         if (!Array.isArray(picks) || picks.length > TAG_PICKS_MAX
             || !picks.every((p) => typeof p === "string" && (p === "" || p === TAG_PICK_NONE || LABEL_ID_RE.test(p)))) {
-            throw new TrunkError(400, "設定が正しくありません", "badRequest");
+            throw badSettings();
         }
         const ids = (picks as string[]).filter((p) => p !== "" && p !== TAG_PICK_NONE);
-        if (new Set(ids).size !== ids.length) throw new TrunkError(400, "設定が正しくありません", "badRequest");
+        if (new Set(ids).size !== ids.length) throw badSettings();
         const names = new Set<string>();
         for (const id of ids) {
             const l = doc.stuck.find((x) => x.id === id);
@@ -2104,9 +2076,8 @@ export function revokeFrom(
         ...(dropLabel && label ? {
             pocket: doc.pocket.filter((l) => l.id !== label.id),
             stuck: doc.stuck.filter((l) => l.id !== label.id),
-            ...(doc.pendingReroll?.labelId === label.id ? { pendingReroll: undefined } : {}),
-            // タグに載せていたラベルが取り消されたら、その枠もおまかせに戻す（`unstickMutation` と同じ）
-            ...(doc.tagPicks?.includes(label.id) ? { tagPicks: trimPicks(doc.tagPicks.map((p) => (p === label.id ? "" : p))) } : {}),
+            ...dropPending(doc, label.id),
+            ...dropTagPick(doc, label.id),
             // 好きなデザインで作るまでの進みも1投稿ぶん戻す（#706・権利は使っていなければ1つ減らす）
             custom: rewindCustom(doc.custom, label.id),
         } : {}),
@@ -2132,10 +2103,7 @@ export function setPlaceOk(doc: TrunkDoc, match: (l: TrunkLabel) => boolean, ok:
         const want = ok(l);
         if (!!l.placeOk === want) return l;
         changed = true;
-        if (want) return { ...l, placeOk: true };
-        const { placeOk: _o, ...rest } = l;
-        void _o;
-        return rest;
+        return want ? { ...l, placeOk: true } : omit(l, "placeOk");
     };
     const next = { ...doc, pocket: doc.pocket.map(fix), stuck: doc.stuck.map(fix) };
     return changed ? next : null;
@@ -2162,7 +2130,7 @@ async function groupSiblings(uid: string, group: string, exceptId: string): Prom
     publicPlaces: Set<string>;
 }> {
     const ids = (await listMyPhotos(uid))
-        .filter((o) => o.id !== exceptId && typeof o.groupId === "string" && o.groupId.trim() === group)
+        .filter((o) => o.id !== exceptId && groupIdOf(o) === group)
         .map((o) => o.id);
     let remains = false;
     const publicPlaces = new Set<string>();
@@ -2182,7 +2150,7 @@ async function groupSiblings(uid: string, group: string, exceptId: string): Prom
  * 読みが落ちた兄弟は根拠にしない
  */
 async function strongSiblingPlaces(uid: string, group: string, exceptId: string, listed: Photo[]): Promise<Set<string>> {
-    const ids = listed.filter((o) => o.id !== exceptId && typeof o.groupId === "string" && o.groupId.trim() === group)
+    const ids = listed.filter((o) => o.id !== exceptId && groupIdOf(o) === group)
         .map((o) => o.id).slice(0, STALE_READ_MAX);
     const out = new Set<string>();
     await Promise.all(ids.map(async (id) => {
@@ -2204,34 +2172,27 @@ async function strongSiblingPlaces(uid: string, group: string, exceptId: string,
 export async function revokeLabelQuietly(uid: string, photo: Record<string, unknown>, label: string): Promise<void> {
     const photoId = typeof photo.id === "string" ? photo.id : "";
     if (!uid || !photoId) return;
-    const g = typeof photo.groupId === "string" ? photo.groupId.trim() : "";
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        await Promise.race([
-            (async () => {
-                const sib = g ? await groupSiblings(uid, g, photoId) : { remains: false, publicPlaces: new Set<string>() };
-                await updateTrunk(uid, (doc, exists) => {
-                    if (!exists) return null;
-                    const revoked = revokeFrom(doc, {
-                        photoId,
-                        ...(g ? { group: groupKey(g), groupRemains: sib.remains } : {}),
-                        postedAt: photo.firstPublishedAt ?? photo.createdAt,
-                    }, new Date());
-                    // 取り消されずに残ったラベルは、地名を見せてよい印を外す（同じ書き込みに相乗り）。
-                    // 束は、誰にでも見える公開の兄弟が同じ撮影地で残っているときだけ印を残す
-                    const base = revoked ?? doc;
-                    // 写真そのものは消えた・隠れた（self なし）。残すのは強い読みの兄弟が根拠になるときだけ（`placeOkNext`）
-                    const fixed = setPlaceOk(base, labelMatcher(photoId, g), (l) => placeOkNext(l, undefined, uid, sib.publicPlaces));
-                    return fixed ?? revoked;
-                });
-            })().catch((e) => {
-                console.error(`${label}: ラベルを取り消せませんでした（${uid}）:`, e);
-            }),
-            new Promise<void>((resolve) => { timer = setTimeout(resolve, TRUNK_QUIET_LIMIT_MS); }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    const g = groupIdOf(photo);
+    const work = async () => {
+        const sib = g ? await groupSiblings(uid, g, photoId) : { remains: false, publicPlaces: new Set<string>() };
+        await updateTrunk(uid, (doc, exists) => {
+            if (!exists) return null;
+            const revoked = revokeFrom(doc, {
+                photoId,
+                ...(g ? { group: groupKey(g), groupRemains: sib.remains } : {}),
+                postedAt: photo.firstPublishedAt ?? photo.createdAt,
+            }, new Date());
+            // 取り消されずに残ったラベルは、地名を見せてよい印を外す（同じ書き込みに相乗り）。
+            // 束は、誰にでも見える公開の兄弟が同じ撮影地で残っているときだけ印を残す
+            const base = revoked ?? doc;
+            // 写真そのものは消えた・隠れた（self なし）。残すのは強い読みの兄弟が根拠になるときだけ（`placeOkNext`）
+            const fixed = setPlaceOk(base, labelMatcher(photoId, g), (l) => placeOkNext(l, undefined, uid, sib.publicPlaces));
+            return fixed ?? revoked;
+        });
+    };
+    await withTimeout(work().catch((e) => {
+        console.error(`${label}: ラベルを取り消せませんでした（${uid}）:`, e);
+    }), TRUNK_QUIET_LIMIT_MS, undefined);
 }
 
 /**
@@ -2247,38 +2208,31 @@ export async function refreshLabelPlaceQuietly(
     uid: string, photoId: string, before: Record<string, unknown>, label: string,
 ): Promise<void> {
     if (!uid || !photoId) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        await Promise.race([
-            (async () => {
-                const after = await getRow(photoId, { strong: true });
-                if (!placeOkMayChange(before, after)) return;
-                const row = after ?? before;
-                const g = typeof row.groupId === "string" ? row.groupId.trim() : "";
-                const sib = g ? await groupSiblings(uid, g, photoId) : { remains: false, publicPlaces: new Set<string>() };
-                const match = labelMatcher(photoId, g);
-                let added = false;
-                await updateTrunk(uid, (doc, exists) => {
-                    if (!exists) return null;
-                    // 付けるのはこの写真で確かめたときだけ・兄弟は残す根拠にだけなる（`placeOkNext`）
-                    const next = setPlaceOk(doc, match, (l) => placeOkNext(l, after, uid, sib.publicPlaces));
-                    added = !!next && [...next.pocket, ...next.stuck].some((l) => match(l) && l.placeOk
-                        && !([...doc.pocket, ...doc.stuck].find((d) => d.id === l.id)?.placeOk));
-                    return next;
-                });
-                // 付けた回だけ、書いたあとに写真を読み直して確かめる（この読みと書きのあいだに絞る編集が終わっていた・凍結で遅れた）。
-                // 束の兄弟は根拠にしない（`confirmPlaceOk`）。確かめが落ちても記録だけ
-                if (added) await confirmPlaceOk(uid, photoId, match).catch((e) => {
-                    console.error(`${label}: 付けた印の確かめに失敗しました（${uid}）:`, e);
-                });
-            })().catch((e) => {
-                console.error(`${label}: ラベルの地名の印を付け直せませんでした（${uid}）:`, e);
-            }),
-            new Promise<void>((resolve) => { timer = setTimeout(resolve, TRUNK_QUIET_LIMIT_MS); }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    const work = async () => {
+        const after = await getRow(photoId, { strong: true });
+        if (!placeOkMayChange(before, after)) return;
+        const row = after ?? before;
+        const g = groupIdOf(row);
+        const sib = g ? await groupSiblings(uid, g, photoId) : { remains: false, publicPlaces: new Set<string>() };
+        const match = labelMatcher(photoId, g);
+        let added = false;
+        await updateTrunk(uid, (doc, exists) => {
+            if (!exists) return null;
+            // 付けるのはこの写真で確かめたときだけ・兄弟は残す根拠にだけなる（`placeOkNext`）
+            const next = setPlaceOk(doc, match, (l) => placeOkNext(l, after, uid, sib.publicPlaces));
+            added = !!next && [...next.pocket, ...next.stuck].some((l) => match(l) && l.placeOk
+                && !([...doc.pocket, ...doc.stuck].find((d) => d.id === l.id)?.placeOk));
+            return next;
+        });
+        // 付けた回だけ、書いたあとに写真を読み直して確かめる（この読みと書きのあいだに絞る編集が終わっていた・凍結で遅れた）。
+        // 束の兄弟は根拠にしない（`confirmPlaceOk`）。確かめが落ちても記録だけ
+        if (added) await confirmPlaceOk(uid, photoId, match).catch((e) => {
+            console.error(`${label}: 付けた印の確かめに失敗しました（${uid}）:`, e);
+        });
+    };
+    await withTimeout(work().catch((e) => {
+        console.error(`${label}: ラベルの地名の印を付け直せませんでした（${uid}）:`, e);
+    }), TRUNK_QUIET_LIMIT_MS, undefined);
 }
 
 // ─── 人のトランク（2026-10-18 owner「他の人のトランクの中身とか見れたら楽しい」）──────────
@@ -2451,7 +2405,7 @@ export function stalePlaceOkCandidates(doc: TrunkDoc, photos: Record<string, unk
     const byId = new Map(photos.map((p) => [String(p.id), p]));
     const byGroup = new Map<string, Record<string, unknown>[]>();
     for (const p of photos) {
-        const g = typeof p.groupId === "string" ? p.groupId.trim() : "";
+        const g = groupIdOf(p);
         if (!g) continue;
         const k = groupKey(g);
         byGroup.set(k, [...(byGroup.get(k) ?? []), p]);
@@ -2595,6 +2549,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
         }
         const pro = isPro(me, now.getTime());
         const side = sideViewOf(event);
+        const change = async (fn: Mutation) => ok(view(await mutateTrunk(uid, pro, now, fn), pro, now, side));
         if (route === "GET /user/trunk") {
             const [rows, photos] = await Promise.all([
                 readTrunkRows(uid),
@@ -2633,8 +2588,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             return ok({ ...view(doc, pro, now, side), posts });
         }
         if (route === "PUT /user/trunk/model") {
-            const doc = await mutateTrunk(uid, pro, now, modelMutation(body(event).model));
-            return ok(view(doc, pro, now, side));
+            return await change(modelMutation(body(event).model));
         }
         if (route === "PUT /user/trunk/settings") {
             const b = body(event);
@@ -2646,8 +2600,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
                     ticketOk = isOwnPublicPhoto(await getRow(photoId, { strong: true }), uid);
                 }
             }
-            const doc = await mutateTrunk(uid, pro, now, settingsMutation(b, ticketOk));
-            return ok(view(doc, pro, now, side));
+            return await change(settingsMutation(b, ticketOk));
         }
         if (route === "POST /user/trunk/gacha") {
             const out: { result?: GachaResult } = {};
@@ -2659,8 +2612,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             return jsonError(409, "かけらが足りません", "notEnoughFragments");
         }
         if (route === "PUT /user/trunk/equip") {
-            const doc = await mutateTrunk(uid, pro, now, equipMutation(body(event)));
-            return ok(view(doc, pro, now, side));
+            return await change(equipMutation(body(event)));
         }
         if (typeof id !== "string" || !LABEL_ID_RE.test(id)) return jsonError(400, "不正なリクエスト", "badRequest");
         let fn: Mutation;
@@ -2684,8 +2636,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             case "POST /user/trunk/labels/{id}/reroll/choose": fn = chooseMutation(id, body(event).seed); break;
             default: return jsonError(404, "見つかりません", "notFound");
         }
-        const doc = await mutateTrunk(uid, pro, now, fn);
-        return ok(view(doc, pro, now, side));
+        return await change(fn);
     } catch (e) {
         if (e instanceof TrunkError) return jsonError(e.status, e.message, e.code);
         if (e instanceof UserListError) return jsonError(503, "混み合っています。もう一度お試しください", "busy");
@@ -2753,9 +2704,7 @@ async function updateTrunks(list: TrunkUpdate[]): Promise<void> {
             if (!next) return;
             const before = serializeRows(doc);
             if (!camper && next.camperOnly) {
-                const { camperOnly: _c, ...rest } = next;
-                void _c;
-                next = rest;
+                next = omit(next, "camperOnly");
             } else if (camper && !rows.main && JSON.stringify(serializeRows(next).main) !== JSON.stringify(before.main)) {
                 next = { ...next, camperOnly: true };
             }
@@ -2909,9 +2858,7 @@ export async function readMyCamper(uid: string, now: Date = new Date()) {
                     added = g.added;
                     c = g.camper;
                     if (!g.added.length) return null;
-                    const nd: TrunkDoc = { ...doc, camper: g.camper };
-                    if (!fitsBudget(nd)) throw new TrunkError(409, "トランクの容量がいっぱいです", "storage");
-                    return nd;
+                    return withinBudget({ ...doc, camper: g.camper });
                 },
             }]);
         }
@@ -2985,9 +2932,7 @@ export async function visitCamper(me: string, target: string, now: Date = new Da
                 const g = grantParts(next, recordParts(next), now);
                 added = g.added;
                 if (g.camper === cur) return null;
-                const nd: TrunkDoc = { ...doc, camper: g.camper };
-                if (!fitsBudget(nd)) throw new TrunkError(409, "トランクの容量がいっぱいです", "storage");
-                return nd;
+                return withinBudget({ ...doc, camper: g.camper });
             },
         }]);
     }
@@ -3039,9 +2984,7 @@ export async function giftCamper(me: string, target: string, now: Date = new Dat
                 const withGift: CamperDoc = { ...cur, gifts: [{ from: me, part: want, at }, ...cur.gifts] };
                 const g = want ? grantParts(withGift, new Map([[want, me]]), now) : { camper: withGift, added: [] };
                 part = g.added[0] ?? "";
-                const nd: TrunkDoc = { ...doc, camper: g.camper };
-                if (!fitsBudget(nd)) throw new TrunkError(409, "相手の車がいっぱいです", "storage");
-                return nd;
+                return withinBudget({ ...doc, camper: g.camper }, "相手の車がいっぱいです");
             },
         },
     ]);
@@ -3070,9 +3013,7 @@ export async function firewoodCamper(me: string, target: string, now: Date = new
             count = g.camper.wood.length;
             parts = g.added;
             if (g.camper === cur) return null;
-            const nd: TrunkDoc = { ...doc, camper: g.camper };
-            if (!fitsBudget(nd)) throw new TrunkError(409, "トランクの容量がいっぱいです", "storage");
-            return nd;
+            return withinBudget({ ...doc, camper: g.camper });
         },
     }]);
     const part = parts.find((id) => id === CAMPER_WOOD.part);

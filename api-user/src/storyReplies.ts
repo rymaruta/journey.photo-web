@@ -4,6 +4,7 @@ import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { v4 as uuidv4 } from "uuid";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getRow } from "./getRow";
+import { withTimeout } from "./withTimeout";
 import { getUserId, jsonError, json, NO_STORE, readJsonBody } from "./http";
 import { pushNotification, displayNameOf, DEFAULT_NAME, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME } from "./notify";
 import { truncate, sanitizeText } from "./sanitize";
@@ -106,16 +107,6 @@ export const storyRepliesId = (storyId: string) => `storyreplies#${storyId}`;
 
 /** DM への写しを待つ時間の上限（テストで縮められるよう、書き換えられる入れ物にしてある） */
 export const storyReplyTimeouts = { mirrorMs: 3000 };
-
-/** `p` が `ms` 以内に終わらなければ `fallback`。**`p` は止めない**（裏で続く）。タイマーは必ず片付ける */
-async function withTimeout<T, F>(p: Promise<T>, ms: number, fallback: F): Promise<T | F> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        return await Promise.race([p, new Promise<F>((resolve) => { timer = setTimeout(() => resolve(fallback), ms); })]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
-}
 
 /** `next` を足しても収まるように、**古い方から**落とす件数を返す */
 export function overBudgetCount(existing: readonly StoryReply[], next: StoryReply): number {
