@@ -25,24 +25,13 @@ function markerId(photoId: string, userId: string): string {
     return `like#${photoId}#${userId}`;
 }
 
-// 「自分がいいねした写真」の一覧（`likes#<uid>`）。
-//
-// **マーカーだけでは一覧を作れない。** このテーブルにソートキーは無いので
-// `like#<写真ID>#<自分>` を前方一致で列挙できず、全表 Scan しか手が無い。
-// `following#<uid>` と同じ形（新しい順のリスト＋`rev`）で1行持つ。
-//
-// 無かった頃は「いいねした写真」のページが**この端末の localStorage しか
-// 見ておらず**、スマホで押して PC で開くと0件だった（写真ページは
-// マーカーを見るので「いいね済み」と出る＝同じアカウントで食い違う）。
+// 「自分がいいねした写真」の一覧（`likes#<uid>`・新しい順のリスト＋`rev`）。
+// マーカーは前方一致で列挙できないので、別に1行持つ。
 const likesId = (uid: string) => `likes#${uid}`;
 
 /**
- * 一覧に残す上限。**溢れるのは古い方。**
- *
- * ⚠️ 溢れても「いいね済みかどうか」は変わらない——判定は**マーカー**
- * （`GET /user/likes/{id}`）が持つ。この一覧から判定すると、溢れた写真の
- * ハートが空に見え、押すと解除が飛ぶ（`LIM-1` と同じ壊れ方）。
- * ここが決めるのは「いいねした写真」のページが何件まで遡れるか だけ。
+ * 一覧に残す上限。**溢れるのは古い方。** 決めるのは「いいねした写真」の頁が何件まで遡れるかだけ。
+ * ⚠️ いいね済みかは**マーカー**で見る。この一覧で見ると、溢れた写真のハートが空に見え、押すと解除が飛ぶ。
  */
 const LIKED_MAX = 1000;
 
@@ -50,16 +39,8 @@ const LIKED_MAX = 1000;
 const isPhotoId = (x: string) => x.length > 0 && x.length <= 128 && !x.includes("#");
 
 /**
- * 一覧を書き換える。**失敗しても、いいねそのものは失敗させない。**
- *
- * いいねの本体はマーカー（判定）と `likes` 属性（公開の数）と通知で、
- * この一覧は表示用の索引。ここで 500 にすると**索引1行のために
- * 通知ごといいねを落とす**ことになる（`follow.ts` の
- * `updateFollowersQuietly` が同じ理由で同じ判断をしている）。
- *
- * 欠けたときの出口は2つ: 押した端末では localStorage に残るので
- * その端末の一覧には出る／既にいいね済みの POST（冪等経路）でも
- * 足し直すので、状態がずれた端末から押すと直る。
+ * 一覧を書き換える。**失敗しても、いいねそのものは失敗させない**（表示用の索引なので）。
+ * 欠けても、既にいいね済みの POST で足し直す。
  */
 async function noteLiked(userId: string, photoId: string, add: boolean): Promise<void> {
     try {
@@ -72,16 +53,8 @@ async function noteLiked(userId: string, photoId: string, add: boolean): Promise
 /**
  * 「この失敗は、書き込みが**適用されていない**と言い切れるか」。
  *
- * マーカーとカウンタは別々の書き込みなので、片方が落ちたらもう片方を
- * 戻さないと食い違う。ところが「どんな失敗でも戻す」にすると、
- * タイムアウトや応答の取りこぼし——**適用されたかどうか分からない**失敗
- * ——でも戻してしまう。いいねの場合、実際には +1 されているのに
- * マーカーだけ消えるので、本人が取り消しても `attribute_exists(id)` に
- * 引っかかって減らせない。つまり**誰にも直せない +1** が残る。
- *
- * だから戻すのは「適用されていないと言い切れる」失敗だけにする。
- * 分からない失敗ではマーカーを残す。それで必ず直るわけではないが、
- * 消すと「誰にも減らせない +1」で確実に詰むので、まだ動かせる方を選ぶ。
+ * 戻してよいのは、言い切れる失敗だけ。タイムアウトなど**どちらか分からない**失敗でマーカーを消すと、
+ * 実際には +1 されていたとき、誰にも減らせない数が残る。分からないときはマーカーを残す。
  */
 function definitelyNotApplied(e: unknown): boolean {
     const name = (e as { name?: string }).name ?? "";
@@ -103,19 +76,8 @@ function definitelyNotApplied(e: unknown): boolean {
 }
 
 /**
- * いいね数を読む。**公開されている写真でなければ null。**
- *
- * `likes` だけを見ていたので、**非公開に戻した写真のいいね数が
- * 未認証で読めた**（このルートは公開）。存在と人気度が漏れるうえ、
- * 「不適切な反応が付いたので非公開にする」が効かない。
- *
- * 書き込み側（`likePhoto`）は最初から
- * `attribute_exists(src) AND (attribute_not_exists(published) OR published = true)
- *  AND attribute_not_exists(story)` を条件にしていて、
- * `getComments` も同じ理由で同じ判定を入れてある。**読み取りだけ
- * 素通しだった**ので、そこへ揃える。
- *
- * `published` が無い古い行は公開扱い（一覧・書き込み側と同じ）。
+ * いいね数を読む。**公開されている写真でなければ null**（未認証の口から、非公開に戻した写真の数を出さない）。
+ * 書き込み側の条件・`getComments` と同じ判定。`published` が無い古い行は公開扱い。
  */
 async function readLikeCount(photoId: string, viewerId?: string): Promise<number | null> {
     const item = await getRow<{
@@ -146,27 +108,12 @@ export const getLikeCount: APIGatewayProxyHandlerV2 = async (event) => {
 };
 
 // GET /user/likes/{id} — 自分がこの写真にいいねしているか（認証必要）。
-// 応答は `{ liked: boolean, count?: number }`。`count` は写真を見てよい相手のときだけ（S-1）
+// 応答は `{ liked: boolean, count?: number }`。`count` は写真を見てよい相手のときだけ
 //
-// 公開の getLikeCount に混ぜてはいけない。あちらは共有キャッシュに
-// 載せている（public, s-maxage=30）ので、利用者ごとに違う liked を
-// 入れると他人の状態が配られる。別のエンドポイントに分ける。
-//
-// なぜ必要か: これまでフロントは「いいね済みか」を端末のお気に入り
-// （localStorage）だけで判断していた。未ログインで押した状態のまま
-// ログインすると、次の一押しが DELETE になって取り消し扱いになり、
-// 投稿者にいいねも通知も届かない。別の端末では逆に、いいね済みの写真が
-// 未いいねに見える。サーバーの真値を返す口を用意する。
+// 公開の getLikeCount に混ぜてはいけない。あちらは共有キャッシュに載るので、他人の状態が配られる。
 /**
  * GET /user/likes — 自分がいいねした写真のID一覧（新しい順）。
- *
- * 「いいねした写真」のページはこれまで**この端末の localStorage しか
- * 見ていなかった**ので、別の端末で押したぶんは0件に見えた
- * （同じ写真のページは「いいね済み」と出るので、同じアカウントで食い違う）。
- *
- * **返すのは ID だけ。** 写真の中身は画面が既に持っている一覧から引く
- * （ここで写真を引くと、1000件のいいねに対して GetItem が1000回になる）。
- * 非公開になった写真のIDも混ざりうるが、画面側の一覧に居ないので出ない。
+ * **返すのは ID だけ**（写真の中身は画面が持っている一覧から引く）。非公開になった写真のIDも混ざりうる。
  */
 export const getMyLikes: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {
     const userId = getUserId(event);
@@ -212,15 +159,10 @@ export const getMyLike: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
 /**
  * 写真の `likes` を +1 する条件つき更新の引数。
  *
- * attribute_exists(src) が「写真であること」の判定。これが無いと
- * notifs#<相手のsub> や comments#<写真ID> といった内部の文書にも
- * likes 属性を書き込めてしまった（同じテーブルに同居しているため）。
- *
- * **公開範囲（`audience`）も条件に入れる**（S-1）。
- *   - `audience` 未指定 … 公開の写真だけ通す（今までの経路。読み取りは増えない）
- *   - `audience` 指定   … 読んだときと同じ公開範囲のままなら通す。
- *     判定（フォロー・親しい友達）は条件式に書けないので、呼び手が
- *     `canViewPhoto` で確かめてから、**その間に変わっていないこと**だけをここで見る
+ * attribute_exists(src) が「写真であること」の判定（同じテーブルの内部の文書に書き込ませない）。
+ * **公開範囲（`audience`）も条件に入れる。**
+ *   - `audience` 未指定 … 公開の写真だけ通す
+ *   - `audience` 指定   … 読んだときと同じ公開範囲のままなら通す（見せてよいかは、呼ぶ側が先に `canViewPhoto` で見る）
  */
 function incrementArgs(photoId: string, audience?: string) {
     return {
@@ -311,13 +253,8 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 await noteLiker(photoId, userId, true);
                 const cur = await readLikeCount(photoId, userId);
                 if (cur === null) {
-                    // **「もう見えない」ことと「あなたのいいねは残っている」ことを
-                    // 分けて伝える。** ここに来るのはマーカーが**既にある**
-                    // 経路なので、数字は出せなくても状態は分かる。
-                    // 伝えないと、クライアントは「付かなかった」と読んで
-                    // 画面を未いいねに戻す——サーバーにはマーカーがあるので、
-                    // 押し直しても同じ 404 で**永久に外せなくなる**
-                    // （解除の DELETE は通るのに、画面がその導線を出さない）。
+                    // **「もう見えない」ことと「あなたのいいねは残っている」ことを分けて伝える。**
+                    // 伝えないと画面が未いいねに戻り、押し直しても同じ 404 で、永久に外せなくなる
                     return json(404, { error: "写真が見つかりません", liked: true });
                 }
                 return json(200, { liked: true, likes: cur });
@@ -325,13 +262,8 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             throw e;
         }
 
-        // 写真カウンタを +1（公開されている写真の場合のみ）。
-        // ALL_NEW で写真の属性ごと受け取り、通知用の追加読み取りを省く。
-        //
-        // 条件で下書き（published:false）とストーリー（story:true）を弾く。
-        // 以前は存在チェックだけだったので、IDさえ分かれば非公開の写真に
-        // いいねを付けてオーナーに通知を飛ばせた。読み取りを増やさずに済むよう、
-        // 判定は既にある ConditionExpression に足している。
+        // 写真のカウンタを +1（公開されている写真だけ。下書きとストーリーは条件で弾く）。
+        // ALL_NEW で写真の属性ごと受け取り、通知用の読みを省く
         try {
             const res = await incrementLikes(photoId, userId);
             const likes = (res.Attributes?.likes as number | undefined) ?? 1;
