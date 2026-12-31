@@ -5,7 +5,7 @@ import { spotAreas, spotIndexItemsForArea, visibleSpotsInArea } from "@/lib/data
 import { isPublished } from "@/lib/utils/spotGuide";
 import { spotCheckedClaim } from "@/lib/data/spotPageMeta";
 import { withPlaceholderParam } from "@/lib/server/staticParams";
-import { appItunes, siteConfig, shareOgImage } from "@/lib/utils/seo";
+import { appItunes, siteConfig, openGraphOf } from "@/lib/utils/seo";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
 import { overseasView, areaStructuredData, spotTwitterMeta, cityLinksForPrefecture, areaIntro, topicCards, areaTitle, areaDescriptionLead } from "@/lib/data/spotTopics";
 import { topicPageMetadata, spotListRobots, areaListMembers } from "@/lib/server/spotListIndexable";
@@ -105,12 +105,8 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
         // 2026-12-06 判断: 検索に載せるかは、質の基準に届く観光スポットが3件以上並ぶかで決める（`spotListIndexable`。
         // サイトマップも同じ関数）。上の `indexable`（公開2件以上）は題と説明の言い方だけに使う
         robots: await spotListRobots(areaListMembers(found.slug)),
-        openGraph: {
-            type: "website", url, siteName: siteConfig.name,
-            locale: siteConfig.locale.ja, title, description,
-            // 写真が無ければサイトの固定の代表画像（2026-10-31 #432）
-            images: [ogImage ?? shareOgImage()],
-        },
+        // 写真が無ければサイトの固定の代表画像（2026-10-31 #432）
+        openGraph: openGraphOf({ url, title, description, image: ogImage }),
         // og:image と同じ1枚（レイアウトの新着写真を残さない・2026-10-22）
         twitter: spotTwitterMeta(title, description, ogImage?.url),
     };

@@ -1,6 +1,8 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
 import { isPublicListPhoto } from "./feed";
@@ -72,8 +74,7 @@ export async function readVisibleSource(
     people: readonly string[],
 ): Promise<Record<string, unknown> | null> {
     if (!sanitizeInspiredBy(sourceId)) return null;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: sourceId } }));
-    const row = res.Item as Record<string, unknown> | undefined;
+    const row = await getRow(sourceId);
     if (!row || !isPublicListPhoto(row)) return null;
     const owner = ownerOf(row);
     if (!owner) return null;
@@ -186,7 +187,7 @@ export async function notifyInspiredOnce(
             // 決め済み（同時にもう1本が先に決めた）。送らない。控えはその1本が書くが、
             // 念のため文書の値で書き戻す（読めなければ "sent"——控えは「決め済み」の目印で、
             // 値で分岐する読み手は無い）
-            if ((e as { name?: string })?.name === "ConditionalCheckFailedException") {
+            if (isConditionFailed(e)) {
                 await rememberOnRow(photo.id, (await readDecided(photo.id).catch(() => undefined)) ?? "sent");
                 return;
             }
@@ -212,10 +213,9 @@ export async function notifyInspiredOnce(
 
 /** 正の文書（`inspiredNotif#<写真の id>`）の値。無ければ undefined。読めなければ投げる */
 async function readDecided(photoId: string): Promise<InspiredNotifStatus | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inspiredNotifId(photoId) } }));
-    const status = (res.Item as { status?: unknown } | undefined)?.status;
-    if (!res.Item) return undefined;
-    return status === "skipped" ? "skipped" : "sent";
+    const row = await getRow(inspiredNotifId(photoId));
+    if (!row) return undefined;
+    return row.status === "skipped" ? "skipped" : "sent";
 }
 
 /** 写真の行に控えを書く。**行が消えていたら作らない**。落ちても構わない（正は文書） */
@@ -229,7 +229,7 @@ async function rememberOnRow(photoId: string, status: InspiredNotifStatus): Prom
             ExpressionAttributeValues: { ":s": status },
         }));
     } catch (e) {
-        if ((e as { name?: string })?.name !== "ConditionalCheckFailedException") {
+        if (!isConditionFailed(e)) {
             console.warn(`notifyInspiredOnce: 控えを書けませんでした（${photoId}）:`, (e as Error)?.name);
         }
     }
@@ -261,8 +261,7 @@ export const getInspiredSource: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
     // 写真以外の文書（`notifs#…` など）は「無い」
     if (!sanitizeInspiredBy(id)) return jsonError(404, "写真が見つかりません");
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-        const photo = res.Item as Record<string, unknown> | undefined;
+        const photo = await getRow(id);
         const owner = photo ? ownerOf(photo) : "";
         if (!photo?.src || photo.story === true) return jsonError(404, "写真が見つかりません");
         // 下書きは本人だけ。公開範囲を絞った写真は見せてよい相手だけ（一覧と同じ判定）

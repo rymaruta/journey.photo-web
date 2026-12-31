@@ -1,6 +1,5 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { randomUUID } from "node:crypto";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { updateUserRow } from "./userList";
 
 /**
@@ -148,8 +147,7 @@ export async function appendPhotosEvent(groupId: string, from: string, photoIds:
 }
 
 export async function readGroupChat(groupId: string): Promise<{ items: GroupMessage[]; seq: number }> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: groupChatKey(groupId) }, ConsistentRead: true }));
-    const item = res.Item as Record<string, unknown> | undefined;
+    const item = await getRow(groupChatKey(groupId), { strong: true });
     return { items: groupChatItemsOf(item), seq: seqOf(item) };
 }
 

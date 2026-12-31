@@ -28,19 +28,6 @@ export function preloadImage(src: string): Promise<void> {
 }
 
 /**
- * 複数の画像をプリロードする（失敗しても他は続行）
- */
-export function preloadImages(srcs: string[]): Promise<void[]> {
-    return Promise.all(
-        srcs.map((src) =>
-            preloadImage(src).catch(() => {
-                log.warn(`Failed to preload image: ${src}`);
-            })
-        )
-    );
-}
-
-/**
  * 画像プリロード用のカスタムフック。
  * 同一 URL は一度だけプリロードする（重複防止）。
  */

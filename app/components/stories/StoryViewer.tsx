@@ -36,19 +36,19 @@ import { fetchImageBytes } from "@/lib/utils/imageBytes";
 import { songStartSec } from "@/lib/utils/songStart";
 import { useIsWide } from "@/lib/hooks/useIsWide";
 
+/** 使うときに読む（最初の JS に入れない） */
+const loadApi = () => import("../../../lib/utils/api");
+
 /** 返信の本文の上限。**サーバーの `TEXT_MAX` と対**（api-user/src/storyReplies.ts）。
  *  画面だけ緩いと、打てるのに保存で黙って切られる */
 const STORY_REPLY_MAX = 200;
-/**
- * 「残す」ときに一緒に送る、一覧用のサムネ・代表色・ぼかし。
- *
- * 写真のアップロード画面と**同じ道具**（`lib/utils/image.ts`）を使う
- * ——同じものを二度作らない。作れなかったら空を返す（残す方は進める）。
- */
-async function buildKeepThumb(src: string): Promise<{ fields: Record<string, string>; thumbKey?: string }> {
-    const [{ createThumbnail, extractDominantColor, createBlurPlaceholder }, { userFetch }] = await Promise.all([
+type KeepThumb = { fields: Record<string, string>; thumbKey?: string };
+
+/** 「残す」ときに一緒に送る、一覧用のサムネ・代表色・ぼかし。作れなかったら空を返す（残す方は進める） */
+async function buildKeepThumb(src: string): Promise<KeepThumb> {
+    const [{ createThumbnail, extractDominantColor, createBlurPlaceholder }, { presignAndPut }] = await Promise.all([
         import("../../../lib/utils/image"),
-        import("../../../lib/utils/api"),
+        import("../../../lib/utils/uploadToS3"),
     ]);
     // **控えからは返らない。** 同一オリジンのパスに変えた＝別のキャッシュキーで、
     // しかも `<img>` が別オリジンから取った応答は tainted なので cors の
@@ -64,27 +64,15 @@ async function buildKeepThumb(src: string): Promise<{ fields: Record<string, str
 
     const thumb = await createThumbnail(file).catch(() => null);
     if (!thumb) return { fields };
-    const presign = await userFetch("/upload/presigned-url", {
-        method: "POST",
-        body: JSON.stringify({ fileName: thumb.name, fileType: thumb.type, fileSize: thumb.size }),
-    });
-    if (!presign.ok) return { fields };
-    const t = await presign.json() as { presignedUrl: string; publicUrl: string; key?: string; contentType?: string };
-    const put = await fetch(t.presignedUrl, {
-        method: "PUT",
-        body: thumb,
-        // 署名した種別で送る（違うと S3 が 403）。`max-age` は写真と揃える
-        headers: { "Content-Type": t.contentType ?? thumb.type, "Cache-Control": "max-age=31536000" },
-    });
-    // **上げ切れなかったら URL を送らない。** 送ると、一覧が存在しない
-    // ファイルを指して**割れた画像**が並ぶ（サムネ無しより悪い）
-    if (!put.ok) return { fields };
-    fields.thumbUrl = t.publicUrl;
-    // **キーを控える。** `/keep` が通らなかったら S3 の孤児になる
-    // （上げた実体を指す行がどこにも無い＝どの削除経路からも辿れない）。
-    // 同じことをする既存の2経路——`app/user/upload` の `reservedThumbKey` と
-    // `StoriesBar` の `uploadedKey`——は両方とも後始末を持っている。
-    return { fields, thumbKey: typeof t.key === "string" ? t.key : undefined };
+    try {
+        const put = await presignAndPut(thumb, { startFailed: "thumbnail presign failed", putFailed: "thumbnail PUT failed" });
+        fields.thumbUrl = put.publicUrl;
+        // **キーを控える。** `/keep` が通らなかったら、呼ぶ側が捨てる（S3 の孤児にしない）
+        return { fields, thumbKey: put.key };
+    } catch {
+        // **上げ切れなかったら URL を送らない**——一覧が存在しないファイルを指して、割れた画像が並ぶ
+        return { fields };
+    }
 }
 
 const STORY_DEFAULT_DURATION_SEC = 5; // 画像の表示時間（投稿時に未指定だったとき）
@@ -101,11 +89,7 @@ export function storyDurationMs(durationSec: unknown): number {
 type Props = {
     groups: StoryGroup[];
     initialGroupIndex: number;
-    /**
-     * 最初に出す1枚（その束の中の添字）。省略時は先頭。アーカイブの
-     * グリッドで押した1枚から始めるために要る——先頭からしか始められないと、
-     * 30枚目を見るのに29回送ることになる
-     */
+    /** 最初に出す1枚（その束の中の添字）。省略時は先頭。アーカイブのグリッドで押した1枚から始めるため */
     initialItemIndex?: number;
     locale: "ja" | "en";
     ownUserId?: string | null;
@@ -117,22 +101,8 @@ type Props = {
      */
     onDelete?: (storyId: string, withPhotoId?: string) => Promise<boolean>;
     /**
-     * 返信一覧からブロックした。**親はストーリーの一覧を取り直すこと。**
-     *
-     * サーバーは `GET /stories` でブロック両向きを除外する
-     * （`api-user/src/stories.ts` の `hiddenUserIds`）が、`StoriesBar` が
-     * 取り直すのは**マウント時と `isAuthenticated` の変化時だけ**。
-     * 伝えないと、ブロックした相手のリングがバーに残り、開いて再生できる。
-     *
-     * **プロフィール経由のブロックでは起きない**——あちらはギャラリーへ
-     * 戻る時点で `StoriesBar` が再マウントされて取り直すので、直さなくても
-     * 症状が出ない。**症状が出る唯一の経路がこちら**、という非対称は
-     * フォローの一覧でまったく同じ形を踏んだばかり。
-     *
-     * （再マウントの根拠は**配置**——`StoriesBar` を描くのは
-     *   `GalleryPageClient` だけ、それを描くのは `app/page.tsx`（`/`）だけ。
-     *   プロフィールは `/users/<id>` か `/users?id=` で別ルート。
-     *   **実ブラウザでは測っていない**）
+     * 返信一覧からブロックした。**親はストーリーの一覧を取り直すこと**——伝えないと、ブロックした相手のリングが
+     * バーに残り、開いて再生できる（`StoriesBar` はこの画面の下に居続けるので、再マウントでは直らない）
      */
     onBlocked?: (userId: string) => void;
     onClose: () => void;
@@ -141,11 +111,8 @@ type Props = {
 export default function StoryViewer({ groups, initialGroupIndex, initialItemIndex = 0, locale, ownUserId, isAuthenticated, onSeen, onDelete, onBlocked, onClose }: Props) {
     const [g, setG] = useState(initialGroupIndex);
     const [i, setI] = useState(initialItemIndex);
-    // 動画の進捗は **DOM に直接書く**（下の rAF ループ）。
-    // state 経由にしていた頃は timeupdate（仕様上ブラウザ任せ・実測 250ms
-    // 間隔）でしか動かず、120ms の transition で補間しても線が
-    // 「進んでは止まり」を繰り返して見えた。しかも更新のたびにビューア全体が
-    // 再描画されていた。
+    // 動画の進捗は **DOM に直接書く**（下の rAF ループ）。state 経由だと線が「進んでは止まり」を繰り返し、
+    // 更新のたびにビューア全体が再描画される
     const progressBarRef = useRef<HTMLDivElement | null>(null);
     const [muted, setMuted] = useState(true);
     const mutedRef = useRef(muted);
@@ -162,15 +129,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 取得の失敗を「閲覧者0人」と混ぜない（SW-b8）
     const [viewersError, setViewersError] = useState(false);
     /**
-     * 反応の一覧（モック09 の状態例「リアクション・閲覧者リスト」）。
-     * **シートは1枚で、タブで切り替える**——以前は「閲覧者」と「届いた返信」で
-     * 別々のシートが2枚在り、同じ形の入れ物を2回書いていた。
-     * `null` は閉じている。
-     *
-     * **「リアクション」と「返信」は分ける**（iOS と同じ・journey.photo-ios#780）。サーバーは1つの文書に
-     * 両方を入れて返すので、画面で分ける（`splitStoryReplies`）。
-     * ⚠️ 種類ごとの数（`reactionCount`）が無い応答のときだけ、合計の `replyCount` で
-     * 「リアクションと返信」を1つに出す（`repliesSplit`）。`"reactions"` の中身はそのとき両方
+     * 反応の一覧（モック09）。**シートは1枚で、タブで切り替える**（null は閉じている）。
+     * **「リアクション」と「返信」は分ける**（iOS と同じ・#780）。サーバーは1つの文書で返すので画面で分ける（`splitStoryReplies`）。
+     * ⚠️ 種類ごとの数（`reactionCount`）が無い応答のときだけ「リアクションと返信」を1つに出す（`repliesSplit`）
      */
     const [insights, setInsights] = useState<null | InsightsTab>(null);
     const viewersOpen = insights !== null;
@@ -182,11 +143,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      */
     const [menuOpen, setMenuOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
-    /**
-     * 写真の上の文字を伏せる（モック⑦「テキストを非表示」。画面の名前は iOS と同じ「文字を隠す」）。**写真そのものを
-     * 見たいとき**のための表示設定なので、ストーリーを送っても保ったままにする
-     * （1枚ごとに戻すと、押し直しが要る）。端末には覚えさせない
-     */
+    /** 写真の上の文字を伏せる（モック⑦）。ストーリーを送っても保ったままにする。端末には覚えさせない */
     const [textsHidden, setTextsHidden] = useState(false);
     const menuBtnRef = useRef<HTMLButtonElement | null>(null);
     /** PC は写真の右に操作の列を置く。反応の一覧とリアクションの出し方もここで変わる */
@@ -206,11 +163,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [blockError, setBlockError] = useState<string | null>(null);
     /** 入力中は進めない（打っている間に次のストーリーへ送られない） */
     const [replyFocused, setReplyFocused] = useState(false);
-    /**
-     * 絵文字の列を出しているか（モック⑥: 帯は入力と ♡ と ➤ の1段で、
-     * 絵文字は出ていない）。**フォーカスが外れても畳まない**——触れた瞬間に
-     * 消えると、その絵文字を押せない
-     */
+    /** 絵文字の列を出しているか（モック⑥）。**フォーカスが外れても畳まない**——触れた瞬間に消えて押せなくなる */
     const [replyOpen, setReplyOpen] = useState(false);
     // 届いたリアクション・返信（投稿者だけ）
     const [replies, setReplies] = useState<StoryReply[] | null>(null);
@@ -266,12 +219,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     /** いま表示しているストーリーの票の状態（この画面で入れたぶんが優先） */
     const voteState = item ? (votes[item.id] ?? item.vote) : undefined;
 
-    /**
-     * 2択に票を入れる。**サーバーが断る条件（自分のもの・ブロック・
-     * 追っていない相手・投票済み）は画面で繰り返さない**——入口を出すかどうか
-     * だけをここで決め（`onVote` を渡すのは他人のストーリー・ログイン済み）、
-     * 断るのは `voteStory`。
-     */
+    /** 2択に票を入れる。サーバーが断る条件（ブロック・追っていない相手・投票済み）は画面で繰り返さない */
     const handleVote = useCallback(async (_index: number, choice: StoryVoteChoice) => {
         // **アーカイブ（`archivedAt` あり＝ハイライトから開いた）には入れない。**
         // サーバーは期限切れに 404 を返すので、口を出すと押しても効かない的になる
@@ -281,7 +229,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setVoteError(null);
         const fallback = locale === "en" ? "Couldn't send your vote. Tap it again." : "投票を送れませんでした。もう一度押してください。";
         try {
-            const { userFetch, readApiError } = await import("../../../lib/utils/api");
+            const { userFetch, readApiError } = await loadApi();
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/vote`, {
                 method: "POST",
                 body: JSON.stringify({ choice }),
@@ -318,7 +266,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         reportedRef.current.add(item.id);
         void (async () => {
             try {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 await userFetch(`/stories/${encodeURIComponent(item.id)}/view`, {
                     method: "POST",
                     body: JSON.stringify({}),
@@ -362,15 +310,11 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         // 必ず 0 人を返す（他人の名前は期限とともに消える側）ので、往復が
         // 1枚ごとに1本増えるだけ（同時実行はアカウント全体で10）
         if (!item || !isOwnStory || item.archivedAt) return;
-        // 中断ガード。ストーリーは左右で次々に切り替わるので、前のストーリーの
-        // 応答が後から届く。無かった頃は**別のストーリーの閲覧者数と名前**が
-        // 出ていた（「誰が見たか」は見せ方として敏感な情報なので、
-        // 取り違えたまま出すのは特に良くない）。
-        // 同じファイルの閲覧報告の effect には既にこの形が入っている。
+        // 中断ガード。前のストーリーの応答が後から届いて、**別のストーリーの閲覧者の名前**を出さない
         let aborted = false;
         void (async () => {
             try {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 const res = await userFetch(`/stories/${encodeURIComponent(item.id)}/viewers`);
                 if (aborted) return;
                 if (res.ok) {
@@ -378,14 +322,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     if (aborted) return;
                     const rows = usableRows<ViewerEntry>(data.viewers, "GET /stories/{id}/viewers");
                     if (!rows) {
-                        // **配列でない応答を「まだ見た人はいません」にしない**
-                        // （下の else と同じ SW-b8）。`?? []` にしていたので
-                        // 0人と同じ見た目になっていた。`viewers` は `null` の
-                        // まま。**「取得中（…）」との区別は `viewersError` に持たせた**
-                        // （数字を出す2か所が読む。記号には差し替えない——下を見よ）
-                        // ——一度「`viewersError` が持つ」と書いたが、その時点では
-                        // 数字を出す2か所が `viewersError` を読んでおらず、
-                        // 失敗しても "…" のままだった（コメントだけが嘘をついていた）
+                        // **配列でない応答を「まだ見た人はいません」にしない**（SW-b8）。`viewers` は null のまま、
+                        // 「取得中」との区別は `viewersError` が持つ
                         setViewersError(true);
                         return;
                     }
@@ -425,9 +363,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const frozenRef = useRef(false);
 
     /**
-     * 音の入り切り。**要素の muted はタップの中で直接書く。**
-     * 状態だけ変えて effect に任せると、書き換えがタップの処理の外に出る
-     * ——iOS は操作の外で消音を外した再生中のメディアを止める。
+     * 音の入り切り。**要素の muted はタップの中で直接書く**——effect に任せるとタップの処理の外になり、
+     * iOS は操作の外で消音を外した再生中のメディアを止める
      */
     const toggleMuted = useCallback(() => {
         const next = !mutedRef.current;
@@ -447,13 +384,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 「今のストーリーが始まってからの経過」。左タップの挙動を切り替えるのに使う
     const startedAtRef = useRef(Date.now());
     useEffect(() => { startedAtRef.current = Date.now(); }, [item, replay]);
-    // **入るたびに下ろす。** 「止める印」を足したら「入るたびに下ろす」も
-    // 一緒に書く（台帳の型0の派生）——下ろさないと、1枚失敗しただけで
-    // 以降のストーリーが全部「読み込めません」になる。
-    // `replay` も見るのは、左タップ（`restart`）で同じ1枚を読み直せるように。
-    // deps は `item?.id`——同じファイルの確認シートのリセット（`[item?.id]`）と
-    // 揃える。`groups` を作り直す実装が入ったとき、オブジェクト同一性で
-    // 見ていると失敗表示が毎回リトライで点滅する
+    // **入るたびに下ろす**（下ろさないと、1枚失敗しただけで以降が全部「読み込めません」になる）。
+    // `replay` も見るのは、左タップで同じ1枚を読み直せるように
     useEffect(() => { setMediaError(false); }, [item?.id, replay]);
 
     /** 進捗バーを 0 に戻す（DOM 直書きなので state のリセットは無い） */
@@ -462,12 +394,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         if (bar) bar.style.transform = "translateX(-100%)";
     }, []);
 
-    // 動画の進捗を毎フレーム書く。
-    //
-    // currentTime を毎フレーム読んで transform を直接書けば、画面の
-    // リフレッシュレートで滑らかに動く。React の state を経由しないので、
-    // ビューア全体の再描画も起きない。
-    // 一時停止（長押し）中は currentTime が進まないので、バーも自然に止まる。
+    // 動画の進捗を毎フレーム書く。React の state を経由しない
     useEffect(() => {
         if (!isVideo) return;
         let raf = 0;
@@ -568,6 +495,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setPaused((prev) => { pressPausedRef.current = !prev; return true; });
     }, []);
 
+    /** 長押しで止めたときだけ再開する */
+    const resumeIfHeld = useCallback(() => {
+        if (!pressPausedRef.current) return;
+        pressPausedRef.current = false;
+        setPaused(false);
+    }, []);
+
     /**
      * 指を離した。長押しで止めたときだけ再開する。
      *
@@ -578,10 +512,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      */
     const onZonePointerUp = useCallback((e: React.PointerEvent) => {
         setPressing(false);
-        if (pressPausedRef.current) {
-            pressPausedRef.current = false;
-            setPaused(false);
-        }
+        resumeIfHeld();
         const p = pressRef.current;
         if (!p) return;
         const dx = e.clientX - p.x;
@@ -594,7 +525,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         const horizontal = swipeDirection(dx, dy);
         if (horizontal === 1) { swiped(); goNext(); return; }
         if (horizontal === -1) { swiped(); goPrev(); }
-    }, [onClose, goNext, goPrev]);
+    }, [onClose, goNext, goPrev, resumeIfHeld]);
 
     /**
      * ブラウザが指の動きを取った（`pointercancel`）。長押しで止めていたなら
@@ -602,12 +533,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      */
     const onZonePointerCancel = useCallback(() => {
         setPressing(false);
-        if (pressPausedRef.current) {
-            pressPausedRef.current = false;
-            setPaused(false);
-        }
+        resumeIfHeld();
         pressRef.current = null;
-    }, []);
+    }, [resumeIfHeld]);
 
     /** 直前の操作が短いタップだったか（長押し・指の移動があれば false） */
     const wasTap = useCallback((e: React.MouseEvent): boolean => {
@@ -620,13 +548,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     // ダイアログ表示中は自動送りを止める
     /**
-     * **「動きを減らす」設定なら、最初から止めて出す。**
-     * 自動送りは「勝手に進む動き」そのもので、読む速さも人によって違う。
-     * ただし **`animation: none` にはしない**——画像の送りはこの CSS
-     * アニメーションの `onAnimationEnd` が駆動しているので、消すと
-     * **二度と進まなくなる**。止めるのは再生状態だけにして、進む手段
-     * （タップ・→・停止ボタン）は残す。
-     * 設定を切り替えても地図と同じく開き直すまでは追随しない（初期値のみ）。
+     * **「動きを減らす」設定なら、最初から止めて出す。** **`animation: none` にはしない**——画像の送りは
+     * この CSS アニメーションの `onAnimationEnd` が駆動しているので、二度と進まなくなる
      */
     const [paused, setPaused] = useState(() =>
         typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -659,14 +582,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      * （2026-12-26 まではボタンが無かったので、進ませて固まるのを防いでいた）。
      */
     /**
-     * 🔴 **「まだ」へ戻すのに effect を使わない。**
-     *
-     * 一度 `useEffect(() => setMediaReady(false), [item?.id])` で書いたが、
-     * **ref のコールバックは effect より先に走る**ので、控えにある画像を
-     * ref が「読み終わっている」と拾った直後に effect が false へ戻し、
-     * **永久に止まった**（テストが捕まえた）。
-     *
-     * 「どれが読み終わったか」を持てば、リセットそのものが要らない。
+     * 🔴 **「まだ」へ戻すのに effect を使わない。** ref のコールバックは effect より先に走るので、控えにある画像を
+     * 「読み終わっている」と拾った直後に戻してしまい、永久に止まる。「どれが読み終わったか」を持てば戻す必要が無い
      */
     const [readyKey, setReadyKey] = useState<string | null>(null);
     const mediaKey = `${item?.id ?? ""}-${replay}`;
@@ -674,19 +591,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const setMediaReady = useCallback((on: boolean) => { setReadyKey(on ? mediaKey : null); }, [mediaKey]);
 
     /**
-     * 🔴 **`onLoad` だけでは足りない。**
-     *
-     * 控えにある画像（2枚目以降は `goNext` の手前で先読みしている）は
-     * **React がハンドラを付ける前に読み終わっている**ことがある。
-     * そのとき `onLoad` は飛ばないので、**待つようにしたぶん永久に止まる**
-     * ——「3秒黒い」を直して「進まない」を作ることになる。
-     *
-     * このリポジトリは同じ形を2度踏んでいる（`fa640312`・`24f9df2c`）。
-     * 答えも同じで、**ref が付いた時点の `complete` を見る**。
-     *
-     * `naturalWidth === 0` は「読み終わったが絵が無い」＝失敗。
-     * ストーリーの `<img>` は `srcset` を持たないので、
-     * `24f9df2c`（密度で割って 0 に丸まる）の罠には当たらない。
+     * 🔴 **`onLoad` だけでは足りない。** 控えにある画像は、React がハンドラを付ける前に読み終わっていて `onLoad` が
+     * 飛ばないことがある。ref が付いた時点の `complete` を見る。`naturalWidth === 0` は「読み終わったが絵が無い」＝失敗
      */
     // 文字を**絵の上**の同じ場所に載せるために、絵が実際に描かれている
     // 矩形を測る（`object-contain` なので端末の縦横比で余白が変わる）
@@ -851,16 +757,11 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setReplySending(true);
         setReplyError(null);
         setReplyRetry(null);
-        // **送り先を先に控える。** 送っている間に次へ送られても、
-        // 応答を書き戻す相手を間違えない。
-        // **書き戻す側も見る**（下の `stillHere`）——`frozen` は自動送りしか
-        // 止めないので、手で矢印を押されれば表示は変わる。そのときに
-        // 「送りました」を出すと、**送っていない人の画面に手応えが出る**
+        // **送り先を先に控える。** 送っている間に手で次へ送られても、「送りました」を別の人の画面に出さない
         const target = item.id;
         const stillHere = () => itemIdRef.current === target;
         try {
-            const { userFetch } = await import("../../../lib/utils/api");
-            const { readApiError } = await import("../../../lib/utils/api");
+            const { userFetch, readApiError } = await loadApi();
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/replies`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -877,7 +778,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             // 送り終えたら絵文字の列は畳む（帯はモック⑥ の1段に戻る）
             setReplyOpen(false);
         } catch (e) {
-            const { sessionErrorMessage } = await import("../../../lib/utils/api");
+            const { sessionErrorMessage } = await loadApi();
             if (stillHere()) { setReplyError(sessionErrorMessage(e) ?? replyFailedMessage(locale)); setReplyRetry(payload); }
         } finally {
             setReplySending(false);
@@ -894,7 +795,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setRepliesError(false);   // 読み直す間は骨組みを出す（前の失敗を残さない）
         void (async () => {
             try {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 const res = await userFetch(`/stories/${encodeURIComponent(item.id)}/replies`);
                 if (aborted) return;
                 if (!res.ok) { setRepliesError(true); return; }
@@ -913,12 +814,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         return () => { aborted = true; };
     }, [repliesOpen, item, isOwnStory, repliesRetry]);
 
-    /**
-     * このストーリーをギャラリーに残す。
-     *
-     * **できるのは下書きの写真**なので、そのまま検索に出ることはない。
-     * 残したあとは編集画面（撮影地・題を入れて公開する）へ誘う。
-     */
+    /** このストーリーをギャラリーに残す。**できるのは下書きの写真**なので、そのまま検索に出ることはない */
     const keepToGallery = useCallback(async () => {
         if (!item || keeping) return;
         setKeeping(true);
@@ -926,29 +822,14 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         const target = item.id;
         // 送信中に手で次へ進められても、手応えを別の1枚に出さない（返信と同じ）
         const stillHere = () => itemIdRef.current === target;
-        // **`/keep` が通らなかったら、上げたサムネを捨てる。**
-        // 残すと S3 の孤児になる（指す行がどこにも無い＝どの削除経路からも
-        // 辿れない）。しかも枚数上限・期限切れ・通信断はどれも押し直せる
-        // 失敗なので、**押すたびに1個ずつ増える**。同じことをする
-        // `app/user/upload`（`reservedThumbKey`）と `StoriesBar`
-        // （`uploadedKey`）は両方とも後始末を持っている——ここだけ無かった。
-        // **`finally` に置く。** 応答を読む前に投げる経路（通信断・
-        // セッション切れ）が `catch` に飛ぶので、`!res.ok` の枝だけでは足りない。
+        // **`/keep` が通らなかったら、上げたサムネを捨てる**（S3 の孤児にしない）。応答を読む前に投げる経路もあるので `finally` で
         let thumbKey: string | undefined;
         let thumbUsed = false;
         try {
-            const { userFetch, readApiError } = await import("../../../lib/utils/api");
-            // **一覧用のサムネを作って一緒に送る。**
-            // 送らないと、公開したときホームの一覧が**1440px の原寸**を読む
-            // （普通のアップロードは端末側で 512px の WebP を作って送る）。
-            // 補う `generate-thumbnails.js` はビルド時にしか走らないので、
-            // `REBUILD_DISPATCH_TOKEN` が未設定の本番では**最大7日**
-            // ——訪問者全員が毎回その差を払う。
-            // **失敗しても残す方は進める**（サムネは無くても写真は作れる。
-            // 次のビルドが補う）。画像はいま画面に出ているのでブラウザの
-            // 控えから取れる
-            const extra = await buildKeepThumb(item.src).catch(() => ({ fields: {} as Record<string, string> }));
-            thumbKey = (extra as { thumbKey?: string }).thumbKey;
+            const { userFetch, readApiError } = await loadApi();
+            // 一覧用のサムネを作って一緒に送る（送らないと、一覧が原寸を読む）。**失敗しても残す方は進める**——次のビルドが補う
+            const extra: KeepThumb = await buildKeepThumb(item.src).catch(() => ({ fields: {} }));
+            thumbKey = extra.thumbKey;
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/keep`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -967,11 +848,11 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             if (typeof data.photoId === "string" && data.photoId) setKeptPhotoId(data.photoId);
             else setKeepError(keepFailedMessage(locale));
         } catch (e) {
-            const { sessionErrorMessage } = await import("../../../lib/utils/api");
-            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? (keepFailedMessage(locale)));
+            const { sessionErrorMessage } = await loadApi();
+            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? keepFailedMessage(locale));
         } finally {
             if (thumbKey && !thumbUsed) {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 await userFetch("/upload/discard", { method: "DELETE", body: JSON.stringify({ key: thumbKey }) })
                     .catch(() => { /* 消せなくても、残す操作の結果は伝える */ });
             }
@@ -979,46 +860,28 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         }
     }, [item, keeping, locale]);
 
-    /**
-     * この人からの反応を受け取らない。
-     *
-     * **押せる場所を返信の一覧に置く。** サーバー側は前から入っていたが、
-     * 呼ぶ画面がどこにも無く、**迷惑な返信を受けた人にできることが
-     * 退会しかなかった**（`block.ts` が「やり取りの口を持つ以上の最低限」と
-     * 書いている当のもの）。困っているのは返信を読んでいる人なので、
-     * その場に置くのがいちばん短い。
-     */
+    /** この人からの反応を受け取らない。困っているのは返信を読んでいる人なので、押せる場所を返信の一覧に置く */
     const blockSender = useCallback(async (uid: string): Promise<boolean> => {
         if (!uid || blocking) return false;
         setBlocking(uid);
         setBlockError(null);
         try {
-            const { userFetch } = await import("../../../lib/utils/api");
+            const { userFetch } = await loadApi();
             const res = await userFetch(`/users/${encodeURIComponent(uid)}/block`, { method: "POST" });
             // **効いたときだけ画面を変える。** 失敗を成功に見せると、
             // 「押したのにまた届く」で二度目の落胆になる
             if (res.ok) {
                 setBlockedIds((prev) => new Set(prev).add(uid));
-                // **サーバーは両向きのフォローを切る**（`block.ts`）。
-                // ここを呼ばないと、共有しているフォロー中の一覧が古いまま
-                // ——**ギャラリーのフォロー中フィードにブロックした相手の
-                // 写真が出続ける**（この画面はギャラリーの上に重なって
-                // 開くので、閉じても再マウントされない＝取り直す契機が無い）。
-                // プロフィール経由のブロックだけ直して、こちらを忘れていた
+                // サーバーは両向きのフォローを切る（`block.ts`）ので、共有しているフォロー中の一覧にも伝える
+                // （この画面はギャラリーの上に重なって開くので、閉じても取り直されない）
                 const { noteFollowSevered } = await import("../../../lib/hooks/useFollow");
                 noteFollowSevered(uid);
                 // ストーリーのバーも取り直させる（doc を見よ）
                 onBlocked?.(uid);
                 return true;
             } else {
-                // **失敗を無言にしない。** プロフィール側は理由を出すのに、
-                // ここだけ押しても何も起きないように見えていた。
-                //
-                // **トーストは使わない。** `useToast` は Provider が無いと
-                // 投げるので、この部品に持たせると**単体で描けなくなる**
-                // （実際 7ファイル・68件が落ちた）。同じファイルの
-                // `replyError` と同じ形——押したボタンの近くに1行出す
-                const { readApiError } = await import("../../../lib/utils/api");
+                // **失敗を無言にしない。** トーストは使わない——`useToast` は Provider が無いと投げ、この部品が単体で描けなくなる
+                const { readApiError } = await loadApi();
                 setBlockError(await readApiError(res, locale === "en" ? "Couldn't block" : "ブロックできませんでした"));
             }
         } catch {
@@ -1050,7 +913,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         let alive = true;
         void (async () => {
             try {
-                const { publicFetch } = await import("../../../lib/utils/api");
+                const { publicFetch } = await loadApi();
                 const res = await publicFetch(`/photos/${encodeURIComponent(keptId)}`);
                 if (!res.ok) return;   // 下書き（公開していない）は読めない＝数も無い
                 const p = await res.json() as { likes?: unknown; commentCount?: unknown };
@@ -1079,14 +942,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         }
     }, [group, groups, g, i]);
 
-    // Escで閉じる / 矢印キーで移動。
-    //
-    // シートが開いているときは矢印で送らない。以前は送れてしまい、
-    // 「削除しますか」を出したまま → を押すと、背後のストーリーだけが
-    // 次に進んで、そのまま「削除」を押すと**別のストーリーが消えた**
-    // （しかも成功トーストが出る。元に戻せない）。
-    // Esc も同じで、シートを閉じずにビューア全体を閉じていた
-    // （他の確認ダイアログと逆の挙動）。
+    // Escで閉じる / 矢印キーで移動。**シートが開いているときは矢印で送らない**——「削除しますか」を出したまま
+    // 背後のストーリーだけが進み、別のストーリーが消える
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             // **返信を打っている間は横取りしない。** スペースは一時停止、
@@ -1120,16 +977,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         return () => document.removeEventListener("keydown", onKey);
     }, [onClose, goNext, goPrev, confirmDelete, viewersOpen, menuOpen, reportOpen]);
 
-    // **Tab を中に閉じ込める。** `aria-modal="true"` を付けた8つのうち、
-    // ここと StoriesBar の投稿プレビューだけ管理が無かった。全画面
-    // （`fixed inset-0 z-[90]`）の裏にはギャラリーの写真リンクが全部あるので、
-    // Tab を押すと見えないところへフォーカスが出ていく。
-    //
-    // 最初に当てるのは**閉じるボタン**。DOM 順の先頭は音量やゴミ箱で、
-    // ゴミ箱は確認シートが挟まるとはいえ破壊的な操作なので先頭にしない。
-    //
-    // 戻り先は既定（開いた瞬間の要素＝押したリングのボタン）。リングは
-    // ビューアを開いても消えないので、そのままで戻る。
+    // **Tab を中に閉じ込める**（全画面の裏にギャラリーのリンクが全部ある）。
+    // 最初に当てるのは**閉じるボタン**——DOM 順の先頭は破壊的な操作を含むので先頭にしない
     const rootRef = useRef<HTMLDivElement | null>(null);
     const closeBtnRef = useRef<HTMLButtonElement | null>(null);
     useFocusTrap(true, rootRef, undefined, closeBtnRef);
@@ -1139,18 +988,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // （「報告」も同じ理由。別のストーリーを報告してしまう）。
     useEffect(() => { setConfirmDelete(false); setReportOpen(false); }, [item?.id]);
 
-    // 背景スクロールロック。**共通の実装に寄せた**（`lib/utils/scrollLock.ts`）。
-    // ここは `overflow: hidden` だけの自前実装で、あちらのコメントが
-    // 「それでは iOS Safari や内蔵ブラウザで止まらない」と書いている方式
-    // そのものだった。位置の控え・復元も無かったので、閉じたときに別の
-    // 場所にいることがある。
-    // **早期 return より前に置くが、掛けるのは中身がある間だけ。**
-    // 無条件で掛けていたので、`groups` が入れ替わって表示対象が消えた
-    // ときに「何も描かないのに `position: fixed` のまま」になる
-    // ——`overflow: hidden` だけだった頃は「スクロールできない」で
-    // 済んでいたが、共通実装に寄せて位置を控えるようになったぶん、
-    // ページ先頭へ飛んだまま固まる方に悪化していた（スマホには
-    // Escape が無い）
+    // 背景スクロールロック（共通の実装）。**掛けるのは中身がある間だけ**——`groups` が入れ替わって表示対象が消えたとき、
+    // 何も描かないのにページ先頭へ飛んだまま固まる
     const showing = !!group && !!item;
     useEffect(() => {
         if (!showing) return;
@@ -1470,13 +1309,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 ストーリーでは src を外して止める（下の effect が pause する）。 */}
             <audio
                     ref={audioRef}
-                    // **出すときにも確かめる。** サーバーの許可リストは
-                    // これから保存する値にしか効かず、許可リスト以前の行は
-                    // 任意のホストのまま残りうる。しかもここは
-                    // `preload="auto"`＝**開いた瞬間に取りに行く**うえ、
-                    // ストーリーはログイン中の全員のトレイに出る
-                    // ——`mediaHosts.ts` のコメントが最悪ケースとして
-                    // 名指ししているのがこの経路
+                    // **出すときにも確かめる。** サーバーの許可リストは、それ以前に保存された行には効かない。
+                    // しかもここは開いた瞬間に取りに行き、ログイン中の全員のトレイに出る（`mediaHosts.ts`）
                     src={item.song ? safeSongPreviewUrl(item.song.previewUrl) : undefined}
                     muted
                     preload="auto"

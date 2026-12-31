@@ -13,6 +13,7 @@ import Link from "next/link";
 import { ChevronDownIcon, ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import type { Spot } from "@/lib/data/spots";
 import { CARD_BOX, Head, LG_CARD, PROSE } from "./SpotParts";
+import { MONTH_EN } from "@/lib/utils/photoDate";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
 import { LIGHT_MAX_OFFSET, direction, lightDateLabel, lightNote, lightSheet, type LightBlock, type LightRowItem } from "../../lib/utils/spotLight";
 import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, type SpotSky } from "../../lib/utils/spotSky";
@@ -114,7 +115,6 @@ function LightYear({ light, isJa }: { light: LightCalendar; isJa: boolean }) {
     );
 }
 
-const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** 水和のあとに一度だけ読む値（`useSyncExternalStore` の購読は要らない） */
 const noSubscribe = () => () => {};
@@ -135,7 +135,7 @@ export function NightSky({ sky, isJa, className = "" }: { sky: SpotSky; isJa: bo
     const dates = today ? sky.newMoons.filter((d) => d >= today) : sky.newMoons;
     const moons = newMoonLabels(dates, isJa);
     const [y, m] = sky.newMoonsFrom.split("-").map(Number);
-    const from = isJa ? `${y}年${m}月` : `${MONTH_SHORT_EN[m - 1]} ${y}`;
+    const from = isJa ? `${y}年${m}月` : `${MONTH_EN[m - 1]} ${y}`;
     const cell = "py-2 pr-3 whitespace-nowrap";
     return (
         <section className={`${LG_CARD} ${className}`} aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
@@ -167,7 +167,7 @@ export function NightSky({ sky, isJa, className = "" }: { sky: SpotSky; isJa: bo
                                 return (
                                     <tr key={r.month} className="border-b border-line/60">
                                         <th scope="row" className={`${cell} font-normal font-sans text-white/60`}>
-                                            {isJa ? `${r.month}月` : MONTH_SHORT_EN[r.month - 1]}
+                                            {isJa ? `${r.month}月` : MONTH_EN[r.month - 1]}
                                         </th>
                                         <td className={cell}>{lightCellText(r.window, isJa)}</td>
                                         <td className="py-2 whitespace-nowrap">{len}</td>

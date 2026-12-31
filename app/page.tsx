@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { appItunes, siteConfig, generateHomeStructuredData, FEED_ALTERNATE, shareOgImage, shareImageUrl, HOME_TITLE, HOME_DESCRIPTION } from "../lib/utils/seo";
+import { appItunes, siteConfig, generateHomeStructuredData, FEED_ALTERNATE, HOME_TITLE, HOME_DESCRIPTION, shareCards } from "../lib/utils/seo";
 import { loadAllPhotos } from "../lib/server/photos";
 import GalleryPageClient from "./GalleryPageClient";
 import HomeSpotEntry from "./components/HomeSpotEntry";
@@ -33,23 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
         },
         // Safari のアプリの帯の「開く」で、アプリへこの頁の URL を渡す（2026-11-20 owner 判断・`appItunes`）
         itunes: appItunes(siteConfig.url),
-        openGraph: {
-            type: "website",
-            locale: "ja_JP",
-            url: siteConfig.url,
-            siteName: siteConfig.name,
-            title: HOME_TITLE,
-            description: HOME_DESCRIPTION,
-            images: [shareOgImage()],
-        },
-        // 子が `twitter` を書かないとルートの値が残る。ここでも同じ1枚を明示する
-        twitter: {
-            card: "summary_large_image",
-            title: HOME_TITLE,
-            description: HOME_DESCRIPTION,
-            images: [shareImageUrl()],
-            creator: siteConfig.twitterHandle,
-        },
+        ...shareCards({ url: siteConfig.url, title: HOME_TITLE, description: HOME_DESCRIPTION }),
     };
 }
 

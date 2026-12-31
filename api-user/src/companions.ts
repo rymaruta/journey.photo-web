@@ -1,6 +1,8 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
@@ -46,8 +48,6 @@ type RequestsRow = { id: string; uid: string; items: RequestItem[]; rev: number 
 export const companionsId = (photoId: string) => `companions#${photoId}`;
 export const companionRequestsId = (uid: string) => `companionreq#${uid}`;
 
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
-const isConditionFailed = (e: unknown) => (e as { name?: string }).name === "ConditionalCheckFailedException";
 const okJson = (body: unknown) => json(200, body, NO_STORE);
 
 function readCompanionItems(raw: unknown): Companion[] {
@@ -63,8 +63,7 @@ function readCompanionItems(raw: unknown): Companion[] {
 }
 
 async function readCompanions(photoId: string, consistent = false): Promise<CompanionsRow | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: companionsId(photoId) }, ConsistentRead: consistent }));
-    const item = res.Item;
+    const item = await getRow(companionsId(photoId), { strong: consistent });
     if (!item || typeof item.ownerId !== "string") return null;
     return {
         id: companionsId(photoId), photoId, ownerId: item.ownerId,
@@ -99,10 +98,7 @@ async function writeCompanions(row: CompanionsRow, prevRev: number | null): Prom
 
 /** 持ち主の写真か（下書き、公開範囲を絞った写真も、持ち主なら付けられる）。ストーリーと内部の行は除く */
 async function readOwnPhoto(photoId: string, uid: string): Promise<boolean> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE, Key: { id: photoId }, ProjectionExpression: "src, story, userId, uploadedBy", ConsistentRead: true,
-    }));
-    const item = res.Item;
+    const item = await getRow(photoId, { fields: "src, story, userId, uploadedBy", strong: true });
     if (!item?.src || item.story === true) return false;
     const owner = item.userId ?? item.uploadedBy;
     return typeof owner === "string" && owner === uid;
@@ -112,8 +108,7 @@ async function readOwnPhoto(photoId: string, uid: string): Promise<boolean> {
 async function updateRequests(uid: string, change: (items: RequestItem[]) => RequestItem[]): Promise<void> {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
         try {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: companionRequestsId(uid) }, ConsistentRead: true }));
-            const prev = res.Item;
+            const prev = await getRow(companionRequestsId(uid), { strong: true });
             const items = readRequestItems(prev?.items);
             const next = change(items).slice(0, REQUESTS_MAX);
             const prevRev = typeof prev?.rev === "number" ? prev.rev : null;
@@ -293,8 +288,8 @@ async function answer(uid: string, photoId: string, accept: boolean) {
 }
 
 async function listRequests(uid: string) {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: companionRequestsId(uid) } }));
-    const items = readRequestItems(res.Item?.items);
+    const res = await getRow(companionRequestsId(uid));
+    const items = readRequestItems(res?.items);
     if (items.length === 0) return okJson({ requests: [] });
     // 今も確認待ちのものだけ（写真の側が正）
     const keys = items.map((r) => ({ id: companionsId(r.photoId) }));

@@ -28,16 +28,11 @@ import { SITE_CSS_PATH } from "../lib/utils/siteCss";
 import { appItunes, siteConfig, generateWebSiteStructuredData, generateOrganizationStructuredData, INDEXABLE_ROBOTS, FEED_ALTERNATE, shareOgImage, shareImageUrl } from "../lib/utils/seo";
 
 /**
- * **サイトの CSS は、本番のビルドでは名前の変わらない `/styles/site.css` を `<link>` で読む**（2026-11-29 判断）。
- * `import "./globals.css"` のままだと turbopack が中身の指紋の名前で書き出し、その名前が全頁の HTML と txt に入る。
- * Tailwind の CSS はサイトで1枚なので、新しい class を1つ足すだけで全頁（約3.5万件）が S3 に書き直されていた。
- * 作るのは `scripts/build-site-css.js`（`npm run build` が `next build` の前に呼ぶ）。
+ * **サイトの CSS は、本番のビルドでは名前の変わらない `/styles/site.css` を `<link>` で読む。**
+ * 指紋の名前だと、class を1つ足すだけで全頁の HTML が書き直される。作るのは `scripts/build-site-css.js`。
  *
- * **`next dev` では今までどおり globals.css を import する**（書き換えがすぐ画面に出る）。`#site-styles` は
- * package.json の `"imports"` で、開発中（`development` の条件）は `app/globals.css`、本番のビルドでは中身の無い
- * `lib/noStyles.js` を指す。本番の turbopack は Tailwind の CSS の塊を作らない（ビルドの出力で確かめた）。
- * `if (NODE_ENV) require("./globals.css")` の形は、本番では消えるが、開発中にも CSS が当たらなかった（server component の
- * require は CSS として集められない）ので使わない。
+ * `next dev` では globals.css を import する。`#site-styles` は package.json の `"imports"` で、開発中は
+ * `app/globals.css`、本番のビルドでは中身の無い `lib/noStyles.js` を指す（`if (NODE_ENV) require(…)` では当たらない）
  */
 import "#site-styles";
 const USE_SITE_CSS_LINK = process.env.NODE_ENV === "production";
@@ -48,14 +43,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // **`manifest.webmanifest` が `theme_color` を宣言しているのに、
-  // `<meta name="theme-color">` が1ページも無かった**（実ビルドで確認）。
-  // マニフェストの色が効くのは**インストール後**で、ブラウザで見ている間の
-  // ツールバーの色はこのメタタグが決める。真っ黒なサイトの上に既定の
-  // 明るいツールバーが乗っていた。
-  //
-  // **新しい色を決めていない**——マニフェストが既に宣言している色を、
-  // 閲覧中にも届くようにしただけ（`public/manifest.webmanifest` と同じ値。2026-09-21 に紺 `#050e17`、2026-09-27 に黒 `#000000` へ——`globals.css` の `--color-bg` と同じ）。
+  // ブラウザで見ている間のツールバーの色（マニフェストの色が効くのはインストール後）。
+  // `public/manifest.webmanifest`・`globals.css` の `--color-bg` と同じ値
   themeColor: "#000000",
 };
 
@@ -147,7 +136,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // サイトの運営者（Organization）。**全ページに出す**（2026-11-11 判断 journey.photo-ios#525。
   // 前はトップだけで、別のサービスと混ぜて説明されていた）。WebSite の publisher が @id で指す
   const organizationStructuredData = generateOrganizationStructuredData();
-  
+
   return (
     // **`data-scroll-behavior="smooth"` は Next 16 への合図。** `globals.css` が
     // `html { scroll-behavior: smooth }` を持っているので、これが無いと
@@ -156,38 +145,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // Next が一時的に切る。ページ内のなめらかなスクロールはそのまま。
     <html lang="ja" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* サイトの CSS（上の注記）。head の中の `<link rel="stylesheet">` は HTML を読みながらすぐ取りに行くので、
-            先読み（preload）は足さない。
-            **実際の並び（2026-11-29 に本番と同じビルドで見た）:** React が上げるロゴの先読みのあとにこれが来る。
-            頁ごとの CSS の塊（地図を作るときに読む maplibre-gl.css など・Next が並べる）は**これより前**に入る（前は Tailwind の CSS が先だった）。
-            Tailwind の規則は層（@layer）の中なので、層の外の地図の部品の CSS には並びに関係なく負ける。層の外に書いた地図の規則は
-            2つの class で詳細度を上げてあり、並びに頼らない（`mapClusterStyle.test.ts`） */}
+        {/* サイトの CSS（上の注記）。すぐ取りに行くので先読みは足さない。
+            頁ごとの CSS の塊（maplibre-gl.css など）は**これより前**に入る。Tailwind の規則は層の中なので並びに関係なく負け、
+            層の外に書いた地図の規則は詳細度で勝たせてある（`mapClusterStyle.test.ts`） */}
         {USE_SITE_CSS_LINK && <link rel="stylesheet" href={SITE_CSS_PATH} />}
-        {/*
-          CSS が届かなかったときの最低限の下地。
-          スタイルシートが 404/403 になると真っ白＋既定フォントで「壊れた」ページに
-          見えてしまう。下の自己修復が効くまでの数百ミリ秒を、せめて紺の下地で見せる。
-          本体CSS（globals.css）が同じ値を指定するので、正常時の見た目は変わらない。
-        */}
+        {/* CSS が届かなかったときの最低限の下地（真っ白＋既定フォントに見せない）。
+            本体CSS が同じ値を指定するので、正常時の見た目は変わらない */}
         <style dangerouslySetInnerHTML={{ __html: `html,body{background:#000000;color:#fff;margin:0}${ANDROID_HIDE_CSS}` }} />
         {/* Android ではアプリの札を最初の描画から隠す（水和のあとで消すと下が跳ねる・`lib/utils/androidHide.ts`）。
             `<html>` に印を足すので、`<html>` は水和の食い違いの警告を出さない（suppressHydrationWarning は自分の属性だけに効く） */}
         <script dangerouslySetInnerHTML={{ __html: ANDROID_FLAG_SCRIPT }} />
         {/* 「アプリで開く」を押してアプリが入っていなかった iPhone の人を、描く前に App Store へ（`lib/utils/appFallbackScript.ts`） */}
         <script dangerouslySetInnerHTML={{ __html: APP_FALLBACK_SCRIPT }} />
-        {/* **画像配信元への事前接続はもう出さない。**
-            以前はここで CloudFront の既定ドメインへ preconnect / dns-prefetch を
-            張っていた。「最初の画像の DNS+TLS 待ちを削る」ためだが、
-            **画面に描く画像URLを全部サイトのドメインに揃えた**ので
-            （`lib/utils/seo.ts` の `publicImageUrl`）、その接続は**一度も使われない**。
-            本番と同じ環境変数でビルドして数えた（2026-09-13）:
-
-                out/**.html の src/srcset の絶対URL   981件 すべて journey-photo.com
-                CloudFront の既定ドメインを指すタグ    preconnect と dns-prefetch だけ（140ページ）
-
-            使わない相手への preconnect は、削ろうとしていた当の
-            DNS+TLS を無駄に1本張る。画像はページと同じオリジンから来るので、
-            その接続はもう開いている＝事前接続の相手がいない。 */}
+        {/* **画像配信元への事前接続は出さない**——画像はページと同じオリジンから来る（`publicImageUrl`） */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(webSiteStructuredData).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }}
@@ -196,77 +166,26 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationStructuredData).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }}
         />
-        {/*
-          アセット読み込み失敗からの自己修復（インライン版）。
-          React バンドル自体が読み込めないケースでは AssetRecovery コンポーネントは
-          動かないため、HTML に直接埋め込んで CSS/JS の読み込み失敗を検知し
-          1回だけ自動リロードする。lib/utils/assetRecovery.ts と同じキー・
-          クールダウン（60秒）を共有するので二重リロードにはならない。
+        {/* アセット読み込み失敗からの自己修復（インライン版）。React が動く前の失敗を拾うため、HTML に直接埋め込む。
+            CSS/JS の読み込み失敗を検知して1回だけ読み直す。キーとクールダウン（60秒）は `lib/utils/assetRecovery.ts` と共有。
+            **規則もあちらと同じにする**（突き合わせは `app/__tests__/assetRecoveryInline.test.ts`）:
+              - **別オリジンは対象にしない**（広告ブロッカーが解析タグを落とすだけで読み直してしまう）
+              - **頁を離れる途中の失敗では読み直さない**（WebKit は移動のとき読み込み中のものに error を出す。
+                読み直すと移動に割り込んで元の頁に戻る）。`beforeunload`・`pagehide` で印を付け、10秒か `pageshow` で外す
 
-          **別オリジンは対象にしない。** ここが「`<script>` なら何でも」だったので、
-          **広告ブロッカーが解析タグ（googletagmanager.com）を落とすだけで
-          ページが自分でリロードしていた**。実ブラウザで A/B して確認した:
-
-              GA が通る      読み込み 1回・リロードの印なし
-              GA をブロック   読み込み 2回・navigation の type が "reload"
-
-          **`lib/utils/assetRecovery.ts` の `isAssetElement` と同じ規則。**
-          写しが2つあるのは、こちらが**チャンクより先に**動く必要があるため
-          （React の部品では `<head>` の時点の失敗を拾えない）。
-
-          **頁を離れる途中の失敗では読み直さない**（2026-11-20）。WebKit（Safari）は、別の頁へ移るとき
-          読み込み中の script / CSS を打ち切り、その要素に error を出す（Chromium は出さない・手元の WebKit で確かめた）。
-          それを「チャンクが来ない」と取って `location.reload()` していたので、**読み込みが残っている頁から
-          別の頁へ移ると、移動が読み直しに割り込まれて元の頁に戻されていた**。本番の Deploy Site
-          （run 44815049595 の2回目）の smoke が WebKit で `/map` へ移る途中に落ちたのはこれ。
-          `beforeunload`（移動の始まり・WebKit では error より先に来る）と `pagehide` で印を付け、
-          10秒の間は読み直さない。移動が取りやめになった（ダウンロード・`mailto:` など）ときは10秒で元に戻る。
-          `pageshow`（bfcache から戻った）でも外す。`lib/utils/assetRecovery.ts` の `isLeavingPage` と同じ規則
-          最初あちらだけ直したが、**先に登録されるこちらが発火し続けていた**
-          ——測って気づいた。突き合わせは
-          `app/__tests__/assetRecoveryInline.test.ts` が振る舞いで行う。
-
-          error イベントだけでは取りこぼす経路が2つある:
-          (1) <link rel=stylesheet> は Next が head の先頭に置くため、
-              このスクリプトが動く前に error が発火しうる（キャッシュ済みの失敗など）
-          (2) CDN/WAF が 200 + HTML本文 を返すと error にならず「規則ゼロ」になる
-          そこで load 後に「CSS規則が1つでも当たっているか」を直接確かめる。
-          JS だけ動いて CSS が無い状態は水和ウォッチドッグでは検知できないため必須。
-        */}
+            error だけでは取りこぼす経路が2つある（このスクリプトより先に失敗した stylesheet・CDN が 200 で返した HTML）ので、
+            load 後に「CSS規則が1つでも当たっているか」を直接確かめる */}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var KEY="jp_asset_reload_at",lv=0;addEventListener("beforeunload",function(){lv=Date.now()});addEventListener("pagehide",function(){lv=Date.now()});addEventListener("pageshow",function(){lv=0});function rl(){var now=Date.now(),last=0;if(lv&&now-lv>=0&&now-lv<10000)return;try{last=Number(sessionStorage.getItem(KEY)||0)}catch(x){return}if(last&&now-last<60000)return;try{sessionStorage.setItem(KEY,String(now))}catch(x){return}location.reload()}addEventListener("error",function(e){var t=e.target;if(!t||typeof t.tagName!=="string")return;var tag=t.tagName.toUpperCase();var url="";if(tag==="SCRIPT")url=t.src||"";else if(tag==="LINK"&&String(t.rel||"").toLowerCase().indexOf("stylesheet")>-1)url=t.href||"";else return;if(!url)return;var here=location.origin;if(!here)return;try{if(new URL(url,here).origin!==here)return}catch(x){return}rl()},true);addEventListener("load",function(){try{var ls=document.querySelectorAll('link[rel~="stylesheet"]');if(!ls.length)return;for(var i=0;i<ls.length;i++){var s=ls[i].sheet;if(!s)continue;try{if(s.cssRules&&s.cssRules.length)return}catch(x){return}}rl()}catch(e){}})}catch(e){}})();`,
           }}
         />
-        {/*
-          ハイドレーション・ウォッチドッグ（自己修復）。
-          「見た目は正常だが一切タップできない（＝JS が水和していない）」状態は、
-          古い Service Worker やキャッシュされた壊れたアプリシェルを iOS Safari 等が
-          配信し続けると起こり、通常のリロードでは直らない（同じキャッシュを再配信するため）。
-          そこで: 読み込み後 12 秒たっても data-hydrated が付かなければ（React が動いていない）、
-          SW を解除しキャッシュを全消しして 1 回だけ再読込する。10 分クールダウンでループを防ぐ。
-          **再読込の直前にもう一度 data-hydrated を見る。** 後片付け（SW 解除・
-          キャッシュ全消し）には最大3秒かかり、その間に水和が終わることがある。
-          無条件に再読込していたので、**遅い回線で入力中の内容が消えた**
-          （アップロード画面のタイトル・キャプション）。間に合ったなら戻さない。
-          **オフラインでは発火させない。** 通信が無いのに水和しないのは異常では
-          ないうえ、ここで Cache Storage を全消しして SW を解除すると
-          **オフライン機能ごと消えて、そのままブラウザのエラー画面**になる
-          （オフラインなので再登録も控えの取り直しもできない）。
-          `navigator.onLine` は true が当てにならない一方、false は信用してよい。
-          クールダウンの控えは **sessionStorage**（＝タブごと）。localStorage に
-          置いていた頃は全タブで共有だったので、1つのタブが自己修復すると、
-          同じく壊れている2つ目以降のタブは最大10分そのまま操作できなかった
-          （すぐ上の資産チェックは最初から sessionStorage で、そちらが正しい）。
-          再読込をまたいでも消えないので、ループ防止の役目は変わらない。
-          **控えを取れないなら諦める。** 読み書きが投げる端末（プライベート
-          モード・サイトデータ拒否）では `last` が 0 のまま・控えも残らず、
-          10分の歯止めが**一度も効かなかった**——水和できない状態が続く限り、
-          読み込むたびに SW を解除し Cache Storage を全消しして再読込していた
-          （テストで再現）。自己修復を1回も試さない方が、毎回巻き添えにするより軽い。
-          すぐ上の資産チェックも同じ状況で `catch(x){return}` している。
-          正常時は水和と同時にフラグが立つため発火しない。React に依存せず <head> で動く。
-        */}
+        {/* ハイドレーション・ウォッチドッグ（自己修復）。壊れたアプリシェルを Service Worker が配り続けると
+            「見た目は正常だが一切タップできない」になり、通常のリロードでは直らない。12 秒たっても data-hydrated が
+            付かなければ、SW を解除しキャッシュを全消しして 1 回だけ再読込する（10 分クールダウン）。
+              - **再読込の直前にもう一度 data-hydrated を見る**（後片付けの間に水和が終わる。遅い回線で入力中の内容が消える）
+              - **オフラインでは発火させない**（オフライン機能ごと消える）
+              - クールダウンの控えは **sessionStorage**（タブごと）。**控えを取れない端末では諦める**（歯止めが効かず毎回消す） */}
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var K="jp_hydrate_recover_at";function reheal(){try{if(document.documentElement.getAttribute("data-hydrated")==="1")return;if(navigator.onLine===false)return;var now=Date.now(),last=0,ok=false;try{last=Number(sessionStorage.getItem(K)||0);ok=true}catch(e){}if(!ok)return;if(last&&now-last<600000)return;try{sessionStorage.setItem(K,String(now))}catch(e){return}var done=false,go=function(){if(done)return;done=true;if(document.documentElement.getAttribute("data-hydrated")==="1")return;location.reload()};var ps=[];try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){ps.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).catch(function(){}))}}catch(e){}try{if(window.caches&&caches.keys){ps.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){}))}}catch(e){}Promise.all(ps).then(go,go);setTimeout(go,3000)}catch(e){}}addEventListener("load",function(){setTimeout(reheal,12000)})}catch(e){}})();`,
@@ -282,14 +201,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <DisableSave />
         <AssetRecovery />
         {USE_SITE_CSS_LINK && <SiteCssRefresh />}
-        {/* ErrorBoundary の外に置く。
-            data-hydrated="1" を立てているのはこの中の effect で、
-            <head> の見張りはそれを「JSが動いた」の合図にしている。
-            境界の中に入れていると、どこかのレンダーが投げた瞬間に
-            この effect ごと捨てられ、フラグが立たない。
-            利用者は「予期しないエラー」カードを読んでいるだけなのに、
-            12秒後に見張りが Service Worker を解除し Cache Storage を消して
-            強制リロードする（入力中のものは失われる）。 */}
+        {/* ErrorBoundary の外に置く。data-hydrated="1" を立てているのはこの中の effect なので、境界の中だと、
+            どこかのレンダーが投げただけで上の見張りがキャッシュを消して強制リロードする */}
         <ServiceWorkerRegister />
         <ErrorBoundary>
         <ToastProvider>
@@ -308,16 +221,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 className="sticky top-0 z-50 bg-bar"
                 // 帯の高さを測る側の印（ホームの日本地図の `HomeJapanMap`）
                 data-site-header=""
-                // 下の線は引かない（2026-10-30 束 0b C2・iOS のバーは線なし）
-                // **ホーム画面から起動したとき、時計・電池の帯のぶんを上に空ける。**
-                // `statusBarStyle: "black-translucent"` でページが帯の下まで広がるので、
-                // 空けないとロゴとメニューが時計・Dynamic Island と重なる。
-                // Safari のタブで見ているときは 0 なので見た目は変わらない。
-                //
-                // **横向きでは地を画面の端まで伸ばす。** 本文は左右の安全領域を
-                // 空ける（`globals.css` の body）ので、そのままだとヘッダーの地も
-                // 細くなり、ノッチ側だけ下地の色が見える。body の余白を打ち消して
-                // 端まで伸ばし、中身は同じぶん内側に戻す。縦向きでは全部 0。
+                // **ホーム画面から起動したとき、時計・電池の帯のぶんを上に空ける**（`statusBarStyle: "black-translucent"`。
+                // Safari のタブでは 0）。**横向きでは地を画面の端まで伸ばす**——body の左右の余白を打ち消し、中身は同じぶん内側に戻す
                 style={{
                   paddingTop: "env(safe-area-inset-top, 0px)",
                   marginLeft: "calc(-1 * env(safe-area-inset-left, 0px))",
@@ -334,19 +239,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       画面から 27px はみ出して**全ページが横スクロール**していた
                       （実測。WCAG 1.4.10 は拡大時に横スクロールを出さないことを求める）。
                       **100% では場所が余っているので見た目は変わらない。** */}
-                  {/* **ロゴのマークは owner が出したアパーチャの画像そのもの**（2026-09-22）。
-                      ファビコンとアプリのアイコンは既にこの絵なのに、**ヘッダーだけ
-                      前の青い山が残っていた**——同じサイトが2つのマークを名乗っていた。
-
-                      **絵は描き直さない。** owner の PNG を `scripts/icon-source/aperture.png`
-                      に原寸で置き、配るのはその 64px の写し（`public/logo-aperture.png`・2.7KB）。
-                      1254px を 28px の表示に配ると 560KB 払うことになるので縮めるだけ。
-                      **下地の黒は抜いてある**——紺のヘッダーの上で黒い四角に見えて
-                      いた（owner の報告「なんでこれだけ色違うの？」はメニューの
-                      ボタンの話だったが、ロゴも同じ理由で浮いていた）。
-                      抜き方は**明るさをそのまま透明度にする**だけで、形は1画素も
-                      変えていない（しきい値で切ると縁がギザギザになる）。
-                      装飾なので読み上げには渡さない（`aria-hidden`＋空の `alt`）。 */}
+                  {/* **ロゴのマークは owner が出したアパーチャの画像そのもの。絵は描き直さない**——原寸は
+                      `scripts/icon-source/aperture.png`、配るのはその 64px の写し（下地の黒は明るさをそのまま透明度にして抜いた）。
+                      装飾なので読み上げには渡さない */}
                   <p className="font-wordmark text-[20px] min-[360px]:text-[22px] md:text-[26px] font-bold tracking-tight text-white m-0 min-w-0 flex-1 lg:grow-0 lg:basis-auto lg:shrink-[999]">
                     <Link
                       href="/"
@@ -367,30 +262,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           文字が途中で断ち切られていた**（実測: 文字サイズ200%・幅390px で
                           48px ぶん欠けて「Journey Phot」になる。owner のスクショがこれ）。
                           縮む側は文字だけにして、詰まったときは「Journey Ph…」と見せる。 */}
-                      {/* 🔴 **「Journey Photo」は最後まで出す。**
-                          owner の報告（2026-09-23・スマホで途切れる）。原因は
-                          文字の大きさではなく**箱が広がらなかったこと**——
-                          実測で、ロゴの箱は画面幅を変えても 162px のままで、
-                          430px の端末では**141px が空いたまま**その狭い箱の中で
-                          切れていた。外側の `<p>` に `flex-1` を入れて、
-                          空いている場所を文字に使わせる。
-
-                          ⚠️ **この容れ物の実測は当てにならない。** コンテナに CJK
-                          フォントが1つしか無く `font-serif` が sans と同じ幅になる
-                          （このコンテナの字の事情）。ここでは 97px に
-                          収まるが、実機の本物の serif はこれより広い。だから
-                          「入る幅にする」ではなく「**空いている場所を全部使う**」
-                          側で直してある。
-
-                          `truncate` は残す。これは拡大時に横スクロールを出さない
-                          ための最後の受け皿で（WCAG 1.4.10・`16e89966`）、
-                          通常の文字サイズでは一度も効かない。
-
-                          **320px の端末だけ 20px に落とす**（`min-[360px]:text-[22px]`）。
-                          箱を広げてもここだけ余裕が無く、実測で文字125%のとき
-                          30px 欠けた。360px 以上（iPhone SE 第2世代以降・Android の
-                          ほぼ全部）は 22px のまま——**owner の端末で字が小さくなる
-                          変更にはしない**。 */}
+                      {/* 🔴 **「Journey Photo」は最後まで出す**（owner の報告・スマホで途切れる）。字を小さくするのではなく、
+                          外側の `<p>` の `flex-1` で**空いている場所を全部使う**（この環境には明朝の字が無く、実測の幅は当てにならない）。
+                          `truncate` は拡大時に横スクロールを出さないための受け皿として残す（WCAG 1.4.10）。
+                          **320px の端末だけ 20px に落とす**——360px 以上の字は小さくしない */}
                       <span className="relative z-10 min-w-0 truncate">Journey Photo</span>
                       <span className="absolute inset-0 bg-white/5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity duration-200 -z-0" />
               </Link>

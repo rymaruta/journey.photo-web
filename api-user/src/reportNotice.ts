@@ -14,6 +14,7 @@
  *   （エラーの文には ARN とアカウント番号が入ることがあるので出さない）
  */
 import { sendEmail, fromHeader, type EmailMessage } from "./mail";
+import { errName } from "./writeResult";
 
 /** 通報の種類（メールの題と本文に出す） */
 export type ReportKind = "photo" | "user" | "storyReply" | "storyAnswer" | "dm" | "group" | "tripChat";
@@ -76,7 +77,7 @@ export async function notifyReport(n: ReportNotice): Promise<boolean> {
         console.log(JSON.stringify({ metric: "report_notice_email", kind: n.kind }));
         return true;
     } catch (e) {
-        console.warn("report notice email failed:", (e as { name?: string } | null)?.name ?? "");
+        console.warn("report notice email failed:", errName(e));
         return false;
     }
 }

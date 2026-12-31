@@ -1,5 +1,6 @@
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, readJsonBody, type AuthedEvent } from "./http";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { assertLiveCaller } from "./liveCaller";
@@ -133,19 +134,17 @@ const EMPTY_ROW = (): DeviceRow => ({ tokens: [], keys2: new Set(), keys3: new S
 
 /** 持ち主の行を読む。`tokens` と、段ごとの端末と、時間帯 */
 async function deviceRow(uid: string, consistent: boolean): Promise<DeviceRow> {
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: devicesId(uid) },
-        ProjectionExpression: "#tokens, #k2, #k3, #k4, #tz",
-        ExpressionAttributeNames: { "#tokens": "tokens", "#k2": KEYS2_ATTR, "#k3": KEYS3_ATTR, "#k4": KEYS4_ATTR, "#tz": TZ_ATTR },
-        ...(consistent ? { ConsistentRead: true } : {}),
-    }));
-    const tz = res.Item?.[TZ_ATTR];
+    const row = await getRow(devicesId(uid), {
+        fields: "#tokens, #k2, #k3, #k4, #tz",
+        names: { "#tokens": "tokens", "#k2": KEYS2_ATTR, "#k3": KEYS3_ATTR, "#k4": KEYS4_ATTR, "#tz": TZ_ATTR },
+        strong: consistent,
+    });
+    const tz = row?.[TZ_ATTR];
     return {
-        tokens: stringsOf(res.Item?.tokens),
-        keys2: new Set(stringsOf(res.Item?.[KEYS2_ATTR])),
-        keys3: new Set(stringsOf(res.Item?.[KEYS3_ATTR])),
-        keys4: new Set(stringsOf(res.Item?.[KEYS4_ATTR])),
+        tokens: stringsOf(row?.tokens),
+        keys2: new Set(stringsOf(row?.[KEYS2_ATTR])),
+        keys3: new Set(stringsOf(row?.[KEYS3_ATTR])),
+        keys4: new Set(stringsOf(row?.[KEYS4_ATTR])),
         ...(isTimeZone(tz) ? { tz } : {}),
     };
 }

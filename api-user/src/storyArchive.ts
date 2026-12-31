@@ -3,6 +3,7 @@ import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { maskDeletedMentions } from "./storyMentions";
+import { readAll } from "./readAll";
 
 /**
  * ストーリーのアーカイブ（24時間で消えたあとも、本人だけが見られる）。
@@ -42,28 +43,22 @@ export const getStoryArchive: APIGatewayProxyHandlerV2WithJWTAuthorizer = async 
 
     try {
         const now = new Date().toISOString();
-        const items: Record<string, unknown>[] = [];
-        let lastKey: Record<string, unknown> | undefined;
-        do {
-            const res = await ddb.send(new QueryCommand({
-                TableName: PHOTOS_TABLE,
-                IndexName: USER_INDEX,
-                KeyConditionExpression: "userId = :u",
-                // 印があって、期限が切れている行だけ（上の docstring）。
-                // `story = true` も見るのは、将来ほかの種類の行に同じ名前の
-                // 列が生えても混ざらないように。
-                // **`archive` は DynamoDB の予約語**——素で書くと式ごと
-                // ValidationException で、一覧は必ず 500 になる（掃除側と同じ罠）
-                FilterExpression: "story = :t AND #a = :t AND expiresAt <= :now",
-                ExpressionAttributeNames: { "#a": "archive" },
-                ExpressionAttributeValues: { ":u": userId, ":t": true, ":now": now },
-                // 新しい順（索引のソートキーは createdAt）
-                ScanIndexForward: false,
-                ExclusiveStartKey: lastKey,
-            }));
-            items.push(...((res.Items ?? []) as Record<string, unknown>[]));
-            lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
-        } while (lastKey);
+        const items = await readAll((ExclusiveStartKey) => ddb.send(new QueryCommand({
+            TableName: PHOTOS_TABLE,
+            IndexName: USER_INDEX,
+            KeyConditionExpression: "userId = :u",
+            // 印があって、期限が切れている行だけ（上の docstring）。
+            // `story = true` も見るのは、将来ほかの種類の行に同じ名前の
+            // 列が生えても混ざらないように。
+            // **`archive` は DynamoDB の予約語**——素で書くと式ごと
+            // ValidationException で、一覧は必ず 500 になる（掃除側と同じ罠）
+            FilterExpression: "story = :t AND #a = :t AND expiresAt <= :now",
+            ExpressionAttributeNames: { "#a": "archive" },
+            ExpressionAttributeValues: { ":u": userId, ":t": true, ":now": now },
+            // 新しい順（索引のソートキーは createdAt）
+            ScanIndexForward: false,
+            ExclusiveStartKey,
+        })));
 
         // **棚へ移る前の行と後の行を、同じ形にして返す。** 掃除がまだ来て
         // いない行（最長およそ1時間）は `viewers` / `replyCount` / `storyFeed` を

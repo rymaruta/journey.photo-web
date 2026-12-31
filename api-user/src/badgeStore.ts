@@ -25,9 +25,8 @@
  * 取ったメダルが消える。行が無い・墓石の行には書かない（作らない）。
  */
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb } from "./dynamodb";
-import { requireEnv } from "./env";
+import { getUser, replaceUser } from "./getUser";
+import { withTimeout } from "./withTimeout";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isDeletedProfile } from "./types";
 import { listMyPhotos } from "./ddb-photos";
@@ -40,8 +39,6 @@ import type { BadgeProgress } from "./badges";
 import { badgeDisplayNameJa } from "./badgeKeys";
 import type { BadgeKey, BadgeMap } from "./badgeKeys";
 import { mergeProBadges, monthsOf } from "./proBadges";
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
 
 /** 競合したときに読み直す回数（`userProfile.ts` の PROFILE_WRITE_RETRIES と同じ） */
 const WRITE_RETRIES = 3;
@@ -82,14 +79,8 @@ export async function refreshBadges(
 
     let last: BadgeResult | null = null;
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId },
-            // 置き直すので行をまるごと読む（射影を付けない）。競合のあとは強い読み（`supporterStore.ts` と同じ・
-            // 結果整合だと古い rev を読み直して外れ続ける・2026-12-04 判断）
-            ...(attempt > 0 ? { ConsistentRead: true } : {}),
-        }));
-        const row = res.Item as ({ badges?: unknown; rev?: unknown; deletedAt?: unknown; supporter?: unknown } & Record<string, unknown>) | undefined;
+        // 置き直すので行をまるごと読む（`fields` を付けない）。競合のあとは強い読み（結果整合だと古い rev を読み直して外れ続ける）
+        const row = await getUser(userId, { strong: attempt > 0 });
         // 墓石（退会済み）→ 何も渡さない・書かない
         if (isDeletedProfile(row)) return { badges: {}, progress: badgeProgress(counts, undefined) };
         const t = now();
@@ -102,20 +93,7 @@ export async function refreshBadges(
         // 上がった段が無い → 書くものが無い
         if (!row || upgraded.length === 0) return last;
         const rev = typeof row.rev === "number" ? row.rev : 0;
-        try {
-            await ddb.send(new PutCommand({
-                TableName: USERS_TABLE,
-                Item: { ...row, userId, badges, rev: rev + 1 },
-                // 行が在って・墓石でなく・読んだときから誰も書いていない
-                ConditionExpression: rev === 0
-                    ? "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND (attribute_not_exists(rev) OR rev = :rev)"
-                    : "attribute_exists(userId) AND attribute_not_exists(deletedAt) AND rev = :rev",
-                ExpressionAttributeValues: { ":rev": rev },
-            }));
-        } catch (e) {
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") continue;  // 読み直して重ね直す
-            throw e;
-        }
+        if (!await replaceUser({ ...row, userId, badges, rev: rev + 1 }, rev)) continue;
         // **書けてから知らせる**（書けなかった段を「手に入れました」と言わない）。
         // 通知は落ちても本流を止めない（pushNotification が握る）
         // 写真のメダルだけまとめる。Pro のメダルは前と同じに1つずつ
@@ -146,17 +124,9 @@ export const QUIET_LIMIT_MS = 2500;
  */
 export async function refreshBadgesQuietly(userId: string, label: string, photosRead?: Promise<Photo[]>): Promise<void> {
     if (!userId) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-        await Promise.race([
-            refreshBadges(userId, undefined, photosRead).catch((e) => {
-                console.error(`${label}: メダルを数え直せませんでした（${userId}）:`, e);
-            }),
-            new Promise<void>((resolve) => { timer = setTimeout(resolve, QUIET_LIMIT_MS); }),
-        ]);
-    } finally {
-        if (timer) clearTimeout(timer);
-    }
+    await withTimeout(refreshBadges(userId, undefined, photosRead).catch((e) => {
+        console.error(`${label}: メダルを数え直せませんでした（${userId}）:`, e);
+    }), QUIET_LIMIT_MS, undefined);
 }
 
 /**

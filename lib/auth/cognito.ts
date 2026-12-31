@@ -8,129 +8,91 @@ function getUserPool(): CognitoUserPool {
     if (!cognitoConfig.userPoolId || !cognitoConfig.clientId) {
         throw new Error("Cognito User Pool ID and Client ID must be set. Please check your environment variables.");
     }
+    return new CognitoUserPool({ UserPoolId: cognitoConfig.userPoolId, ClientId: cognitoConfig.clientId });
+}
 
-    return new CognitoUserPool({
-        UserPoolId: cognitoConfig.userPoolId,
-        ClientId: cognitoConfig.clientId,
+const cognitoUserOf = (username: string) => new CognitoUser({ Username: username, Pool: getUserPool() });
+
+type Result = { success: boolean; error?: string };
+type CodedResult = Result & {
+    /** Cognito の例外の名前。画面は、失敗の文の置き場所と次の一手をこれで決める */
+    code?: string;
+};
+
+/**
+ * 例外の名前。**つながらなかったときは `name` が "Error" のままで、名前は `code`（"NetworkError"）にしか入らない**
+ * （`amazon-cognito-identity-js` の `lib/Client.js`）。`name` だけを返すと、画面が通信の失敗を見分けられない
+ */
+const errorCode = (err: unknown): string | undefined => {
+    const e = err as { code?: string; name?: string } | undefined;
+    return e?.code ?? e?.name;
+};
+
+/** コールバック式のライブラリを Promise にする。その場で投げた例外も「失敗」として返す */
+function attempt<T extends Result>(fallback: string, run: (resolve: (result: T | Result) => void) => void): Promise<T> {
+    return new Promise((resolve) => {
+        const settle = (result: T | Result) => resolve(result as T);
+        try {
+            run(settle);
+        } catch (e) {
+            settle({ success: false, error: e instanceof Error ? e.message : fallback });
+        }
     });
 }
 
+const groupsOf = (session: CognitoUserSession): string[] => {
+    const groups = session.getIdToken().payload["cognito:groups"];
+    return Array.isArray(groups) ? groups : [];
+};
+
+/** ログインの失敗の文面。**生の英語を既定にしない**（進む先が書いていない） */
+function signInErrorMessage(err: { code?: string; message?: string }): string {
+    // **「そのメールアドレスは登録されている」を教えない。** 分けて答えると、ログイン画面が
+    // アカウントの有無を確かめる道具になる（プール側の `PreventUserExistenceErrors` には頼らない）
+    if (err.code === "NotAuthorizedException" || err.code === "UserNotFoundException") {
+        return "メールアドレスまたはパスワードが正しくありません。";
+    }
+    // 管理者がパスワードをリセットした状態。画面は `code` を見て「パスワードを決め直す」を出す
+    if (err.code === "PasswordResetRequiredException") return "パスワードの再設定が必要です。";
+    if (err.code === "InvalidParameterException") return "入力内容に誤りがあります";
+    if (err.message?.includes("SECRET_HASH")) return "認証設定エラー: アプリクライアントのシークレット設定を確認してください";
+    return "ログインに失敗しました。しばらくしてからもう一度お試しください";
+}
+
 // ログイン
-export async function signIn(username: string, password: string): Promise<{
-    success: boolean;
+export async function signIn(username: string, password: string): Promise<CodedResult & {
     session?: CognitoUserSession;
-    error?: string;
     groups?: string[];
     needsVerification?: boolean;
-    /** Cognito の例外の名前。画面は、失敗の文の置き場所と次の一手をこれで決める */
-    code?: string;
 }> {
-    return new Promise((resolve) => {
-        try {
-            // 環境変数の確認
-            if (!cognitoConfig.userPoolId || !cognitoConfig.clientId) {
-                log.error("Cognito設定エラー:", {
-                    hasUserPoolId: !!cognitoConfig.userPoolId,
-                    hasClientId: !!cognitoConfig.clientId,
-                });
+    if (!cognitoConfig.userPoolId || !cognitoConfig.clientId) {
+        log.error("Cognito設定エラー:", {
+            hasUserPoolId: !!cognitoConfig.userPoolId,
+            hasClientId: !!cognitoConfig.clientId,
+        });
+        return { success: false, error: "Cognitoの設定が正しくありません。環境変数を確認してください。" };
+    }
+    return attempt("ログイン処理中にエラーが発生しました", (resolve) => {
+        cognitoUserOf(username).authenticateUser(new AuthenticationDetails({ Username: username, Password: password }), {
+            onSuccess: (session) => {
+                const groups = groupsOf(session);
+                log.debug("認証成功", { groups, isAdmin: groups.includes(ADMIN_GROUP_NAME) });
+                resolve({ success: true, session, groups });
+            },
+            onFailure: (err) => {
+                log.error("認証失敗:", err);
+                resolve(err.code === "UserNotConfirmedException"
+                    ? { success: false, error: "メールアドレスの確認が済んでいません。", needsVerification: true, code: err.code }
+                    : { success: false, error: signInErrorMessage(err), code: err.code });
+            },
+            newPasswordRequired: () => {
+                log.info("新しいパスワードが必要");
                 resolve({
                     success: false,
-                    error: "Cognitoの設定が正しくありません。環境変数を確認してください。",
+                    error: "初回ログイン時はパスワードの変更が必要です。AWSコンソールからパスワードを変更してください。",
                 });
-                return;
-            }
-
-            const authenticationDetails = new AuthenticationDetails({
-                Username: username,
-                Password: password,
-            });
-
-            const userPool = getUserPool();
-            const cognitoUser = new CognitoUser({
-                Username: username,
-                Pool: userPool,
-            });
-
-            cognitoUser.authenticateUser(authenticationDetails, {
-                onSuccess: (session) => {
-                    log.debug("認証成功");
-                    // ユーザーグループを取得
-                    const idToken = session.getIdToken();
-                    const payload = idToken.payload;
-                    const groups = Array.isArray(payload["cognito:groups"]) ? payload["cognito:groups"] : [];
-                    
-                    // デバッグ情報を詳細に出力（開発環境のみ）
-                    log.debug("IDトークンのペイロード:", {
-                        groups: groups,
-                        allPayload: payload,
-                        username: payload["cognito:username"],
-                        email: payload["email"],
-                    });
-                    log.debug("ユーザーグループ:", groups);
-                    log.debug("管理者グループ名:", ADMIN_GROUP_NAME);
-                    log.debug("管理者かどうか:", groups.includes(ADMIN_GROUP_NAME));
-
-                    resolve({
-                        success: true,
-                        session,
-                        groups: groups as string[],
-                    });
-                },
-                onFailure: (err) => {
-                    log.error("認証失敗:", err);
-                    // エラーメッセージを日本語化
-                    // **生の英語を既定にしない。** ここに落ちる例外（`PasswordResetRequiredException`
-                    // など）は英語のまま画面に出て、しかも進む先が書いていない
-                    let errorMessage = "ログインに失敗しました。しばらくしてからもう一度お試しください";
-                    
-                    // **「そのメールアドレスは登録されている」を教えない。**
-                    // `UserNotFoundException` に「ユーザーが見つかりません」と
-                    // 答えると、ログイン画面が**アカウントの有無を確かめる道具**
-                    // になる（総当たりでメールアドレスの一覧が作れる）。
-                    // 正解不正解のどちらでも同じ文面にする——利用者にとっての
-                    // 情報量はほぼ変わらない（打ち直すことに変わりはない）。
-                    //
-                    // 本来はプール側の `PreventUserExistenceErrors` で塞ぐ設定
-                    // だが、**本番プールの現状はこの環境から確認できない**
-                    // （AWS の資格情報が無い）。設定がどうであれ、画面が
-                    // 教えないようにしておく。
-                    if (err.code === "NotAuthorizedException" || err.code === "UserNotFoundException") {
-                        errorMessage = "メールアドレスまたはパスワードが正しくありません。";
-                    } else if (err.code === "UserNotConfirmedException") {
-                        resolve({ success: false, error: "メールアドレスの確認が済んでいません。", needsVerification: true, code: err.code });
-                        return;
-                    } else if (err.code === "PasswordResetRequiredException") {
-                        // 管理者がパスワードをリセットした状態。画面は `code` を見て「パスワードを決め直す」を出す
-                        errorMessage = "パスワードの再設定が必要です。";
-                    } else if (err.code === "InvalidParameterException") {
-                        errorMessage = "入力内容に誤りがあります";
-                    } else if (err.message?.includes("SECRET_HASH")) {
-                        errorMessage = "認証設定エラー: アプリクライアントのシークレット設定を確認してください";
-                    }
-
-                    resolve({
-                        success: false,
-                        error: errorMessage,
-                        code: err.code,
-                    });
-                },
-                // eslint-disable-next-line @typescript-eslint/no-unused-vars
-                newPasswordRequired: (_userAttributes, _requiredAttributes) => {
-                    log.info("新しいパスワードが必要");
-                    resolve({
-                        success: false,
-                        error: "初回ログイン時はパスワードの変更が必要です。AWSコンソールからパスワードを変更してください。",
-                    });
-                },
-            });
-        } catch (error: unknown) {
-            log.error("認証処理エラー:", error);
-            const errorMessage = error instanceof Error ? error.message : "ログイン処理中にエラーが発生しました";
-            resolve({
-                success: false,
-                error: errorMessage,
-            });
-        }
+            },
+        });
     });
 }
 
@@ -140,32 +102,26 @@ export async function signIn(username: string, password: string): Promise<{
  * Cognito の CUSTOM_AUTH に入る（iOS と同じ流れ。トリガーは `api-user/src/appleAuthTrigger.ts`）。
  * 出てくるのはメールのログインと同じ Cognito のトークンなので、そのあとの作り（更新・退会）はそのまま
  */
-export async function signInWithTicket(username: string, challengeAnswer: string): Promise<{
-    success: boolean;
+export async function signInWithTicket(username: string, challengeAnswer: string): Promise<Result & {
     session?: CognitoUserSession;
     groups?: string[];
-    error?: string;
 }> {
-    const fail = "ログインできませんでした。もう一度お試しください";
-    if (!cognitoConfig.userPoolId || !cognitoConfig.clientId) return { success: false, error: fail };
+    const fail = { success: false, error: "ログインできませんでした。もう一度お試しください" };
+    if (!cognitoConfig.userPoolId || !cognitoConfig.clientId) return fail;
     return new Promise((resolve) => {
         try {
-            const cognitoUser = new CognitoUser({ Username: username, Pool: getUserPool() });
+            const cognitoUser = cognitoUserOf(username);
             cognitoUser.setAuthenticationFlowType("CUSTOM_AUTH");
             let answered = false;
             const callbacks = {
-                onSuccess: (session: CognitoUserSession) => {
-                    const payload = session.getIdToken().payload;
-                    const groups = Array.isArray(payload["cognito:groups"]) ? payload["cognito:groups"] as string[] : [];
-                    resolve({ success: true, session, groups });
-                },
+                onSuccess: (session: CognitoUserSession) => resolve({ success: true, session, groups: groupsOf(session) }),
                 onFailure: (err: unknown) => {
-                    log.error("券でのログインに失敗:", (err as { code?: string; name?: string })?.code ?? (err as { name?: string })?.name);
-                    resolve({ success: false, error: fail });
+                    log.error("券でのログインに失敗:", errorCode(err));
+                    resolve(fail);
                 },
                 // 問いは1回だけ（トリガーは2回目を断る）。券をそのまま答える
                 customChallenge: () => {
-                    if (answered) { resolve({ success: false, error: fail }); return; }
+                    if (answered) { resolve(fail); return; }
                     answered = true;
                     cognitoUser.sendCustomChallengeAnswer(challengeAnswer, callbacks);
                 },
@@ -173,7 +129,7 @@ export async function signInWithTicket(username: string, challengeAnswer: string
             cognitoUser.initiateAuth(new AuthenticationDetails({ Username: username }), callbacks);
         } catch (e) {
             log.error("券でのログインの例外:", (e as { name?: string })?.name);
-            resolve({ success: false, error: fail });
+            resolve(fail);
         }
     });
 }
@@ -181,11 +137,7 @@ export async function signInWithTicket(username: string, challengeAnswer: string
 // ログアウト
 export function signOut(): void {
     try {
-        const userPool = getUserPool();
-        const cognitoUser = userPool.getCurrentUser();
-        if (cognitoUser) {
-            cognitoUser.signOut();
-        }
+        getUserPool().getCurrentUser()?.signOut();
     } catch (error) {
         // 環境変数が設定されていない場合は何もしない
         log.warn("Failed to sign out:", error);
@@ -195,17 +147,9 @@ export function signOut(): void {
 /**
  * セッションを引いた結果。
  *
- * **「ログインしていない」と「確かめられなかった」を分ける。**
- * 前は両方 `null` に潰していたので、電波の悪い場所で画面を移ると
- * `isAuthenticated` が false になり、`useMemberGate` が `/login` へ
- * 追い出していた——**トークンは端末に残っているのに**、編集中の文章ごと
- * 画面が入れ替わる。電波が戻れば何もせず直るので、本人には理由が分からない。
- *
- * 見分けは**ライブラリが付ける印**で行う。`amazon-cognito-identity-js` は
- * `fetch` が `TypeError` で落ちた回を `Error("Network error")` に包み直し、
- * `err.code = "NetworkError"` を立てる（`lib/Client.js` の
- * `} else if (err instanceof Error && err.message === 'Network error')`）。
- * 失効は `NotAuthorizedException` として別に来る。
+ * **「ログインしていない」と「確かめられなかった」を分ける。** 両方 `null` に潰すと、
+ * 電波の悪い場所で画面を移っただけで `useMemberGate` が `/login` へ追い出す
+ * （トークンは端末に残っているのに、編集中の文章ごと画面が入れ替わる）。
  */
 export type SessionLookup = {
     session: CognitoUserSession | null;
@@ -214,34 +158,18 @@ export type SessionLookup = {
 };
 
 /**
- * セッションの有無を確かめられなかった回か。
+ * セッションの有無を確かめられなかった回か（ライブラリに通して測った形で見分ける）。
  *
- * 2つある。どちらも**実物のライブラリに通して形を測って**決めた
- * （`getSession` に届く err を印字した。推測ではない）:
+ * 1. 通信そのものが落ちた → `Error("Network error")`・`code = "NetworkError"`
+ * 2. 返ってきたのが Cognito の応答ではなかった（キャプティブポータルの HTML など）
+ *    → 本文を読もうとして `TypeError`。**外出先で一番多いのはこちら**
  *
- * 1. **通信そのものが落ちた**（機内モード）——ライブラリが `fetch` の
- *    `TypeError` を `Error("Network error")` に包み `code = "NetworkError"`
- *    を立てる
- * 2. **返ってきたのが Cognito の応答ではなかった**——ホテルや空港の
- *    キャプティブポータル（200 で HTML）、中継機のエラーページ（503 で
- *    HTML）。ライブラリは本文を JSON として読めず `{}` にしたあと、
- *    `data.__type` や `RefreshToken` を触って **`TypeError`** で落ちる:
- *      200+HTML → `Cannot convert undefined or null to object`
- *      503+HTML → `Cannot read properties of undefined (reading 'split')`
- *    **外出先で一番多いのはこちら**（繋がってはいるが通らない）。
- *
- * 逆に、**本当にログインしていない側は必ず素の `Error`** で来る（測定）:
- *   失効           → `code = "NotAuthorizedException"`
- *   サーバーの5xx  → `code = "InternalErrorException"`（理由を名乗っている）
- *   トークン欠損   → `Error("Local storage is missing an ID Token, …")`
- *   更新できない   → `Error("Cannot retrieve a new session. …")`
- * なので `TypeError` かどうかで分けられる。**理由を名乗っている応答は
- * 保たない**——名乗っているならそれは答えなので。
+ * 本当にログインしていない側・サーバーの 5xx は、必ず素の `Error` で理由を名乗って来る。
+ * 名乗っているものはそれが答えなので保たない
  */
 function isUnreachable(err: unknown): boolean {
     const e = err as { code?: unknown; message?: unknown } | null;
-    if (e?.code === "NetworkError" || e?.message === "Network error") return true;
-    return err instanceof TypeError;
+    return e?.code === "NetworkError" || e?.message === "Network error" || err instanceof TypeError;
 }
 
 // 現在のセッションを取得（理由は捨てる。**新しい呼び出しでは `lookupSession` を使う**）
@@ -251,41 +179,25 @@ export async function getCurrentSession(): Promise<CognitoUserSession | null> {
 
 export async function lookupSession(): Promise<SessionLookup> {
     return new Promise((resolve) => {
+        const none = (reason: string) => {
+            log.debug(`[lookupSession] ${reason}`);
+            resolve({ session: null, unreachable: false });
+        };
         try {
-            const userPool = getUserPool();
-            const cognitoUser = userPool.getCurrentUser();
-
-            if (!cognitoUser) {
-                        log.debug("[lookupSession] cognitoUserが見つかりません");
-                resolve({ session: null, unreachable: false });
-                return;
-            }
-
+            const cognitoUser = getUserPool().getCurrentUser();
+            if (!cognitoUser) return none("cognitoUserが見つかりません");
             cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
                 if (err) {
-                            log.error("[lookupSession] セッション取得エラー:", err.message);
+                    log.error("[lookupSession] セッション取得エラー:", err.message);
                     resolve({ session: null, unreachable: isUnreachable(err) });
                     return;
                 }
-                
-                if (!session) {
-                            log.debug("[lookupSession] セッションがnullです");
-                    resolve({ session: null, unreachable: false });
-                    return;
-                }
-                
-                if (!session.isValid()) {
-                            log.debug("[lookupSession] セッションが無効です");
-                    resolve({ session: null, unreachable: false });
-                    return;
-                }
-
+                if (!session?.isValid()) return none("セッションが無効です");
                 resolve({ session, unreachable: false });
             });
         } catch (error) {
-            // 環境変数が設定されていない場合はnullを返す
-            log.error("[lookupSession] 例外が発生しました:", error instanceof Error ? error.message : String(error));
             // 設定が無い等。**通信の問題ではない**ので保たない
+            log.error("[lookupSession] 例外が発生しました:", error instanceof Error ? error.message : String(error));
             resolve({ session: null, unreachable: false });
         }
     });
@@ -294,13 +206,7 @@ export async function lookupSession(): Promise<SessionLookup> {
 // 現在のユーザーのグループを取得
 export async function getCurrentUserGroups(): Promise<string[]> {
     const session = await getCurrentSession();
-    if (!session) {
-        return [];
-    }
-
-    const idToken = session.getIdToken();
-    const groups = idToken.payload["cognito:groups"];
-    return Array.isArray(groups) ? (groups as string[]) : [];
+    return session ? groupsOf(session) : [];
 }
 
 // 管理者かどうかをチェック
@@ -317,256 +223,134 @@ export async function isGeneralUser(): Promise<boolean> {
 
 // 認証されているかチェック
 export async function isAuthenticated(): Promise<boolean> {
-    const session = await getCurrentSession();
-    return session !== null && session.isValid();
+    return !!(await getCurrentSession())?.isValid();
 }
 
 // パスワードリセットコードを送信
-export async function forgotPassword(username: string): Promise<{ success: boolean; error?: string; code?: string }> {
-    return new Promise((resolve) => {
-        try {
-            const userPool = getUserPool();
-            const cognitoUser = new CognitoUser({ Username: username, Pool: userPool });
-            cognitoUser.forgotPassword({
-                onSuccess: () => resolve({ success: true }),
-                onFailure: (err: { message?: string; code?: string }) => {
-                    let msg = "エラーが発生しました。しばらくしてからもう一度お試しください";
-                    // ここも同じ理由で「登録の有無」を教えない。
-                    // 送信したかどうかは、届いたかどうかで分かる
-                    if (err.code === "UserNotFoundException") {
-                        resolve({ success: true });
-                        return;
-                    }
-                    if (err.code === "LimitExceededException") msg = "しばらく時間をおいてから、もう一度お試しください。";
-                    resolve({ success: false, error: msg, code: err.code });
-                },
-            });
-        } catch (e) {
-            resolve({ success: false, error: e instanceof Error ? e.message : "エラーが発生しました" });
-        }
+export async function forgotPassword(username: string): Promise<CodedResult> {
+    return attempt("エラーが発生しました", (resolve) => {
+        cognitoUserOf(username).forgotPassword({
+            onSuccess: () => resolve({ success: true }),
+            onFailure: (err: { message?: string; code?: string }) => {
+                // ここも「登録の有無」を教えない。送信したかどうかは、届いたかどうかで分かる
+                if (err.code === "UserNotFoundException") return resolve({ success: true });
+                resolve({
+                    success: false,
+                    error: err.code === "LimitExceededException"
+                        ? "しばらく時間をおいてから、もう一度お試しください。"
+                        : "エラーが発生しました。しばらくしてからもう一度お試しください",
+                    code: err.code,
+                });
+            },
+        });
     });
 }
 
 // パスワードリセットを確定
-export async function confirmForgotPassword(
-    username: string,
-    code: string,
-    newPassword: string
-): Promise<{ success: boolean; error?: string; code?: string }> {
-    return new Promise((resolve) => {
-        try {
-            const userPool = getUserPool();
-            const cognitoUser = new CognitoUser({ Username: username, Pool: userPool });
-            cognitoUser.confirmPassword(code, newPassword, {
-                onSuccess: () => resolve({ success: true }),
-                onFailure: (err: { message?: string; code?: string }) => {
-                    let msg = "エラーが発生しました。しばらくしてからもう一度お試しください";
-                    // 未登録もコード違いと同じ文面にする（forgotPassword が未登録でも
-                    // 成功を返すので、ここで文面が分かれると登録の有無が分かる）
-                    if (err.code === "CodeMismatchException" || err.code === "UserNotFoundException") {
-                        msg = "確認コードが違います。\nメールの数字と見比べてください。";
-                        resolve({ success: false, error: msg, code: "CodeMismatchException" });
-                        return;
-                    }
-                    if (err.code === "ExpiredCodeException") msg = "確認コードの期限が切れています。";
-                    if (err.code === "InvalidPasswordException") msg = PASSWORD_RULE_MESSAGE;
-                    resolve({ success: false, error: msg, code: err.code });
-                },
-            });
-        } catch (e) {
-            resolve({ success: false, error: e instanceof Error ? e.message : "エラーが発生しました" });
-        }
+export async function confirmForgotPassword(username: string, code: string, newPassword: string): Promise<CodedResult> {
+    // 未登録もコード違いと同じ文面にする（forgotPassword が未登録でも成功を返すので、
+    // ここで文面や `code` が分かれると登録の有無が分かる）
+    const messages: Record<string, string> = {
+        CodeMismatchException: "確認コードが違います。\nメールの数字と見比べてください。",
+        ExpiredCodeException: "確認コードの期限が切れています。",
+        InvalidPasswordException: PASSWORD_RULE_MESSAGE,
+    };
+    return attempt("エラーが発生しました", (resolve) => {
+        cognitoUserOf(username).confirmPassword(code, newPassword, {
+            onSuccess: () => resolve({ success: true }),
+            onFailure: (err: { message?: string; code?: string }) => {
+                const name = err.code === "UserNotFoundException" ? "CodeMismatchException" : err.code;
+                resolve({
+                    success: false,
+                    error: messages[name ?? ""] ?? "エラーが発生しました。しばらくしてからもう一度お試しください",
+                    code: name,
+                });
+            },
+        });
     });
 }
 
-/**
- * パスワードの規則。**画面とサーバーで食い違わせない。**
- *
- * `scripts/provision-env.js` のプールは
- * `{MinimumLength: 8, RequireUppercase, RequireLowercase, RequireNumbers, RequireSymbols}`。
- * ところがパスワード再設定の `InvalidPasswordException` だけ**記号が
- * 抜けていた**——`Password1` を入れると弾かれるのに、エラーは
- * 「英大文字・小文字・数字」と言うので条件は満たしているように読め、
- * 同じものを打ち直して抜けられない。しかも真上のプレースホルダ
- * （「8文字以上、英大・小文字・数字・記号を含む」）と矛盾していた。
- */
+/** パスワードの規則。**`scripts/provision-env.js` のプールの設定と食い違わせない**（条件を1つでも言い落とすと抜けられない） */
 export const PASSWORD_RULE_MESSAGE =
     "パスワードは8文字以上で、英大文字、小文字、数字、記号（!@#$%など）をそれぞれ1文字以上含める必要があります";
 
-/**
- * 例外の名前。**つながらなかったときは `name` が "Error" のままで、名前は `code`（"NetworkError"）にしか入らない**
- * （`amazon-cognito-identity-js` の `lib/Client.js`）。`name` だけを返すと、画面が通信の失敗を見分けられない
- */
-const errorCode = (err: { name?: string; code?: string }): string | undefined => err.code ?? err.name;
-
 // 新規ユーザー登録
 // このプールは AliasAttributes:email なので username は UUID、email は属性として渡す
-export async function signUp(email: string, password: string): Promise<{
-    success: boolean;
+export async function signUp(email: string, password: string): Promise<CodedResult & {
     username?: string;  // 確認コード送信に使うUUID
-    error?: string;
     aliasExists?: boolean;
-    /** Cognito の例外の名前。画面は、失敗の文の置き場所と次の一手をこれで決める */
-    code?: string;
 }> {
-    return new Promise((resolve) => {
-        try {
-            const userPool = getUserPool();
-            const username = uuidv4();
-            const attributes = [
-                // **前後の空白を落とす。** スマホのキーボードは補完のあとに
-                // 空白を1つ付けることがあり、そのまま登録すると確認コードは
-                // 届くのに**ログインで打ち直したメールと一致しない**。
-                // 大文字小文字はここでは触らない——このプールの
-                // `UsernameConfiguration` はリポジトリのどこでも指定して
-                // おらず、揃え方を間違えると**既にあるアカウントで
-                // ログインできなくなる**（本番プールの設定は未確認）
-                new CognitoUserAttribute({ Name: "email", Value: email.trim() }),
-            ];
-            userPool.signUp(username, password, attributes, [], (err) => {
-                if (err) {
-                    log.error("signUp error:", { name: err.name, message: err.message });
-                    let msg = "登録に失敗しました。しばらくしてからもう一度お試しください";
-                    if (err.name === "InvalidPasswordException") msg = PASSWORD_RULE_MESSAGE;
-                    // **AWS の英文をそのまま出さない。** `InvalidParameterException` の
-                    // `message` は "1 validation error detected: Value at 'password'
-                    // failed to satisfy constraint: Member must satisfy regular
-                    // expression pattern: ..." のような正規表現つきの英文で、
-                    // 読んでも直し方が分からない。実際にここへ落ちるのは
-                    // パスワードかメールの形なので、その2つを言う
-                    if (err.name === "InvalidParameterException") {
-                        msg = `メールアドレスの形式か、${PASSWORD_RULE_MESSAGE}`;
-                    }
-                    if (err.name === "UsernameExistsException" || err.name === "AliasExistsException") {
-                        resolve({ success: false, error: "このメールアドレスはすでに登録されています", aliasExists: true, code: errorCode(err) });
-                        return;
-                    }
-                    resolve({ success: false, error: msg, code: errorCode(err) });
-                    return;
-                }
-                resolve({ success: true, username });
-            });
-        } catch (e) {
-            resolve({ success: false, error: e instanceof Error ? e.message : "登録処理中にエラーが発生しました" });
-        }
+    // AWS の英文（正規表現つき）は読んでも直し方が分からないので出さない。
+    // `InvalidParameterException` に落ちるのはパスワードかメールの形なので、その2つを言う
+    const messages: Record<string, string> = {
+        InvalidPasswordException: PASSWORD_RULE_MESSAGE,
+        InvalidParameterException: `メールアドレスの形式か、${PASSWORD_RULE_MESSAGE}`,
+    };
+    return attempt("登録処理中にエラーが発生しました", (resolve) => {
+        const username = uuidv4();
+        // **前後の空白を落とす**（スマホの補完が付ける空白のまま登録すると、ログインで打ち直したメールと一致しない）。
+        // 大文字小文字は触らない——揃え方を間違えると既にあるアカウントでログインできなくなる
+        const attributes = [new CognitoUserAttribute({ Name: "email", Value: email.trim() })];
+        getUserPool().signUp(username, password, attributes, [], (err) => {
+            if (!err) return resolve({ success: true, username });
+            log.error("signUp error:", { name: err.name, message: err.message });
+            if (err.name === "UsernameExistsException" || err.name === "AliasExistsException") {
+                return resolve({ success: false, error: "このメールアドレスはすでに登録されています", aliasExists: true, code: errorCode(err) });
+            }
+            const error = messages[err.name] ?? "登録に失敗しました。しばらくしてからもう一度お試しください";
+            resolve({ success: false, error, code: errorCode(err) });
+        });
     });
 }
 
 // メール確認コードで登録を確定（username は signUp が返した UUID）
-export async function confirmSignUp(username: string, code: string, clientMetadata?: Record<string, string>): Promise<{
-    success: boolean;
+export async function confirmSignUp(username: string, code: string, clientMetadata?: Record<string, string>): Promise<CodedResult & {
     /** もう確認済みだった（この回で登録したのではない）。登録の数を二重に数えないために返す */
     alreadyConfirmed?: boolean;
-    error?: string;
-    /** Cognito の例外の名前。画面は、失敗の文の置き場所と次の一手をこれで決める */
-    code?: string;
 }> {
-    return new Promise((resolve) => {
-        try {
-            const userPool = getUserPool();
-            const cognitoUser = new CognitoUser({ Username: username, Pool: userPool });
-            // 第2引数は forceAliasCreation。**false にすること。**
-            //
-            // true は「そのメールが既に他の人に紐づいていても、強制的に
-            // こちらへ付け替える」という意味になる。踏み方:
-            //   攻撃者が被害者のメールで新規登録する
-            //   → 確認コードは**被害者の受信箱**に届く（攻撃者は読めない）
-            //   → 被害者が「正規のコードだ」と思って渡してしまうと、
-            //     true のせいでエラーにならず**メールが攻撃者のアカウントへ移り、
-            //     被害者は自分のメールでログインできなくなる**（旧アカウントの
-            //     写真も辿れなくなる）
-            // false なら AliasExistsException で止まる。true にしている必然性は
-            // 無い——「未確認のまま放置した自分の登録をやり直す」用途なら
-            // false でも通る（その場合エイリアスはまだ誰にも付いていない）。
-            cognitoUser.confirmRegistration(code, false, (err) => {
-                if (err) {
-                    // 「すでに確認済み」は成功として扱う。
-                    // PostConfirmation トリガーが失敗すると ConfirmSignUp も
-                    // 失敗するが、Cognito 側では既に確認が済んでいる。
-                    // ここで失敗を返すと、コードを入れ直しても永久に
-                    // 確認画面から出られなくなる（登録完了に進めない）。
-                    if (err.name === "NotAuthorizedException") {
-                        resolve({ success: true, alreadyConfirmed: true });
-                        return;
-                    }
-                    let msg = "確認に失敗しました。しばらくしてからもう一度お試しください";
-                    if (err.name === "CodeMismatchException") msg = "確認コードが違います。\nメールの数字と見比べてください。";
-                    if (err.name === "ExpiredCodeException") msg = "確認コードの期限が切れています。";
-                    // forceAliasCreation を false にしたので、そのメールが既に
-                    // 他のアカウントで使われていると、ここで止まる（＝正しい）。
-                    // 生の英語文言のままだと何が起きたのか分からないので置き換える。
-                    // 進む先を必ず添える。ここに落ちる人の多くは「既に持って
-                    // いるのを忘れて登録し直した本人」で、コードは自分の受信箱に
-                    // 届いている。文言だけだと確認画面から出る道が無い
-                    // （signUp 側の同じ状況には案内が付いている）。
-                    if (err.name === "AliasExistsException") {
-                        msg = "このメールアドレスはすでに別のアカウントで使われています。" +
-                            "そのアカウントでログインするか、パスワードをお忘れの場合は再設定してください。";
-                    }
-                    resolve({ success: false, error: msg, code: errorCode(err) });
-                    return;
-                }
-                resolve({ success: true });
-            // `ClientMetadata` は PostConfirmation のトリガーに届く（登録の数を出どころ別に数える・#432）。
-            // 中身は決まった値だけ（`app/signup` が渡す platform・from）。個人の情報は入れない
-            }, clientMetadata);
-        } catch (e) {
-            resolve({ success: false, error: e instanceof Error ? e.message : "確認処理中にエラーが発生しました" });
-        }
+    const messages: Record<string, string> = {
+        CodeMismatchException: "確認コードが違います。\nメールの数字と見比べてください。",
+        ExpiredCodeException: "確認コードの期限が切れています。",
+        // ここに落ちる人の多くは、持っているのを忘れて登録し直した本人。**進む先を必ず添える**
+        AliasExistsException: "このメールアドレスはすでに別のアカウントで使われています。"
+            + "そのアカウントでログインするか、パスワードをお忘れの場合は再設定してください。",
+    };
+    return attempt("確認処理中にエラーが発生しました", (resolve) => {
+        // 第2引数は forceAliasCreation。**false にすること。** true だと、他人のメールで登録した人に
+        // 本人が確認コードを渡しただけで、メールが相手のアカウントへ移り、本人がログインできなくなる
+        cognitoUserOf(username).confirmRegistration(code, false, (err) => {
+            if (!err) return resolve({ success: true });
+            // 「すでに確認済み」は成功として扱う。PostConfirmation トリガーが失敗した回は Cognito 側の確認が
+            // 済んでいるので、ここで失敗を返すとコードを入れ直しても確認画面から永久に出られない
+            if (err.name === "NotAuthorizedException") return resolve({ success: true, alreadyConfirmed: true });
+            const error = messages[err.name] ?? "確認に失敗しました。しばらくしてからもう一度お試しください";
+            resolve({ success: false, error, code: errorCode(err) });
+        // `ClientMetadata` は PostConfirmation のトリガーに届く（登録の数を出どころ別に数える・#432）。
+        // 中身は決まった値だけ（`app/signup` が渡す platform・from）。個人の情報は入れない
+        }, clientMetadata);
     });
 }
 
 // 確認コードを再送（username は signUp が返した UUID）
-export async function resendConfirmationCode(username: string): Promise<{
-    success: boolean;
-    error?: string;
+export async function resendConfirmationCode(username: string): Promise<Result & {
     /**
-     * 例外の名前。**「一時的な失敗」と「この控えはもう使えない」を
-     * 呼び出し側が見分けるために返す。**
-     *
-     * 見分けずに「失敗したら控えを捨てる」にしたら、`LimitExceededException`
-     * （再送の回数制限）や通信断でも唯一の手がかり（UUID）を捨てるようになり、
-     * **確認画面に二度と戻れなくなった**（登録し直しても
-     * 「すでに登録されています」で終わり、未確認なのでパスワード再設定も
-     * 効かない）。24時間で TTL が切れて自然に回復する元の形より悪い。
+     * 例外の名前。呼び出し側が「一時的な失敗」と「この控えはもう使えない」を見分けるために返す。
+     * **見分けずに控え（UUID）を捨てない**——回数制限や通信断で捨てると、確認画面に二度と戻れない
      */
     code?: string;
 }> {
-    return new Promise((resolve) => {
-        try {
-            const userPool = getUserPool();
-            const cognitoUser = new CognitoUser({ Username: username, Pool: userPool });
-            cognitoUser.resendConfirmationCode((err) => {
-                if (err) {
-                    let msg = "再送に失敗しました。しばらくしてからもう一度お試しください";
-                    if (err.name === "LimitExceededException") msg = "送信回数の上限に達しました。しばらく時間をおいてからもう一度お試しください";
-                    resolve({ success: false, error: msg, code: errorCode(err) });
-                    return;
-                }
-                resolve({ success: true });
-            });
-        } catch (e) {
-            resolve({ success: false, error: e instanceof Error ? e.message : "再送処理中にエラーが発生しました" });
-        }
+    return attempt("再送処理中にエラーが発生しました", (resolve) => {
+        cognitoUserOf(username).resendConfirmationCode((err) => {
+            if (!err) return resolve({ success: true });
+            const error = err.name === "LimitExceededException"
+                ? "送信回数の上限に達しました。しばらく時間をおいてからもう一度お試しください"
+                : "再送に失敗しました。しばらくしてからもう一度お試しください";
+            resolve({ success: false, error, code: errorCode(err) });
+        });
     });
 }
 
-// Cognito アカウントを削除（退会）。現在ログイン中のユーザーが対象。
-// deleteUser は有効なセッションが必要なため、先に getSession でトークンを整える。
-/**
- * **ログイン中に自分のパスワードを変える。**
- *
- * これが無かった間、変える手段は「ログアウト → `/login` →
- * パスワードをお忘れですか → メールのコード」**だけ**だった
- * ——漏洩を疑ったその場で替えられず、しかも「忘れた」を装う必要があった。
- * `forgotPassword` は**メールが届く人**にしか効かないので、
- * メールを受け取れなくなった人には出口が無い（そちらは別枠）。
- *
- * 形は `deleteAccount` に揃える（同じ「セッションが要る操作」なので、
- * 取り方と失敗の返し方を割らない）。
- *
- * 失敗は訳（`AccountFailure`）で返し、文は画面が決める。
- */
+/** ログイン中に自分のパスワードを変える。失敗は訳（`AccountFailure`）で返し、文は画面が決める */
 export function changePassword(oldPassword: string, newPassword: string): Promise<AccountResult> {
     return withOwnSession("changePassword", (user, done) => user.changePassword(oldPassword, newPassword, (err) => done(err)));
 }
@@ -590,11 +374,10 @@ export type AccountResult = { success: true } | { success: false; failure: Accou
 /** Cognito の例外を訳に分ける（**純関数**）。`action` で意味の変わる `NotAuthorizedException` だけ注意 */
 export function accountFailure(action: string, err: unknown): AccountFailure {
     if (isUnreachable(err)) return "network";
-    const e = err as { code?: string; name?: string; message?: string } | null;
-    switch (e?.code ?? e?.name) {
+    switch (errorCode(err)) {
         case "NotAuthorizedException":
             // パスワードの変更では「いまのパスワードが違う」もこの名前で来る。券が失効した回だけ文に Token が入る
-            return action === "changePassword" && !/token/i.test(e?.message ?? "") ? "password" : "session";
+            return action === "changePassword" && !/token/i.test((err as { message?: string }).message ?? "") ? "password" : "session";
         case "InvalidPasswordException":
         case "InvalidParameterException": return "input";
         case "AliasExistsException": return "taken";
@@ -612,15 +395,14 @@ function withOwnSession(action: string, run: (user: CognitoUser, done: (err?: un
         const stop = (failure: AccountFailure) => resolve({ success: false, failure });
         const done = (err?: unknown) => {
             if (!err) { resolve({ success: true }); return; }
-            const e = err as { code?: string; name?: string };
-            log.warn(`${action} error:`, e.code ?? e.name);
+            log.warn(`${action} error:`, errorCode(err));
             stop(accountFailure(action, err));
         };
         try {
             const user = getUserPool().getCurrentUser();
             if (!user) { stop("session"); return; }
             user.getSession((err: Error | null, session: CognitoUserSession | null) => {
-                if (err || !session || !session.isValid()) stop(isUnreachable(err) ? "network" : "session");
+                if (err || !session?.isValid()) stop(isUnreachable(err) ? "network" : "session");
                 else run(user, done);
             });
         } catch (e) {
@@ -630,70 +412,47 @@ function withOwnSession(action: string, run: (user: CognitoUser, done: (err?: un
 }
 
 /**
- * **いま登録されているメールアドレス。**
+ * いま登録されているメールアドレス（ID トークンの `email`。サーバーには聞かない）。
  *
- * ID トークンの `email` クレームから読む（サーバーに聞かない）。
- *
- * ⚠️ **変更した直後は古い値のまま**——トークンは作られた時点の写しで、
- * 次に更新されるまで変わらない。呼ぶ側は「変えたあとは自分が知っている
- * 新しい値を出す」こと（この関数で読み直さない）。
+ * ⚠️ **変更した直後は古い値のまま**——トークンは作られた時点の写し。
+ * 変えたあとは、呼ぶ側が自分の知っている新しい値を出すこと（この関数で読み直さない）
  */
 export async function getCurrentEmail(): Promise<string | null> {
     const session = await getCurrentSession();
-    if (!session || !session.isValid()) return null;
+    if (!session?.isValid()) return null;
     const v = session.getIdToken().payload["email"];
     return typeof v === "string" && v ? v : null;
 }
 
 /**
- * **メールアドレスの変更を始める**（新しいアドレスに確認コードを送る）。
+ * メールアドレスの変更を始める（新しいアドレスに確認コードを送る）。`confirmEmailChange` まで通して1組。
  *
- * このプールは `AliasAttributes: ["email"]`＝**メールがログインID**なので、
- * 変更中に古いアドレスが死ぬと締め出しになる。それを塞ぐのはプール側の
- * `UserAttributeUpdateSettings.AttributesRequireVerificationBeforeUpdate`
- * で、**本番は入っていることを実測して確かめた**（`diagnose` の
- * 「メールアドレスを変えられるプールか」の節）。入っていれば、
- * `confirmEmailChange` が通るまで古いアドレスでログインできる。
- *
- * **この関数だけでは変わらない。** `confirmEmailChange` まで通して1組。
+ * メールがログインID なので、変更中に古いアドレスが死ぬと締め出しになる。それを塞ぐのはプール側の
+ * `AttributesRequireVerificationBeforeUpdate`（本番に入っていることは `diagnose` で確かめた）
  */
 export function startEmailChange(newEmail: string): Promise<AccountResult> {
     return withOwnSession("startEmailChange", (user, done) =>
         user.updateAttributes([new CognitoUserAttribute({ Name: "email", Value: newEmail.trim() })], (err) => done(err)));
 }
 
-/**
- * 新しいメールアドレスに届いたコードで変更を確定する。
- * ここが通って初めて、ログインに使えるアドレスが入れ替わる。
- */
+/** 新しいメールアドレスに届いたコードで変更を確定する。ここが通って初めて、ログインに使えるアドレスが入れ替わる */
 export function confirmEmailChange(code: string): Promise<AccountResult> {
     return withOwnSession("confirmEmailChange", (user, done) =>
         user.verifyAttribute("email", code.trim(), { onSuccess: () => done(), onFailure: done }));
 }
 
 /**
- * **すべての端末からログアウトする**（`GlobalSignOut`）。
+ * すべての端末からログアウトする（`GlobalSignOut`＝リフレッシュトークンを全部無効にする）。
+ * パスワードを変えても他の端末は生きたままなので、止める手段はこれだけ。
+ * **いまの端末も含む**——呼ぶ側はそれを画面で言うこと。
  *
- * **これが無いと、パスワードを変えても他の端末は生きたまま。** Cognito は
- * パスワードの変更で既存のトークンを失効させないので、漏れたかもしれない
- * 端末やブラウザのセッションを止める手段がサイトに1つも無かった
- * （設定のパスワードの頁が、そう書いている）。
- *
- * `GlobalSignOut` はこの人の**リフレッシュトークンを全部**無効にする。
- * **いまの端末も含む**ので、呼んだあとはここもログインし直しになる
- * ——呼ぶ側はそれを画面で言うこと。
- *
- * **ふつうの `signOut` は触らない。** あちらは手元の控えを消すだけで、
- * ライブラリ的には失効まで頼める（`signOut(コールバック)`）が、その経路は
- * `getSession` が落ちると**手元の控えを消さずに終わる**——圏外でログアウトを
- * 押した人がログインしたまま残る。日常の操作を壊してまで得る安全は
- * ここでは釣り合わない（手元の控えは今までどおり消えている）。
+ * ふつうの `signOut` に失効まで頼ませないこと。`getSession` が落ちると手元の控えを消さずに終わり、
+ * 圏外でログアウトを押した人がログインしたまま残る
  */
 export function signOutEverywhere(): Promise<AccountResult> {
     return withOwnSession("signOutEverywhere", (user, done) => user.globalSignOut({
         onSuccess: () => {
-            // ライブラリは `clearCachedUser()` しか呼ばない。**手元の控えも消す**
-            // ——残すと「ログイン中の顔のまま、押すたびに失敗する」状態になる
+            // ライブラリは手元の控えを消さない。残すと「ログイン中の顔のまま、押すたびに失敗する」
             try { user.signOut(); } catch { /* 消せなくても先へ */ }
             done();
         },
@@ -701,41 +460,26 @@ export function signOutEverywhere(): Promise<AccountResult> {
     }));
 }
 
-export async function deleteAccount(): Promise<{ success: boolean; error?: string }> {
-    return new Promise((resolve) => {
-        try {
-            const userPool = getUserPool();
-            const cognitoUser = userPool.getCurrentUser();
-            if (!cognitoUser) {
-                resolve({ success: false, error: "ログインしていません" });
-                return;
+/** Cognito アカウントを削除（退会）。現在ログイン中のユーザーが対象 */
+export async function deleteAccount(): Promise<Result> {
+    return attempt("アカウント削除中にエラーが発生しました", (resolve) => {
+        const cognitoUser = getUserPool().getCurrentUser();
+        if (!cognitoUser) return resolve({ success: false, error: "ログインしていません" });
+        cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
+            if (err || !session?.isValid()) {
+                return resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
             }
-            cognitoUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
-                if (err || !session || !session.isValid()) {
-                    resolve({ success: false, error: "セッションが無効です。再度ログインしてください" });
-                    return;
-                }
-                cognitoUser.deleteUser((deleteErr) => {
-                    if (deleteErr) {
-                        log.error("deleteUser error:", deleteErr);
-                        resolve({ success: false, error: deleteErr.message || "アカウント削除に失敗しました" });
-                        return;
-                    }
-                    resolve({ success: true });
-                });
+            cognitoUser.deleteUser((deleteErr) => {
+                if (!deleteErr) return resolve({ success: true });
+                log.error("deleteUser error:", deleteErr);
+                resolve({ success: false, error: deleteErr.message || "アカウント削除に失敗しました" });
             });
-        } catch (e) {
-            resolve({ success: false, error: e instanceof Error ? e.message : "アカウント削除中にエラーが発生しました" });
-        }
+        });
     });
 }
 
 // IDトークンを取得（JWT文字列として）
 export async function getIdToken(): Promise<string | null> {
     const session = await getCurrentSession();
-    if (!session || !session.isValid()) {
-        return null;
-    }
-    const idToken = session.getIdToken();
-    return idToken.getJwtToken();
+    return session?.isValid() ? session.getIdToken().getJwtToken() : null;
 }
