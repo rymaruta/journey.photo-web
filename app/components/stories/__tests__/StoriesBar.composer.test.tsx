@@ -74,7 +74,7 @@ const wide = () => vi.stubGlobal("matchMedia", (q: string) => ({
 
 async function openDraft() {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     await userEvent.upload(container.querySelector('input[type="file"]') as HTMLInputElement,
         new File(["x"], "story.jpg", { type: "image/jpeg" }));
     return screen.findByRole("dialog", { name: "新しいストーリー" });
@@ -87,7 +87,23 @@ describe("作る画面の並び", () => {
         expect(tools().map((t) => t.textContent)).toEqual(["Aa文字", "撮影地", "曲", "スタンプ", "公開設定"]);
         expect(screen.getByRole("tab", { name: "公開設定" })).toHaveAttribute("aria-selected", "true");
         expect(screen.getAllByRole("switch").map((s) => s.getAttribute("aria-label")))
-            .toEqual(["返信を受け付ける", "アーカイブに残す", "撮影地を表示する"]);
+            .toEqual(["返信を受け取る", "24時間後も自分用に残す", "撮影地を表示する"]);
+    });
+
+    it("スマホは「載せる」を下の帯に1つだけ置き、左上は閉じる印。設定には何が変わるかの1行が付く", async () => {
+        await openDraft();
+        expect(within(screen.getByTestId("story-share-bar")).getByRole("button", { name: "載せる" })).toBeEnabled();
+        expect(screen.getAllByRole("button", { name: "載せる" })).toHaveLength(1);
+        expect(screen.getByRole("button", { name: "閉じる" }).textContent).toBe("");
+        expect(screen.getByRole("switch", { name: "返信を受け取る" })).toHaveAccessibleDescription("オフにすると、見る人に返信欄と ♡ が表示されません");
+        expect(screen.getByRole("switch", { name: "24時間後も自分用に残す" })).toHaveAccessibleDescription("ハイライトに追加できます");
+    });
+
+    it("PC の「載せる」は上の帯のまま（下の帯は出さない）", async () => {
+        wide();
+        await openDraft();
+        expect(screen.queryByTestId("story-share-bar")).toBeNull();
+        expect(screen.getAllByRole("button", { name: "載せる" })).toHaveLength(1);
     });
 
     it("PC は道具が4つで文字から始まり、公開設定はどの道具でも見えている", async () => {
@@ -97,7 +113,7 @@ describe("作る画面の並び", () => {
         expect(screen.getByRole("textbox", { name: "文字" })).toBeInTheDocument();
         await userEvent.click(screen.getByRole("tab", { name: "曲" }));
         expect(screen.getByRole("heading", { name: "公開設定" })).toBeInTheDocument();
-        expect(screen.getByRole("switch", { name: "アーカイブに残す" })).toBeInTheDocument();
+        expect(screen.getByRole("switch", { name: "24時間後も自分用に残す" })).toBeInTheDocument();
         expect(screen.getAllByText("フォロワーだけに表示、24時間で消えます")).toHaveLength(1);
     });
 
@@ -107,9 +123,9 @@ describe("作る画面の並び", () => {
             ? new Promise((_, no) => init?.signal?.addEventListener("abort", () => { aborted = true; no(init.signal!.reason); }))
             : api()(url));
         await openDraft();
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         expect(await screen.findByText("投稿しています。この画面を開いたままにしてください。")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "投稿する" })).toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByRole("button", { name: "載せる" })).toHaveAttribute("aria-disabled", "true");
         expect(screen.queryByRole("tablist", { name: "編集ツール" })).toBeNull();
         await userEvent.click(screen.getByRole("button", { name: "投稿をやめる" }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("投稿をやめました", "info"));

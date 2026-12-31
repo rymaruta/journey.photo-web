@@ -115,7 +115,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
         await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         expect(await screen.findByText(/見た人を読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだ見た人はいません/)).toBeNull();
+        expect(screen.queryByText(/まだ誰も見ていません/)).toBeNull();
     });
 
     // **200 だが本文の形がおかしい場合も同じ。** 行のふるいを足したとき
@@ -145,7 +145,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
         await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
         expect(await screen.findByText(/見た人を読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだ見た人はいません/)).toBeNull();
+        expect(screen.queryByText(/まだ誰も見ていません/)).toBeNull();
     });
 
     // **見出しとボタンも「取得中」のままにしない。**
@@ -205,10 +205,10 @@ describe("閲覧者一覧: 取得の失敗", () => {
         );
         await userEvent.click(await screen.findByLabelText("見た人の一覧を開く"));
 
-        expect(await screen.findByText(/まだ見た人はいません/)).toBeInTheDocument();
+        await waitFor(() => expect(screen.getAllByText(/まだ誰も見ていません/)).toHaveLength(2));
         expect(screen.queryByText(/読み込めませんでした/)).toBeNull();
-        // ボタンは0人でも数字を出す（失敗と混ぜない・逆向き）
-        expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("見た人0人");
+        // ボタンは0を並べず、文で言う（失敗の「見た人」だけとは混ぜない）
+        expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("まだ誰も見ていません");
     });
 
     // **失敗を次のストーリーへ持ち越さない。**
@@ -253,7 +253,7 @@ describe("閲覧者一覧: 取得の失敗", () => {
 
         // 返ってきたら人数に変わる（持ち越していないことを最後まで見る）
         slow2.resolve(viewersOf(["2枚目を見た人"]));
-        await waitFor(() => expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("見た人1人"));
+        await waitFor(() => expect(screen.getByLabelText("見た人の一覧を開く").textContent ?? "").toBe("見た人1"));
     });
 });
 
@@ -303,7 +303,7 @@ describe("閲覧者一覧: 見出しの数字", () => {
         await waitFor(() => expect(headingCount()).toBe("2"));
     });
 
-    // 0人は言葉で言う（「まだ見た人はいません」）。タブの 0 は「まだ分からない」とも読めるので出さない
+    // 0人は言葉で言う（「まだ誰も見ていません」）。タブの 0 は「まだ分からない」とも読めるので出さない
     it("本当に0人なら、数ではなく文で言う", async () => {
         mockUserFetch.mockImplementation((path: string) =>
             Promise.resolve(String(path).includes("/viewers")
@@ -311,7 +311,8 @@ describe("閲覧者一覧: 見出しの数字", () => {
                 : { ok: true, json: async () => ({}) }));
 
         open();
-        expect(await screen.findByText("まだ見た人はいません")).toBeInTheDocument();
+        // 足元の札と、開いた一覧の両方が同じ文で言う
+        expect((await screen.findAllByText("まだ誰も見ていません")).length).toBeGreaterThan(0);
         expect(headingCount()).toBe("");
     });
 });
@@ -616,8 +617,18 @@ describe("種類ごとの数がある応答: リアクションと返信を分�
     it("足元は「リアクション N」と「返信 N」。合計の入口は出さない", async () => {
         open(COUNTS);
         expect((await screen.findByLabelText(/^リアクション \d+件の一覧を開く$/)).textContent).toBe("リアクション2");
-        expect(screen.getByLabelText(/^返信 \d+件の一覧を開く$/).textContent).toBe("返信1");
+        expect(screen.getByLabelText(/^返信 \d+件の一覧を開く$/).textContent).toBe("1");
         expect(screen.queryByLabelText(/^リアクションと返信 \d+件の一覧を開く$/)).toBeNull();
+    });
+
+    it("見た人の顔は読んである一覧から3つまで。文字の返信は右の丸で、リアクションと同じ段に並ぶ", async () => {
+        open(COUNTS);
+        expect((await screen.findByTestId("story-viewer-faces")).children).toHaveLength(1);
+        const viewers = screen.getByLabelText("見た人の一覧を開く");
+        expect(viewers.parentElement).toContainElement(screen.getByLabelText(/^リアクション \d+件の一覧を開く$/));
+        expect(viewers.parentElement!.parentElement).toContainElement(screen.getByTestId("story-own-replies"));
+        expect(viewers.parentElement).not.toContainElement(screen.getByTestId("story-own-replies"));
+        expect(mockUserFetch.mock.calls.filter((c) => String(c[0]).includes("/viewers"))).toHaveLength(1);
     });
 
     it("リアクションのタブは1人1行で、文字の返信を混ぜない。返信のタブは文字だけ", async () => {
@@ -670,6 +681,6 @@ describe("種類ごとの数がある応答: リアクションと返信を分�
     it("英語の札は名前と数", async () => {
         open({ replyCount: 3, reactionCount: 1, textReplyCount: 2 }, ROWS, "en");
         expect((await screen.findByLabelText("Open reactions (1)")).textContent).toBe("Reactions1");
-        expect(screen.getByLabelText("Open replies (2)").textContent).toBe("Replies2");
+        expect(screen.getByLabelText("Open replies (2)").textContent).toBe("2");
     });
 });

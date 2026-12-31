@@ -74,10 +74,10 @@ beforeEach(() => {
 /** 画像を1枚選んで、下書きが開くまで待つ */
 async function pickImage() {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["img"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+    await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
     // スマホは「公開設定」から始まる（2026-12-27 の板）ので、文字の道具を開く
     await openTool("文字");
 }
@@ -173,7 +173,7 @@ describe("ストーリーの文字", () => {
         await openTool("大きさ");
         const slider = screen.getByRole("slider", { name: "文字の大きさ" });
         fireEvent.change(slider, { target: { value: "99" } });
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect(posted()[0].texts[0].size).toBeLessThanOrEqual(0.16);
     });
@@ -184,7 +184,7 @@ describe("ストーリーの文字", () => {
         await userEvent.click(screen.getByRole("switch", { name: "明朝" }));
         await openTool("色");
         await userEvent.click(screen.getByRole("switch", { name: "桃" }));
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         await waitFor(() => expect(posted()).toHaveLength(1));
         const body = posted()[0];
         expect(body.texts).toHaveLength(1);
@@ -196,7 +196,7 @@ describe("ストーリーの文字", () => {
 
     it("文字が無ければ、何も送らない", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect("texts" in posted()[0], "文字が無いのに送っている").toBe(false);
     });
@@ -206,11 +206,11 @@ describe("ストーリーの文字", () => {
         await pickImage();
         await type("朝の空");
         await userEvent.click(screen.getByRole("switch", { name: "明朝" }));
-        await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
 
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img"], "b.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
         await openTool("文字");
         expect(screen.getByRole("textbox", { name: "文字" }), "前の文字が欄に残っている").toHaveValue("");
         expect(overlay(), "前の文字が残っている").toBeNull();
@@ -355,7 +355,7 @@ describe("ストーリーの文字: 複数置く", () => {
         await type("いち");
         await add();
         await type("に");
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect(posted()[0].texts.map((t: { text: string }) => t.text)).toEqual(["いち", "に"]);
     });
@@ -427,7 +427,7 @@ describe("ストーリーの文字: ほかの欄は別の道具", () => {
 describe("ストーリーの下書き: 投稿のボタンの置き場所", () => {
     it("巻き取られる欄の中に入っていない", async () => {
         await pickImage();
-        const post = screen.getByRole("button", { name: "投稿する" });
+        const post = screen.getByRole("button", { name: "載せる" });
         const scroller = document.querySelector('[role="dialog"] .overflow-y-auto');
         expect(scroller, "巻き取られる欄が見つからない").not.toBeNull();
         expect(scroller!.contains(post), "投稿のボタンが巻き取られる欄の中にある").toBe(false);
@@ -593,7 +593,7 @@ describe("ストーリーの下書き: 写真だけ見る", () => {
         await userEvent.click(screen.getByRole("button", { name: "写真だけ見る" }));
         expect(screen.queryByRole("textbox", { name: "文字" }), "操作の欄が残っている").toBeNull();
         // 上の帯も消す（2026-12-27 の板。見るための画面なので、出るのは「編集に戻る」だけ）
-        expect(screen.queryByRole("button", { name: "投稿する" }), "投稿のボタンが残っている").toBeNull();
+        expect(screen.queryByRole("button", { name: "載せる" }), "投稿のボタンが残っている").toBeNull();
         expect(screen.getByRole("button", { name: "編集に戻る" }), "戻る道が無い").toHaveFocus();
         // 文字は出たまま（置いた姿を見るための機能）
         expect(overlay()?.textContent).toBe("朝の光");
@@ -607,7 +607,7 @@ describe("ストーリーの下書き: 写真だけ見る", () => {
         await userEvent.click(screen.getByRole("button", { name: "編集に戻る" }));
         expect(screen.getByRole("textbox", { name: "文字" }), "戻れない").toBeInTheDocument();
         expect(screen.getByRole("button", { name: "写真だけ見る" }), "フォーカスが背後へ落ちた").toHaveFocus();
-        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "載せる" })).toBeInTheDocument();
     });
 
     // 畳んでいる間も、指で置き場所を決められる（これがこの機能の目的）
@@ -628,12 +628,12 @@ describe("ストーリーの下書き: 写真だけ見る", () => {
     it("閉じて開き直すと、写真だけでも前の道具でもなく、最初の形で始まる", async () => {
         await pickImage();
         await userEvent.click(screen.getByRole("button", { name: "写真だけ見る" }));
-        expect(screen.queryByRole("button", { name: "キャンセル" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "閉じる" })).toBeNull();
         await userEvent.click(screen.getByRole("button", { name: "編集に戻る" }));
-        await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img"], "c.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
         expect(screen.getByRole("tab", { name: "公開設定" }), "前の道具が残っている").toHaveAttribute("aria-selected", "true");
     });
 });
@@ -688,10 +688,10 @@ describe("ストーリーの文字: 見せ方の欄は1つずつ", () => {
         await pickImage();
         await type("朝の空");
         await openTool("背景");
-        await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img"], "d.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
         await openTool("文字");
         await type("次の一枚");
         expect(screen.getByRole("tab", { name: "字体" }), "前に開いた欄が残っている").toHaveAttribute("aria-selected", "true");

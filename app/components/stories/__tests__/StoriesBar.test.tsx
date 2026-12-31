@@ -44,7 +44,7 @@ describe("StoriesBar - ログイン限定", () => {
         authState.current = { isAuthenticated: true, userId: "me" };
         render(<StoriesBar />);
         // 「あなた」= 自分のストーリー追加ボタン
-        expect(await screen.findByText("あなた")).toBeInTheDocument();
+        expect(await screen.findByText("ストーリーに載せる")).toBeInTheDocument();
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/stories"));
     });
 
@@ -70,7 +70,7 @@ describe("StoriesBar - 別タブで見たストーリー", () => {
         createdAt: "2098-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z",
     };
     /** 名前のクラスで未読/既読を見る（リングは inline style なので） */
-    const isUnseen = () => screen.getByText("旅人A").className.includes("text-text-2");
+    const isUnseen = () => screen.getByText("旅人A").className.includes("text-white");
 
     it("別タブが既読にしたら、こちらのリングも既読になる", async () => {
         authState.current = { isAuthenticated: true, userId: "me" };
@@ -132,11 +132,12 @@ describe("StoriesBar - 再試行が空配列で成功", () => {
         expect(await screen.findByText(/ストーリーを読み込めませんでした/)).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         await waitFor(() => expect(screen.queryByText(/読み込めませんでした/)).toBeNull());
-        // 0件は自分の丸の横で案内する（2026-12-27 の板 17）
-        expect(screen.getByRole("button", { name: /ストーリーを投稿する/ })).toBeInTheDocument();
+        // 0件は顔と「ストーリーに載せる」だけの低い1行（iOS と同じ）
+        expect(screen.getByRole("button", { name: /ストーリーに載せる/ })).toBeInTheDocument();
     });
 
-    it("読み終わるまでは丸の骨格だけ。0件とも失敗とも言わない", async () => {
+    it("前にだれかいた人は、読み終わるまで丸の骨格で高さを取る。0件とも失敗とも言わない", async () => {
+        localStorage.setItem("stories.row.hadRings:me", "1");
         authState.current = { isAuthenticated: true, userId: "me" };
         let done: (v: unknown) => void = () => undefined;
         mockUserFetch.mockImplementation((url: string) => url === "/stories"
@@ -144,13 +145,41 @@ describe("StoriesBar - 再試行が空配列で成功", () => {
             : Promise.resolve({ ok: true, json: async () => ({}) }));
         render(<StoriesBar />);
         expect(screen.getAllByTestId("story-skeleton")).toHaveLength(4);
-        expect(screen.queryByRole("button", { name: /ストーリーを投稿する/ }), "分からないうちに0件と言っている").toBeNull();
+        expect(screen.queryByTestId("story-quiet-row"), "分からないうちに0件と言っている").toBeNull();
         // 自分の「＋」は最初から押せる
-        for (const b of screen.getAllByRole("button", { name: "ストーリーを追加" })) expect(b).toBeEnabled();
+        for (const b of screen.getAllByRole("button", { name: "ストーリーに載せる" })) expect(b).toBeEnabled();
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/stories"));
         done({ ok: true, json: async () => [] });
-        expect(await screen.findByRole("button", { name: /ストーリーを投稿する/ })).toBeInTheDocument();
+        expect(await screen.findByTestId("story-quiet-row")).toBeInTheDocument();
         expect(screen.queryByTestId("story-skeleton")).toBeNull();
+        expect(localStorage.getItem("stories.row.hadRings:me")).toBeNull();
+    });
+
+    it("だれもいない日は低い1行だけで、説明の文も輪も出さない", async () => {
+        authState.current = { isAuthenticated: true, userId: "me" };
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => [] });
+        const { container } = render(<StoriesBar />);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/stories"));
+        expect(screen.getAllByRole("button")).toEqual([screen.getByTestId("story-quiet-row")]);
+        expect(screen.getByTestId("story-quiet-row").textContent).toBe("ストーリーに載せる");
+        expect(container.querySelector("[data-story-ring]")).toBeNull();
+    });
+
+    it("輪の切れ目は本数ぶん。自分の輪は見終えても真鍮、見終えた人の輪だけ薄い", async () => {
+        localStorage.setItem("stories.row.hadRings:me", "1");
+        authState.current = { isAuthenticated: true, userId: "me" };
+        const st = (id: string, userId: string) => ({ id, src: "https://cdn/a.jpg", userId, displayName: userId,
+            createdAt: "2098-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" });
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => [st("a", "me"), st("b", "me"), st("c", "u2"), st("d", "u2"), st("e", "u2"), st("f", "u3")] });
+        const { container } = render(<StoriesBar />);
+        await screen.findByRole("button", { name: "自分のストーリーを見る" });
+        const count = (label: RegExp) => screen.getByRole("button", { name: label }).querySelector("[data-story-ring]")?.getAttribute("data-story-ring");
+        expect(count(/自分のストーリーを見る/)).toBe("2");
+        expect(count(/^u2$/)).toBe("3");
+        expect(count(/^u3$/)).toBe("1");
+        expect(container.querySelectorAll("[data-story-ring]")).toHaveLength(3);
+        // 自分のストーリーがある日も、「＋」で足せる
+        expect(screen.getByRole("button", { name: "ストーリーに載せる" })).toBeEnabled();
     });
 });
 
@@ -263,6 +292,6 @@ describe("StoriesBar - 読み直しと、形の違う応答", () => {
         mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ message: "x" }) });
         render(<StoriesBar />);
         expect(await screen.findByText("ストーリーを読み込めませんでした")).toBeInTheDocument();
-        expect(screen.queryByText("ストーリーを投稿する")).toBeNull();
+        expect(screen.queryByTestId("story-quiet-row")).toBeNull();
     });
 });

@@ -115,7 +115,7 @@ async function openDraft() {
             <StoriesBar />
         </div>,
     );
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "story.jpg", { type: "image/jpeg" }));
     return screen.findByRole("dialog");
@@ -150,24 +150,24 @@ describe("ストーリーの投稿プレビュー: Tab が外へ漏れない", (
     // 副作用で、本番の input は `hidden` なのでクリックでフォーカスされない。
     // 下の `fireEvent.change`（＝OS のダイアログから戻って change だけ飛ぶ
     // 本番相当）で測ると、フォーカスはキャンセルのまま。
-    it("開いたらキャンセル（✕）にフォーカスが入る", async () => {
+    it("開いたら閉じる（✕）にフォーカスが入る", async () => {
         const { container } = render(<StoriesBar />);
-        await screen.findByText("あなた");
+        await screen.findByText("ストーリーに載せる");
         selectFile(container, new File(["x"], "story.jpg", { type: "image/jpeg" }));
 
         const dialog = await screen.findByRole("dialog");
         expect(dialog.contains(document.activeElement)).toBe(true);
-        expect(document.activeElement).toBe(screen.getByLabelText("キャンセル"));
+        expect(document.activeElement).toBe(screen.getByLabelText("閉じる"));
     });
 
     // 動画の下書きでは `<video controls>` が容器の DOM 順の先頭に来る。
     // `video[controls]` を巡回に入れたので、指名しないと初期フォーカスが
     // そちらへ移る（＝画像と動画で挙動が変わる）。
-    it("動画の下書きでも、最初のフォーカスはキャンセル", async () => {
+    it("動画の下書きでも、最初のフォーカスは閉じる", async () => {
         const restore = stubVideoMetadata();
         try {
             const { container } = render(<StoriesBar />);
-            await screen.findByText("あなた");
+            await screen.findByText("ストーリーに載せる");
             selectFile(container, videoFile());
 
             const dialog = await screen.findByRole("dialog");
@@ -180,7 +180,7 @@ describe("ストーリーの投稿プレビュー: Tab が外へ漏れない", (
             // 分かっているのは前提が崩れる回がある事実だけなので、その前提
             // だけを外す。**見るもの（キャンセルに当たる）は変えていない。**
             await waitFor(() => {
-                expect(document.activeElement).toBe(screen.getByLabelText("キャンセル"));
+                expect(document.activeElement).toBe(screen.getByLabelText("閉じる"));
             });
         } finally {
             restore();
@@ -194,7 +194,7 @@ describe("ストーリーの投稿プレビュー: Tab が外へ漏れない", (
         const restore = stubVideoMetadata();
         try {
             const { container } = render(<StoriesBar />);
-            await screen.findByText("あなた");
+            await screen.findByText("ストーリーに載せる");
             selectFile(container, videoFile());
 
             const dialog = await screen.findByRole("dialog");
@@ -205,11 +205,11 @@ describe("ストーリーの投稿プレビュー: Tab が外へ漏れない", (
             // ——実測で10回中3回落ちていた（待ちを入れて 0/10）。
             // 実機では「ダイアログが出た同じティックに Tab を押す」ことは
             // できないので、これは試験側の競合。
-            await screen.findByRole("button", { name: "投稿する" });
+            await screen.findByRole("button", { name: "載せる" });
             const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-            // 動画も閉じ込めの対象に入っている（先頭は上の帯の「キャンセル」・2026-12-27 の並び）
+            // 動画も閉じ込めの対象に入っている（先頭は上の帯の「閉じる」・2026-12-27 の並び）
             expect(items.map((el) => el.tagName)).toContain("VIDEO");
-            expect(items[0]).toBe(screen.getByRole("button", { name: "キャンセル" }));
+            expect(items[0]).toBe(screen.getByRole("button", { name: "閉じる" }));
 
             // 末尾から Tab したとき、トラップが割り込む（既定の Tab を止める）。
             // **jsdom では `<video>` に focus() が効かない**ので「動画に

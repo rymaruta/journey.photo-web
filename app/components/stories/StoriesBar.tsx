@@ -25,7 +25,7 @@ import {
     type Story, type StoryGroup,
 } from "../../../lib/stories";
 import StoryViewer from "./StoryViewer";
-import { RING_UNSEEN, RING_SEEN } from "./ring";
+import { RING_UNSEEN, RING_SEEN_ROW, ringMask } from "./ring";
 import { useFocusTrap } from "../../../lib/hooks/useFocusTrap";
 import StoryTextOverlay from "./StoryTextOverlay";
 import { StoryFontsLoader } from "../WebFontLoader";
@@ -51,15 +51,41 @@ import { FIELD } from "../fieldStyles";
 import { TAB_BASE, TAB_OFF, TAB_ON } from "../tabStyles";
 import { useIsWide } from "../../../lib/hooks/useIsWide";
 import { userFacingError } from "../../../lib/utils/errorText";
+import { WHITE_BTN_BAR } from "../postShape";
+import { hadStoryRings, rememberStoryRings } from "../../../lib/utils/storyRowMemory";
 
 
 const FOCUS = "focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
-/** 丸の並びの1人ぶん（丸 72・名前・間 8） */
-const CELL = "w-[72px] flex-none flex flex-col items-center gap-2";
+/** 丸の並びの1人ぶん（輪 64、名前との間 6） */
+const CELL = "w-[64px] flex-none flex flex-col items-center gap-1.5";
 /** 印だけのボタン（消す、足す、再生）。押せる広さ 44 */
 const ICON_BTN = `w-[44px] h-[44px] flex-none inline-flex items-center justify-center rounded-full text-white hover:bg-white/10 active:scale-95 transition disabled:opacity-35 ${FOCUS}`;
 /** 書く欄。**字は 16**——小さいと iPhone の Safari が、触れた瞬間に画面ごと拡大する */
 const INPUT_STYLE = { minHeight: 48, padding: "0 14px", fontSize: 16 } as const;
+
+/** 1人ぶんの輪（外径 64、線 2、黒いすき間 3、顔 54）。線は本数ぶんに切る */
+function StoryRing({ count, unseen, children }: { count: number; unseen: boolean; children: React.ReactNode }) {
+    const mask = ringMask(count);
+    return (
+        <span className="relative block w-[64px] h-[64px] rounded-full bg-bg group-active:scale-95 transition-transform">
+            <span aria-hidden="true" data-story-ring={count} className="absolute inset-0 rounded-full"
+                  style={{ background: unseen ? RING_UNSEEN : RING_SEEN_ROW, ...(mask ? { maskImage: mask, WebkitMaskImage: mask } : {}) }} />
+            <span className="absolute inset-[2px] rounded-full bg-bg" />
+            <span className="absolute inset-[5px]">{children}</span>
+        </span>
+    );
+}
+/** 「＋」の白い丸。黒 3 の縁。真鍮は新着の輪だけに使う */
+function PlusBadge({ busy, small, className }: { busy: boolean; small?: boolean; className?: string }) {
+    const icon = small ? 11 : 13;
+    return (
+        <span aria-hidden="true" className={`${small ? "w-[18px] h-[18px]" : "w-[22px] h-[22px]"} rounded-full ring-[3px] ring-bg bg-white text-ink flex items-center justify-center ${className ?? ""}`}>
+            {busy
+                ? <ArrowPathIcon className="motion-safe:animate-spin" style={{ width: icon, height: icon }} />
+                : <PlusIcon style={{ width: icon, height: icon }} strokeWidth={3} />}
+        </span>
+    );
+}
 
 // 画像ストーリーの表示秒数。投稿者が選べる（既定5秒）
 const STORY_DEFAULT_DURATION_SEC = 5;
@@ -182,7 +208,7 @@ export default function StoriesBar() {
     /** 投稿できなかった理由。**画面の中に残す**（短い知らせは読む前に消える）。`retry` は、同じ物を送り直せば通りうるか */
     const [postError, setPostError] = useState<{ reason: string; retry: boolean } | null>(null);
     const postErrorBtnRef = useRef<HTMLButtonElement | null>(null);
-    // 押した「投稿する」は消えるので、次に押す物へフォーカスを移す
+    // 押した「載せる」は消えるので、次に押す物へフォーカスを移す
     useEffect(() => { if (postError) postErrorBtnRef.current?.focus({ preventScroll: true }); }, [postError]);
     /**
      * 文字の見せ方の欄は**1度に1つだけ開く**。
@@ -612,7 +638,9 @@ export default function StoriesBar() {
             if (Array.isArray(data)) {
                 // 空配列でも成功は成功（全ストーリーが期限切れの朝など）。
                 // ここで下ろさないと、成功なのにエラー行が復活する
-                setGroups(groupStories(data, userId));
+                const next = groupStories(data, userId);
+                setGroups(next);
+                rememberStoryRings(userId, next.length > 0);
                 setLoadError(false);
             } else {
                 setLoadError(true);   // 配列でない応答は「誰も投稿していない」ではない
@@ -700,7 +728,7 @@ export default function StoriesBar() {
         return () => { try { URL.revokeObjectURL(url); } catch { /* ignore */ } };
     }, [draft?.previewUrl]);
 
-    // **Tab を中に閉じ込める。** 最初に当てるのは**キャンセル（✕）を指名する**——DOM 順の先頭は、動画の下書きだと
+    // **Tab を中に閉じ込める。** 最初に当てるのは**閉じる（✕）を指名する**——DOM 順の先頭は、動画の下書きだと
     // `<video controls>` になる。キャプションにもしない（いきなりキーボードが出る）
     const draftRef = useRef<HTMLDivElement | null>(null);
     const draftCancelRef = useRef<HTMLButtonElement | null>(null);
@@ -1069,7 +1097,9 @@ export default function StoriesBar() {
     const ownGroupIdx = userId ? groups.findIndex((g) => g.userId === userId) : -1;
     // 自分の顔の頭文字（顔写真が無いとき）。ストーリーがあればその名前、無ければ読んである自分の名前（`ownName`）
     const ownDisplayName = ownGroupIdx >= 0 ? groups[ownGroupIdx].displayName : ownName?.displayName;
-    const ownUnseen = ownGroupIdx >= 0 && hasUnseen(groups[ownGroupIdx], seen);
+    /** だれもいない日の低い1行。読み込み中は、前もいなかった人だけ（いた人は輪の場所を取っておく） */
+    const quietRow = !!userId && groups.length === 0 && !loadError && !(loading && hadStoryRings(userId));
+    const addLabel = locale === "en" ? "Add to story" : "ストーリーに載せる";
 
     const en = locale === "en";
     const isVideoDraft = draft?.mediaType === "video";
@@ -1509,14 +1539,19 @@ export default function StoriesBar() {
                 </div>
             )}
             {([
-                [en ? "Allow replies" : "返信を受け付ける", allowReplies, () => setAllowReplies((v) => !v)],
-                [en ? "Keep in archive" : "アーカイブに残す", archive, () => changeArchive(!archive)],
+                { key: "replies", label: en ? "Receive replies" : "返信を受け取る", on: allowReplies, toggle: () => setAllowReplies((v) => !v),
+                  note: en ? "If off, viewers won't see the reply field or ♡" : "オフにすると、見る人に返信欄と ♡ が表示されません" },
+                { key: "keep", label: en ? "Keep for me after 24 hours" : "24時間後も自分用に残す", on: archive, toggle: () => changeArchive(!archive),
+                  note: en ? "You can add it to highlights" : "ハイライトに追加できます" },
                 // **位置は写真だけ**（動画の位置はサーバーも受けない）
-                ...(isVideoDraft ? [] : [[en ? "Show location" : "撮影地を表示する", showLocation, () => setShowLocation((v) => !v)]]),
-            ] as Array<[string, boolean, () => void]>).map(([label, on, toggle]) => (
-                <div key={label} className="flex items-center justify-between gap-3 min-h-[52px]">
-                    <span className="text-base text-white" aria-hidden="true">{label}</span>
-                    <ToggleSwitch on={on} label={label} onToggle={toggle} />
+                ...(isVideoDraft ? [] : [{ key: "place", label: en ? "Show location" : "撮影地を表示する", on: showLocation, toggle: () => setShowLocation((v) => !v), note: null }]),
+            ]).map(({ key, label, on, toggle, note }) => (
+                <div key={key} className="flex items-center justify-between gap-3 min-h-[52px] py-1">
+                    <span className="min-w-0">
+                        <span className="block text-base text-white" aria-hidden="true">{label}</span>
+                        {note && <span id={`story-setting-${key}`} className="block mt-0.5 text-xs text-text-3">{note}</span>}
+                    </span>
+                    <ToggleSwitch on={on} label={label} describedBy={note ? `story-setting-${key}` : undefined} onToggle={toggle} />
                 </div>
             ))}
         </div>
@@ -1524,10 +1559,21 @@ export default function StoriesBar() {
 
     return (
         <div className="mb-5">
-            <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 lg:-mx-1 lg:px-1 py-1" aria-busy={loading || undefined}>
-                {/* 自分の枠は常に1つだけ。すでに投稿があればリング＝自分のストーリー、
-                    右下の「+」で追加投稿。まだ無ければ「+」だけを出す。 */}
-                {userId && (
+            <div className="flex gap-3.5 overflow-x-auto no-scrollbar -mx-4 px-4 lg:-mx-1 lg:px-1 py-1" aria-busy={loading || undefined}>
+                {/* だれもいない日は、顔と名前だけの低い1行（説明の文は置かない） */}
+                {quietRow && userId && (
+                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={posting} data-testid="story-quiet-row"
+                            className={`flex-1 min-w-0 flex items-center gap-3 text-left rounded-field disabled:opacity-50 ${FOCUS}`}
+                            style={{ minHeight: 52, touchAction: "manipulation" }}>
+                        <span className="relative flex-none w-[44px] h-[44px]">
+                            <UserAvatar userId={userId} name={ownDisplayName} username={ownName?.username} className="w-[44px] h-[44px]" iconClassName="w-6 h-6" />
+                            <PlusBadge busy={posting} small className="absolute -right-[3px] -bottom-[3px]" />
+                        </span>
+                        <span className="text-base font-semibold text-white">{addLabel}</span>
+                    </button>
+                )}
+                {/* 自分の枠は常に1つだけ。投稿があれば輪が開き、右下の「＋」で足す。まだ無ければ全体が「＋」 */}
+                {userId && !quietRow && (
                     <div className={`relative ${CELL}`}>
                         <button
                             onClick={() => { if (ownGroupIdx >= 0) setViewerGroup(ownGroupIdx); else fileInputRef.current?.click(); }}
@@ -1536,33 +1582,28 @@ export default function StoriesBar() {
                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                             aria-label={ownGroupIdx >= 0
                                 ? (locale === "en" ? "View your story" : "自分のストーリーを見る")
-                                : (locale === "en" ? "Add a story" : "ストーリーを追加")}
+                                : addLabel}
                         >
-                            <div
-                                className="rounded-full p-0.5 group-active:scale-95 transition-transform"
-                                style={{ background: ownGroupIdx >= 0 ? (ownUnseen ? RING_UNSEEN : RING_SEEN) : "transparent" }}
+                            {/* 自分の輪は、見たかどうかに関係なく真鍮（iOS と同じ） */}
+                            <StoryRing count={ownGroupIdx >= 0 ? groups[ownGroupIdx].items.length : 1} unseen={ownGroupIdx >= 0}>
+                                <UserAvatar userId={userId} name={ownDisplayName} username={ownName?.username} className="w-[54px] h-[54px]" iconClassName="w-7 h-7" />
+                            </StoryRing>
+                            {ownGroupIdx < 0 && <PlusBadge busy={posting} className="absolute left-[41px] top-[41px]" />}
+                        </button>
+                        {/* 見た目 22、押せる広さ 44。枠は右下へずらし、輪の真ん中を押したら必ず開くようにする */}
+                        {ownGroupIdx >= 0 && (
+                            <button
+                                onClick={() => fileInputRef.current?.click()}
+                                disabled={posting}
+                                className={`absolute left-[34px] top-[36px] w-[44px] h-[44px] rounded-full active:scale-90 transition ${FOCUS}`}
+                                style={{ touchAction: "manipulation" }}
+                                aria-label={addLabel}
                             >
-                                <div className="rounded-full p-0.5 bg-bg">
-                                    <UserAvatar userId={userId} name={ownDisplayName} username={ownName?.username} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
-                                </div>
-                            </div>
-                        </button>
-                        {/* 「＋」は白。真鍮は新着の輪だけに使い、合図をはっきりさせる（2026-12-27 の板）。見た目 24・押せる広さ 44 */}
-                        <button
-                            onClick={() => fileInputRef.current?.click()}
-                            disabled={posting}
-                            className={`absolute top-[36px] -right-2 w-[44px] h-[44px] rounded-full flex items-center justify-center active:scale-90 transition ${FOCUS}`}
-                            style={{ touchAction: "manipulation" }}
-                            aria-label={locale === "en" ? "Add a story" : "ストーリーを追加"}
-                        >
-                            <span aria-hidden="true" className="w-[24px] h-[24px] rounded-full ring-2 ring-bg bg-primary text-ink flex items-center justify-center">
-                                {posting
-                                    ? <ArrowPathIcon className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />
-                                    : <PlusIcon style={{ width: 16, height: 16 }} strokeWidth={2} />}
-                            </span>
-                        </button>
+                                <PlusBadge busy={posting} className="absolute left-[7px] top-[5px]" />
+                            </button>
+                        )}
                         <span className="text-xs text-text-2">
-                            {locale === "en" ? "Your story" : "あなた"}
+                            {locale === "en" ? "You" : "あなた"}
                         </span>
                     </div>
                 )}
@@ -1578,15 +1619,10 @@ export default function StoriesBar() {
                             className={`group rounded-field ${CELL} ${FOCUS}`}
                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                         >
-                            <div
-                                className="rounded-full p-0.5 group-active:scale-95 transition-transform"
-                                style={{ background: unseen ? RING_UNSEEN : RING_SEEN }}
-                            >
-                                <div className="rounded-full p-0.5 bg-bg">
-                                    <UserAvatar userId={group.userId} name={group.displayName} className="w-[64px] h-[64px]" iconClassName="w-8 h-8" />
-                                </div>
-                            </div>
-                            <span className={`text-xs max-w-full truncate ${unseen ? "text-text-2" : "text-text-3"}`}>
+                            <StoryRing count={group.items.length} unseen={unseen}>
+                                <UserAvatar userId={group.userId} name={group.displayName} className="w-[54px] h-[54px]" iconClassName="w-7 h-7" />
+                            </StoryRing>
+                            <span className={`text-xs max-w-full truncate ${unseen ? "text-white" : "text-text-3"}`}>
                                 {group.displayName}
                             </span>
                         </button>
@@ -1595,10 +1631,10 @@ export default function StoriesBar() {
 
                 {/* 一覧が無いときは、読み込み中、読めなかった、0件を**同じ場所で言い分ける**（混ぜると、失敗が
                     「誰も投稿していない」に見える）。前の一覧が残っている間の失敗は意図して黙る */}
-                {groups.length === 0 && (loading && !loadError ? (
+                {groups.length === 0 && !quietRow && (loading && !loadError ? (
                     [0, 1, 2, 3].map((k) => (
                         <span key={k} data-testid="story-skeleton" aria-hidden="true" className={CELL}>
-                            <span className="m-1 w-[64px] h-[64px] rounded-full bg-surface-2" />
+                            <span className="w-[64px] h-[64px] rounded-full bg-surface-2" />
                             <span className="my-0.5 w-[44px] h-[12px] rounded bg-surface-2" />
                         </span>
                     ))
@@ -1613,15 +1649,7 @@ export default function StoriesBar() {
                             {locale === "en" ? "Load again" : "もう一度読み込む"}
                         </button>
                     </div>
-                ) : (
-                    <button type="button" onClick={() => fileInputRef.current?.click()} disabled={posting}
-                            className={`flex-1 min-w-0 self-center text-left rounded-field ${FOCUS}`} style={{ minHeight: 44, touchAction: "manipulation" }}>
-                        <span className="block text-sm font-semibold text-white">{locale === "en" ? "Post a story" : "ストーリーを投稿する"}</span>
-                        <span className="block mt-1 text-xs text-text-3">
-                            {locale === "en" ? "Show your followers a photo or short video that's gone in 24 hours." : "24時間で消える写真や短い動画を、フォロワーに見せられます。"}
-                        </span>
-                    </button>
-                ))}
+                ) : null)}
             </div>
 
             <input
@@ -1646,7 +1674,7 @@ export default function StoriesBar() {
                     aria-modal="true"
                     aria-labelledby="story-draft-title"
                 >
-                    {/* 上の帯。投稿はここ——欄が伸びても落ちない（台帳 STORY-4） */}
+                    {/* 上の帯。「載せる」は PC だけここ。スマホは下に貼り付く帯（どちらも欄が伸びても落ちない・台帳 STORY-4） */}
                     <div
                         className={`flex-none grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[359px]:grid-cols-[auto_minmax(0,1fr)_auto] items-center text-center min-h-[56px] px-4 lg:min-h-[72px] lg:px-8 lg:border-b lg:border-line box-content ${photoOnly ? "sr-only" : ""}`}
                         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
@@ -1664,9 +1692,10 @@ export default function StoriesBar() {
                                     }}
                                     className={`min-h-[44px] min-w-[44px] text-left text-base text-white hover:text-white/80 rounded ${FOCUS}`}
                                     style={{ touchAction: "manipulation" }}
-                                    aria-label={posting ? (en ? "Stop posting" : "投稿をやめる") : (en ? "Cancel" : "キャンセル")}
+                                    aria-label={posting ? (en ? "Stop posting" : "投稿をやめる") : (en ? "Close" : "閉じる")}
                                 >
-                                    {posting ? (en ? "Stop" : "やめる") : (en ? "Cancel" : "キャンセル")}
+                                    {posting ? (en ? "Stop" : "やめる") : wide ? (en ? "Close" : "閉じる")
+                                        : <XMarkIcon aria-hidden="true" style={{ width: 24, height: 24 }} />}
                                 </button>
                             )}
                         </span>
@@ -1674,7 +1703,7 @@ export default function StoriesBar() {
                             {en ? "New story" : "新しいストーリー"}
                         </h2>
                         <span className="justify-self-end">
-                            {!photoOnly && !postError && (
+                            {wide && !photoOnly && !postError && (
                                 <button
                                     type="button"
                                     onClick={() => { if (!posting) void handlePost(); }}
@@ -1685,14 +1714,14 @@ export default function StoriesBar() {
                                     style={{ touchAction: "manipulation" }}
                                 >
                                     {posting && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 16, height: 16 }} />}
-                                    {en ? "Post" : "投稿する"}
+                                    {en ? "Share" : "載せる"}
                                 </button>
                             )}
                         </span>
                     </div>
 
-                    <div className={`flex-1 min-h-0 flex flex-col ${photoOnly ? "" : "side:grid side:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px]"} pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] lg:px-0`}>
-                    <div className="flex-[1_0_auto] flex flex-col min-w-0 side:min-h-0 lg:py-3.5 lg:px-8">
+                    <div className={`flex-1 min-h-0 flex flex-col ${photoOnly ? "" : "side:grid side:grid-rows-[minmax(0,1fr)_auto] side:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_400px]"} pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] lg:px-0`}>
+                    <div className="flex-[1_0_auto] flex flex-col min-w-0 side:min-h-0 side:row-span-2 lg:py-3.5 lg:px-8">
                         {/* **写真の大きさで伸び縮みさせない**（`relative` の枠に `absolute` で入れる）。
                             枠は残りの高さ。道具の欄が長いときも、画面の3割は写真に残す */}
                         <div className="relative flex-1 min-h-[30dvh] side:min-h-0">
@@ -1867,7 +1896,7 @@ export default function StoriesBar() {
                             {en ? "Posting your story. Keep this screen open." : "投稿しています。この画面を開いたままにしてください。"}
                         </p>
                     ) : !photoOnly && (
-                    <div data-testid="story-draft-tools" className="flex-[0_1_auto] min-h-0 overflow-y-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:border-l lg:border-line lg:px-6 lg:pt-6 lg:pb-6 flex flex-col">
+                    <div data-testid="story-draft-tools" className="flex-[0_1_auto] min-h-0 overflow-y-auto overscroll-contain px-4 pb-2 lg:border-l lg:border-line lg:px-6 lg:pt-6 lg:pb-6 flex flex-col">
                         {/* 道具の並び。1度に1つだけ開く。動画に撮影地は無い（GPS は `toUploadSafeVideo` が落とし、
                             サーバーも受けない）。PC は公開設定をいつも下に出すので、道具には入れない */}
                         <div role="tablist" aria-label={en ? "Story tools" : "編集ツール"} className="flex-none flex gap-1">
@@ -1908,6 +1937,22 @@ export default function StoriesBar() {
                             </div>
                         )}
                     </div>
+                    )}
+                    {/* 主の操作は指の届く下に貼り付ける（PC は上の帯）。失敗したときは「もう一度投稿する」だけにする */}
+                    {!wide && !photoOnly && !postError && (
+                        <div data-testid="story-share-bar" className="flex-none side:col-start-2 px-4 pt-2 pb-[max(12px,env(safe-area-inset-bottom,0px))]">
+                            <button
+                                type="button"
+                                onClick={() => { if (!posting) void handlePost(); }}
+                                aria-disabled={posting || undefined}
+                                disabled={voteIncomplete}
+                                className={`${WHITE_BTN_BAR} gap-2 disabled:opacity-50 aria-disabled:opacity-50 aria-disabled:cursor-default ${FOCUS}`}
+                                style={{ touchAction: "manipulation" }}
+                            >
+                                {posting && <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 20, height: 20 }} />}
+                                {en ? "Share" : "載せる"}
+                            </button>
+                        </div>
                     )}
                     </div>
                 </div>

@@ -170,7 +170,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [repliesError, setRepliesError] = useState(false);
     const [repliesRetry, setRepliesRetry] = useState(0);
     const repliesOpen = insights === "reactions" || insights === "replies";
-    // 写真として残す（このサイトにしかない向き。消えるもの → 検索に出るもの）
+    // 投稿として残す（このサイトにしかない向き。消えるもの → 検索に出るもの）
     const [keeping, setKeeping] = useState(false);
     const [keptPhotoId, setKeptPhotoId] = useState<string | null>(null);
     const [keepError, setKeepError] = useState<string | null>(null);
@@ -322,7 +322,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     if (aborted) return;
                     const rows = usableRows<ViewerEntry>(data.viewers, "GET /stories/{id}/viewers");
                     if (!rows) {
-                        // **配列でない応答を「まだ見た人はいません」にしない**（SW-b8）。`viewers` は null のまま、
+                        // **配列でない応答を「まだ誰も見ていません」にしない**（SW-b8）。`viewers` は null のまま、
                         // 「取得中」との区別は `viewersError` が持つ
                         setViewersError(true);
                         return;
@@ -330,7 +330,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     setViewers(rows);
                     setViewersError(false);
                 } else {
-                    // 失敗を「まだ見た人はいません」と混ぜない（SW-b8）
+                    // 失敗を「まだ誰も見ていません」と混ぜない（SW-b8）
                     setViewersError(true);
                 }
             } catch (e) {
@@ -1068,23 +1068,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         : "";
     const hasNext = i < group.items.length - 1 || g < groups.length - 1;
     const canKeep = isOwnStory && item.mediaType !== "video" && !keptId && !isStoryShelved(item);
-    /** 自分の1本で、写真の下に出す物が無い。「再開する」は「24時間で消えます」の説明の場所に出し、写真の下に段を取らない */
+    /** 自分の1本で、写真の下に出す物が無い。「再開する」は残すボタンの横に出し、写真の下に段を取らない */
     const pauseInNote = canKeep && !showCaption && !showPlace && !item.song && !item.sharedPhotoId;
-    const pills: Array<{ key: InsightsTab; label: string; text: string; value: string | null; icon: typeof EyeIcon }> = !isOwnStory ? [] : [
-        // アーカイブでは「見た人」を出さない——必ず 0 人で、押しても何も無い
-        ...(item.archivedAt ? [] : [{
-            key: "viewers" as const,
-            label: en ? "Open viewers" : "見た人の一覧を開く",
-            text: en ? "Viewers" : "見た人",
-            // 読めなかったら数を出さない。記号にも差し替えない（押せば一覧が理由を出す）
-            value: viewersError ? null : viewers === null ? "..." : en ? String(viewers.length) : `${viewers.length}人`,
-            icon: EyeIcon,
-        }]),
-        ...ownReplyPills(locale, item).map((p) => ({
-            key: p.key as InsightsTab, label: p.label, text: p.text, value: String(p.count),
-            icon: p.key === "replies" ? ChatBubbleOvalLeftIcon : HeartIcon,
-        })),
-    ];
+    const replyPills = isOwnStory ? ownReplyPills(locale, item) : [];
+    const reactionPill = replyPills.find((p) => p.key === "reactions");
+    const textPill = replyPills.find((p) => p.key === "replies");
+    /** 読み終えて、だれも見ておらずリアクションも無い。0 を並べず文で言う */
+    const quiet = !viewersError && viewers?.length === 0 && !reactionPill;
     /** 前へ・次へ。PC は枠の外の丸いボタン、スマホは読み上げからだけ（指は写真の左右を押す） */
     const stepButton = (dir: "prev" | "next") => (
         <button
@@ -1387,43 +1377,75 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
                 {isOwnStory && (
                     <div className="relative z-20 flex-none mt-auto px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom,0px))] lg:px-0 lg:pt-6 lg:pb-0" data-testid="story-own">
-                        {pills.length > 0 && (
-                            <div className="flex flex-wrap gap-2 max-[359px]:[&_svg]:hidden">
-                                {pills.map(({ key, label, text, value, icon: Icon }) => (
-                                    <button key={key} type="button" onClick={() => openInsights(key)} aria-label={label} aria-haspopup="dialog"
-                                            className="flex-auto inline-flex items-center justify-center gap-1.5 min-h-[44px] px-2 rounded-full bg-chip ring-1 ring-inset ring-line-strong whitespace-nowrap hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                                            style={{ touchAction: "manipulation" }}>
-                                        <Icon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
-                                        <span className="text-xs text-text-2">{text}</span>
-                                        {value !== null && <span className="text-sm font-semibold tabular-nums">{value}</span>}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
                         {/* **消えるもの → 残るもの。** ストーリーは24時間で消えて検索にも出ないが、写真には頁も地図もある。
                             この1枚を**下書きの写真**として残す（公開は編集画面で本人が押す）。動画は写真にできない。
                             期限が切れた1本（棚・ハイライトから開いた）には出さない——サーバーが 404 で断る */}
                         {canKeep && (
                             <>
-                                {keepError && <SendError message={keepError} className="mt-3" />}
-                                <button type="button" onClick={() => void keepToGallery()} aria-disabled={keeping || undefined}
-                                        className={`mt-3 w-full inline-flex items-center justify-center gap-2 ${BTN_FILL} bg-primary text-ink hover:brightness-110 aria-disabled:opacity-50 aria-disabled:cursor-default transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
-                                        style={{ touchAction: "manipulation" }}>
-                                    {keeping
-                                        ? <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 20, height: 20 }} />
-                                        : <PhotoIcon aria-hidden="true" style={{ width: 20, height: 20 }} />}
-                                    {en ? "Keep as photo" : "写真として残す"}
-                                </button>
-                                {!showCaption && (
-                                    <div className="mt-1 -mb-2 min-h-[44px] flex items-center justify-center">
-                                    {pauseInNote && pausedShown ? resumeButton : (
-                                    <p className="m-0 text-center text-xs text-text-3">
-                                        {en ? "Stories disappear after 24 hours. Keeping it makes a draft photo." : "24時間で消えます。残すと、写真の下書きになります。"}
-                                    </p>
-                                    )}
-                                    </div>
-                                )}
+                                {keepError && <SendError message={keepError} className="mb-3" />}
+                                <div className="mb-2 flex items-center justify-center gap-3">
+                                    <button type="button" onClick={() => void keepToGallery()} aria-disabled={keeping || undefined}
+                                            className="flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] px-[18px] rounded-full ring-1 ring-inset ring-line-strong text-[15px] font-semibold text-white whitespace-nowrap hover:bg-white/5 aria-disabled:opacity-50 aria-disabled:cursor-default transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                            style={{ touchAction: "manipulation" }}>
+                                        {keeping
+                                            ? <ArrowPathIcon aria-hidden="true" className="motion-safe:animate-spin" style={{ width: 18, height: 18 }} />
+                                            : <PhotoIcon aria-hidden="true" style={{ width: 18, height: 18 }} />}
+                                        {en ? "Keep as a post" : "投稿として残す"}
+                                    </button>
+                                    {pauseInNote && pausedShown && resumeButton}
+                                </div>
                             </>
+                        )}
+                        {/* 見た人とリアクションは左に1行、文字の返信は右の丸。アーカイブでは「見た人」を出さない——必ず 0 人で、押しても何も無い */}
+                        {(!item.archivedAt || replyPills.length > 0) && (
+                            <div className="flex items-center gap-2.5 min-h-[46px]">
+                                <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3">
+                                    {!item.archivedAt && (
+                                        <button type="button" onClick={() => openInsights("viewers")} aria-label={en ? "Open viewers" : "見た人の一覧を開く"} aria-haspopup="dialog" aria-describedby="story-own-viewers"
+                                                className={OWN_COUNT_BTN} style={{ touchAction: "manipulation" }}>
+                                            {viewers && viewers.length > 0 ? (
+                                                <span aria-hidden="true" data-testid="story-viewer-faces" className="flex-none flex -space-x-2 max-[359px]:hidden">
+                                                    {viewers.slice(0, 3).map((v) => (
+                                                        <UserAvatar key={v.userId} userId={v.userId} name={v.deleted ? null : v.displayName} className="w-[26px] h-[26px] ring-2 ring-bg" iconClassName="w-4 h-4" />
+                                                    ))}
+                                                </span>
+                                            ) : (
+                                                <span aria-hidden="true" className="flex-none w-[30px] h-[30px] rounded-full bg-surface-2 text-text-3 flex items-center justify-center">
+                                                    <EyeIcon style={{ width: 16, height: 16 }} />
+                                                </span>
+                                            )}
+                                            <span id="story-own-viewers" className="inline-flex items-baseline gap-1">
+                                                {quiet ? (
+                                                    <span className="text-sm font-semibold text-white">{en ? "No views yet" : "まだ誰も見ていません"}</span>
+                                                ) : (
+                                                    <>
+                                                        <span className="text-[13px] text-text-2">{en ? "Viewers" : "見た人"}</span>
+                                                        {/* 読めなかったら数を出さない。記号にも差し替えない（押せば一覧が理由を出す） */}
+                                                        {!viewersError && <span className="text-[15px] font-semibold tabular-nums text-white">{viewers === null ? "..." : viewers.length}</span>}
+                                                    </>
+                                                )}
+                                            </span>
+                                        </button>
+                                    )}
+                                    {reactionPill && (
+                                        <button type="button" onClick={() => openInsights("reactions")} aria-label={reactionPill.label} aria-haspopup="dialog"
+                                                className={OWN_COUNT_BTN} style={{ touchAction: "manipulation" }}>
+                                            <span className="inline-flex items-baseline gap-1">
+                                                <span className="text-[13px] text-text-2">{reactionPill.text}</span>
+                                                <span className="text-[15px] font-semibold tabular-nums text-white">{reactionPill.count}</span>
+                                            </span>
+                                        </button>
+                                    )}
+                                </div>
+                                {textPill && (
+                                    <button type="button" onClick={() => openInsights("replies")} aria-label={textPill.label} aria-haspopup="dialog" data-testid="story-own-replies"
+                                            className="relative flex-none w-[46px] h-[46px] rounded-full bg-surface-2 ring-1 ring-inset ring-line-strong text-white flex items-center justify-center hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                                            style={{ touchAction: "manipulation" }}>
+                                        <ChatBubbleOvalLeftIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
+                                        <span className="absolute -top-1 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full ring-2 ring-bg bg-accent text-ink text-xs leading-[18px] font-semibold tabular-nums text-center">{textPill.count > 99 ? "99+" : textPill.count}</span>
+                                    </button>
+                                )}
+                            </div>
                         )}
                         {keptId && (
                             <>
@@ -1608,6 +1630,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     );
 }
 
+/** 自分の1本の下の「見た人 12」「リアクション 4」。枠は付けず、押せる高さ 44 */
+const OWN_COUNT_BTN = "min-w-0 inline-flex items-center gap-2.5 min-h-[44px] rounded whitespace-nowrap hover:text-white/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 /** 写真の下の「音を出す」「再開する」。字2行と印、幅は 200 まで */
 const INFO_BTN = "pointer-events-auto flex-none max-w-[200px] min-h-[44px] inline-flex items-center gap-2 text-left rounded hover:text-white/80 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 

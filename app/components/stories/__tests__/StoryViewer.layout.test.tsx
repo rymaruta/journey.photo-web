@@ -91,7 +91,7 @@ describe("PC の右の列", () => {
         asDesktop();
         view(true);
         fireEvent.click(screen.getByLabelText("見た人の一覧を開く"));
-        expect(await screen.findByText("まだ見た人はいません")).toBeInTheDocument();
+        await waitFor(() => expect(screen.getAllByText("まだ誰も見ていません")).toHaveLength(2));
         expect(screen.queryByRole("dialog", { name: "ストーリーの反応" }), "窓を重ねている").toBeNull();
         fireEvent.click(screen.getByText("閉じる"));
         expect(screen.queryByTestId("story-insights")).toBeNull();

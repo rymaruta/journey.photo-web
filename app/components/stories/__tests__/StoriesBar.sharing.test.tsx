@@ -71,10 +71,10 @@ beforeEach(() => {
 
 async function pick(file: File) {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, file);
-    await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+    await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
 }
 const pickImage = () => pick(new File(["img"], "a.jpg", { type: "image/jpeg" }));
 /** 撮影地の欄は「撮影地」の道具の中（1度に1つだけ開く） */
@@ -82,7 +82,7 @@ const openLocationTool = async () => {
     await userEvent.click(screen.getByRole("tab", { name: "撮影地" }));
 };
 const post = async () => {
-    await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+    await userEvent.click(screen.getByRole("button", { name: "載せる" }));
     await waitFor(() => expect(posted()).toHaveLength(1));
     return posted()[0] as Record<string, unknown>;
 };
@@ -115,12 +115,12 @@ describe("公開設定: 公開範囲は選ばせない", () => {
 describe("公開設定: アーカイブに残す", () => {
     // 2026-11-11 判断（owner「最初からオンでいい」・iOS とそろえる）: **既定は入**、
     // 最後に選んだ値を人ごとに覚える（`lib/utils/storyArchivePref.ts`）
-    const toggle = () => screen.getByRole("switch", { name: "アーカイブに残す" });
+    const toggle = () => screen.getByRole("switch", { name: "24時間後も自分用に残す" });
     const reopen = async () => {
-        await userEvent.click(screen.getByRole("button", { name: /キャンセル|閉じる/ }));
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img2"], "b.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
     };
 
     it("初めては入で、archive: true を送る", async () => {
@@ -165,14 +165,14 @@ describe("公開設定: アーカイブに残す", () => {
 describe("公開設定: 返信を受け付ける", () => {
     it("既定は入で、その値は送らない", async () => {
         await pickImage();
-        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toHaveAttribute("aria-checked", "true");
+        expect(screen.getByRole("switch", { name: "返信を受け取る" })).toHaveAttribute("aria-checked", "true");
         expect(await post()).not.toHaveProperty("allowReplies");
     });
 
     it("切ると allowReplies: false を送る", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("switch", { name: "返信を受け付ける" }));
-        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toHaveAttribute("aria-checked", "false");
+        await userEvent.click(screen.getByRole("switch", { name: "返信を受け取る" }));
+        expect(screen.getByRole("switch", { name: "返信を受け取る" })).toHaveAttribute("aria-checked", "false");
         expect((await post()).allowReplies).toBe(false);
     });
 });
@@ -271,7 +271,7 @@ describe("公開設定: 撮影地を表示する", () => {
         expect(screen.queryByRole("tab", { name: "撮影地" }), "前提が崩れている（動画に撮影地の欄が出ている）").toBeNull();
         expect(screen.queryByRole("switch", { name: "撮影地を表示する" })).toBeNull();
         // 公開範囲と返信は動画にも要る
-        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toBeTruthy();
+        expect(screen.getByRole("switch", { name: "返信を受け取る" })).toBeTruthy();
     });
 });
 
@@ -280,14 +280,14 @@ describe("公開設定: 下書きを閉じたら戻す", () => {
     // （画面は閉じているので気づけない）
     it("閉じて選び直すと既定に戻っている", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("switch", { name: "返信を受け付ける" }));
+        await userEvent.click(screen.getByRole("switch", { name: "返信を受け取る" }));
         await userEvent.click(screen.getByRole("switch", { name: "撮影地を表示する" }));
-        await userEvent.click(screen.getByRole("button", { name: /キャンセル|閉じる/ }));
+        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
 
         const input = document.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["img2"], "b.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
-        expect(screen.getByRole("switch", { name: "返信を受け付ける" })).toHaveAttribute("aria-checked", "true");
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
+        expect(screen.getByRole("switch", { name: "返信を受け取る" })).toHaveAttribute("aria-checked", "true");
         expect(screen.getByRole("switch", { name: "撮影地を表示する" })).toHaveAttribute("aria-checked", "true");
     });
 });

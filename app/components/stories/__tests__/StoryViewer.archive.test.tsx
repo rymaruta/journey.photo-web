@@ -114,11 +114,11 @@ describe("StoryViewer: 「アーカイブに残す」の投稿にも「残す」
     // 今はサーバーが画像を写して切り離す（`api-user/src/storyKeptMedia.ts`）
     it("印のある自分の写真にも出る", () => {
         view(own({ archive: true }));
-        expect(screen.getByRole("button", { name: "写真として残す" }), "自分用に残すストーリーを写真にできない").toBeTruthy();
+        expect(screen.getByRole("button", { name: "投稿として残す" }), "自分用に残すストーリーを写真にできない").toBeTruthy();
     });
 
     it("印の無い自分の写真には今までどおり出る", () => {
         view(own());
-        expect(screen.getByRole("button", { name: "写真として残す" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "投稿として残す" })).toBeTruthy();
     });
 });

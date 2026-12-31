@@ -68,10 +68,10 @@ beforeEach(() => {
 
 async function pickImage() {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["img"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+    await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
 }
 
 const overlay = () => document.querySelector('[role="dialog"] p[style*="translate"]') as HTMLElement;
@@ -420,7 +420,7 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
     it("選択肢を空にすると投稿できず、理由が出る。入れ直すと戻る", async () => {
         await pickImageWithStickers();
         await userEvent.click(voteButton()!);
-        const post = () => screen.getByRole("button", { name: "投稿する" });
+        const post = () => screen.getByRole("button", { name: "載せる" });
         expect(post()).toBeEnabled();
         expect(screen.queryByRole("status")).toBeNull();
         await userEvent.clear(screen.getByRole("textbox", { name: "選択肢2" }));
@@ -438,7 +438,7 @@ describe("投票スタンプ（StoriesBar の配線）", () => {
         const q = screen.getByRole("textbox", { name: "質問" });
         await userEvent.clear(q);
         await userEvent.type(q, "   ");
-        expect(screen.getByRole("button", { name: "投稿する" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "載せる" })).toBeDisabled();
     });
 
     /**

@@ -106,7 +106,7 @@ describe("ハイライトの作成画面", () => {
         expect(lis.map((t) => t.querySelector("img")?.getAttribute("src")?.match(/s(\d)/)?.[1])).toEqual(["3", "2", "1"]);
         const locked = tileButton(lis[0]);
         expect(locked, "印の無い投稿が押せる").toBeDisabled();
-        expect(locked.getAttribute("aria-label")).toMatch(/アーカイブ/);
+        expect(locked.getAttribute("aria-label")).toMatch(/24時間後も自分用に残す/);
         expect(screen.getByText(/鍵の印のストーリー/)).toBeInTheDocument();
         // 押せるタイルは「選ぶ」もの
         expect(tileButton(lis[1]).getAttribute("aria-pressed")).toBe("false");
