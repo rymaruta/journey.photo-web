@@ -43,14 +43,14 @@ describe("行きたいボタン", () => {
         expect(btn.getAttribute("aria-pressed")).toBe("false");
     });
 
-    it("入れたあとも字は「行きたい」のまま（幅が動かない）。真鍮の縁と読み上げの名前が状態を言う", async () => {
+    it("入れたあとも字は「行きたい」のまま（幅が動かない）。真鍮の地と読み上げの名前が状態を言う", async () => {
         fetchMock.mockResolvedValue(ok(["パリ"]));
         render(<SaveSpotButton slug="パリ" name="パリ" locale="ja" />);
         const btn = await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" });
         expect(btn.getAttribute("aria-pressed")).toBe("true");
         expect(btn.textContent).toBe("行きたい");
         // 白い塗りにしない（隣の白い主ボタンと並んで、主が2つに見える）
-        expect(btn.className).toContain("ring-accent");
+        expect(btn.className).toContain("bg-accent/16");
         expect(btn.className).not.toContain("bg-primary");
     });
 
@@ -108,14 +108,15 @@ describe("行きたいボタン", () => {
      * ください」。鍵の形は `lib/utils/savedSpotKey.ts` 1つが持つ。
      */
     // 丸い札は**形を変えていない**（スポットのページだけ `tile` にした・2026-09-29）。印は 2026-12-02 から板の旗（札 journey.photo-ios#799）
-    it("既定は丸い札・板の旗の印・高さ44・外箱あり", async () => {
+    it("既定は丸い札・板の旗の印・見た目の高さ36で当たり44・外箱あり", async () => {
         fetchMock.mockResolvedValue(ok([]));
         const { container } = render(<SaveSpotButton slug="パリ" name="パリ" locale="en" />);
         // 英語の字はアプリ、観光スポットの札と同じ「Want to go」（2026-12-02。以前は「Save to want-to-go」）
         const btn = await screen.findByRole("button", { name: "Add to Want to go" });
         expect(btn.className).toContain("rounded-full");
         expect(btn.className).not.toContain("rounded-field");
-        expect(btn.style.minHeight).toBe("44px");
+        expect(btn.style.minHeight).toBe("36px");
+        expect(btn.className).toContain("before:h-[max(100%,44px)]");
         expect(btn.parentElement!.className).toContain("items-start");
         // 🔴 「行きたい」の印はどの形でも板の旗（`WantFlagIcon`）。しおり（heroicons の bookmark）に戻さない
         expect(container.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
@@ -390,18 +391,15 @@ describe("行きたいボタンの数え方（wish_tap）", () => {
     });
 });
 
-// 2026-12-02 判断: 「行きたい」の印は板の旗に1つ（観光スポットの札・写真の「次の旅へ」・スワイプ）。ハートは写真の「いいね」と紛れる
+// 2026-12-02 判断: 「行きたい」の印は板の旗に1つ（観光スポットの札・スワイプ）。ハートは写真の「いいね」と紛れる
 describe("「行きたい」の印", () => {
-    it("観光スポットの札と写真の「次の旅へ」は真鍮の旗。入れたら塗った旗。丸い札も同じ旗（2026-12-02 札 #799）", async () => {
+    it("観光スポットの札は真鍮の旗。入れたら塗った旗。丸い札も同じ旗（2026-12-02 札 #799）", async () => {
         fetchMock.mockResolvedValue(ok([]));
         const { unmount } = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" variant="tile" />);
         const tile = await screen.findByRole("button", { name: "行きたい" });
         expect(tile.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
         expect(tile.querySelector("svg")!.getAttribute("class")).toContain("text-accent");
         unmount();
-        const trip = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" variant="trip" />);
-        expect((await screen.findByRole("button", { name: "行きたい" })).querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag");
-        trip.unmount();
         fetchMock.mockResolvedValue(ok(["SPOT-a"]));
         const on = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" variant="tile" />);
         expect((await screen.findByRole("button", { name: "保存済み" })).querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag-filled");
@@ -410,7 +408,7 @@ describe("「行きたい」の印", () => {
         render(<SaveSpotButton slug="a" name="a" locale="ja" />);
         const pill = (await screen.findByRole("button", { name: "行きたい場所に入れる" })).querySelector("svg")!;
         expect(pill.getAttribute("data-icon")).toBe("want-flag");
-        // 丸い札の旗は、入れる前は字と同じ色（真鍮になるのは入れたあと）
-        expect(pill.getAttribute("class")).not.toContain("text-accent");
+        // 丸い札の旗も、いつも真鍮（iOS の小さい「行きたい」と同じ）
+        expect(pill.getAttribute("class")).toContain("text-accent");
     });
 });

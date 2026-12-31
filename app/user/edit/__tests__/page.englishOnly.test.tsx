@@ -43,7 +43,7 @@ describe("/user/edit: 英語しか無い項目には注記を出す", () => {
     it("英語だけのタイトルなら、英語が見えたうえで注記が出る", async () => {
         load({ ...base, title: { en: "Sunset over the lake" }, description: "" });
         expect(await screen.findByDisplayValue("Sunset over the lake")).toBeInTheDocument();
-        expect(screen.getByText(/英語のタイトルしか持っていません/), "注記が無いまま英語が日本語欄に入っている").toBeInTheDocument();
+        expect(screen.getByText(/英語の題しか持っていません/), "注記が無いまま英語が日本語欄に入っている").toBeInTheDocument();
     });
 
     it("英語だけの説明にも注記が出る", async () => {
@@ -64,8 +64,8 @@ describe("/user/edit: 英語しか無い項目には注記を出す", () => {
     it("空白だけの日本語でも、英語しか無いとは言わない", async () => {
         const { container } = load({ ...base, title: { ja: "   ", en: "Sunset" }, description: "" });
         // `findByDisplayValue` は空白を正規化してしまうので、値は直接見る
-        await screen.findByText("タイトル");
-        const input = container.querySelector('input[type="text"]') as HTMLInputElement;
+        await screen.findByLabelText("題");
+        const input = container.querySelector('#edit-title') as HTMLInputElement;
         expect(input.value, "英語の方を入れている").toBe("   ");
         expect(screen.queryByText(/しか持っていません/), "欄の中身と注記が食い違っている").toBeNull();
     });

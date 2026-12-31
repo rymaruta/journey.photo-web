@@ -7,6 +7,9 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
  */
 const unreadDot = () => document.querySelector("[data-unread-dot]")?.getAttribute("data-unread-dot") ?? null;
 
+/** その人の行の頭に付く未読の点。無ければ null */
+const dotOf = (name: RegExp) => screen.getByText(name).closest("li")!.querySelector("[data-testid=notif-unread]");
+
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockUserPublicFetch = vi.hoisted(() => vi.fn());
 const mockShowToast = vi.hoisted(() => vi.fn());
@@ -118,8 +121,8 @@ describe("NotificationsBell", () => {
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
 
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
-        expect(screen.getByText(/さんがあなたの写真にいいねしました/)).toBeInTheDocument();
-        expect(screen.getByText(/さんがあなたの写真にコメントしました/)).toBeInTheDocument();
+        expect(screen.getByText(/があなたの写真にいいねしました/)).toBeInTheDocument();
+        expect(screen.getByText(/がコメントしました/)).toBeInTheDocument();
     });
 
     it("知らない種類の通知に勝手な文言を付けない", async () => {
@@ -259,41 +262,34 @@ describe("NotificationsBell", () => {
 // 「旅立ちの報告」も作る経路がコードに無い。型のコメントにはそう書いて
 // あるのに、コンポーネント冒頭のコメントと空表示の本文だけが古いまま
 // 残っていた。**登録直後の人が最初に読む文**なので実害が大きい。
-// **時刻を読むテストが1本も無かった。** フィクスチャの時刻キーが
-// `createdAt`（実装が読むのは `t`）でも、`{fmtTime(n.t)}` を丸ごと消しても、
-// 24件が全緑だった。日付は「いつのいいねか」を伝える唯一の手がかり。
+// 日付は「いつのいいねか」を伝える唯一の手がかり
 describe("通知の時刻", () => {
-    // **`t` は1回だけ作る。** `li` の key が `n.t` を含むので、`json()` が
-    // 呼ばれるたびに違う値を返すと行ごと作り直される
-    //
-    // 時刻の作り方は `dayAt`（モジュール先頭）に集約した
-    const TODAY = dayAt(0), YESTERDAY = dayAt(1), THREE = dayAt(3);
+    it("今日は「N分前」「N時間前」、昨日は「昨日」、その前は「N日前」（iOS と同じ）", async () => {
+        vi.useFakeTimers();
+        try {
+            const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
+            vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 0));
+            const row = (id: string, byName: string, at: Date) => ({ type: "like", photoId: id, photoSrc: `https://c/${id}.webp`, byName, t: at.toISOString() });
+            mockUserFetch.mockResolvedValue(fetchOk({
+                items: [
+                    row("p0", "さっきの人", new Date(2026, 8, 21, 11, 48)),
+                    row("p1", "今日の人", new Date(2026, 8, 21, 9, 0)),
+                    row("p2", "昨日の人", new Date(2026, 8, 20, 9, 0)),
+                    row("p3", "3日前の人", new Date(2026, 8, 18, 9, 0)),
+                ],
+                unread: 0,
+            }));
+            render(<NotificationsBell />);
+            await tick();
+            fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
+            await tick();
 
-    it("今日・昨日・N日前で出し分ける", async () => {
-        mockUserFetch.mockResolvedValue(fetchOk({
-            items: [
-                { type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "今日の人", t: TODAY },
-                { type: "like", photoId: "p2", photoSrc: "https://c/p2.webp", byName: "昨日の人", t: YESTERDAY },
-                { type: "like", photoId: "p3", photoSrc: "https://c/p3.webp", byName: "3日前の人", t: THREE },
-            ],
-            unread: 0,
-        }));
-        render(<NotificationsBell />);
-        await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
-        fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
-
-        // **「今日」も「昨日」も見出し側**（行は時刻を出す。見出しと語を
-        // 重ねない）。`selector` を書かないと、行の表示を1つも確かめずに緑になる
-        expect(await screen.findByText("今日", { selector: "h3" })).toBeInTheDocument();
-        expect(screen.getByText("昨日", { selector: "h3" }), "「昨日」の見出しが無い").toBeInTheDocument();
-        // 今日と昨日はどちらも正午（`dayAt` の既定）なので 12:00 が2つ出る。
-        // **`getByText` だと「複数見つかった」で落ちる**ので数で見る
-        expect(screen.getAllByText("12:00"), "今日・昨日の行が時刻を出していない").toHaveLength(2);
-        // 2日前より前は行側（見出しは「今週」）
-        expect(screen.getByText("今週", { selector: "h3" })).toBeInTheDocument();
-        expect(screen.getByText("3日前")).toBeInTheDocument();
-        // **「昨日」と書いた行は作らない**（見出しが言っているので繰り返さない）
-        expect(screen.queryByText("昨日", { selector: "p" }), "行が見出しと同じ語を繰り返している").toBeNull();
+            // 見出しと行の両方を見る（`selector` を書かないと、行の表示を1つも確かめずに緑になる）
+            for (const name of ["今日", "昨日", "今週"]) expect(screen.getByText(name, { selector: "h3" })).toBeInTheDocument();
+            for (const when of ["12分前", "3時間前", "昨日", "3日前"]) expect(screen.getByText(when, { selector: "p" }), when).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     // 読めない時刻で「NaN日前」を出さない（空にする）
@@ -398,17 +394,15 @@ describe("通知の取得に失敗したとき", () => {
         await waitFor(() => expect(screen.queryByTestId("notifications-stale")).toBeNull());
     });
 
-    it("種類の印は時刻の行に置く（名前の左端をそろえる）。メダルには付けない", async () => {
+    it("時刻の前に種類の印を置かない（種類は文が言う）", async () => {
         mockUserFetch.mockResolvedValue(fetchOk({ items: [
             { type: "like", photoId: "p9", photoSrc: "https://c/p9.webp", byName: "たびこ", byId: "u1", t: "2026-09-01T00:00:00Z" },
-            { type: "badge", photoId: "", photoSrc: "", byName: "山", key: "mountain", tier: 1, t: "2026-08-01T00:00:00Z" },
         ], unread: 0 }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
-        const kinds = await screen.findAllByTestId("notif-kind");
-        expect(kinds).toHaveLength(1);
-        expect(kinds[0].closest("p")).not.toBe(screen.getByText(/たびこ/).closest("p"));
+        const line = (await screen.findByText(/たびこ/)).closest("p")!;
+        expect(line.nextElementSibling!.querySelector("svg")).toBeNull();
     });
 
     it("通信が落ちたときも同じ", async () => {
@@ -633,7 +627,7 @@ describe("ストーリーへの返信の通知", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
-        expect(screen.getByText(/さんがあなたのストーリーに返信しました/)).toBeInTheDocument();
+        expect(screen.getByText(/がストーリーに返信しました/)).toBeInTheDocument();
     });
 
     // **ストーリーに個別ページは無い。** `/photo/story-…` は静的書き出しに
@@ -673,7 +667,7 @@ describe("ストーリーのメンションの通知（札 #505）", () => {
 
     it("文面を出す（空の行にしない）", async () => {
         await open();
-        expect(screen.getByText(/さんがストーリーであなたをメンションしました/)).toBeInTheDocument();
+        expect(screen.getByText(/がストーリーであなたをメンションしました/)).toBeInTheDocument();
     });
 
     it("存在しない story ページへ送らず、投稿者のプロフィールへ。消えたストーリーのサムネ（灰色の四角）は出さない", async () => {
@@ -779,7 +773,7 @@ describe("通知のタブ", () => {
     });
 });
 
-describe("通知の見出し（新着・今日・今週）", () => {
+describe("通知の見出し（今日・今週）と未読の点", () => {
     const JUST_NOW = dayAt(0, 13);
     const EARLIER_TODAY = dayAt(0, 12);
     const LAST_WEEK = dayAt(3);
@@ -793,7 +787,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
     };
 
-    it("未読のぶんが「新着」、残りが時間の区分に入る", async () => {
+    it("未読も時間の区分に入り、行の頭に点が付く", async () => {
         await openWith({
             items: [
                 { type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "新着の人", t: JUST_NOW },
@@ -803,16 +797,21 @@ describe("通知の見出し（新着・今日・今週）", () => {
             unread: 1,
         });
 
-        expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
-        expect(heading("今日")).toBeInTheDocument();
+        expect((await screen.findByRole("heading", { name: "今日" })).parentElement).toHaveTextContent("新着の人");
         expect(heading("今週")).toBeInTheDocument();
+        expect(heading("新着"), "「新着」の束に分けている").toBeNull();
+        expect(dotOf(/新着の人/)).not.toBeNull();
+        expect(dotOf(/今日の人/)).toBeNull();
+        // 点は飾り。読み上げには文の頭で伝える
+        expect(screen.getByText(/新着の人/).closest("p")).toHaveTextContent(/^未読、/);
+        expect(screen.getByText(/今日の人/).closest("p")).not.toHaveTextContent("未読");
     });
 
     // 🔴 **未読は「先頭 N 件」＝位置の意味を持つ数**（`64a45d74`）。
     // 絞ったあとの並びに番号で当てると、いいねのタブでは
-    // **既に読んだいいねが「新着」に化ける**。境界は絞る前の全件から
+    // **既に読んだいいねが未読に化ける**。境界は絞る前の全件から
     // 取った時刻なので、タブを変えても中身が動かない
-    it("タブで絞っても「新着」が増えない（位置ではなく時刻で決める）", async () => {
+    it("タブで絞っても未読の点が増えない（位置ではなく時刻で決める）", async () => {
         await openWith({
             items: [
                 { type: "follow", photoId: "", photoSrc: "", byId: "u1", targetUserId: "u1", byName: "フォロ子", t: JUST_NOW },
@@ -820,17 +819,18 @@ describe("通知の見出し（新着・今日・今週）", () => {
             ],
             unread: 1,   // 新しいのはフォローの1件だけ
         });
-        expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
+        await screen.findByRole("heading", { name: "今日" });
+        expect(dotOf(/フォロ子/)).not.toBeNull();
 
         fireEvent.click(screen.getByRole("tab", { name: "いいね" }));
         expect(screen.getByText(/いいね太郎/)).toBeInTheDocument();
-        expect(heading("新着"), "既に読んだいいねが「新着」に化けている").toBeNull();
+        expect(dotOf(/いいね太郎/), "既に読んだいいねに点が付いている").toBeNull();
         expect(heading("今日")).toBeInTheDocument();
     });
 
-    // 開くと既読化するのでバッジは消えるが、**見出しまで消すと
+    // 開くと既読化するのでバッジは消えるが、**行の点まで消すと
     // 何が新しかったのか分からなくなる**
-    it("開いてもその場では「新着」が消えない（バッジだけ消える）", async () => {
+    it("開いてもその場では行の点が消えない（鈴の点だけ消える）", async () => {
         mockUserFetch.mockResolvedValue(fetchOk({
             items: [{ type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "新着の人", t: JUST_NOW }],
             unread: 1,
@@ -845,11 +845,11 @@ describe("通知の見出し（新着・今日・今週）", () => {
         }));
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
-        expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
+        expect((await screen.findByText(/新着の人/)).closest("li")!.querySelector("[data-testid=notif-unread]")).not.toBeNull();
         await waitFor(() => expect(unreadDot(), "バッジが残っている").toBeNull());
     });
 
-    it("閉じてから取り直すと「新着」が消える（次に開いたときは新着なし）", async () => {
+    it("閉じてから取り直すと行の点が消える", async () => {
         vi.useFakeTimers();
         try {
             const ROW = { type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "新着の人", t: JUST_NOW };
@@ -863,7 +863,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
 
             fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開く（既読化）
             await tick(0);
-            expect(heading("新着")).toBeInTheDocument();
+            expect(dotOf(/新着の人/)).not.toBeNull();
 
             fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 閉じる
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 0 }));
@@ -871,7 +871,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
 
             fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開き直す
             await tick(0);
-            expect(heading("新着"), "読み終わったのに「新着」が残っている").toBeNull();
+            expect(dotOf(/新着の人/), "読み終わったのに点が残っている").toBeNull();
             expect(heading("今日")).toBeInTheDocument();
         } finally {
             vi.useRealTimers();
@@ -881,11 +881,11 @@ describe("通知の見出し（新着・今日・今週）", () => {
     // 🔴 閉じる口は**3つ**ある（ベル・外側の覆い・通知のリンク）。
     // 「開いている間は境界を下げない」を片方の口でしか下ろしていないと、
     // **外側を押して閉じた人は境界が二度と下がらず**、読み終わった通知が
-    // 延々「新着」に出続ける
+    // 延々点を付け続ける
     // **外側の覆いは PC の板だけが持つ**（スマホは1画面ぶんのシートなので
     // 「外側」が画面の外）。閉じる口は `closePanel` の1本に集めてあるので、
     // スマホ側は次の it が閉じるボタンで同じことを確かめる。
-    it("外側を押して閉じても、次の取り直しで「新着」が消える（PC）", async () => {
+    it("外側を押して閉じても、次の取り直しで行の点が消える（PC）", async () => {
         vi.useFakeTimers();
         try {
             setWide(true);
@@ -898,7 +898,7 @@ describe("通知の見出し（新着・今日・今週）", () => {
 
             fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開く
             await tick(0);
-            expect(heading("新着")).toBeInTheDocument();
+            expect(dotOf(/新着の人/)).not.toBeNull();
 
             // ベルではなく**外側の覆い**を押して閉じる
             const veil = document.querySelector("div.fixed.inset-0");
@@ -910,13 +910,13 @@ describe("通知の見出し（新着・今日・今週）", () => {
 
             fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // 開き直す
             await tick(0);
-            expect(heading("新着"), "外側で閉じたぶんだけ境界が下がっていない").toBeNull();
+            expect(dotOf(/新着の人/), "外側で閉じたぶんだけ境界が下がっていない").toBeNull();
         } finally {
             vi.useRealTimers();
         }
     });
 
-    // 壊れた行が毎回「新着」として一番上に居座らない
+    // 壊れた行が毎回、未読として一番上に居座らない
     it("読めない時刻は「それ以前」に落とす", async () => {
         await openWith({
             items: [{ type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "壊れた人", t: "こわれた日付" }],
@@ -924,13 +924,13 @@ describe("通知の見出し（新着・今日・今週）", () => {
         });
 
         expect(await screen.findByRole("heading", { name: "それ以前" })).toBeInTheDocument();
-        expect(heading("新着"), "読めない時刻が「新着」に居座っている").toBeNull();
+        expect(dotOf(/壊れた人/), "読めない時刻に点が付いている").toBeNull();
     });
 
     // 🔴 未読の中に1件でも読めない時刻が混ざると、境界を1件だけ見る作りでは
-    // **「新着」の見出しが丸ごと消えていた**（未読の残りまで巻き添え）。
+    // **未読の印が丸ごと消えていた**（未読の残りまで巻き添え）。
     // 先頭 N 件のうち**読める時刻の最小**を探せば、壊れた行だけが落ちる
-    it("未読に壊れた時刻が混ざっても、残りの未読は「新着」に残る", async () => {
+    it("未読に壊れた時刻が混ざっても、残りの未読の点は残る", async () => {
         await openWith({
             // **並びが効く。** サーバーは新しい順に返すので、壊れた行は
             // **いちばん古い未読＝境界に使われる1件**の位置に置く。
@@ -944,38 +944,26 @@ describe("通知の見出し（新着・今日・今週）", () => {
             unread: 2,   // どちらも未読
         });
 
-        const New = await screen.findByRole("heading", { name: "新着" });
-        // 壊れた行だけが末尾へ落ち、読める未読は「新着」の下に残る
-        expect(New.parentElement).toHaveTextContent("新着の人");
-        expect(New.parentElement, "壊れた行が「新着」に混ざっている").not.toHaveTextContent("壊れた人");
+        await screen.findByRole("heading", { name: "それ以前" });
+        // 壊れた行だけが末尾へ落ち、読める未読の点は残る
+        expect(dotOf(/新着の人/)).not.toBeNull();
+        expect(dotOf(/壊れた人/)).toBeNull();
         expect(heading("それ以前")?.parentElement).toHaveTextContent("壊れた人");
-    });
-
-    // 見出しが日付の粗い位置を持つので、行が「今日」と繰り返さない
-    it("今日の行は時刻を出す（見出しと同じ語を繰り返さない）", async () => {
-        await openWith({
-            items: [{ type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "今日の人", t: dayAt(0, 12, 34) }],
-            unread: 0,
-        });
-
-        expect(await screen.findByText("12:34")).toBeInTheDocument();
-        // 「今日」は見出しに1つだけ（行にも出ていたら2つになる）
-        expect(screen.getAllByText("今日")).toHaveLength(1);
     });
 });
 
 
 // レビューで出た回帰3件と、キーボード操作。どれも既存の47件の**すぐ外**で、
 // 緑のまま壊れていた形。
-describe("「新着」の境界（レビューで出た穴）", () => {
+describe("未読の点の境界（レビューで出た穴）", () => {
     const heading = (name: string) => screen.queryByRole("heading", { name });
     const bell = () => screen.getByRole("button", { name: "お知らせ" });
 
     // 🔴 「開いている間は下げない」だけだと、境界を下げられるのは
     // **閉じている間に走った常駐ポーリング**（60秒に1回・裏タブでは走らない）
     // だけになる。開いてすぐ閉じて開き直すと据え置かれたままで、
-    // 読み終わった通知が「新着」に出続けていた
-    it("閉じてすぐ開き直しても「新着」が消える（ポーリングを挟まない）", async () => {
+    // 読み終わった通知に点が付き続けていた
+    it("閉じてすぐ開き直しても行の点が消える（ポーリングを挟まない）", async () => {
         vi.useFakeTimers();
         try {
             const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(0); });
@@ -989,7 +977,7 @@ describe("「新着」の境界（レビューで出た穴）", () => {
 
             fireEvent.click(bell());          // 開く（既読化）
             await tick();
-            expect(heading("新着")).toBeInTheDocument();
+            expect(dotOf(/新着の人/)).not.toBeNull();
 
             // サーバーは既読化を受けたので、以後 unread は 0
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 0 }));
@@ -997,7 +985,7 @@ describe("「新着」の境界（レビューで出た穴）", () => {
             fireEvent.click(bell());          // すぐ開き直す
             await tick();
 
-            expect(heading("新着"), "読み終わったのに「新着」が残っている").toBeNull();
+            expect(dotOf(/新着の人/), "読み終わったのに点が残っている").toBeNull();
         } finally {
             vi.useRealTimers();
         }
@@ -1025,16 +1013,15 @@ describe("「新着」の境界（レビューで出た穴）", () => {
             fireEvent.click(bell());
             await tick();
 
-            const New = screen.getByRole("heading", { name: "新着" });
-            expect(New.parentElement).toHaveTextContent("未読の人");
-            expect(New.parentElement, "既読の行が「新着」に化けている").not.toHaveTextContent("既読の人");
+            expect(dotOf(/未読の人/)).not.toBeNull();
+            expect(dotOf(/既読の人/), "既読の行に点が付いている").toBeNull();
         } finally {
             vi.useRealTimers();
         }
     });
 
     // 🔴 転がる24時間で数えると、午前1時に見た「昨日の23時」が
-    // **「今日」の見出しの下に 23:00 と出る**＝まだ来ていない時刻に見える
+    // **「今日」の見出しの下に入る**
     it("日付をまたいだら「今日」に入れない（暦日で数える）", async () => {
         vi.useFakeTimers();
         try {
@@ -1052,14 +1039,11 @@ describe("「新着」の境界（レビューで出た穴）", () => {
             await tick();
 
             // **これが守っていること**: 午前1時に見たとき、前夜 23:00 の
-            // 通知が「今日」の束に入ってはいけない（「今日 23:00」＝まだ
-            // 来ていない時刻に見える）。区分を暦日で数えていれば防げる。
+            // 通知が「今日」の束に入ってはいけない。区分を暦日で数えていれば防げる。
             expect(heading("今日"), "昨日の通知が「今日」に入っている").toBeNull();
             expect(heading("昨日"), "「昨日」の区分に入っていない").toBeInTheDocument();
-            // 行は時刻を出す。**「昨日」の見出しの下なので 23:00 は正しく読める**
-            // ——見出しが暦日を言うので、行がその中の位置を出す形
-            // （区分を足す前は、行に「昨日」と書いてこれを避けていた）
-            expect(screen.getByText("23:00"), "行が時刻を出していない").toBeInTheDocument();
+            // 行も暦の日で書く（2時間前でも、日付が変わっていれば「昨日」）
+            expect(screen.getByText("昨日", { selector: "p" })).toBeInTheDocument();
         } finally {
             vi.useRealTimers();
         }
@@ -1074,7 +1058,7 @@ describe("「新着」の境界（レビューで出た穴）", () => {
             vi.setSystemTime(new Date(2026, 8, 21, 12, 0, 0));       // 9/21
             const old = new Date(2026, 7, 22, 9, 30, 0);             // 8/22
             const six = new Date(2026, 8, 15, 9, 30, 0);             // 9/15（6日前）
-            const seven = new Date(2026, 8, 14, 9, 30, 0);           // 9/14（7日前・見出しは「今週」）
+            const seven = new Date(2026, 8, 14, 9, 30, 0);           // 9/14（7日前・見出しも「それ以前」）
             const lastYear = new Date(2025, 9, 9, 9, 30, 0);         // 2025/10/9
 
             mockUserFetch.mockResolvedValue(fetchOk({
@@ -1091,7 +1075,9 @@ describe("「新着」の境界（レビューで出た穴）", () => {
             fireEvent.click(bell());
             await tick();
 
-            expect(screen.getByRole("heading", { name: "それ以前" })).toBeInTheDocument();
+            // 見出しも行と同じ6日で切る（「今週」の下に日付の行を並べない）
+            expect(screen.getByRole("heading", { name: "今週" }).parentElement).not.toHaveTextContent("7日前の人");
+            expect(screen.getByRole("heading", { name: "それ以前" }).parentElement).toHaveTextContent("7日前の人");
             expect(screen.getByText("6日前")).toBeInTheDocument();
             expect(screen.getByText("9月14日")).toBeInTheDocument();
             expect(screen.getByText("8月22日")).toBeInTheDocument();
@@ -1231,14 +1217,14 @@ describe("通知パネルを閉じる", () => {
         expect(screen.queryByRole("tabpanel")).toBeNull();
     });
 
-    // 🔴 **閉じた直後に着地した古い GET が「新着」を据え直す。**
+    // 🔴 **閉じた直後に着地した古い GET が未読の点を据え直す。**
     //
     // `closePanel` は境界を捨てるが、**開いていた頃に投げた応答**は
     // まだ飛んでいる。それが `openRef.current === false` の枝に入って
     // `bound` を書き戻すと、次に開いたとき `prev` が非 null なので
-    // 「開いている間は下げない」に守られ、**読み終わった通知が永久に
-    // 「新着」に出続ける**。開いてすぐ閉じるだけで踏む（回線が細いと普通）。
-    it("閉じた後に着地した古い取得が「新着」を据え直さない", async () => {
+    // 「開いている間は下げない」に守られ、**読み終わった通知に
+    // 点が付き続ける**。開いてすぐ閉じるだけで踏む（回線が細いと普通）。
+    it("閉じた後に着地した古い取得が、未読の点を据え直さない", async () => {
         const ROW = { type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byName: "新着の人", t: dayAt(0, 13) };
 
         // 最初の取得（閉じている状態）: 未読1件
@@ -1265,7 +1251,7 @@ describe("通知パネルを閉じる", () => {
         fireEvent.click(bell());
         await waitFor(() => expect(screen.getByRole("tabpanel")).toBeInTheDocument());
 
-        expect(screen.queryByRole("heading", { name: "新着" }),
+        expect(dotOf(/新着の人/),
             "閉じた後に着地した応答が境界を据え直している").toBeNull();
         expect(screen.getByRole("heading", { name: "今日" })).toBeInTheDocument();
     });
@@ -1434,7 +1420,7 @@ describe("すべて既読にする（モックの注釈⑦）", () => {
         }
     });
 
-    it("押しても「新着」の見出しは消えない（バッジと見出しは別の値）", async () => {
+    it("押しても行の点は消えない（鈴の点と行の点は別の値）", async () => {
         vi.useFakeTimers();
         try {
             const tick = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
@@ -1443,7 +1429,7 @@ describe("すべて既読にする（モックの注釈⑦）", () => {
             await tick(0);
             fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));   // ここで既読化される
             await tick(0);
-            expect(screen.queryByRole("heading", { name: "新着" })).toBeInTheDocument();
+            expect(dotOf(/旅子/)).not.toBeNull();
 
             // 開けたままもう1件届いて、「すべて既読にする」を押す
             mockUserFetch.mockResolvedValue(fetchOk({ items: [ROW], unread: 1 }));
@@ -1451,10 +1437,9 @@ describe("すべて既読にする（モックの注釈⑦）", () => {
             fireEvent.click(screen.getByRole("button", { name: label }));
             await tick(0);
 
-            // **見出しは `newSince` が決める**ので、既読化では消えない。
+            // **行の点は `newSince` が決める**ので、既読化では消えない。
             // 消えると「何が新しかったか」が画面から復元できなくなる
-            expect(screen.queryByRole("heading", { name: "新着" }),
-                "既読化で「新着」の見出しまで消えている").toBeInTheDocument();
+            expect(dotOf(/旅子/), "既読化で行の点まで消えている").not.toBeNull();
         } finally {
             vi.useRealTimers();
         }
@@ -1485,7 +1470,7 @@ describe("フォローバック（モックの注釈③）", () => {
 
     it("退会した人には出さない（フォローしに行く先が墓石）", async () => {
         await open([{ ...FOLLOW, deleted: true, byName: "退会したユーザー" }]);
-        await waitFor(() => expect(screen.getByText(/さんがあなたをフォローしました/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/があなたをフォローしました/)).toBeInTheDocument());
         expect(screen.queryByRole("button", { name: /フォローバック/ }),
             "退会した人にフォローバックを出している").toBeNull();
     });
@@ -1584,47 +1569,71 @@ describe("モックに在るが、作る側がコードに無いもの（出さ�
 // レビューで出た回帰と抜け（2026-09-22）
 // ────────────────────────────────────────────────────────────
 
-describe("「新着」の下では、行が暦日の語を落とさない（レビューで出た回帰）", () => {
-    it("未読の昨日の行は「昨日」と出す（見出しが暦日を言わないため）", async () => {
-        // 🔴 `days <= 1` で時刻に倒していたときの実測:
-        //       見出し ['新着'] / 行 '9:00' '23:00'
-        //    新しい順なのに時刻が上がるので、**2行目が「今日の23時」＝
-        //    まだ来ていない時刻**に読めた（`calendarDaysAgo` の doc が
-        //    禁じている形を、区分を足した側が別経路で作っていた）
-        mockUserFetch.mockResolvedValue(fetchOk({
-            items: [
-                { type: "like", photoId: "p1", photoSrc: "https://c/a.webp", byName: "今朝の人", t: dayAt(0, 9) },
-                { type: "like", photoId: "p2", photoSrc: "https://c/b.webp", byName: "昨夜の人", t: dayAt(1, 23) },
-            ],
-            unread: 2,
-        }));
+describe("同じ写真へのいいねを1行にまとめる（iOS と同じ）", () => {
+    const like = (photoId: string, byId: string, byName: string, hour: number, daysAgo = 0) =>
+        ({ type: "like" as const, photoId, photoSrc: photoId ? `https://c/${photoId}.webp` : "", byId, byName, t: dayAt(daysAgo, hour) });
+    const open = async (items: unknown[], unread = 0) => {
+        mockUserFetch.mockResolvedValue(fetchOk({ items, unread }));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
+    };
 
-        // 2件とも未読＝「新着」に吸い上げられる（暦日の見出しが出ない）
-        expect(await screen.findByRole("heading", { name: "新着" })).toBeInTheDocument();
-        expect(screen.queryByRole("heading", { name: "昨日" }),
-            "この筋では「昨日」の見出しは出ない（未読が先に「新着」へ入る）").toBeNull();
-        // だから**行が**暦日を言う
-        expect(screen.getByText("昨日"), "「新着」の下なのに行が時刻だけになっている").toBeInTheDocument();
-        expect(screen.queryByText("23:00"), "日付の手がかりが無い時刻を出している").toBeNull();
-        // 今日ぶんは時刻のまま（「新着」でも今日なら未来には読めない）
-        expect(screen.getByText("9:00")).toBeInTheDocument();
+    it("いちばん新しい人の名前と「ほかN人」。2人の顔を重ね、写真へは1本", async () => {
+        await open([like("p1", "a", "Aさん", 13), like("p1", "b", "Bさん", 12), like("p1", "c", "Cさん", 11)]);
+        expect(screen.getAllByRole("listitem")).toHaveLength(1);
+        expect(screen.getByTestId("notif-line").textContent).toBe("Aさん ほか2人がいいねしました");
+        expect(screen.getByTestId("notif-two-faces").children).toHaveLength(2);
+        expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain("/?photo=p1");
     });
 
-    it("「昨日」の見出しの下では、行は時刻（見出しと同じ語を繰り返さない）", async () => {
-        mockUserFetch.mockResolvedValue(fetchOk({
-            items: [{ type: "like", photoId: "p2", photoSrc: "https://c/b.webp", byName: "昨夜の人", t: dayAt(1, 23) }],
-            unread: 0,   // 既読なので「新着」に入らず、暦日の区分に落ちる
-        }));
+    it("違う写真、違う時期、写真の分からないいいねはまとめない", async () => {
+        await open([like("p1", "a", "Aさん", 13), like("p2", "b", "Bさん", 12), like("", "c", "Cさん", 11), like("", "d", "Dさん", 10), like("p1", "e", "Eさん", 12, 1)]);
+        expect(screen.getAllByTestId("notif-line")).toHaveLength(5);
+        expect(screen.queryByText(/ほか/)).toBeNull();
+    });
+
+    it("同じ人は1人と数え、まとめた中に未読が1つでもあれば未読。並びは変えない", async () => {
+        const { collapseLikes } = await import("../NotificationsBell");
+        const row = (n: ReturnType<typeof like>, unread = false) => ({ n, key: `${n.byId}-${n.t}`, unread });
+        const out = collapseLikes([
+            row(like("p1", "a", "A", 13)), row(like("p2", "z", "Z", 12)), row(like("p1", "a", "A", 11), true),
+        ]);
+        expect(out.map((e) => [e.n.byId, e.others, e.unread])).toEqual([["a", 0, true], ["z", 0, false]]);
+        expect(out[0].second).toBeUndefined();
+        // id の無い古い行は名前で、どちらも無ければ別の人として数える
+        const old = collapseLikes([row(like("p1", "", "A", 13)), row(like("p1", "", "A", 12)), row(like("p1", "", "", 11)), row(like("p1", "", "", 10))]);
+        expect(old).toHaveLength(1);
+        expect(old[0].others).toBe(2);
+    });
+});
+
+describe("種類のチップと一覧の終わり", () => {
+    const ROWS = [
+        { type: "follow", photoId: "", photoSrc: "", byId: "u1", targetUserId: "u1", byName: "フォロ子", t: dayAt(0, 13) },
+        { type: "like", photoId: "p1", photoSrc: "https://c/p1.webp", byId: "u2", byName: "いいね太郎", t: dayAt(0, 12) },
+    ];
+    const open = async (body: unknown) => {
+        mockUserFetch.mockImplementation((url: string) => Promise.resolve(url === "/user/following" ? fetchOk({ userIds: [] }) : fetchOk(body)));
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
+    };
 
-        expect(await screen.findByRole("heading", { name: "昨日" })).toBeInTheDocument();
-        expect(screen.getByText("23:00")).toBeInTheDocument();
-        expect(screen.queryByText("昨日", { selector: "p" }), "行が見出しと同じ語を繰り返している").toBeNull();
+    it("未読のある種類にだけ数を添える（「すべて」には出さない）。選んだチップはチェック付き", async () => {
+        await open({ items: ROWS, unread: 1 });
+        await screen.findAllByRole("tab");
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["すべて", "いいね", "コメント", "フォロー、未読 1"]);
+        fireEvent.click(screen.getByRole("tab", { name: /フォロー/ }));
+        expect(screen.getByRole("tab", { name: /フォロー/ }).querySelector("[data-testid=chip-check]")).not.toBeNull();
+        expect(screen.getAllByTestId("chip-check")).toHaveLength(1);
+    });
+
+    it("行があるときだけ、終わりの一文を出す", async () => {
+        await open({ items: ROWS, unread: 0 });
+        expect(await screen.findByText("これより前のお知らせはありません")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("tab", { name: "コメント" }));
+        expect(screen.queryByText("これより前のお知らせはありません")).toBeNull();
     });
 });
 
@@ -1676,7 +1685,7 @@ describe("フォローバックの安全と読み上げ", () => {
     it("既に返している相手には出さない（誤タップで無確認に解除させない）", async () => {
         await open(["u-ken"]);
         // 行そのものは出る
-        await waitFor(() => expect(screen.getByText(/さんがあなたをフォローしました/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/があなたをフォローしました/)).toBeInTheDocument());
         // 「フォロー中」＝押すと解除、が密に並ぶ行の中に残らないこと
         expect(screen.queryByRole("button", { name: /フォローバック/ })).toBeNull();
         expect(screen.queryByRole("button", { name: /フォロー中/ }),
@@ -1694,7 +1703,7 @@ describe("NotificationsBell: メダルの通知（type: badge）", () => {
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
         // **片側だけ足すと何も出ない**（notify.ts と対）——文面が出ることが本題
-        expect(screen.getByText(/のメダルを手に入れました/).textContent).toBe("朝の光（銀）のメダルを手に入れました");
+        expect(screen.getByText(/のメダルを手に入れました/).textContent).toBe("未読、朝の光（銀）のメダルを手に入れました");
         const img = document.querySelector("[data-testid=notif-medal]") as HTMLImageElement;
         expect(img.getAttribute("src")).toBe("/badges/medal-morning-2.webp");
         // 相手の顔の代わりにメダル（人型のアイコンを出さない）
@@ -1726,7 +1735,7 @@ describe("NotificationsBell: この写真を見て撮影の通知（type: inspir
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
-        expect(screen.getByText(/さんがあなたの写真を見て撮影しました/).textContent).toBe("旅子さんがあなたの写真を見て撮影しました");
+        expect(screen.getByText(/があなたの写真を見て撮影しました/).textContent).toBe("未読、旅子 があなたの写真を見て撮影しました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain("/?photo=new-1");
         expect(document.querySelector('img[src="https://c/new-1.webp"]')).not.toBeNull();
@@ -1747,8 +1756,8 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
 
-        expect(screen.getByText(/さんがあなたの写真をストーリーで紹介しました/).textContent).toBe("そらさんがあなたの写真をストーリーで紹介しました");
-        expect(screen.getByText(/さんがあなたのコメントに返信しました/).textContent).toBe("みかさんがあなたのコメントに返信しました");
+        expect(screen.getByText(/があなたの写真をストーリーで紹介しました/).textContent).toBe("未読、そら があなたの写真をストーリーで紹介しました");
+        expect(screen.getByText(/があなたのコメントに返信しました/).textContent).toBe("未読、みか があなたのコメントに返信しました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain("/?photo=mine-1");
         expect(hrefs).toContain("/?photo=p-2");
@@ -1775,7 +1784,7 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
-        await waitFor(() => expect(screen.getByText(/さんがあなたのコメントに返信しました/)).toBeTruthy());
+        await waitFor(() => expect(screen.getByText(/があなたのコメントに返信しました/)).toBeTruthy());
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain(`/photo/${built}#comment-c9`);
     });
@@ -1795,8 +1804,8 @@ describe("NotificationsBell: 紹介と返信の通知（#541）", () => {
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
         await waitFor(() => expect(screen.getByText(/霧の人/)).toBeTruthy());
         expect(screen.getByText(/霧の人/).closest("p")?.textContent)
-            .toBe("霧の人さんがあなたの写真にコメントしました");
-        expect(screen.getByText(/朝凪/).closest("p")?.textContent).toBe("朝凪さんがあなたの写真にコメントしました");
+            .toBe("未読、霧の人 がコメントしました");
+        expect(screen.getByText(/朝凪/).closest("p")?.textContent).toBe("未読、朝凪 がコメントしました");
         // 本文は文と分けて、次の行に出す
         expect(screen.getAllByTestId("notif-comment-excerpt").map((e) => e.textContent)).toEqual(["「稜線の色がきれいですね」"]);
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
@@ -1825,8 +1834,8 @@ describe("NotificationsBell: コメントで呼んだ知らせ（#901）", () =>
         render(<NotificationsBell />);
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         fireEvent.click(screen.getByRole("button", { name: "お知らせ" }));
-        await waitFor(() => expect(screen.getByText(/さんがコメントであなたをメンションしました/)).toBeTruthy());
-        expect(screen.getByText(/さんがコメントであなたをメンションしました/).textContent).toBe("そらさんがコメントであなたをメンションしました");
+        await waitFor(() => expect(screen.getByText(/がコメントであなたをメンションしました/)).toBeTruthy());
+        expect(screen.getByText(/がコメントであなたをメンションしました/).textContent).toBe("未読、そら がコメントであなたをメンションしました");
         const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
         expect(hrefs).toContain(`/photo/${built}#comment-c3`);
         const { inTab } = await import("../NotificationsBell");

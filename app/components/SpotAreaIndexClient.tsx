@@ -6,15 +6,14 @@ import { GlobeAltIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import type { SpotArea } from "@/lib/data/spotLink";
 import { groupByArea, isSoloArea, type AreaPart } from "@/lib/data/prefectures";
 import { useLocale } from "@/app/i18n/context";
-import { CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./chipStyles";
 import SpotListSearch from "./SpotListSearch";
 import SectionHead from "./SectionHead";
 import type { SpotIndexPhotos } from "@/lib/data/spotIndexPhotos";
 import { ROUTES } from "@/lib/routes";
 import { PhotoTileLink, PHOTO_TILE_GRID, SeasonShelf, SoloAreaTile } from "./SpotPhotoTiles";
 import AreaSubhead from "./AreaSubhead";
-import { focusTarget } from "./focusTarget";
-import { BLEED, HeadCount } from "./SpotList";
+import { HeadCount } from "./SpotList";
+import SpotJumpBand from "./SpotJumpBand";
 import { PhotoCredits } from "./SpotPhotoParts";
 import { EmptyState } from "./StateViews";
 import { SPOT_FRAME, SPOT_H1 } from "./spotListShape";
@@ -103,20 +102,7 @@ export default function SpotAreaIndexClient({ areas, total, draftCount, children
         ...jumps.map((j) => ({ id: j.id, label: isJa ? j.label : j.labelEn })),
     ];
     const jump = jumpItems.length > 1 && (
-        <nav aria-label={isJa ? "このページ内の移動" : "Jump to a section"} data-testid="spots-jump-band">
-            {/* 電話は横1行（端で切れていて、続きがあると分かる）。PC は折り返す */}
-            <ul className={`flex gap-x-3 overflow-x-auto no-scrollbar m-0 py-1 -my-1 ${BLEED} lg:flex-wrap lg:gap-x-1.5 lg:gap-y-2.5`} style={{ listStyle: "none" }}>
-                {jumpItems.map((j) => (
-                    <li key={j.id} className="shrink-0">
-                        <Link href={`#${j.id}`} prefetch={false} onClick={focusTarget}
-                              className={`${CHIP_HIT} inline-flex items-center rounded-full whitespace-nowrap ${CHIP_OFF} transition-colors`}
-                              style={CHIP_SIZE}>
-                            {j.label}
-                        </Link>
-                    </li>
-                ))}
-            </ul>
-        </nav>
+        <SpotJumpBand items={jumpItems} label={isJa ? "このページ内の移動" : "Jump to a section"} testId="spots-jump-band" />
     );
 
     const areaTile = (a: SpotArea) => (

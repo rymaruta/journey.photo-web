@@ -145,7 +145,7 @@ describe("挟む札（窓で止めない）", () => {
         expect(screen.queryByTestId("swipe-pause"), "4枚ではまだ").toBeNull();
         fireEvent.click(screen.getByTestId("swipe-pass"));
         const pause = await screen.findByTestId("swipe-pause");
-        expect(pause.textContent).toContain("選んだ 1か所を、地図と旅行プランで");
+        expect(pause.textContent).toContain("選んだ1か所を地図と旅行プランで見る");
         // 未ログインは新規登録が主、ログインは下の文字のリンク（札 journey.photo-ios#630、2026-11-15）
         expect(screen.getByTestId("swipe-pause-action").getAttribute("href")).toBe("/signup?next=%2Fswipe&via=swipe");
         expect(screen.getByTestId("swipe-pause-action").textContent).toBe("新規登録して見る");
@@ -222,6 +222,30 @@ describe("ログインして戻った", () => {
         await act(async () => { fireEvent.click(screen.getByTestId("swipe-want")); });
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/spots", expect.objectContaining({ method: "POST", body: JSON.stringify({ slug: `SPOT-${first}` }) })));
         expect(window.localStorage.getItem("jp.guestSpots")).toBeNull();
+    });
+});
+
+describe("挟む札（ログイン中）", () => {
+    // iOS は 2026-12-30 に旅行プランへ誘うのをやめ、もう入っていることを言う形にした
+    it("題は「行きたい場所に入れました」。入れられなかった場所は数えず、主ボタンは行きたい場所の一覧へ", async () => {
+        authState.current = { isAuthenticated: true, userId: "me", loading: false };
+        let posts = 0;
+        mockUserFetch.mockImplementation(async (_p: string, init?: RequestInit) => (init?.method === "POST"
+            ? { ok: ++posts !== 2, json: async () => ({ slugs: [] }) } : { ok: true, json: async () => ({ slugs: [] }) }));
+        show();
+        await screen.findByTestId("swipe-card");
+        for (const act_ of ["swipe-want", "swipe-want", "swipe-want", "swipe-pass"]) {
+            const s = currentSlug();
+            fireEvent.click(screen.getByTestId(act_));
+            await waitFor(() => expect(currentSlug()).not.toBe(s));
+        }
+        fireEvent.click(screen.getByTestId("swipe-pass"));
+        const pause = await screen.findByTestId("swipe-pause");
+        await waitFor(() => expect(pause.textContent).toContain("選んだ2か所を行きたい場所に入れました"));
+        expect(pause.textContent).toContain("マイページの「行きたい場所」で、いつでも見られます");
+        expect(pause.textContent).not.toContain("旅行プラン");
+        expect(screen.getByTestId("swipe-pause-action").getAttribute("href")).toBe("/saved-spots");
+        expect(screen.getByTestId("swipe-pause-action").textContent).toBe("行きたい場所を見る");
     });
 });
 

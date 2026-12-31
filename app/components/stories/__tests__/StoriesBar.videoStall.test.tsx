@@ -65,7 +65,7 @@ describe("動画のメタデータが返らないとき", () => {
     it("打ち切って理由を出し、blob URL も解放する", async () => {
         const restore = stubDeadVideo();
         const { container } = render(<StoriesBar />);
-        await screen.findByText("あなた");
+        await screen.findByText("ストーリーに載せる");
 
         vi.useFakeTimers();
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
@@ -82,7 +82,7 @@ describe("動画のメタデータが返らないとき", () => {
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("動画を読み込めませんでした", "error"));
         expect(revoked, "解放していない（最大50MB がタブに残る）").toContain("blob:dead");
         expect(putCalls(), "読めていないのに上げている").toHaveLength(0);
-        expect(screen.queryByRole("button", { name: "投稿する" }),
+        expect(screen.queryByRole("button", { name: "載せる" }),
             "読めていないのに下書きへ進んでいる").toBeNull();
         restore.mockRestore();
     });

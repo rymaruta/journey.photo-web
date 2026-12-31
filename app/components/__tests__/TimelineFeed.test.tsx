@@ -154,25 +154,55 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
         expect(screen.queryByTestId("following-zero")).toBeNull();
     });
 
-    it("フォローが0人なら空にせず、おすすめの人と写真を出す（写真の一覧を待たない）", async () => {
+    it("フォローが0人なら空にせず、おすすめの人（新しい写真つき）と写真を出す（写真の一覧を待たない）", async () => {
         follow.fetch.mockResolvedValue(new Set());
         render(<Feed />);
-        expect(await screen.findByRole("heading", { name: "まだ誰もフォローしていません" })).toBeTruthy();
+        expect(await screen.findByRole("heading", { name: "まず、写真の好きな人を" })).toBeTruthy();
         const people = screen.getByTestId("suggested-people");
         // 公開の写真の多い人の順（自分は出さない）
-        const rows = within(people).getAllByRole("listitem").map((li) => li.textContent ?? "");
+        const rows = Array.from(people.children);
         expect(rows).toHaveLength(2);
-        expect(rows[0]).toContain("Aさん");
-        expect(rows[1]).toContain("Bさん");
+        expect(rows[0].textContent).toContain("Aさん");
+        expect(rows[0].textContent).toContain("最近 京都");
+        expect(rows[1].textContent).toContain("Bさん");
+        // 写真は新しい順
+        expect(Array.from(rows[0].querySelectorAll("a[data-photo-id]")).map((a) => a.getAttribute("data-photo-id"))).toEqual(["a-new", "a-old"]);
+        const followButton = within(rows[0] as HTMLElement).getByRole("button", { name: "Aさんをフォローする" });
+        expect(followButton.textContent).toBe("フォロー");
+        expect(followButton.className).toContain("bg-primary");
+        expect(followButton.style.minWidth).toBe("96px");
+        expect(screen.queryByTestId("suggested-see-feed")).toBeNull();
         expect(within(people).getByText("写真 2枚")).toBeTruthy();
         expect(screen.getByRole("heading", { name: "おすすめの写真" })).toBeTruthy();
+    });
+
+    it("おすすめの人をフォローしても一覧は片付けず、「フォロー中の写真を見る」で替わる", async () => {
+        const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+        follow.fetch.mockResolvedValueOnce(new Set()).mockResolvedValue(new Set(["A"]));
+        render(<Feed />);
+        await screen.findByTestId("suggested-people");
+        act(() => { follow.listeners.forEach((fn) => fn()); });
+        const see = await screen.findByRole("button", { name: "フォロー中の写真を見る" });
+        // フォローした人も残る（続けて選べる・押し間違いを戻せる）
+        expect(screen.getByTestId("suggested-people").textContent).toContain("Aさん");
+        fireEvent.click(see);
+        expect(postIds()).toEqual(["a-new", "a-old"]);
+        expect(screen.queryByTestId("following-zero")).toBeNull();
+        scrollTo.mockRestore();
+    });
+
+    it("おすすめの人が1人もいなければ、ユーザーを探すへつなぐ", async () => {
+        photosState.current = { photos: [], loading: false, loaded: true, failed: false };
+        follow.fetch.mockResolvedValue(new Set());
+        render(<Feed />);
+        expect((await screen.findByRole("link", { name: "ユーザーを探す" })).getAttribute("href")).toBe("/users/search");
     });
 
     it("新着が少ないときは「ここまで」と言って、おすすめの写真へ続ける", async () => {
         follow.fetch.mockResolvedValue(new Set(["B"]));
         render(<Feed />);
         await waitFor(() => expect(postIds()[0]).toBe("b1"));
-        expect(screen.getByText("フォロー中の新しい写真は、ここまでです")).toBeTruthy();
+        expect(screen.getByTestId("feed-end").textContent).toBe("新しい写真は、ここまでです");
         const more = screen.getByTestId("feed-recommended");
         // おすすめにはフォロー中の人と自分の写真を混ぜない
         const ids = Array.from(more.querySelectorAll("[data-testid='feed-post']")).map((e) => e.getAttribute("data-photo-id"));
@@ -258,7 +288,7 @@ describe("TimelineFeed（フォロー中を1枚ずつ）", () => {
         follow.fetch.mockResolvedValue(new Set());
         render(<Feed />);
         const people = await screen.findByTestId("suggested-people");
-        const rows = within(people).getAllByRole("listitem").map((li) => li.textContent ?? "");
+        const rows = Array.from(people.children).map((li) => li.textContent ?? "");
         expect(rows).toHaveLength(2);
         expect(rows[0]).toContain("@tabi_x");
         expect(rows[1]).toContain("@tabi_y");

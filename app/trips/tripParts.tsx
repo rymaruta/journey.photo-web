@@ -7,31 +7,36 @@ import { tripPeriodText } from "../../lib/utils/tripDates";
 
 // 旅行プランの一覧と、開いたプランで同じ形にする部品
 
-/** 場所の小さい写真 56。写真の無い所はピン、場所がまだ無いプランは旅行かばん。隣の字が名前を言うので alt は空 */
-export function PlacePicture({ src, empty = false }: { src?: string; empty?: boolean }) {
+/** 場所の小さい写真（一覧の札 64・角 12、日程の行 44・角 10）。写真の無い所はピン、場所がまだ無いプランは旅行かばん。隣の字が名前を言うので alt は空 */
+export function PlacePicture({ src, empty = false, large = false }: { src?: string; empty?: boolean; large?: boolean }) {
     const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
     const Icon = empty ? BriefcaseIcon : MapPinIcon;
+    const side = large ? 64 : 44;
     return (
-        <span className="flex-none flex items-center justify-center overflow-hidden w-[56px] h-[56px] rounded-lg bg-surface-2 text-text-3">
+        <span className={`flex-none flex items-center justify-center overflow-hidden bg-surface-2 text-text-3 ${large ? "w-[64px] h-[64px] rounded-field" : "w-[44px] h-[44px] rounded-lg"}`}>
             {src && failedSrc !== src
                 // `next/image` は静的書き出しで最適化が効かない
                 // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={src} alt="" width={56} height={56} loading="lazy" decoding="async"
+                ? <img src={src} alt="" width={side} height={side} loading="lazy" decoding="async"
                        onError={() => setFailedSrc(src)} className="w-full h-full object-cover" />
                 : <Icon aria-hidden="true" strokeWidth={1.6} style={{ width: 20, height: 20 }} />}
         </span>
     );
 }
 
-/** 期間、場所の数、共有の人数。区切りの字は置かず、余白で分ける。1つずつは途中で折らない */
-export function PlanMeta({ plan, en, className }: { plan: TripPlan; en: boolean; className: string }) {
+/**
+ * 期間、場所の数、共有の人数、「帰着済み」。区切りの字は置かず、余白で分ける。1つずつは途中で折らない。
+ * 日付の無いプランは「日付未定」と言う。`period` を切るのは、すぐ下の日付の欄が期間を言う所（スマホの日程）
+ */
+export function PlanMeta({ plan, en, period = true, home = false, className }: { plan: TripPlan; en: boolean; period?: boolean; home?: boolean; className: string }) {
     const count = plan.days.reduce((n, d) => n + d.items.length, 0);
     const parts = [
-        tripPeriodText(plan.startDate, plan.endDate, en),
+        period && (tripPeriodText(plan.startDate, plan.endDate, en) || (en ? "No dates yet" : "日付未定")),
         count === 0
             ? (en ? "No places yet" : "まだ場所がありません")
             : (en ? `${count} place${count !== 1 ? "s" : ""}` : `${count}か所`),
         plan.shared && (en ? `Shared with ${plan.shared.memberCount}` : `${plan.shared.memberCount}人で共有`),
+        home && (en ? "Back home" : "帰着済み"),
     ].filter(Boolean);
     return (
         <span className={`flex flex-wrap tabular-nums ${className}`}>

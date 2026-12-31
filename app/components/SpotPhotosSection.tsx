@@ -2,11 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { CameraIcon, CheckCircleIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { CameraIcon, CheckCircleIcon } from "@heroicons/react/24/outline";
 import type { Locale, Photo } from "@/lib/data/photos";
 import type { PhotoCreator } from "@/lib/utils/photoCreators";
 import { ROUTES } from "@/lib/routes";
-import { BTN_LINE } from "./buttonStyles";
+import { BTN_FILL, BTN_LINE } from "./buttonStyles";
 import GalleryGrid from "./GalleryGrid";
 import { SPOT_ROWS } from "./gridSizes";
 import { CARD_BOX, COLS, Head, QUIET_LINK, SOURCE_LINK } from "./SpotParts";
@@ -17,15 +17,16 @@ import SpotPostJoin from "./SpotPostJoin";
  *
  * **ここだけが利用者の投稿に触れる節。** 0枚でも頁のほかの所は完成している。
  *
- * 2026-12-26（板 Spot_detail 9・15・20）: 写真のある頁は本文の後ろ、写真の無い頁は説明のすぐ下（置く所は `SpotGuideClient`）。
- * 投稿の誘いは写真の右（PC）か下（スマホ）の札。0枚のときは「まだ写真がありません」と「最初の1枚を投稿する」の札。
+ * 置く所は `SpotGuideClient`（スマホは1枚でもあれば魅力の前、0枚なら本文のあと）。
+ * 投稿の誘いは写真の右（PC）か下（スマホ）の札。0枚のときは真鍮の破線の枠に「まだ写真がありません」と
+ * 塗りの「最初の1枚を投稿する」（iOS の `FirstPhoto` と同じ言葉）。
  *
  * - みんなの写真は**開くだけ**（`GalleryGrid`。保存・ダウンロードの道は作らない・CLAUDE.md「他人の写真は、その人のもの」）
  * - 未ログインの人には Apple・Google ですぐ登録する形（2026-11-29 判断・`SpotPostJoin`）。0枚の札は、押したときに段を開く
  *   （読み込みのあとに中身を差し替えない・2026-12-02）
  * - 投稿から戻ってきた（`?posted=1`）ときは、並ぶまで時間がかかると言う（並んだとは言わない）。0枚でも「まだ写真がありません」は出さない
  */
-export default function SpotPhotosSection({ photos, creators, autoNote, uploadHref, justPosted, locale, locationPath = null, className = "" }: {
+export default function SpotPhotosSection({ photos, creators, autoNote, uploadHref, justPosted, locale, locationPath = null, fill = "brass", className = "" }: {
     photos: Photo[];
     creators: PhotoCreator[];
     /** 自動で結んだ写真を含むか（2026-10-31 journey.photo-ios#425） */
@@ -35,13 +36,19 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
     locale: Locale;
     /** 同じ場所を指す撮影地の頁（あれば） */
     locationPath?: string | null;
+    /**
+     * 0枚の札のボタンの塗り。写真のある頁は白、無い頁は真鍮。
+     * 写真の無い頁の PC は、すぐ上に真鍮の主ボタンがあるので線にする（塗りを2つ並べない）
+     */
+    fill?: "white" | "brass";
     className?: string;
 }) {
     const isJa = locale !== "en";
     const has = photos.length > 0;
-    const postLink = (label: string, wide: boolean, testId?: string) => (
+    const postLink = (label: string, first = false, testId?: string) => (
         <Link href={uploadHref} prefetch={false} data-testid={testId}
-              className={`${BTN_LINE} inline-flex items-center justify-center gap-2 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${wide ? "w-full sm:w-auto" : ""}`}
+              className={`inline-flex items-center justify-center gap-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${!first ? `${BTN_LINE} w-full hover:bg-white/5 sm:w-auto`
+                  : `${BTN_FILL} text-ink focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${fill === "white" ? "bg-primary" : "bg-accent-fill lg:bg-transparent lg:text-white lg:ring-1 lg:ring-inset lg:ring-line-strong"}`}`}
               style={{ touchAction: "manipulation" }}>
             <CameraIcon className="h-5 w-5 flex-shrink-0" aria-hidden />
             {label}
@@ -105,26 +112,25 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
                         <h3 className="m-0 text-white text-lg font-semibold">{isJa ? "ここで撮った写真を投稿する" : "Post a photo you took here"}</h3>
                         <SpotPostJoin uploadHref={uploadHref} isJa={isJa}>
                             <p className="m-0 mb-3 mt-1 text-sm text-text-2">{invite}</p>
-                            {postLink(isJa ? "写真を投稿する" : "Post a photo", true)}
+                            {postLink(isJa ? "写真を投稿する" : "Post a photo")}
                         </SpotPostJoin>
                     </div>
                 </div>
             ) : posted ? (
                 <div className="max-w-[680px]" data-testid="spot-photos-invite">
                     {posted}
-                    <div className="mt-3">{postLink(isJa ? "ここで撮った写真を投稿する" : "Post a photo you took here", true)}</div>
+                    <div className="mt-3">{postLink(isJa ? "ここで撮った写真を投稿する" : "Post a photo you took here")}</div>
                     {areaLink}
                 </div>
             ) : (
                 <div className="max-w-[680px]">
-                    <div className={`${CARD_BOX} p-4 lg:px-5`} data-testid="spot-photos-invite">
+                    <div className="rounded-2xl border-[1.5px] border-dashed border-accent/60 px-5 py-6" data-testid="spot-photos-invite">
                         <SpotPostJoin uploadHref={uploadHref} isJa={isJa} lead={
-                            <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center sm:gap-4">
-                                <PhotoIcon className="h-7 w-7 flex-shrink-0 text-accent" style={{ strokeWidth: 1.4 }} aria-hidden />
-                                <div className="min-w-0">
-                                    <p className="m-0 text-white text-base font-semibold">{isJa ? "まだ写真がありません" : "No photos yet"}</p>
-                                    <p className="m-0 mt-0.5 text-sm text-text-2">{invite}</p>
-                                </div>
+                            <div className="text-center">
+                                <p className="m-0 font-serif text-lg font-bold text-white">{isJa ? "まだ写真がありません" : "No photos yet"}</p>
+                                <p className="m-0 mt-1.5 text-sm text-text-2">{isJa
+                                    ? <><span className="inline-block">あなたの1枚が、</span><span className="inline-block">この観光スポットの最初の写真になります</span></>
+                                    : "Your photo will be the first one here"}</p>
                             </div>
                         }>
                             {postLink(isJa ? "最初の1枚を投稿する" : "Post the first photo", true, "spot-photos-first")}

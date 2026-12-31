@@ -36,7 +36,7 @@ describe("#2 入力欄の文字でフォーカス時に拡大させない", () =
 });
 
 describe("#33 検索欄", () => {
-    const files = ["app/components/FilterBar.tsx", "app/users/search/UserSearchClient.tsx", "app/map/MapControls.tsx"];
+    const files = ["app/components/FilterBar.tsx", "app/users/search/UserSearchClient.tsx", "app/map/MapControls.tsx", "app/components/SpotIndexClient.tsx"];
 
     it("確定キーは「検索」と出し、押したらキーボードを閉じる（変換の確定は除く）", () => {
         for (const f of files) {
@@ -109,7 +109,9 @@ describe("#28 タグの欄", () => {
 
 describe("#34 パスワード再設定の確認コード", () => {
     it("数字キーパッドを出す（登録・設定と揃える）", () => {
-        expect(inputById(code("app/login/page.tsx"), "reset-code")).toContain('inputMode="numeric"');
+        // 再設定も登録も、6つの箱の共通の欄を使う
+        for (const f of ["app/login/page.tsx", "app/signup/page.tsx"]) expect(code(f), f).toContain("<CodeBoxes id=");
+        expect(code("app/components/CodeBoxes.tsx")).toContain('inputMode="numeric"');
     });
 });
 

@@ -12,6 +12,8 @@
 import { MARKER_ATTR } from "../../../lib/map/engine";
 import { publicImageUrl } from "../../../lib/utils/seo";
 import type { Photo } from "../../../lib/data/photos";
+import type { SpotPin } from "../../../lib/data/spotLink";
+import { spotRowThumbPath } from "../../../lib/utils/spotThumbPath";
 
 type MapPhoto = Photo & { coords: { lat: number; lng: number } };
 
@@ -19,7 +21,7 @@ type MapPhoto = Photo & { coords: { lat: number; lng: number } };
 export const PIN_PX = 44;
 /** 束の枚数の札が、写真の下へ出る高さ（間 6 ＋ 札 16）。Apple のロゴに重ねないための見積もり（`mapkitEngine.ts`） */
 export const CLUSTER_LABEL_PX = 22;
-/** 観光スポットのピンの押せる範囲（見た目の丸 32 は真ん中） */
+/** 観光スポットのピンの押せる範囲（見た目の丸は真ん中） */
 export const SPOT_PIN_HIT_PX = 44;
 /** 観光スポットの束の丸 */
 export const SPOT_CLUSTER_PX = 44;
@@ -92,13 +94,42 @@ export function photoClusterBody(cover: MapPhoto, count: number, en: boolean): H
     return wrap;
 }
 
-/** 観光スポットのピンの中身（真鍮の丸にカメラの印）。写真があっても写真は出さない——写真のピンと形で見分ける */
-export function spotPinBody(selected: boolean): HTMLElement {
+/** 観光スポットの写真の丸 */
+const SPOT_PHOTO_PX = 40;
+
+/**
+ * 観光スポットのピンの中身（iOS の `SpotMapMarker`）。写真のある所は写真の丸 40 に真鍮の縁、無い所と読めなかった所は
+ * 真鍮の丸 32 にカメラの印。みんなの写真のピン（白い縁の四角）とは、丸と縁の色で見分ける。
+ * ここではカメラの印だけを作り、写真は `showSpotPhoto` が入れる
+ */
+export function spotPinBody(): HTMLElement {
     const el = document.createElement("span");
     el.className = "spot-map-pin";
-    if (selected) el.classList.add("is-selected");
     el.insertAdjacentHTML("beforeend", SPOT_CAMERA_SVG);
     return el;
+}
+
+/**
+ * 観光スポットのピンに写真（小さい版）を入れる。**見えている範囲に入ったピンにだけ呼ぶ**——印は画面の外にも立てるので、
+ * 全部で読むと地図を止めるたびに見えていない写真まで取りに行く。`loading="lazy"` は画面の近くも読むので当てにしない。
+ * 1つのピンで1回だけ（読めなかった写真を、描き直すたびに取り直さない）
+ */
+export function showSpotPhoto(el: HTMLElement, spot: Pick<SpotPin, "slug" | "thumb">): void {
+    if (!spot.thumb || el.dataset.photo) return;
+    el.dataset.photo = "1";
+    el.replaceChildren();
+    el.classList.add("has-photo");
+    const img = document.createElement("img");
+    img.className = "spot-map-pin__img";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.alt = "";           // 名前は外枠の `aria-label` が持つ
+    img.width = SPOT_PHOTO_PX;
+    img.height = SPOT_PHOTO_PX;
+    img.draggable = false;
+    img.addEventListener("error", () => { img.remove(); el.classList.remove("has-photo"); el.insertAdjacentHTML("beforeend", SPOT_CAMERA_SVG); }, { once: true });
+    img.src = spotRowThumbPath(spot.slug);
+    el.appendChild(img);
 }
 
 /** 観光スポットの束の中身（白地に真鍮の縁、墨の数字） */

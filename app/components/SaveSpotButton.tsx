@@ -9,7 +9,7 @@ import { ROUTES, signupWithNext } from "../../lib/routes";
 import { spotSavedKey } from "../../lib/utils/savedSpotKey";
 import { GUEST_SPOTS_MAX, guestSpotsFullParts } from "../../lib/utils/guestSpots";
 import { track, WISH_VIA } from "../../lib/utils/analytics";
-import { CheckIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { HIT_44 } from "./chipStyles";
 import { BTN_FILL, BTN_LINE } from "./buttonStyles";
 
@@ -42,10 +42,11 @@ import { BTN_FILL, BTN_LINE } from "./buttonStyles";
  *
  * ## 形（`variant`）
  *
- *  - `pill` … 丸い札（今日の一問の答え・地図のスポットの札）。印は板の旗（`WantFlagIcon`）。
- *    2026-12-02（札 journey.photo-ios#799）まで、ここだけ heroicons のしおりで、同じ「行きたい」の印が画面ごとに割れていた
- *  - `primary` … 観光スポットの頁の主ボタン「行きたい場所に入れる」（2026-12-26・板 Spot_detail）。高さ 50・全幅。
- *    写真のある頁は白、無い頁は真鍮（`tone`）。入れたあとは線のボタンにチェックで「行きたい場所に入っています」（押すと外す）。
+ *  - `pill` … 小さい丸札（iOS の `SmallWishFace`・写真の詳細と地図の観光スポットの行）。見た目の高さ 36・当たり 44、
+ *    真鍮の旗と「行きたい」。入れたら真鍮 16% の地に真鍮の字と塗りの旗
+ *  - `primary` … 観光スポットの頁の主ボタン（iOS の `wishActionLabel`）。旗と「行きたい」・高さ 50・全幅。
+ *    写真のある頁は白、無い頁は真鍮（`tone`）。入れたあとは字を変えず、暗い真鍮の地に真鍮の線と塗りの旗。
+ *    すること（入れる、外す）は読み上げの名前が言う。
  *    読めなかった回は、入っているか分からないので「入れる」と言わず、同じ場所に「もう一度読み込む」を出す
  *  - `tile` … 撮影地のページの行動の札。**高さ 44・角 12・旗の印を字の左**、
  *    入れたあとは真鍮 16% の地と塗った旗（2026-12-02 判断・下の `TILE`）。
@@ -84,6 +85,7 @@ export default function SaveSpotButton({
     place,
     spots,
     tone = "white",
+    compact = false,
     className = "",
 }: {
     slug: string;
@@ -92,12 +94,14 @@ export default function SaveSpotButton({
     /** 既定は撮影地（これまでの形）。公式ガイドのスポットは `"spot"` */
     kind?: "location" | "spot";
     /** 見た目。既定は撮影地ページの丸い札（上の注記） */
-    variant?: "pill" | "primary" | "tile" | "trip" | "icon";
+    variant?: "pill" | "primary" | "tile" | "icon";
     /**
      * `primary` の塗り。写真のある画面は白、写真の無い画面は真鍮（主ボタンの決まり）。
      * `line` は、すぐ上に主の操作がある所（今日の一問の答え）。入れる前から高さ 44 の線のボタン
      */
     tone?: "white" | "brass" | "line";
+    /** `primary` を高さ 44 に（地図の札。横に並べる線のボタンとそろえる） */
+    compact?: boolean;
     /** `primary` の幅（既定は親の幅いっぱい） */
     className?: string;
     /** 並べる側が1回だけ引いた行きたい場所（上の「一覧に何個も並べるとき」）。渡すとこのボタンは引かない */
@@ -117,20 +121,17 @@ export default function SaveSpotButton({
     const key = kind === "spot" ? spotSavedKey(slug) : slug;
     const saved = isSaved(key);
     const working = busy === key;
-    // 写真の頁の「撮影地」の札（`trip`）も格子に直接並ぶ升なので、並べ方は `tile` と同じ扱い
-    const trip = variant === "trip";
-    const tile = variant === "tile" || trip;
-    const base = trip ? TRIP_TILE : tile ? TILE : BTN;
+    const tile = variant === "tile";
+    const base = tile ? TILE : BTN;
     // 印: どの形も板の旗（`WantFlagIcon`・2026-12-02 判断・札 journey.photo-ios#799）。以前は観光スポットの札がハート、丸い札がしおりだった。
-    // 丸い札は、入れたあと真鍮の縁と塗りの旗（白い塗りにすると、隣の主ボタンと並んで主が2つに見える）
     // タイルの印は縮ませない（狭い列で字に押されて幅0まで潰れた・英語の 320px）
-    const iconClass = trip ? TRIP_ICON : tile ? TILE_WANT_ICON : "w-5 h-5";
-    const tileOff = trip ? "" : TILE_OFF;
-    const tileOn = trip ? "" : TILE_ON;
-    const tileText = trip ? TRIP_TEXT : TILE_TEXT;
-    const tileMinH = trip ? TRIP_MIN_H : TILE_MIN_H;
+    const iconClass = tile ? TILE_WANT_ICON : "w-[14px] h-[14px] flex-shrink-0 text-accent";
     // 英語も形によらず「Want to go」（アプリと同じ・2026-12-02。以前の丸い札は「Save to want-to-go」だった）
     const wantLabel = en ? "Want to go" : "行きたい";
+    // 字は入れた前後で変えない（幅が動かない）ので、することは読み上げの名前が言う
+    const actLabel = saved
+        ? (en ? "On your Want to go list. Press to remove" : "行きたい場所に入っています。押すと外します")
+        : (en ? "Add to Want to go" : "行きたい場所に入れる");
 
     const guest = !authLoading && !isAuthenticated;
 
@@ -209,7 +210,8 @@ export default function SaveSpotButton({
         const box = `inline-flex items-center justify-center gap-2 ${className || "w-full"} ${focus}`;
         // 線のボタンでも、主ボタンの場所では高さ 50・字 16（入れた前後で頁が動かない）
         const second = tone === "line";
-        const line = { minHeight: second ? 44 : 50, fontSize: second ? 15 : 16, lineHeight: "22px", touchAction: "manipulation" } as const;
+        const small = second || compact;
+        const line = { minHeight: small ? 44 : 50, fontSize: small ? 15 : 16, lineHeight: "22px", touchAction: "manipulation" } as const;
         if (failed) {
             return (
                 <div className={className}>
@@ -231,16 +233,13 @@ export default function SaveSpotButton({
         const unknown = saved === undefined;
         return (
             <button type="button" onClick={onClick} disabled={unknown || working}
-                    aria-pressed={unknown ? undefined : saved} aria-busy={unknown || working} style={line}
-                    className={`${box} disabled:opacity-50 ${saved || second
-                        ? `${BTN_LINE} hover:bg-white/5`
+                    aria-pressed={unknown ? undefined : saved} aria-busy={unknown || working} aria-label={actLabel} style={line}
+                    className={`${box} disabled:opacity-50 ${saved
+                        ? "rounded-full font-semibold bg-accent-soft text-accent ring-1 ring-inset ring-accent/55 hover:bg-accent/24"
+                        : second ? `${BTN_LINE} hover:bg-white/5`
                         : `${BTN_FILL} ${tone === "brass" ? "bg-accent-fill" : "bg-primary"} text-ink hover:brightness-110`}`}>
-                {saved
-                    ? <CheckIcon className="h-5 w-5 flex-shrink-0 text-accent" aria-hidden />
-                    : <WantFlagIcon className="h-5 w-5 flex-shrink-0" />}
-                <span className="whitespace-nowrap">{saved
-                    ? (en ? "On your Want to go list" : "行きたい場所に入っています")
-                    : (en ? "Add to Want to go" : "行きたい場所に入れる")}</span>
+                <WantFlagIcon filled={saved === true} className="h-5 w-5 flex-shrink-0" />
+                <span className="whitespace-nowrap">{wantLabel}</span>
             </button>
         );
     }
@@ -256,17 +255,14 @@ export default function SaveSpotButton({
                 aria-pressed={saved === undefined ? undefined : saved}
                 aria-busy={saved === undefined || working}
                 className={tile
-                    ? `${base} min-w-0 ${saved ? tileOn : tileOff} disabled:opacity-60`
-                    : `${base} ${saved ? "bg-accent-soft ring-accent" : "ring-line-strong hover:bg-white/10"} disabled:opacity-60`}
-                // 丸い札は入れた前後で字を変えない（幅が動かない）ので、状態は読み上げの名前が言う
-                aria-label={tile || saved === undefined ? undefined : saved
-                    ? (en ? "On your Want to go list. Press to remove" : "行きたい場所に入っています。押すと外します")
-                    : (en ? "Add to Want to go" : "行きたい場所に入れる")}
-                style={{ touchAction: "manipulation", minHeight: tile ? tileMinH : 44 }}
+                    ? `${base} min-w-0 ${saved ? TILE_ON : TILE_OFF} disabled:opacity-60`
+                    : `${base} ${saved ? "bg-accent/16 text-accent hover:bg-accent/24" : "bg-white/8 text-white hover:bg-white/15"} disabled:opacity-60`}
+                aria-label={tile || saved === undefined ? undefined : actLabel}
+                style={{ touchAction: "manipulation", minHeight: tile ? TILE_MIN_H : 36 }}
             >
-                <WantFlagIcon filled={saved === true} className={`${iconClass} ${!tile && saved ? "text-accent" : ""}`} />
+                <WantFlagIcon filled={saved === true} className={iconClass} />
                 {tile ? (
-                    <span className={tileText}>{trip ? wantLabel : saved ? (en ? "Saved" : "保存済み") : wantLabel}</span>
+                    <span className={TILE_TEXT}>{saved ? (en ? "Saved" : "保存済み") : wantLabel}</span>
                 ) : wantLabel}
             </button>
     );
@@ -275,7 +271,7 @@ export default function SaveSpotButton({
        （押すと既に保存済みのものをもう一度保存することになる）。
        `/favorites` が同じ場面で同じ断りを出している */
     const alert = failed ? (
-        <p role="alert" className={tile ? `col-span-full order-last m-0 text-xs text-danger ${trip ? "px-4 border-t border-line" : ""}` : "text-xs text-danger"}>
+        <p role="alert" className={tile ? "col-span-full order-last m-0 text-xs text-danger" : "text-xs text-danger"}>
             {en ? "Couldn't load your saved spots. " : "行きたい場所を読み込めませんでした。"}
             {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
             <button onClick={retry}
@@ -299,10 +295,10 @@ export default function SaveSpotButton({
 const ICON_BTN = "inline-flex items-center justify-center rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-95 transition";
 const ICON_STYLE = { width: 24, height: 24, strokeWidth: 1.8 } as const;
 
-/** 丸い札（44・線）。**縁と地は状態ごとに付ける**（ここに置くと、生成される CSS の順で入れた側が負ける） */
+/** 丸札（見た目 36・当たり 44）。**地と字の色は状態ごとに付ける**（ここに置くと、生成される CSS の順で入れた側が負ける） */
 const BTN =
-    "inline-flex items-center justify-center gap-2 rounded-full px-[20px] text-[15px] leading-[20px] font-semibold text-white whitespace-nowrap " +
-    "ring-1 ring-inset focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition";
+    `${HIT_44} inline-flex items-center justify-center gap-[5px] rounded-full px-3 text-[13px] leading-[18px] font-semibold whitespace-nowrap ` +
+    "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition";
 
 /**
  * **撮影地のページの行動の札**（行きたい・地図で見る・シェア）。2026-12-02 判断（owner「Web の観光スポットの頁は推奨で」・
@@ -329,10 +325,9 @@ export const TILE_OFF = "bg-white/8 text-white hover:bg-white/15";
 export const TILE_ON = "bg-accent/16 text-white hover:bg-accent/24";
 
 /**
- * **写真の頁の「撮影地」の札の下の段**（行きたい、地図で見る、経路を調べる・板 Photo_detail の4・2026-12-26）。
+ * **写真の頁の「撮影地」の札の下の段**（地図で見る、経路を調べる・`PhotoTripSection`・板 Photo_detail の4・2026-12-26）。
  * 360 より狭い画面では印を字の上に置く（横に並べると字が隣の升に重なった）。
- * 札の中を線で区切った升で、縁も地も持たない。高さ 48・字 15 semibold の白・印は真鍮 18。
- * 入れたあとは旗が塗りになる（字は変えない）
+ * 札の中を線で区切った升で、縁も地も持たない。高さ 48・字 15 semibold の白・印は真鍮 18
  */
 export const TRIP_TILE =
     "inline-flex w-full items-center justify-center gap-1.5 px-1 max-[359px]:flex-col max-[359px]:gap-0.5 max-[359px]:py-2 hover:bg-white/5 " +

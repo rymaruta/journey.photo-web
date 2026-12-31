@@ -63,7 +63,75 @@ export function DashList({ items, small = false, className = "" }: { items: read
     );
 }
 
-/** 名札と文の2列（季節、時間帯、見頃）。名札は短い言葉なら同じ幅、長ければ折る */
+/** 番号つきの一覧（見どころ）。番号は飾りで読み上げない。各行の上と、最後の下に線 */
+export function NumberList({ items, className = "" }: { items: readonly string[]; className?: string }) {
+    return (
+        <ul className={`m-0 p-0 divide-y divide-line border-y border-line ${PROSE} ${className}`} style={{ listStyle: "none" }}>
+            {items.map((x, i) => (
+                <li key={x} className="flex gap-3.5 py-3">
+                    <span aria-hidden="true" className="text-sm leading-[26px] tabular-nums text-accent">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="min-w-0 wrap-anywhere">{x}</span>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+const SEASONS = ["spring", "summer", "autumn", "winter"];
+const SEASON_JA = ["春", "夏", "秋", "冬"];
+const SEASON_EN = ["Spring", "Summer", "Autumn", "Winter"];
+/** その土地の今の季節（0=春）。南半球（緯度が負）は半年ずらす */
+export const seasonIndex = (month: number, lat = 0) => (Math.floor(((month + 9) % 12) / 3) + (lat < 0 ? 2 : 0)) % 4;
+const noSubscribe = () => () => {};
+
+/**
+ * 季節ごとの景色（iOS の季節の札）。名前の下に文、行の間に線。今の季節だけ札にして「いま」を付け、先頭へ出す。
+ * 今の季節はブラウザで決まるので水和のあとに付ける（最初の描画はサーバーと同じ、台帳の順）。並べ替えは CSS の `order`
+ */
+export function SeasonList({ items, isJa, lat, testId }: {
+    items: ReadonlyArray<{ season: string; text: string }>; isJa: boolean; lat?: number; testId?: string;
+}) {
+    const now = React.useSyncExternalStore(noSubscribe, () => seasonIndex(new Date().getMonth() + 1, lat), () => null);
+    return (
+        <dl className="m-0 flex flex-col" data-testid={testId}>
+            {items.map((s, i) => {
+                const k = SEASONS.indexOf(s.season);
+                const current = now !== null && k === now;
+                return (
+                    <div key={i} className={current ? "mb-1 rounded-2xl bg-surface p-4" : "border-b border-line py-3"}
+                         style={now === null || k < 0 ? undefined : { order: (k - now + 4) % 4 }}>
+                        <dt className="flex items-center gap-2 font-serif text-lg font-bold text-white">
+                            {k < 0 ? s.season : (isJa ? SEASON_JA : SEASON_EN)[k]}
+                            {current && (
+                                <span className="rounded-sm bg-accent px-1.5 py-px font-sans text-xs font-semibold text-ink">
+                                    <span aria-hidden="true">{isJa ? "いま" : "NOW"}</span>
+                                    <span className="sr-only">{isJa ? "いまの季節" : "This season"}</span>
+                                </span>
+                            )}
+                        </dt>
+                        <dd className="m-0 mt-1 text-base text-text-2 wrap-anywhere">{s.text}</dd>
+                    </div>
+                );
+            })}
+        </dl>
+    );
+}
+
+/** 時間帯の一覧。名前は小さい丸札（押せない） */
+export function TimeList({ rows, testId }: { rows: ReadonlyArray<{ label: string; text: string }>; testId?: string }) {
+    return (
+        <dl className="m-0 flex flex-col gap-3" data-testid={testId}>
+            {rows.map((r) => (
+                <div key={`${r.label}-${r.text}`} className="flex items-start gap-2.5">
+                    <dt className="flex-shrink-0 rounded-full bg-surface px-2.5 py-[3px] text-xs font-semibold text-white ring-1 ring-inset ring-line">{r.label}</dt>
+                    <dd className="m-0 min-w-0 text-base text-text-2 wrap-anywhere">{r.text}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
+
+/** 名札と文の2列（見頃）。名札は短い言葉なら同じ幅、長ければ折る */
 export function PairList({ rows, testId }: { rows: ReadonlyArray<{ label: string; text: string }>; testId?: string }) {
     return (
         <dl className={`m-0 grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-3 gap-y-3 lg:gap-x-4 ${PROSE}`} data-testid={testId}>
@@ -77,14 +145,17 @@ export function PairList({ rows, testId }: { rows: ReadonlyArray<{ label: string
     );
 }
 
-/** 札の中の事実（行き方、時間、料金）。名札の下に文 */
+/**
+ * 行く前に見る事実（行き方、時間、料金）。PC は右の札の中で、名札の下に文。
+ * スマホは1つの札にして、行ごとに「名前、文」を横に並べて線で区切る（iOS の「行く前に」）
+ */
 export function FactList({ rows }: { rows: ReadonlyArray<{ label: string; texts: readonly string[] }> }) {
     return (
-        <dl className="m-0 flex flex-col gap-4">
+        <dl className="m-0 flex flex-col lg:gap-4 max-lg:divide-y max-lg:divide-line max-lg:rounded-2xl max-lg:bg-surface max-lg:px-4 max-lg:[&>div]:grid">
             {rows.map((r) => (
-                <div key={`${r.label}-${r.texts[0]}`}>
-                    <dt className="text-xs font-semibold text-text-3">{r.label}</dt>
-                    {r.texts.map((t) => <dd key={t} className="m-0 mt-1 text-white text-base wrap-anywhere">{t}</dd>)}
+                <div key={`${r.label}-${r.texts[0]}`} className="grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-3 gap-y-1 max-lg:py-4">
+                    <dt className="min-w-12 text-sm text-text-2 lg:text-xs lg:font-semibold lg:text-text-3">{r.label}</dt>
+                    {r.texts.map((t) => <dd key={t} className="col-start-2 m-0 text-white text-base wrap-anywhere lg:mt-1">{t}</dd>)}
                 </div>
             ))}
         </dl>

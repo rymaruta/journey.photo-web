@@ -680,11 +680,11 @@ describe("撮影地の頁の形", () => {
         expect(within(h1).queryByRole("link")).toBeNull();
     });
 
-    it("主の操作は「行きたい場所に入れる」1つ（白）、下に「地図で見る」「共有する」（線）", () => {
+    it("主の操作は「行きたい」1つ（白）、下に「地図で見る」「共有する」（線）", () => {
         render(<SpotPageClient {...base} coords={{ lat: 48.86, lng: 2.34, approx: false }} />);
         const box = screen.getByTestId("spot-actions");
         const items = [...box.querySelectorAll("a, button")];
-        expect(items.map((el) => el.textContent)).toEqual(["行きたい場所に入れる", "地図で見る", "共有する"]);
+        expect(items.map((el) => el.textContent)).toEqual(["行きたい", "地図で見る", "共有する"]);
         expect(items.filter((el) => el.className.includes("bg-primary"))).toHaveLength(1);
     });
 

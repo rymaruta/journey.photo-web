@@ -1,8 +1,8 @@
 /**
  * 写真の頁の **PC の2列の組み方**（板 Photo_detail の8・2026-12-26）。
  *
- * HTML の順（読み上げと Tab の順）はスマホの並び「写真 → 題と操作 → コメント → 撮影地と撮影情報 → カテゴリと曲」の
- * まま、PC では左に「写真 → カテゴリと曲 → コメント」、右に「題と操作 → 撮影地と撮影情報」を置く。左右で中身の順が
+ * HTML の順（読み上げと Tab の順）はスマホの並び「写真と操作 → 題からの情報 → コメント → 撮影地と撮影情報 → カテゴリと曲」の
+ * まま、PC では左に「写真と操作 → カテゴリと曲 → コメント」、右に「題からの情報 → 撮影地と撮影情報」を置く。左右で中身の順が
  * 入れ替わるので、grid の行を左右の節の境目で切る。境目の上下がどちらになるかは高さで変わり、組み方は3つ:
  *
  *   short   右の1段目が写真より低い（いちばん多い）
@@ -10,7 +10,7 @@
  *   tall    右の1段目がそれより高い
  *
  * middle の3行目だけは CSS だけで決まらない（またぐ節が左右で食い違い、伸びる行が2つになって下に間が空く）。描いたあとに
- * 測った高さ（写真＋カテゴリと曲−題と操作）を `--photo-extra-rest` で渡す。それまでは仮の値。
+ * 測った高さ（写真＋カテゴリと曲−題からの情報）を `--photo-extra-rest` で渡す。それまでは仮の値。
  *
  * どの組み方でも、行の高さは中身から決まり、左右が引き合って間が空くことが無い。違う組み方を選ぶと片方に間が空く。
  */
@@ -47,13 +47,15 @@ export const PHOTO_COLUMNS: Record<PhotoColumns, { grid: string; photo: string; 
  */
 export function guessPhotoColumns(p: {
     width?: number; height?: number; title: string; paragraphs: string[];
-    hasPlace: boolean; hasCredit: boolean; hasInspired: boolean; chips: number; hasSong: boolean;
+    /** 題の下の場所の行の数（撮影地、観光スポット） */
+    placeRows: number; hasAuthorMore: boolean; hasCredit: boolean; hasInspired: boolean; chips: number; hasSong: boolean;
 }): PhotoColumns {
     const lines = (text: string, size: number) => Math.max(1, Math.ceil((text.length * size) / 360));
-    const photo = p.width && p.height ? Math.min(660, (720 * p.height) / p.width) : 480;
-    const info = lines(p.title, 26) * 32 + (p.hasPlace ? 26 : 0)
+    // 写真の下の操作の段（52）まで
+    const photo = (p.width && p.height ? Math.min(660, (720 * p.height) / p.width) : 480) + 52;
+    const info = lines(p.title, 26) * 32 + (p.placeRows > 0 ? 4 + p.placeRows * 44 : 0)
         + (p.paragraphs.length > 0 ? 16 + p.paragraphs.reduce((sum, t) => sum + lines(t, 15) * 26, 0) + (p.paragraphs.length - 1) * 12 : 0)
-        + (p.hasCredit ? 28 : 0) + 64 + (p.hasInspired ? 90 : 0) + 118;
+        + (p.hasCredit ? 28 : 0) + 64 + (p.hasAuthorMore ? 194 : 0) + (p.hasInspired ? 90 : 0);
     const extra = (p.chips > 0 ? 68 + Math.ceil(p.chips / 7) * 46 : 0) + (p.hasSong ? 148 : 0);
     return pickPhotoColumns({ photo, info, extra });
 }

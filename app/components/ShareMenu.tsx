@@ -21,10 +21,11 @@ const WIDE = "(min-width: 64rem)";
  *     共有する（端末の共有の窓。使えない端末では行ごと出さない）
  *     リンクをコピーする / X で共有する / LINE で共有する（外へ出る印）
  *
- * スマホは下から出るシート、PC はボタンの下の小さい窓。LINE は日本語の表示だけ
+ * スマホは下から出るシート、PC はボタンの下の小さい窓。LINE は日本語の表示だけ。
+ * `compact` は字の無い丸い印だけのボタン（集約の頁の右上）。`dialogLabel` は窓の名前（既定は撮影地）
  */
-export default function ShareMenu({ url, title, text, contentType, locale, className = "" }: {
-    url: string; title: string; text: string; contentType: ShareContentType; locale: "ja" | "en"; className?: string;
+export default function ShareMenu({ url, title, text, contentType, locale, className = "", compact = false, dialogLabel }: {
+    url: string; title: string; text: string; contentType: ShareContentType; locale: "ja" | "en"; className?: string; compact?: boolean; dialogLabel?: string;
 }) {
     const en = locale === "en";
     const { showToast } = useToast();
@@ -90,18 +91,21 @@ export default function ShareMenu({ url, title, text, contentType, locale, class
             ))}
         </ul>
     );
-    const label = en ? "Share this place" : "この撮影地を共有する";
+    const label = dialogLabel ?? (en ? "Share this place" : "この撮影地を共有する");
 
     return (
         <div ref={rootRef} className={`relative ${className}`}
              // Tab で窓の外へ出たら閉じる（開いたまま下の中身に被さらない）。別の窓へ移っただけ（行き先なし）では閉じない
              onBlur={(e) => { if (open === "popover" && e.relatedTarget && !rootRef.current?.contains(e.relatedTarget)) close(); }}>
             <button ref={buttonRef} type="button" aria-haspopup="dialog" aria-expanded={open !== null}
+                    aria-label={compact ? label : undefined}
                     onClick={() => setOpen((v) => (v ? null : window.matchMedia?.(WIDE)?.matches ? "popover" : "sheet"))}
-                    className={`${BTN_LINE} inline-flex w-full items-center justify-center gap-2 whitespace-nowrap hover:bg-white/5 active:scale-[0.98] transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
+                    className={compact
+                        ? "inline-flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-white/10 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        : `${BTN_LINE} inline-flex w-full items-center justify-center gap-2 whitespace-nowrap hover:bg-white/5 active:scale-[0.98] transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
                     style={{ touchAction: "manipulation" }}>
                 <ArrowUpOnSquareIcon className="h-5 w-5 flex-shrink-0" aria-hidden />
-                {en ? "Share" : "共有する"}
+                {!compact && (en ? "Share" : "共有する")}
             </button>
             {open === "popover" && (
                 <div role="dialog" aria-label={label} data-testid="share-popover"

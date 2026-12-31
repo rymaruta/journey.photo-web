@@ -33,7 +33,7 @@ beforeEach(() => {
     setOwnName(null);
 });
 
-/** 自分の枠（「ストーリーを追加」か「自分のストーリーを見る」）の顔の頭文字 */
+/** 自分の枠（「ストーリーに載せる」か「自分のストーリーを見る」）の顔の頭文字 */
 const ownInitial = (label: string) =>
     screen.getAllByRole("button", { name: label })
         .map((b) => b.querySelector("[data-face-initial]")?.getAttribute("data-face-initial"))
@@ -47,23 +47,23 @@ describe("StoriesBar - 自分の顔の頭文字", () => {
     it("ストーリーが無いときは、読んである自分の名前から頭文字を出す", async () => {
         setOwnName({ userId: "me", displayName: "＠みなと", username: "minato" });
         render(<StoriesBar />);
-        await screen.findByText("あなた");
-        expect(ownInitial("ストーリーを追加")).toBe("み");
+        await screen.findByText("ストーリーに載せる");
+        expect(ownInitial("ストーリーに載せる")).toBe("み");
         expect(mockUserFetch).not.toHaveBeenCalledWith("/user/profile");
     });
 
     it("表示名が無ければ @ユーザー名から", async () => {
         setOwnName({ userId: "me", displayName: null, username: "sora" });
         render(<StoriesBar />);
-        await screen.findByText("あなた");
-        expect(ownInitial("ストーリーを追加")).toBe("S");
+        await screen.findByText("ストーリーに載せる");
+        expect(ownInitial("ストーリーに載せる")).toBe("S");
     });
 
     it("ほかの人の名前は使わない（ログインの人が替わった）", async () => {
         setOwnName({ userId: "someone-else", displayName: "さくら", username: "sakura" });
         render(<StoriesBar />);
-        await screen.findByText("あなた");
-        expect(ownInitial("ストーリーを追加")).toBeNull();
+        await screen.findByText("ストーリーに載せる");
+        expect(ownInitial("ストーリーに載せる")).toBeNull();
     });
 
     it("自分のストーリーがあれば、その名前から", async () => {
@@ -79,9 +79,9 @@ describe("StoriesBar - 自分の顔の頭文字", () => {
 
     it("名前を読んだら、あとからでも頭文字に替わる", async () => {
         render(<StoriesBar />);
-        await screen.findByText("あなた");
-        expect(ownInitial("ストーリーを追加")).toBeNull();
+        await screen.findByText("ストーリーに載せる");
+        expect(ownInitial("ストーリーに載せる")).toBeNull();
         act(() => setOwnName({ userId: "me", displayName: "はる", username: null }));
-        expect(ownInitial("ストーリーを追加")).toBe("は");
+        expect(ownInitial("ストーリーに載せる")).toBe("は");
     });
 });

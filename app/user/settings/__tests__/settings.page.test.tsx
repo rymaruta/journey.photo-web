@@ -22,8 +22,6 @@ const mockUserFetch = vi.hoisted(() => vi.fn());
 // ブロック一覧・親しい友達は別のテストが見る。**設定の中に描かれたら分かる印**を出す
 vi.mock("../BlockedUsers", () => ({ default: () => <div data-testid="blocked-list-inline" /> }));
 vi.mock("../CloseFriends", () => ({ default: () => <div data-testid="close-friends-inline" /> }));
-// 光と天気の知らせは `LightAlertSettings.test.tsx` が見る
-vi.mock("../LightAlertSettings", () => ({ default: () => null }));
 // プライバシーの節（Google などの検索に出さない）は `SearchHiddenSetting.test.tsx` が見る。ここでは置き場所だけ（印を出す）
 vi.mock("../SearchHiddenSetting", () => ({ default: () => <div data-testid="search-hidden-inline" /> }));
 vi.mock("../../../components/DeleteAccountModal", () => ({
@@ -54,7 +52,7 @@ beforeEach(() => {
     mockShowToast.mockReset();
     mockReplace.mockReset();
     mockLogout.mockReset().mockResolvedValue(undefined);
-    mockUserFetch.mockReset().mockResolvedValue({ ok: true, status: 200, json: async () => ({ pro: true }) });
+    mockUserFetch.mockReset().mockResolvedValue({ ok: true, status: 200, json: async () => ({ userId: "me", displayName: "みなと", username: "minato", pro: true }) });
     mockAuth.value = { isAuthenticated: true, loading: false, deleteAccount: vi.fn() };
     vi.resetModules();
 });
@@ -76,11 +74,29 @@ const open = async (contactEmail = CONTACT) => {
 };
 
 describe("設定の骨格（板 Settings・2026-12-26）", () => {
-    // 🔴 設定で変えられることを上に、ほかの頁への入口を下に。iOS の新しい設定と同じ順（「旅の準備」は Web だけ）
-    it("節は アカウント → Pro → 見せる相手 → プライバシー → 旅の準備 → 旅と写真 → ヘルプ → ログアウトと削除 の順", async () => {
+    it("名前の無い人の呼び名は、公開プロフィールと同じ「ユーザー」", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ userId: "me", username: "minato" }) });
         await open();
+        expect(await screen.findByText("@minato")).toBeInTheDocument();
+        expect(screen.getByTestId("settings-me")).toHaveTextContent("ユーザー");
+    });
+
+    it("後から足された「通知」の節にも、左の一覧の印が付く", async () => {
+        localStorage.clear();
+        const seen: string[] = [];
+        vi.stubGlobal("IntersectionObserver", class { observe(el: Element) { seen.push(el.id); } unobserve() {} disconnect() {} });
+        await open();
+        await screen.findByRole("heading", { name: "通知" });
+        await waitFor(() => expect(seen.includes("settings-notifications")).toBe(true));
+        vi.unstubAllGlobals();
+    });
+
+    // 🔴 設定で変えられることを上に、ほかの頁への入口を下に。iOS の新しい設定と同じ順（「旅の準備」は Web だけ）
+    it("Pro の人の節は アカウント → 通知 → Pro → 見せる相手 → プライバシー → 旅の準備 → 旅と写真 → ヘルプ → ログアウトと削除 の順", async () => {
+        await open();
+        await screen.findByRole("heading", { name: "通知" });
         const order = [...document.querySelectorAll("h2, [data-testid=search-hidden-inline]")].map((h) => h.textContent || "プライバシー");
-        expect(order).toEqual(["アカウント", "Pro", "見せる相手", "プライバシー", "旅の準備", "旅と写真", "ヘルプ", "ログアウトと削除"]);
+        expect(order).toEqual(["アカウント", "通知", "Pro", "見せる相手", "プライバシー", "旅の準備", "旅と写真", "ヘルプ", "ログアウトと削除"]);
         // PC の左の一覧も同じ順で、行き先の節が頁の中に在る（プライバシーの節は印に差し替えている）
         const nav = screen.getByRole("navigation", { name: "設定の節" });
         const links = [...nav.querySelectorAll("a")];
@@ -89,6 +105,43 @@ describe("設定の骨格（板 Settings・2026-12-26）", () => {
             if (l.textContent === "プライバシー") continue;
             expect(document.getElementById(l.getAttribute("href")!.slice(1)), `${l.textContent} の行き先が無い`).not.toBeNull();
         }
+    });
+
+    it("Pro でない人には、通知の節も、左の一覧の「通知」も、予報の行も出さない", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ userId: "me", displayName: "みなと", pro: false }) });
+        await open();
+        await screen.findByText("みなと");
+        expect(screen.queryByText("通知")).toBeNull();
+        expect(screen.queryByTestId("settings-light")).toBeNull();
+        expect(screen.queryByText("PRO")).toBeNull();
+    });
+
+    it("「旅と写真」の先頭に、朝焼けと夕焼けの予報（Pro の人だけ）", async () => {
+        await open();
+        const row = await screen.findByTestId("settings-light");
+        const section = screen.getByRole("heading", { name: "旅と写真" }).closest("section")!;
+        expect(section.querySelector("a")).toBe(row);
+    });
+
+    // iOS `SettingsAccountRow`: 何のアカウントの設定かを、いちばん上で見せる。行き先は無いので押せない
+    it("アカウントの札の1行目に、いまログインしている自分を出す", async () => {
+        await open();
+        const row = await screen.findByTestId("settings-me");
+        for (const text of ["みなと", "@minato", "PRO"]) expect(row).toHaveTextContent(text);
+        expect(row.closest("a, button")).toBeNull();
+        expect(row.querySelector("a, button")).toBeNull();
+        expect(row.compareDocumentPosition(screen.getByRole("link", { name: /^メールアドレスを変える/ })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("自分の行は、読む間は骨組み、読めなければ「もう一度読み込む」で読み直せる", async () => {
+        let answer: (v: unknown) => void = () => {};
+        mockUserFetch.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+        await open();
+        expect(screen.getByTestId("settings-me-bones")).toBeInTheDocument();
+        answer({ ok: false, status: 500, json: async () => ({}) });
+        await userEvent.click(await screen.findByTestId("settings-me-retry"));
+        expect(await screen.findByText("みなと")).toBeInTheDocument();
+        expect(screen.queryByText("一部の設定を読み込めませんでした。")).toBeNull();
     });
 
     it("見せる相手 は 親しい友達 → ブロックした人 の順（iOS と同じ）", async () => {
@@ -105,16 +158,22 @@ describe("設定の骨格（板 Settings・2026-12-26）", () => {
         }
     });
 
-    it("どの行にも、開くと何ができるかの1文が付く", async () => {
+    // 名前だけで分かる行に言い換えの説明を付けない（iOS と同じ）。それ以外は、開くと何ができるかを1文で言う
+    it("説明は、名前だけでは分からない行にだけ付く", async () => {
         await open();
-        const rows = document.querySelectorAll("main section a, main section button");
-        expect(rows.length).toBe(15);
-        for (const r of rows) expect(r.querySelector("span > span + span")?.textContent, `${r.textContent} に説明が無い`).toMatch(/。$/);
+        await screen.findByTestId("settings-light");
+        const plain: string[] = [];
+        for (const r of document.querySelectorAll("main section a, main section button:not([role=switch])")) {
+            const detail = r.querySelector("span > span + span")?.textContent;
+            if (detail) expect(detail).toMatch(/。$/);
+            else plain.push(r.textContent ?? "");
+        }
+        expect(plain).toEqual(["パスワードを変える", "親しい友達", "ブロックした人", "利用規約とプライバシーポリシー", "意見を送る", "ログアウト", "アカウントの削除"]);
     });
 
-    it("題の下に、何の頁かの1文を出す", async () => {
+    it("題の下に1文を置かない（節の見出しが言う）。戻る道はある", async () => {
         await open();
-        expect(screen.getByText("ログインの情報と、見せる相手を変えられます。")).toBeInTheDocument();
+        expect(screen.queryByText("ログインの情報と、見せる相手を変えられます。")).toBeNull();
         expect(screen.getByRole("link", { name: "ホームに戻る" })).toHaveAttribute("href", "/");
     });
 
@@ -147,8 +206,8 @@ describe("設定の骨格（板 Settings・2026-12-26）", () => {
         await open();
         const link = screen.getByRole("link", { name: new RegExp(`^${name}`) });
         expect(link).toHaveAttribute("href", href);
-        // スマホは名前の下に説明が入る 64、PC は1列の 56
-        expect(link.className).toMatch(/min-h-\[64px\]/);
+        // 行の高さは iOS と同じ 54、PC は1列の 56
+        expect(link.className).toMatch(/min-h-\[54px\]/);
         expect(link.className).toMatch(/lg:min-h-\[56px\]/);
     });
 
@@ -255,11 +314,10 @@ describe("設定の門", () => {
         expect(mockUserFetch).not.toHaveBeenCalled();
     });
 
-    it("確かめている間は、題と1文を先に出し、その下だけ骨組み（回る輪ではない）", async () => {
+    it("確かめている間は、題を先に出し、その下だけ骨組み（回る輪ではない）", async () => {
         mockAuth.value = { isAuthenticated: false, loading: true, deleteAccount: vi.fn() };
         await renderSettings();
         expect(screen.getByRole("heading", { level: 1, name: "設定" })).toBeInTheDocument();
-        expect(screen.getByText("ログインの情報と、見せる相手を変えられます。")).toBeInTheDocument();
         expect(screen.getByTestId("state-loading")).toBeInTheDocument();
         expect(screen.queryByTestId("guest-notice"), "確かめる前にログインを頼んでいる").toBeNull();
         expect(document.querySelector(".animate-spin"), "回る輪が残っている").toBeNull();

@@ -36,8 +36,8 @@ export default function SearchHiddenSetting({ locale, own }: { locale: "ja" | "e
             ) : (
                 <OwnToggle field="searchHidden" own={own} locale={locale} testId="settings-search-hidden" label={label}
                            detail={en
-                               ? "Keeps your profile page out of search results.\nYour photos keep their own sharing settings."
-                               : "プロフィールのページを、検索結果に出さないようにします。\n写真ごとの公開の設定は変わりません。"} />
+                               ? "Only your profile page"
+                               : "対象はプロフィールのページだけです"} />
             )}
         </SettingsGroup>
     );

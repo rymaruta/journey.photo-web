@@ -21,15 +21,17 @@ describe("chipStyles", () => {
         }
     });
 
-    it("輪の色は、非選択が真鍮・選択中が墨（真鍮の地に真鍮の輪は溶ける）", () => {
+    it("輪の色は、どちらも真鍮（選択中の地も暗い）", () => {
         expect(cls(CHIP_OFF)).toContain("focus-visible:ring-accent");
-        expect(cls(CHIP_ON)).toContain("focus-visible:ring-ink");
-        expect(cls(CHIP_ON)).not.toContain("focus-visible:ring-accent");
+        expect(cls(CHIP_ON)).toContain("focus-visible:ring-accent");
+        expect(cls(CHIP_ON)).not.toContain("focus-visible:ring-ink");
     });
 
-    it("iOS の色: 非選択は bg-chip＋白12%の縁＋chip-text、選択中は真鍮の塗り＋墨の600（白は写真の画面の主ボタンだけ・2026-12-26 の板 Common 26）", () => {
+    it("iOS の色: 非選択は bg-chip＋白12%の縁＋chip-text、選択中は暗い真鍮の地＋真鍮55%の縁＋真鍮の600（iOS の PillChip・2026-12-28）", () => {
         expect(cls(CHIP_OFF)).toEqual(expect.arrayContaining(["bg-chip", "text-chip-text", "ring-1", "ring-line"]));
-        expect(cls(CHIP_ON)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
+        expect(cls(CHIP_ON)).toEqual(expect.arrayContaining(["bg-accent-soft", "text-accent", "ring-1", "ring-accent/55", "font-semibold"]));
+        expect(cls(CHIP_ON)).not.toContain("bg-accent");
+        expect(cls(CHIP_ON)).not.toContain("text-ink");
         expect(cls(CHIP_ON)).not.toContain("bg-primary");
     });
 

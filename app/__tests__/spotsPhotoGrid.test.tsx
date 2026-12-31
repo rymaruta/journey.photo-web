@@ -93,9 +93,9 @@ describe("/spots の静的 HTML", () => {
         for (const slug of ["hokkaido", "okinawa"]) {
             const tile = root.querySelector(`a[href="/spots/area/${slug}"]`)!;
             expect(tile.getAttribute("data-solo"), slug).toBe("1");
-            // 細長く切り抜かない（以前は 2.6:1）。電話は 3:2、PC はほかの県と同じ正方形
+            // 電話は見出しの下に幅いっぱいの 2.6:1（iOS と同じ・2026-12-31）、PC はほかの県と同じ正方形
             const frame = tile.querySelector("img")!.parentElement!.className;
-            expect(frame, slug).toContain("aspect-[3/2]");
+            expect(frame, slug).toContain("aspect-[2.6/1]");
             expect(frame, slug).toContain("lg:aspect-square");
             const section = tile.closest("section")!;
             expect(section.querySelectorAll("h2"), slug).toHaveLength(1);

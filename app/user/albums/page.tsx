@@ -2,19 +2,21 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRightIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon, PhotoIcon, PlusIcon, XCircleIcon } from "@heroicons/react/24/outline";
 import { useRouter } from "next/navigation";
 import { useLocale } from "../../i18n/context";
 import { useAuth } from "../../auth/context";
-import { BTN_LINE } from "../../components/buttonStyles";
+import { BTN_FILL, BTN_LINE } from "../../components/buttonStyles";
 import ConfirmSheet from "../../components/ConfirmSheet";
 import { BackLink, FORM_HELP, FORM_INPUT, FORM_LABEL, SubmitButton } from "../../components/formParts";
 import GuestNotice from "../../components/GuestNotice";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
+import MoreMenu from "../../components/MoreMenu";
 import OfflineBand from "../../components/OfflineBand";
 import { CARD } from "../../components/rowStyles";
 import SectionHead from "../../components/SectionHead";
 import SendError from "../../components/SendError";
+import SheetFrame, { SheetTitle } from "../../components/SheetFrame";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import { SPOT_FRAME } from "../../components/spotListShape";
 import {
@@ -53,6 +55,9 @@ export default function AlbumsPage() {
     const [loadError, setLoadError] = useState<{ reason: string | null } | null>(null);
     const [title, setTitle] = useState("");
     const [titleError, setTitleError] = useState<string | null>(null);
+    /** スマホの、名前を入れるシート */
+    const [creating, setCreating] = useState(false);
+    const closeCreate = () => { setCreating(false); setTitle(""); setTitleError(null); };
     /** 貼った招待リンク。欄は幅で置き場が替わる（iPad を回すと作り直される）ので、字はここで持つ */
     const [inviteText, setInviteText] = useState("");
     const titleRef = useRef<HTMLInputElement | null>(null);
@@ -125,7 +130,7 @@ export default function AlbumsPage() {
         setTitleError(null);
         if (await send("create", "/albums", { method: "POST", body: JSON.stringify({ title: name }) },
             (en ? "Couldn't make the album." : "アルバムを作れませんでした。") + again, setTitleError)) {
-            setTitle("");
+            closeCreate();
             await load();
         }
     };
@@ -200,10 +205,21 @@ export default function AlbumsPage() {
                    placeholder={en ? "e.g. Winter in Scandinavia" : "例: 北欧の冬"}
                    aria-invalid={!!titleError} aria-describedby={titleError || signedOut ? "album-title-error" : undefined} className={`${FORM_INPUT} min-w-0`} />
             {(titleError || (signedOut && title.trim())) && <SendError id="album-title-error" message={titleError ?? signedOut!} className="mt-2" />}
-            <SubmitButton busy={busy === "create"} className="mt-3">{en ? "Make album" : "アルバムを作る"}</SubmitButton>
+            <SubmitButton busy={busy === "create"} className="mt-3">{wide ? (en ? "Make album" : "アルバムを作る") : (en ? "Create" : "作る")}</SubmitButton>
             {wide && <p className={FORM_HELP}>{en ? "Then you can send the invite link to your travel companions." : "作ったあと、招待リンクを旅の仲間に送れます。"}</p>}
         </form>
     );
+    /** スマホの主の操作。押すと名前のシート */
+    const createButton = (className: string) => (
+        <button type="button" aria-haspopup="dialog" onClick={() => setCreating(true)} style={{ touchAction: "manipulation" }}
+                className={`${BTN_FILL} ${className} flex w-full items-center justify-center gap-2 bg-accent-fill text-ink transition hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}>
+            <PlusIcon aria-hidden="true" className="h-5 w-5" />{en ? "New album" : "アルバムを作る"}
+        </button>
+    );
+    /** 節の見出し。スマホは眉の線だけ（iOS の `JPEyebrowLine`）、PC は題も */
+    const head = (id: string, eyebrow: string, title: string) => (wide
+        ? <SectionHead className="mb-4" id={id} eyebrow={eyebrow} title={title} />
+        : <h2 id={id} className="m-0 eyebrow eyebrow-line text-accent">{title}</h2>);
     const empty = (
         <EmptyState icon={PhotoIcon} headingLevel={2} className={wide ? "" : "py-0! pt-8!"}
             title={en ? "No albums yet" : "まだアルバムがありません"}
@@ -220,11 +236,12 @@ export default function AlbumsPage() {
     ) : !loaded ? <LoadingState bones={<AlbumBones />} locale={en ? "en" : "ja"} />
     : made.length > 0 && (
         <section aria-labelledby="albums-made">
-            <SectionHead className="mb-4" id="albums-made" eyebrow={en ? "Gather with companions" : "旅の仲間と集める"} title={en ? "Albums you made" : "作ったアルバム"} />
-            <ul className="m-0 p-0 list-none flex flex-col gap-3">
+            {head("albums-made", en ? "Gather with companions" : "旅の仲間と集める", en ? "Albums you made" : "作ったアルバム")}
+            <ul className="m-0 p-0 list-none lg:flex lg:flex-col lg:gap-3">
                 {made.map((a) => (
                     <AlbumCard key={a.id} album={a} now={now} en={en}
                         busy={busy?.endsWith(`:${a.id}`) ? busy.split(":")[0] as CardBusy : null}
+                        locked={busy !== null}
                         error={cardError?.id === a.id ? cardError.message : null}
                         renaming={editing?.id === a.id ? editing.title : null}
                         renameError={editing?.id === a.id ? renameError ?? (renameDirty ? signedOut : null) : null}
@@ -236,15 +253,15 @@ export default function AlbumsPage() {
             </ul>
         </section>
     );
-    const joinForm = (visibleLabel: boolean) => <JoinForm en={en} visibleLabel={visibleLabel} text={inviteText} setText={setInviteText} onOpen={(token) => router.push(`/j?t=${encodeURIComponent(token)}`)} />;
+    const joinForm = <JoinForm en={en} text={inviteText} setText={setInviteText} onOpen={(token) => router.push(`/j?t=${encodeURIComponent(token)}`)} />;
     /*
      * 参加しているアルバム。サーバーの一覧は自分が作った分しか返さないので、この端末が覚えている分を出す。
      * 出さないと、参加した瞬間にアルバムへの入口が消える。**抜けるのではなく、この端末の控えを消すだけ**（サーバーに「抜ける」口は無い）
      */
+    const forget = (id: string) => { forgetJoinedAlbum(userId, id); setJoinedAll(readJoinedAlbums(userId)); };
     const joined = loaded && joinedOthers.length > 0 && (
-        <section aria-labelledby="albums-joined" data-testid="album-joined" className={made.length > 0 || !wide ? "mt-10 lg:mt-16" : ""}>
-            <SectionHead className="mb-4" id="albums-joined" eyebrow={en ? "Joined on this device" : "この端末で参加した"} title={en ? "Albums you joined" : "参加しているアルバム"} />
-            {!wide && <div className="mb-4">{joinForm(true)}</div>}
+        <section aria-labelledby="albums-joined" data-testid="album-joined" className={wide ? (made.length > 0 ? "mt-16" : "") : "mt-8"}>
+            {head("albums-joined", en ? "Joined on this device" : "この端末で参加した", en ? "Albums you joined" : "参加しているアルバム")}
             <ul className="m-0 p-0 list-none">
                 {joinedOthers.map((e) => {
                     const name = e.title || (en ? "Untitled album" : "無題のアルバム");
@@ -252,14 +269,19 @@ export default function AlbumsPage() {
                         <li key={e.id} className="flex items-center gap-3 border-b border-line">
                             <Link href={`/j?t=${encodeURIComponent(e.token)}`} prefetch={false}
                                   className="flex-1 min-w-0 flex items-center gap-1.5 min-h-[64px] rounded text-white no-underline hover:text-white/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={{ touchAction: "manipulation" }}>
-                                <span className={`truncate font-serif font-bold text-lg ${e.title ? "" : "text-text-2"}`}>{name}</span>
+                                <span className={`truncate font-serif font-bold text-[17px] lg:text-lg ${e.title ? "" : "text-text-2"}`}>{name}</span>
                                 <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-text-3" />
                             </Link>
-                            <button type="button" onClick={() => { forgetJoinedAlbum(userId, e.id); setJoinedAll(readJoinedAlbums(userId)); }}
-                                    aria-label={en ? `Remove "${name}" from this list` : `「${name}」を一覧から消す`}
-                                    className="shrink-0 min-h-[44px] rounded text-sm text-text-2 hover:text-white transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={{ touchAction: "manipulation" }}>
-                                {en ? "Remove" : "一覧から消す"}
-                            </button>
+                            {wide ? (
+                                <button type="button" onClick={() => forget(e.id)}
+                                        aria-label={en ? `Remove "${name}" from this list` : `「${name}」を一覧から消す`}
+                                        className="shrink-0 min-h-[44px] rounded text-sm text-text-2 hover:text-white transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={{ touchAction: "manipulation" }}>
+                                    {en ? "Remove" : "一覧から消す"}
+                                </button>
+                            ) : (
+                                <MoreMenu label={en ? `Actions for "${name}"` : `「${name}」の操作`} locale={en ? "en" : "ja"} buttonSize={44} className="shrink-0 -mr-3"
+                                          items={[{ key: "forget", label: en ? "Remove from this list" : "一覧から消す", icon: XCircleIcon, onSelect: () => forget(e.id) }]} />
+                            )}
                         </li>
                     );
                 })}
@@ -289,21 +311,25 @@ export default function AlbumsPage() {
                 <div className="mt-10 grid grid-cols-[360px_minmax(0,1fr)] items-start gap-12">
                     <div>
                         {createForm}
-                        <div className="mt-8 pt-8 border-t border-line">{joinForm(true)}</div>
+                        <div className="mt-8 pt-8 border-t border-line">{joinForm}</div>
                     </div>
                     <div className="min-w-0">{nothing ? empty : list}{joined}</div>
                 </div>
             ) : (
                 <>
                     {nothing && empty}
-                    <div className="mt-6">{createForm}</div>
-                    {!nothing && <div className={failed ? "" : "mt-10"}>{list}</div>}
-                    {joined || (loaded && made.length > 0 ? (
-                        <section aria-labelledby="albums-join" className="mt-10">
-                            <SectionHead className="mb-4" id="albums-join" eyebrow={en ? "Got a link?" : "リンクをもらったら"} title={en ? "Join with an invite link" : "招待リンクから参加する"} />
-                            {joinForm(false)}
-                        </section>
-                    ) : <div className="mt-8">{joinForm(true)}</div>)}
+                    {createButton(nothing ? "mt-6" : "mt-5")}
+                    {/* 送られてきたリンクで参加する人の口。作る人の主の操作より下 */}
+                    <div className={`${CARD} mt-4 p-[14px]`}>{joinForm}</div>
+                    {!nothing && <div className={failed ? "" : "mt-8"}>{list}</div>}
+                    {joined}
+                    {creating && (
+                        <SheetFrame labelledBy="album-create-title" onClose={closeCreate} closable={busy !== "create"} initialFocusRef={titleRef}>
+                            <SheetTitle id="album-create-title">{en ? "New album" : "アルバムを作る"}</SheetTitle>
+                            <div className="mt-4">{createForm}</div>
+                            <button type="button" onClick={closeCreate} disabled={busy === "create"} className={`${BTN_LINE} mt-2 w-full transition hover:bg-white/5 disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`} style={{ touchAction: "manipulation" }}>{en ? "Cancel" : "やめる"}</button>
+                        </SheetFrame>
+                    )}
                 </>
             )}
 
@@ -332,7 +358,7 @@ export default function AlbumsPage() {
  * 貼ったリンクか招待コードを開く。**押した瞬間に参加させない**——`/j?t=` が中身を見せてから聞く
  * （iOS `openInvite()` と同じ）。トークンが取れなければ、貼った文を残したまま言う
  */
-function JoinForm({ en, visibleLabel, text, setText, onOpen }: { en: boolean; visibleLabel: boolean; text: string; setText: (v: string) => void; onOpen: (token: string) => void }) {
+function JoinForm({ en, text, setText, onOpen }: { en: boolean; text: string; setText: (v: string) => void; onOpen: (token: string) => void }) {
     const [error, setError] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const label = en ? "Join with an invite link" : "招待リンクから参加する";
@@ -346,7 +372,7 @@ function JoinForm({ en, visibleLabel, text, setText, onOpen }: { en: boolean; vi
     };
     return (
         <form noValidate data-testid="album-join" onSubmit={(e) => { e.preventDefault(); open(); }}>
-            <label htmlFor="album-invite" className={visibleLabel ? FORM_LABEL : "sr-only"}>{label}</label>
+            <label htmlFor="album-invite" className={FORM_LABEL}>{label}</label>
             <div className="flex gap-2">
                 <input ref={inputRef} id="album-invite" value={text} onChange={(e) => { setText(e.target.value); setError(null); }}
                        placeholder={en ? "Link or invite code" : "リンクか招待コード"} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false}

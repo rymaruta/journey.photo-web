@@ -108,9 +108,9 @@ describe("ログインしていない人のホーム", () => {
         expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     });
 
-    it("上から: アプリへの1行 → みんなの写真（5枚）→ 場所の札 → 季節 → ほかの探し方 → ほかの新しい写真 → 登録の札", () => {
+    it("上から: アプリへの1行 → みんなの写真（5枚）→ 季節 → 登録の札 → 場所の札 → ほかの探し方 → ほかの新しい写真", () => {
         render(<Home />);
-        const order = ["home-cta", "home-latest", "home-places", "home-season-spots", "home-more-rows", "home-more-photos", "signup-benefits"]
+        const order = ["home-cta", "home-latest", "home-season-spots", "signup-benefits", "home-places", "home-more-rows", "home-more-photos"]
             .map((id) => screen.getByTestId(id));
         for (let i = 1; i < order.length; i++) {
             expect(order[i - 1].compareDocumentPosition(order[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${i} 番目の順`).toBeTruthy();
@@ -215,7 +215,7 @@ describe("ログインの前のホームの状態", () => {
         photosState.current = { photos: PHOTOS, loaded: false, failed: true, retry };
         render(<Home />);
         const band = screen.getByTestId("home-offline");
-        expect(band.textContent).toContain("前に見た分を出しています");
+        expect(band.textContent).toContain("前に見た写真だけを出しています");
         fireEvent.click(within(band).getByRole("button", { name: "もう一度読み込む" }));
         expect(retry).toHaveBeenCalledTimes(1);
         expect(within(screen.getByTestId("home-latest")).getAllByRole("listitem")).toHaveLength(5);
@@ -256,12 +256,11 @@ describe("ログインしている人のホーム", () => {
         expect(screen.queryByTestId("signup-benefits")).toBeNull();
     });
 
-    it("おすすめには写真のひと回り、場所の札、季節、残りの写真", async () => {
+    it("おすすめには写真のひと回り、季節、場所の札、残りの写真", async () => {
         render(<Home />);
         fireEvent.click(await screen.findByRole("tab", { name: "おすすめ" }));
         const panel = screen.getByRole("tabpanel");
-        expect(within(panel).getByTestId("home-places")).toBeTruthy();
-        expect(within(panel).getByTestId("home-season-spots")).toBeTruthy();
+        expect(within(panel).getByTestId("home-season-spots").compareDocumentPosition(within(panel).getByTestId("home-places")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(within(panel).getAllByTestId("mosaic")).toHaveLength(1);
         // 残りは詰めた格子（見出しつき・新しい順ではないので「新しい写真」とは言わない）
         const rest = within(panel).getByTestId("home-rest-photos");

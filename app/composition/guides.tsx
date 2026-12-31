@@ -148,6 +148,16 @@ function Marks({ id, w, h }: { id: GuideId; w: number; h: number }) {
 }
 const MARKS: ReadonlySet<GuideId> = new Set(["hinomaru", "tunnel", "frameWithin", "negativeSpace", "level"]);
 
+/** 一覧の行の小さな図（幅 44・縦横 3:4・角 8）。名前が隣にあるので読み上げない */
+export function GuideThumb({ id }: { id: GuideId }) {
+    return (
+        <svg viewBox="0 0 300 400" aria-hidden="true" fill="none" stroke="#fff" strokeOpacity="0.7"
+             className="w-11 shrink-0 rounded-[8px] bg-white/6 ring-1 ring-inset ring-white/25 [&_*]:[vector-effect:non-scaling-stroke]">
+            {MARKS.has(id) ? <Marks id={id} w={300} h={400} /> : <path d={guidePath(id, 0, 300, 400)} />}
+        </svg>
+    );
+}
+
 /** 見本か写真に重ねるガイド線。`ratio` は枠の縦横の比（横 ÷ 縦） */
 export function GuideLines({ id, variant, ratio, rotation, flipped, opacity, label }: {
     id: GuideId; variant: number; ratio: number; rotation: number; flipped: boolean; opacity: number; label: string;

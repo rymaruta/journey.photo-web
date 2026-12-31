@@ -104,7 +104,9 @@ describe("観光スポットの頁の並びと行き先", () => {
         const now = Array.from(new Set(hrefs(container).filter((h) => !h.startsWith("#") && !h.startsWith("http")))).sort();
         expect(now).toEqual(BASELINE_HREFS);
         // 外へ出るのは経路（Google マップ・座標のある頁だけ）と App Store だけ
+        // 経路は主ボタンの下の札と、アクセスの節の2か所（2026-12-31・iOS の「行動の札」）
         expect(hrefs(container).filter((h) => h.startsWith("http"))).toEqual([
+            "https://www.google.com/maps/dir/?api=1&destination=41.79,140.75",
             "https://www.google.com/maps/dir/?api=1&destination=41.79,140.75",
             "https://apps.apple.com/jp/app/id6814335283",
         ]);

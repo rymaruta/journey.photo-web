@@ -5,7 +5,7 @@ import { appItunes, INDEXABLE_ROBOTS, generateBreadcrumbStructuredData, shareCar
 // 構図ガイドは**ログイン不要の公開頁**。page.tsx は "use client" で metadata を持てないので、
 // ここ（サーバー部品）で持つ。robots は手書きせず `INDEXABLE_ROBOTS` を引く
 // （手書きすると親の googleBot の指定が消える。seo.ts の注記）。
-export const COMPOSITION_PATH = "/composition";
+const COMPOSITION_PATH = "/composition";
 const TITLE = "構図ガイド｜ガイド線を自分の写真に重ねて試せる";
 const DESCRIPTION =
     "三分割、日の丸、黄金螺旋、対角線など37種類の構図を、ガイド線として自分の写真に重ねて試せます。写真は端末内だけで表示し、アップロードしません。";

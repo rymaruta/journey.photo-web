@@ -173,7 +173,7 @@ describe("ストーリーの言葉: 自分のストーリー", () => {
     it("見た人とリアクションの入口・タブの名前", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
         const viewers = await screen.findByLabelText("見た人の一覧を開く");
-        await waitFor(() => expect(viewers.textContent).toBe("見た人1人"));
+        await waitFor(() => expect(viewers.textContent).toBe("見た人1"));
         expect(screen.getByLabelText(/^リアクションと返信 \d+件の一覧を開く$/).textContent).toBe("リアクションと返信2");
         await userEvent.click(viewers);
         const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
@@ -181,9 +181,9 @@ describe("ストーリーの言葉: 自分のストーリー", () => {
         expect(screen.getByRole("tablist").getAttribute("aria-label")).toBe("ストーリーの反応");
     });
 
-    it("残すボタンの読み上げは「写真として残す」", async () => {
+    it("残すボタンの読み上げは「投稿として残す」", async () => {
         view(mine(), "ja", { onDelete: vi.fn() });
-        expect(await screen.findByRole("button", { name: "写真として残す" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "投稿として残す" })).toBeInTheDocument();
     });
 
     it("削除の確認は、見た人とリアクションの記録が消えて文字の返信はメッセージに残ると書く", async () => {

@@ -173,10 +173,11 @@ export default function ToastContainer() {
             // 出ている間はタブが押せなかった（前面・`pointer-events-auto`）。
             // タブバーの高さは安全領域込みでバー自身が `--bottom-bar-h` に出す。
             // 出る前（と出ない画面）は同じ見積もり（`globals.css` の body と同じ式）
+            // 投稿の画面などの、タブの上に貼り付く帯があるときは、その上へ（`useToastClearance`）
             // シートが画面いっぱいに近いときは、上へはみ出さない所（上から 140px）で止める
             style={{
-                bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + 16px)",
-                marginBottom: "max(0px, min(var(--sheet-h, 0px), 100dvh - 156px) - var(--bottom-bar-h, 84px))",
+                bottom: "calc(var(--bottom-bar-h, calc(max(22px, env(safe-area-inset-bottom, 0px)) + 62px)) + var(--post-bar-h, 0px) + 16px)",
+                marginBottom: "max(0px, min(var(--sheet-h, 0px), 100dvh - 156px) - var(--bottom-bar-h, 84px) - var(--post-bar-h, 0px))",
             }}
             aria-live="assertive"
         >

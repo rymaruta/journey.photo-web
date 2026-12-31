@@ -101,12 +101,12 @@ describe("写真にしたストーリー: 消す確認", () => {
 describe("期限が切れた1本には「残す」を出さない（サーバーは期限切れを 404 で断る）", () => {
     it("棚から開いた（archivedAt）1本には出さない", () => {
         view(own({ archive: true, archivedAt: "2026-11-10T10:00:00Z", expiresAt: "2026-11-10T10:00:00Z" }));
-        expect(screen.queryByRole("button", { name: "写真として残す" }), "押すと必ず 404 になるボタンを出している").toBeNull();
+        expect(screen.queryByRole("button", { name: "投稿として残す" }), "押すと必ず 404 になるボタンを出している").toBeNull();
     });
 
     it("期限の時刻を過ぎた1本にも出さない", () => {
         view(own({ expiresAt: "2020-01-01T00:00:00Z" }));
-        expect(screen.queryByRole("button", { name: "写真として残す" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "投稿として残す" })).toBeNull();
     });
 
     it("期限が切れていても、写真にしてあれば札は出す", () => {
@@ -116,7 +116,7 @@ describe("期限が切れた1本には「残す」を出さない（サーバー
 
     it("生きている1本には出す", () => {
         view(own());
-        expect(screen.getByRole("button", { name: "写真として残す" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "投稿として残す" })).toBeTruthy();
     });
 
     it("判定: 棚の印・期限（同時刻は切れている）", () => {

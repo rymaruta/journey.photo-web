@@ -2,13 +2,14 @@
 
 import AudiencePicker from "../../components/AudiencePicker";
 import type { PhotoKind } from "../../../lib/utils/photoKind";
-import { audienceForSave, audienceRank, readAudience, type Audience } from "../../../lib/utils/audience";
+import { AUDIENCES, audienceForSave, audienceRank, readAudience, type Audience } from "../../../lib/utils/audience";
 import React, { useState, useCallback, useEffect, useRef, Suspense } from "react";
 import { useIsWide } from "../../../lib/hooks/useIsWide";
 import CropFramePicker from "../../components/CropFramePicker";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarIcon, CheckIcon, ExclamationTriangleIcon, InformationCircleIcon, MapPinIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useToast } from "../../../lib/hooks/useToast";
+import { useToastClearance } from "../../../lib/hooks/useToastClearance";
 import { useAuth } from "../../auth/context";
 import AddToHomeScreenHint from "../../components/AddToHomeScreenHint";
 import { useLocale } from "../../i18n/context";
@@ -43,15 +44,15 @@ import SpacedParts from "@/app/components/SpacedParts";
 import SectionHead from "../../components/SectionHead";
 import SendError from "../../components/SendError";
 import LeaveUnsavedSheet from "../../components/LeaveUnsavedSheet";
-import { BACK_BTN, CARD, FOCUS_RING, PHOTO_SIDE, POST_GRID, POST_H1, STICKY_ROW, WHITE_BTN, WHITE_BTN_WIDE } from "../../components/postShape";
+import { BACK_BTN, CARD, FOCUS_RING, PHOTO_SIDE, POST_GRID, STICKY_ROW, WHITE_BTN_BAR, WHITE_BTN_WIDE } from "../../components/postShape";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { BTN_LINE } from "../../components/buttonStyles";
 import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
-import { CategoryField, ClearButton, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, SwitchRow, TagField } from "../../components/PostFields";
+import { CategoryField, ClearButton, FieldHead, FoldRow, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, SwitchRow, TagField } from "../../components/PostFields";
 import { isOffline, saveFailure, SaveUnclearError, sendFailureText, sentText } from "./sendText";
 import {
-    AddPhotosTile, ArrivalBand, CameraButton, KindSwitch, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
-    UPLOAD_TITLE, WhatComesNext, type Arrival,
+    AddPhotosTile, ArrivalBand, CameraButton, DraftsRow, KindSwitch, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
+    UPLOAD_H1, UPLOAD_TITLE, WhatComesNext, type Arrival,
 } from "./parts";
 
 type Status = "pending" | "uploading" | "done" | "error";
@@ -127,6 +128,7 @@ function UploadPageInner() {
     const searchParams = useSearchParams();
     const { locale } = useLocale();
     const { showToast } = useToast();
+    const submitBarRef = useToastClearance();
 
     const fromShare = searchParams?.get("from") === "share";
     /** 共同アルバムに入れる場合の行き先（案C・`?album=<id>`）。**権限の判断はしていない**——メンバーでなければサーバーが断る */
@@ -1321,6 +1323,9 @@ function UploadPageInner() {
     /** 「閉じる」を押したが、まだ投稿していない写真がある */
     const [askingClose, setAskingClose] = useState(false);
     const wide = useIsWide();
+    /** スマホの「詳しい設定」と、その中で開いている行 */
+    const [detailsOpen, setDetailsOpen] = useState(false);
+    const [openRow, setOpenRow] = useState<"audience" | "category" | null>(null);
     /** このブラウザで開けなかった写真 */
     const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -1477,8 +1482,7 @@ function UploadPageInner() {
 
     const closeButton = (
         <button type="button" onClick={closeComposer} className={BACK_BTN} style={{ touchAction: "manipulation" }}>
-            <XMarkIcon aria-hidden="true" className="w-4 h-4" />
-            {isJa ? "閉じる" : "Close"}
+            {wide ? <><XMarkIcon aria-hidden="true" className="w-4 h-4" />{isJa ? "閉じる" : "Close"}</> : (isJa ? "キャンセル" : "Cancel")}
         </button>
     );
     const progressText = (
@@ -1521,11 +1525,13 @@ function UploadPageInner() {
             ref={postBtnRef}
             onClick={() => handleUploadAll(true)}
             disabled={metaLoading || pendingCount === 0}
-            className={wide ? WHITE_BTN_WIDE : WHITE_BTN}
+            className={wide ? WHITE_BTN_WIDE : WHITE_BTN_BAR}
             style={{ touchAction: "manipulation" }}
         >
             {metaLoading
                 ? (isJa ? "情報を読んでいます…" : "Reading photo info…")
+                : !wide && !daily
+                ? (pendingCount > 1 ? (isJa ? `${pendingCount}枚を投稿する` : `Post ${pendingCount} photos`) : (isJa ? "投稿する" : "Post"))
                 : willBeOnePost
                     ? (isJa ? `${kindName}に投稿する` : `Post to ${kindName}`)
                     : (isJa ? `${kindName}に${pendingCount}件投稿する` : `Post ${pendingCount} items to ${kindName}`)}
@@ -1548,7 +1554,7 @@ function UploadPageInner() {
     );
     const addToHome = <div className={`${PAGE_BOX} empty:hidden lg:pt-6`}><AddToHomeScreenHint /></div>;
 
-    /** 題の下に並べる知らせ。押したボタンのすぐ下なので、起きた事と次にする事がここで分かる */
+    /** 題の下に並べる知らせ。送れなかったときは、ここまで戻して起きた事と次にする事を見せる */
     const notices = (
         <div ref={noticesRef} className={`${PAGE_BOX} scroll-mt-[calc(env(safe-area-inset-top,0px)+72px)] lg:scroll-mt-36 flex flex-col gap-2 pb-4 lg:pb-0 lg:pt-6 empty:hidden`}>
             {report && failed.length > 0 && <SendError message={report.message} note={report.note} testId="upload-report" className="mb-2" />}
@@ -1622,8 +1628,32 @@ function UploadPageInner() {
         </div>
     );
 
+    const categoryField = <CategoryField id="post-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} disabled={uploading} locale={locale} />;
+    const tagField = <TagField id="post-tags" value={tags} onChange={setTags} max={TAGS_MAX} lenMax={TAG_LEN_MAX} disabled={uploading} locale={locale} />;
+    const audiencePicker = <AudiencePicker labelledBy="post-audience" value={audience} onChange={setAudience} locale={locale} daily={daily} disabled={uploading} />;
+    const chosenAudience = AUDIENCES.find((a) => a.value === audience) ?? AUDIENCES[0];
+    const audienceName = isJa ? chosenAudience.ja : chosenAudience.en;
+    const audienceNote = daily && audience === "everyone"
+        ? (isJa ? "だれでも見られます。検索には出ません。" : "Anyone can see it. It stays out of search.")
+        : isJa ? chosenAudience.noteJa : chosenAudience.noteEn;
+    const toggleRow = (row: "audience" | "category") => setOpenRow((cur) => (cur === row ? null : row));
+    const audienceRow = (
+        <FoldRow id="post-audience" label={isJa ? "公開範囲" : "Who can see it"} value={audienceName}
+                 open={openRow === "audience"} onToggle={() => toggleRow("audience")}>
+            <div className="px-3 pb-3">{audiencePicker}</div>
+        </FoldRow>
+    );
+    /** スマホの主の操作。下のタブの帯（と再生バー）のすぐ上に貼り付く。送っている間は進みと「やめる」。
+        背の低い画面（横に倒したスマホ）では書く所が残らないので、貼り付けずに欄の最後に置く */
+    const submitBar = !wide && count > 0 && (
+        <div ref={submitBarRef} data-testid="upload-submit-bar" className="[@media(min-height:480px)]:sticky z-30 mt-6 border-t border-line bg-bg px-4 py-3 sm:px-6"
+             style={{ bottom: "calc(var(--bottom-bar-h, 84px) + var(--mini-player-h, 0px))" }}>
+            {uploading ? <><div className="flex min-h-[50px] items-center justify-between gap-3">{progressText}{stopButton}</div>{progressLine}</> : postButton}
+        </div>
+    );
+
     return (
-        <main className="min-h-screen bg-bg text-white pb-16" data-post-bar="">
+        <main className={`min-h-screen bg-bg text-white ${submitBar ? "" : "pb-16"}`} data-post-bar="">
             {/* ── 上の行 ── 共通の上の帯は流し（globals の `data-post-bar`）、この行だけを貼り付ける。
                 時計のぶんは、行の上に塗りを足して空ける（頁の先頭では共通の帯の下に隠れる） */}
             {wide ? (
@@ -1633,8 +1663,8 @@ function UploadPageInner() {
                         <div className={PAGE_BOX}>
                             <div className="flex items-end justify-between gap-6 py-6 pt-3 border-b border-line">
                                 <div className="min-w-0">
-                                    <h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
-                                    <p className="m-0 mt-2 text-[15px] leading-[22px] text-text-2">{daily ? (isJa ? "ひとことは、書かなくても投稿できます。" : "A caption is optional.") : isJa ? "タイトルや撮影地は、書かなくても投稿できます。" : "A title and a place are optional."}</p>
+                                    <h1 className={UPLOAD_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
+                                    <p className="m-0 mt-2 text-[15px] leading-[22px] text-text-2">{daily ? (isJa ? "ひとことは、書かなくても投稿できます。" : "A caption is optional.") : isJa ? "題や撮影地は、書かなくても投稿できます。" : "A title and a place are optional."}</p>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     {!uploading && <div className="w-[200px]">{kindSwitch}</div>}
@@ -1648,14 +1678,12 @@ function UploadPageInner() {
                 </>
             ) : (
                 <>
-                    <div className={`${STICKY_ROW} sticky flex items-center justify-between gap-3 h-14 pr-4 border-b border-line ${uploading ? "pl-4" : "pl-1"}`}>
-                        {uploading ? <>{progressText}{stopButton}{progressLine}</> : <>{closeButton}{postButton}</>}
+                    <div className={`${STICKY_ROW} sticky grid grid-cols-[1fr_auto_1fr] items-center gap-3 h-14 px-2 border-b border-line`}>
+                        <div className="flex">{!uploading && closeButton}</div>
+                        <h1 className={UPLOAD_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
                     </div>
-                    <div className="pt-5">{addToHome}</div>
-                    <div className={`${PAGE_BOX} pb-4 flex items-center justify-between gap-4`}>
-                        <h1 className={`${POST_H1} flex-none`}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
-                        <div className="flex-1 max-w-[164px]">{kindSwitch}</div>
-                    </div>
+                    <div className="pt-4">{addToHome}</div>
+                    <div className={`${PAGE_BOX} pb-4`}>{kindSwitch}</div>
                 </>
             )}
             {notices}
@@ -1666,12 +1694,14 @@ function UploadPageInner() {
                         <PickCard onPick={handleFileSelect} isJa={isJa} full={remainingSlots === 0} mypageHref={mypageHref} />
                         {fileError && <SendError message={fileError} testId="upload-skipped" className="mt-3" />}
                         {slotsLeft && <div className="mt-1.5">{slotsLeft}</div>}
+                        <DraftsRow isJa={isJa} />
                         <div className="mt-3">{gpsSwitch}</div>
                         <WhatComesNext isJa={isJa} daily={daily} />
                     </div>
                 </div>
             ) : (
-                <div className={POST_GRID}>
+                // 貼り付く帯の裏へ、Tab で移った欄が入らないようにする
+                <div className={`${POST_GRID} ${submitBar ? "[&_:is(input,textarea,button)]:scroll-mb-[calc(var(--bottom-bar-h,84px)+var(--post-bar-h,0px)+12px)]" : ""}`}>
                     <div>
                         {/* ── 写真 ── 上に載せるのは白い枠だけ。字と操作は下に出す */}
                         <div className="overflow-hidden lg:rounded-xl">
@@ -1781,7 +1811,7 @@ function UploadPageInner() {
                                             ? (isJa ? `1件に入れられるのは${PHOTO_IMAGES_MAX}枚までです（${groupable}枚を選んでいます）。`
                                                 : `One post can hold up to ${PHOTO_IMAGES_MAX} photos (${groupable} selected).`)
                                             : asOnePost
-                                                ? (isJa ? `${daily ? "ひとこと" : "タイトル、説明、撮影地"}は1枚目のものを使います。1件に入るのは${PHOTO_IMAGES_MAX}枚までです。`
+                                                ? (isJa ? `${daily ? "ひとこと" : "題、説明、撮影地"}は1枚目のものを使います。1件に入るのは${PHOTO_IMAGES_MAX}枚までです。`
                                                     : `${daily ? "The caption comes" : "The title, description, and place come"} from the first photo. Up to ${PHOTO_IMAGES_MAX} photos per post.`)
                                                 : (isJa ? "1枚ずつ別々の投稿になります。" : "Each photo becomes its own post.")}
                                     />
@@ -1790,9 +1820,9 @@ function UploadPageInner() {
                         </div>
 
                         {/* ── 撮影地 ── 写真から入る物と、その切り替えを1か所に */}
-                        {daily ? <div className={`${PHOTO_SIDE} mt-4`}>{takenOn}<div className="mt-2">{gpsSwitch}</div></div> : <section aria-labelledby="post-place" className={`${PHOTO_SIDE} mt-10 lg:mt-12`}>
-                            <SectionHead id="post-place" eyebrow={isJa ? "どこで撮ったか" : "Where you took it"} title={isJa ? "撮影地" : "Place"} className="mb-4" />
-                            <label htmlFor="post-location" className={FIELD_LABEL_CLASS}>{isJa ? "撮影地（任意）" : "Place (optional)"}</label>
+                        {daily ? <div className={`${PHOTO_SIDE} mt-4`}>{takenOn}<div className="mt-2">{gpsSwitch}</div></div> : <section aria-labelledby="post-place" className={`${PHOTO_SIDE} mt-4 lg:mt-12`}>
+                            <FieldHead wide={wide} id="post-place" eyebrow={isJa ? "どこで撮ったか" : "Where you took it"} title={isJa ? "撮影地" : "Place"} className="mb-4" />
+                            <label htmlFor="post-location" className={FIELD_LABEL_CLASS}>{isJa ? "撮影地" : "Place"}</label>
                             <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
                             <div className="flex items-center gap-2 min-h-12 pl-[14px] rounded-field bg-surface-2 border border-line-strong focus-within:border-white/30 transition-colors">
                                 <MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />
@@ -1803,7 +1833,7 @@ function UploadPageInner() {
                                     onChange={(e) => updateItem(editing.id, { location: e.target.value })}
                                     maxLength={LOCATION_MAX}
                                     // 見えているラベルの語を名前に含める（音声操作は見えている言葉で当てる）
-                                    aria-label={isJa ? `${editingNo}枚目の撮影地（任意）` : `Place of photo ${editingNo} (optional)`}
+                                    aria-label={isJa ? `${editingNo}枚目の撮影地` : `Place of photo ${editingNo}`}
                                     placeholder={isJa ? "例: 山口県 長門市" : "e.g. Nagato, Yamaguchi"}
                                     className="flex-1 min-w-0 h-11 bg-transparent text-white placeholder:text-text-3 focus:outline-none disabled:opacity-60"
                                     list="own-locations"
@@ -1846,28 +1876,30 @@ function UploadPageInner() {
                     </div>
 
                     <div className="px-4 sm:px-6 lg:px-0">
-                        <section aria-labelledby="post-about" className="mt-10 lg:mt-0">
-                            <SectionHead id="post-about" eyebrow={isJa ? "写真のこと" : "About the photo"} title={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
+                        <section aria-labelledby="post-about" className="mt-4 lg:mt-0">
+                            <FieldHead wide={wide} id="post-about" eyebrow={isJa ? "写真のこと" : "About the photo"} title={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "題と説明" : "Title and description"} className="mb-4" />
                             <div className="flex flex-col gap-4">
-                                {!daily && <PostField id="post-title" label={isJa ? "タイトル（任意）" : "Title (optional)"} count={editing.title.length} max={TITLE_MAX}>
+                                {!daily && <PostField id="post-title" label={isJa ? "題" : "Title"} count={editing.title.length} max={TITLE_MAX}>
                                     <input
                                         id="post-title"
                                         type="text"
                                         value={editing.title}
                                         onChange={(e) => updateItem(editing.id, { title: e.target.value })}
                                         maxLength={TITLE_MAX}
-                                        aria-label={isJa ? `${editingNo}枚目のタイトル（任意）` : `Title of photo ${editingNo} (optional)`}
+                                        aria-label={isJa ? `${editingNo}枚目の題` : `Title of photo ${editingNo}`}
+                                        placeholder={isJa ? "例: 高屋神社の雲海" : "e.g. Sea of clouds at Takaya"}
                                         className={POST_FIELD_CLASS}
                                         style={POST_FIELD_STYLE}
                                         disabled={fieldsLocked}
                                     />
                                 </PostField>}
-                                <PostField id="post-caption" label={daily ? (isJa ? "ひとこと（任意）" : "Caption (optional)") : isJa ? "説明（任意）" : "Description (optional)"} count={editing.description.length} max={DESC_STRING_MAX} error={descriptionError}>
+                                <PostField id="post-caption" label={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "説明" : "Description"} count={editing.description.length} max={DESC_STRING_MAX} error={descriptionError}>
                                     <textarea
                                         id="post-caption"
                                         value={editing.description}
                                         onChange={(e) => updateItem(editing.id, { description: e.target.value })}
-                                        aria-label={isJa ? `${editingNo}枚目の${daily ? "ひとこと" : "説明"}（任意）` : `${daily ? "Caption" : "Description"} of photo ${editingNo} (optional)`}
+                                        aria-label={isJa ? `${editingNo}枚目の${daily ? "ひとこと" : "説明"}` : `${daily ? "Caption" : "Description"} of photo ${editingNo}`}
+                                        placeholder={daily ? undefined : isJa ? "どんな写真ですか" : "What is this photo about?"}
                                         aria-invalid={descriptionError ? true : undefined}
                                         aria-describedby={descriptionError ? "post-caption-error" : undefined}
                                         className={POST_AREA_CLASS}
@@ -1878,21 +1910,47 @@ function UploadPageInner() {
                             </div>
                         </section>
 
-                        {!daily && <section aria-labelledby="post-find" className="mt-10 lg:mt-12">
-                            <SectionHead id="post-find" eyebrow={isJa ? "見つけてもらう" : "Help people find it"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="" />
-                            <p id="upload-common" className="m-0 mt-1 mb-4 text-sm text-text-3">{isJa ? "選んだ写真すべてに付きます。" : "Added to all the photos you chose."}</p>
-                            <div role="group" aria-labelledby="post-find" aria-describedby="upload-common" className="flex flex-col gap-6">
-                                <CategoryField id="post-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} disabled={uploading} locale={locale} />
-                                <TagField id="post-tags" value={tags} onChange={setTags} max={TAGS_MAX} lenMax={TAG_LEN_MAX} disabled={uploading} locale={locale} />
-                            </div>
-                        </section>}
-
-                        {/* 公開範囲は写真に付くもの。写真0枚では控え（離れても戻れる仕組み）が残らないので、
-                            選んでから出す。既定は全体に公開（絞るとウェブサイトに載らない） */}
-                        <section aria-labelledby="post-audience" className="mt-10 lg:mt-12">
-                            <SectionHead id="post-audience" eyebrow={isJa ? "公開" : "Sharing"} title={isJa ? "公開範囲" : "Who can see it"} className="mb-4" />
-                            <AudiencePicker labelledBy="post-audience" value={audience} onChange={setAudience} locale={locale} daily={daily} disabled={uploading} />
-                        </section>
+                        {wide ? <>
+                            {!daily && <section aria-labelledby="post-find" className="mt-12">
+                                <SectionHead id="post-find" eyebrow={isJa ? "見つけてもらう" : "Help people find it"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="" />
+                                <p id="upload-common" className="m-0 mt-1 mb-4 text-sm text-text-3">{isJa ? "選んだ写真すべてに付きます。" : "Added to all the photos you chose."}</p>
+                                <div role="group" aria-labelledby="post-find" aria-describedby="upload-common" className="flex flex-col gap-6">
+                                    {categoryField}{tagField}
+                                </div>
+                            </section>}
+                            {/* 公開範囲は写真に付くもの。写真0枚では控え（離れても戻れる仕組み）が残らないので、
+                                選んでから出す。既定は全体に公開（絞るとウェブサイトに載らない） */}
+                            <section aria-labelledby="post-audience" className="mt-12">
+                                <SectionHead id="post-audience" eyebrow={isJa ? "公開" : "Sharing"} title={isJa ? "公開範囲" : "Who can see it"} className="mb-4" />
+                                {audiencePicker}
+                            </section>
+                        </> : (
+                            <section aria-labelledby="post-find" className="mt-4">
+                                <h2 id="post-find" className="sr-only">{daily ? (isJa ? "公開範囲" : "Who can see it") : (isJa ? "詳しい設定とタグ" : "More settings and tags")}</h2>
+                                <div role="group" aria-labelledby="post-find" aria-describedby={daily ? undefined : "upload-common"}>
+                                    <div className="rounded-2xl bg-surface ring-1 ring-inset ring-line">
+                                        {daily ? audienceRow : (
+                                            <FoldRow id="post-details" label={isJa ? "詳しい設定" : "More settings"} value={[audienceName, category.trim()].filter(Boolean).join("\u2002")}
+                                                     open={detailsOpen} onToggle={() => setDetailsOpen((v) => !v)}>
+                                                <div className="border-t border-line">{audienceRow}</div>
+                                                <div className="border-t border-line">
+                                                    <FoldRow id="post-category-row" label={isJa ? "カテゴリ" : "Category"} value={category.trim() || (isJa ? "未選択" : "None")}
+                                                             open={openRow === "category"} onToggle={() => toggleRow("category")}>
+                                                        <div className="px-4 pb-4">{categoryField}</div>
+                                                    </FoldRow>
+                                                </div>
+                                            </FoldRow>
+                                        )}
+                                    </div>
+                                    {/* 畳んでいても、だれに見えるかは出しておく（意図せず公開させない） */}
+                                    <p data-testid="upload-audience-note" className="m-0 mt-2 px-1 text-xs leading-4 text-text-3 [word-break:auto-phrase]">{audienceNote}</p>
+                                    {!daily && <>
+                                        <p id="upload-common" className="m-0 mt-1 mb-4 px-1 text-xs leading-4 text-text-3 [word-break:auto-phrase]">{isJa ? "公開範囲、カテゴリ、タグは、選んだ写真すべてに付きます。" : "Audience, category, and tags are added to all the photos you chose."}</p>
+                                        {tagField}
+                                    </>}
+                                </div>
+                            </section>
+                        )}
 
                         {!wide && draftButton && (
                             <div className="mt-6 pt-6 border-t border-line">
@@ -1903,6 +1961,7 @@ function UploadPageInner() {
                     </div>
                 </div>
             )}
+            {submitBar}
             <LeaveUnsavedSheet open={askingClose} locale={isJa ? "ja" : "en"} kind="composer"
                                onStay={() => setAskingClose(false)} onLeave={() => { setAskingClose(false); leave(); }} />
         </main>

@@ -402,6 +402,18 @@ describe("GalleryGrid: 複数枚の投稿", () => {
 
 // 2026-12-28 owner「写真の一覧では写真に字を重ねない」。題は写真の下、撮影地は alt に残す（検索と読み上げが読む）
 describe("GalleryGrid: 写真の上に字も印も重ねない", () => {
+    // iOS の一覧は写真だけ（2026-12-28 owner）。「探す」はこの形で、観光スポットの「みんなの写真」は字を出したまま
+    it("🔴 captions={false} は写真だけ: 端から端・すき間 2・スマホは角 0。題と人は読み上げの名前に残る", () => {
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} captions={false} locale="ja" categoryDisplayMap={{ landscape: "風景" }}
+            photos={[{ ...photo("a1"), title: "角島大橋", displayName: "はる", location: "山口県", category: "landscape", likes: 3 } as Photo]} />);
+        const list = container.querySelector("[data-layout=rows]")!;
+        expect(list.className.split(/\s+/)).toEqual(expect.arrayContaining(["-mx-4", "sm:-mx-6", "lg:mx-0", "gap-[2px]"]));
+        const link = container.querySelector("a[data-photo-id='a1']")!;
+        expect(screen.getByTestId("tile-photo").className.split(/\s+/)).not.toContain("rounded-xl");
+        const text = link.lastElementChild!;
+        expect(text.className, "字が見える").toBe("sr-only");
+        for (const t of ["角島大橋", "はる", "風景", "いいね 3件"]) expect(text.textContent).toContain(t);
+    });
     it("🔴 題、分類、いいね、枚数のどれも、写真の箱の外。黒い帯もない", () => {
         const { container } = render(<GalleryGrid rows={SEARCH_ROWS} locale="ja" categoryDisplayMap={{ landscape: "風景" }}
             photos={[{ ...photo("a1"), title: "角島大橋", location: "山口県", category: "landscape", likes: 3, extraImages: [{ src: "https://cdn.example.com/b.jpg" }] } as Photo]} />);

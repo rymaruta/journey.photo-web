@@ -6,13 +6,15 @@ import { CollectionCrumbs } from "./CollectionHead";
 import PhotoColumns from "./PhotoColumns";
 import PhotoMiniGrid from "./PhotoMiniGrid";
 import SectionHead from "./SectionHead";
+import ShareMenu from "./ShareMenu";
+import CollectionSortChips from "./CollectionSortChips";
 import { COLLECTION_EYEBROW, COLLECTION_INDEX_EN } from "./collectionShape";
 import { SPOT_H1, SPOT_MAIN } from "./spotListShape";
-import { CHIP_OFF, CHIP_ON, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
+import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import { useLocale } from "../i18n/context";
 import type { Photo } from "@/lib/data/photos";
 import { collectionIndexCopy, collectionIndexPath, type CollectionType } from "@/lib/utils/collections";
-import { COLLECTION_SORTS, sortForCollection, type CollectionSort } from "@/lib/utils/photoOrder";
+import { sortForCollection, type CollectionSort } from "@/lib/utils/photoOrder";
 
 type RelatedLink = { label: string; count: number; path: string };
 
@@ -24,6 +26,8 @@ type Props = {
     // **型を書き下さない。** 種類が増えたときにここだけ古いままになる
     // （`camera` を足したとき実際に tsc が止めた）
     type?: CollectionType;
+    /** 共有する URL（canonical と同じ）。渡したときだけ右上に共有を出す */
+    shareUrl?: string;
     related?: RelatedLink[];
     /** 写真が少ないページにだけ出す「ほかにこんな写真も」 */
     nearby?: Photo[];
@@ -36,24 +40,25 @@ const RELATED_HEADING: Record<CollectionType, { ja: string; en: string }> = {
     camera: { ja: "ほかのカメラ", en: "More cameras" },
 };
 
-/** 並べ替えのチップの名前（iOS の `GallerySort.chipLabel`） */
-const SORT_LABEL: Record<CollectionSort, { ja: string; en: string }> = {
-    popular: { ja: "人気", en: "Popular" },
-    new: { ja: "新着", en: "New" },
-    taken: { ja: "撮影日", en: "Date taken" },
+/** 共有の窓の名前 */
+const SHARE_LABEL: Record<CollectionType, { ja: string; en: string }> = {
+    tag: { ja: "このタグを共有する", en: "Share this tag" },
+    location: { ja: "この撮影地を共有する", en: "Share this place" },
+    category: { ja: "このカテゴリを共有する", en: "Share this category" },
+    camera: { ja: "このカメラを共有する", en: "Share this camera" },
 };
 
 /**
  * タグ、カテゴリ、カメラの頁の本体（2026-12-26 の板 Collections_list）。
  *
- *     パンくず → 眉（真鍮）→ 明朝の題 → 説明（検索に載せる文）
- *     枚数と並べ替えのチップ（人気、新着、撮影日。既定は人気）。スマホは説明の下で左にチップ、PC は題の右
+ *     パンくず（右端に共有）→ 眉（真鍮）→ 明朝の題 → 枚数 → 説明（検索に載せる文）
+ *     並べ替えのチップ（人気、新着、撮影日。既定は人気）。スマホは説明の下で左、PC は題の右
  *     写真（`PhotoColumns`・切り抜かず、字は写真の下）
  *     写真の少ない頁だけ「ほかにこんな写真も」（小さい正方形）→ 関連のチップ
  *
  * 見えるパンくずは構造化データ（`CollectionPage`）と同じ段。タグには一覧の頁が無いので、自分の頁の名前を字で出す
  */
-export default function CollectionPageClient({ photos, heading, description, breadcrumb, type = "tag", related = [], nearby = [] }: Props) {
+export default function CollectionPageClient({ photos, heading, description, breadcrumb, type = "tag", shareUrl, related = [], nearby = [] }: Props) {
     const { locale } = useLocale();
     const en = locale === "en";
     const [sort, setSort] = React.useState<CollectionSort>("popular");
@@ -63,40 +68,27 @@ export default function CollectionPageClient({ photos, heading, description, bre
 
     return (
         <main className={SPOT_MAIN}>
-            {type === "tag"
-                ? <CollectionCrumbs items={[home]} current={breadcrumb} currentEn={breadcrumb.replace(/^タグ: /, "Tag: ")} />
-                : <CollectionCrumbs items={[home, {
-                    href: collectionIndexPath(type), name: collectionIndexCopy(type, 0).breadcrumb, nameEn: COLLECTION_INDEX_EN[type] ?? "",
-                }]} />}
+            <div className="flex items-start justify-between gap-2">
+                {type === "tag"
+                    ? <CollectionCrumbs items={[home]} current={breadcrumb} currentEn={breadcrumb.replace(/^タグ: /, "Tag: ")} />
+                    : <CollectionCrumbs items={[home, {
+                        href: collectionIndexPath(type), name: collectionIndexCopy(type, 0).breadcrumb, nameEn: COLLECTION_INDEX_EN[type] ?? "",
+                    }]} />}
+                {shareUrl && <ShareMenu compact url={shareUrl} title={heading} text={description} contentType="collection" locale={en ? "en" : "ja"}
+                                        dialogLabel={SHARE_LABEL[type][en ? "en" : "ja"]} className="flex-none -mr-2.5 lg:mr-0" />}
+            </div>
 
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-x-10">
                 <header data-testid="collection-heading">
                     <p aria-hidden="true" className="m-0 mt-1 eyebrow text-accent lg:mt-3">{COLLECTION_EYEBROW[type][en ? "en" : "ja"]}</p>
                     <h1 className={`${SPOT_H1} mt-2 lg:mt-3`}>{heading}</h1>
-                    <p className="m-0 mt-2 max-w-[40rem] text-base text-text-2 lg:mt-3">{description}</p>
-                </header>
-                <div className="mt-4 flex items-center justify-between gap-4 lg:mt-0 lg:justify-end">
-                    {/* 写真が1枚なら並べ替えても同じなので出さない */}
-                    {count > 1 && (
-                        <div role="group" aria-label={en ? "Sort" : "並べ替え"} className={`${CHIP_ROW} lg:order-2`} data-testid="collection-sort">
-                            {COLLECTION_SORTS.map((s) => (
-                                <button
-                                    key={s}
-                                    type="button"
-                                    aria-pressed={sort === s}
-                                    onClick={() => setSort(s)}
-                                    className={`${CHIP_HIT} inline-flex items-center justify-center rounded-full transition-colors ${sort === s ? CHIP_ON : CHIP_OFF}`}
-                                    style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
-                                >
-                                    {SORT_LABEL[s][en ? "en" : "ja"]}
-                                </button>
-                            ))}
-                        </div>
-                    )}
-                    <p className="m-0 flex-shrink-0 text-sm text-text-2 tabular-nums" data-testid="collection-count">
+                    <p className="m-0 mt-1.5 text-[13px] leading-[18px] text-text-2 tabular-nums" data-testid="collection-count">
                         {en ? `${count} ${count === 1 ? "photo" : "photos"}` : `${count}枚`}
                     </p>
-                </div>
+                    <p className="m-0 mt-2 max-w-[40rem] text-base text-text-2 lg:mt-3">{description}</p>
+                </header>
+                {/* 写真が1枚なら並べ替えても同じなので出さない */}
+                {count > 1 && <CollectionSortChips sort={sort} onSort={setSort} en={en} testId="collection-sort" className="mt-4 lg:mt-0" />}
             </div>
 
             <div className="mt-5 lg:mt-8">

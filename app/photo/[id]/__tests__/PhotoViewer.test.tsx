@@ -12,7 +12,7 @@ const IMAGES = [{ src: "https://cdn.example.com/uploads/a/1.webp" }, { src: "htt
 function setup(over: Partial<React.ComponentProps<typeof PhotoViewer>> = {}) {
     const props = {
         images: IMAGES, index: 0, onIndexChange: vi.fn(), altFor: (i: number) => `写真${i + 1}`,
-        title: "朝の湖", liked: false, likeCount: 3, onToggleLike: vi.fn(), onClose: vi.fn(), locale: "ja" as const,
+        title: "朝の湖", liked: false, likeCount: 3, onToggleLike: vi.fn(), onShare: vi.fn(), onClose: vi.fn(), locale: "ja" as const,
         ...over,
     };
     render(<PhotoViewer {...props} />);
@@ -104,10 +104,10 @@ describe("PhotoViewer", () => {
         setup();
         expect(stage().querySelectorAll("button")).toHaveLength(0);
         expect(stage().className).not.toMatch(/(^| )absolute( |$)/);
-        for (const name of ["閉じる", "前の写真", "次の写真", "いいねする 3件"]) {
+        for (const name of ["閉じる", "共有する", "1枚目", "前の写真", "次の写真", "いいねする 3件"]) {
             const b = screen.getByRole("button", { name });
             expect(stage().contains(b), name).toBe(false);
-            expect(b.className, name).toMatch(/h-\[44px\]/);
+            expect(b.className, name).toMatch(/h-\[(44|52)px\]/);
         }
         pinch(100, 250);
         expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
@@ -119,5 +119,33 @@ describe("PhotoViewer", () => {
         expect(screen.queryByText(/\d \/ \d/)).toBeNull();
         expect(screen.queryByRole("button", { name: "次の写真" })).toBeNull();
         expect(screen.getByRole("button", { name: "いいねする" }).textContent).toBe("");
+    });
+
+    it("下の帯: 小さい写真を押すとその1枚へ。今の1枚に aria-current、絵は手元のサムネ", () => {
+        // jsdom の絵は「読み終えて幅 0」＝失敗の扱いになるので、まだ届いていない形にする
+        const complete = vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(false);
+        const p = setup({ images: [IMAGES[0], { ...IMAGES[1], thumbSm: "https://cdn.example.com/uploads/a/2_256.webp" }] });
+        const strip = screen.getByTestId("photo-viewer-strip");
+        const thumbs = [...strip.querySelectorAll("button")];
+        expect(thumbs.map((b) => b.getAttribute("aria-current"))).toEqual(["true", null]);
+        expect(strip.innerHTML).toContain("2_256.webp");
+        fireEvent.click(thumbs[1]);
+        expect(p.onIndexChange).toHaveBeenCalledWith(1);
+        complete.mockRestore();
+    });
+
+    it("下の帯: 題、撮影地、撮影情報（中黒でつながない）。上の帯の共有を押せる", () => {
+        const p = setup({ place: "山中湖", settings: ["24mm", "f/8"] });
+        const caption = screen.getByTestId("photo-viewer-caption");
+        expect(caption.textContent).toBe("朝の湖山中湖24mmf/8");
+        expect(stage().contains(caption)).toBe(false);
+        fireEvent.click(screen.getByRole("button", { name: "共有する" }));
+        expect(p.onShare).toHaveBeenCalledTimes(1);
+    });
+
+    it("1枚だけなら小さい写真の列を出さない。撮影地も撮影情報も無ければ題だけ", () => {
+        setup({ images: IMAGES.slice(0, 1) });
+        expect(screen.queryByTestId("photo-viewer-strip")).toBeNull();
+        expect(screen.getByTestId("photo-viewer-caption").textContent).toBe("朝の湖");
     });
 });

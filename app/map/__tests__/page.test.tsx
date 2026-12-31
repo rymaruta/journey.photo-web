@@ -24,7 +24,11 @@ const mapProps = vi.hoisted(() => ({
     searchArea: null as null | ((b: unknown) => void),
     /** 「現在地」を使ったことにする口 */
     located: null as null | (() => void),
+    viewport: null as null | ((v: unknown) => void),
     areaActive: false,
+    areaLabel: "",
+    /** 地図を作れなかったことにする口 */
+    failedChange: null as null | ((failed: boolean) => void),
     sheetOpen: false,
     spotSlugs: [] as string[],
     /** 地図に渡したスポットの配列そのもの（同じ配列か＝描き直さないかを見る） */
@@ -36,11 +40,12 @@ vi.mock("../../components/PhotoMap", async (importOriginal) => {
     const real = await importOriginal<typeof import("../../components/PhotoMap")>();
     return {
         ...real,
-        default: ({ photos, onSelect, onSearchArea, areaActive, sheetOpen, spots, onSelectSpot, selectedSpotSlug, onLocated }: {
+        default: ({ photos, onSelect, onSearchArea, areaActive, sheetOpen, spots, onSelectSpot, selectedSpotSlug, onLocated, areaLabel, bottomAction, onViewportChange, onFailedChange }: {
             photos: readonly Photo[]; onSelect?: (s: unknown) => void;
             onSearchArea?: (b: unknown) => void; areaActive?: boolean; sheetOpen?: boolean;
             spots?: readonly { slug: string }[]; onSelectSpot?: (slug: string) => void;
             selectedSpotSlug?: string | null; onLocated?: () => void;
+            areaLabel?: string; bottomAction?: React.ReactNode; onViewportChange?: (v: unknown) => void; onFailedChange?: (failed: boolean) => void;
         }) => {
             mapProps.last = { ids: photos.map((p) => p.id) };
             // ピンを押したことにする口（本物の地図は jsdom で描けない）
@@ -48,12 +53,15 @@ vi.mock("../../components/PhotoMap", async (importOriginal) => {
             mapProps.searchArea = onSearchArea ?? null;
             mapProps.located = onLocated ?? null;
             mapProps.areaActive = !!areaActive;
+            mapProps.areaLabel = areaLabel ?? "";
+            mapProps.viewport = onViewportChange ?? null;
+            mapProps.failedChange = onFailedChange ?? null;
             mapProps.sheetOpen = !!sheetOpen;
             mapProps.spotSlugs = (spots ?? []).map((sp) => sp.slug);
             mapProps.spotsArray = spots;
             mapProps.selectSpot = onSelectSpot ?? null;
             mapProps.selectedSpotSlug = selectedSpotSlug ?? null;
-            return <div data-testid="photo-map">map:{photos.length}</div>;
+            return <div data-testid="photo-map">map:{photos.length}{bottomAction}</div>;
         },
     };
 });
@@ -85,6 +93,10 @@ vi.mock("../../../lib/utils/api", () => ({ userFetch }));
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 
 const MapPage = (await import("../page")).default;
+
+/** PC の幅にする（既定はスマホの形）。後始末は `afterEach` */
+const goWide = () => vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const base = (id: string, extra: Partial<Photo> = {}): Photo => ({
     id, src: `https://cdn/${id}.jpg`, userId: "u1", title: { ja: id }, location: `場所${id}`,
@@ -334,9 +346,9 @@ describe("/map", () => {
         expect(within(list).getAllByRole("link", { hidden: true })[0].textContent).toBe("写真");
     });
 
-    // ④「この範囲で探す」。範囲の判定そのものは `lib/utils/mapFilter.ts` の
+    // ④「このエリアを検索」。範囲の判定そのものは `lib/utils/mapFilter.ts` の
     // 純関数が見る。ここは画面が繋がっているか
-    describe("この範囲で探す", () => {
+    describe("このエリアを検索", () => {
         const spread = [
             base("near", { coords: { lat: 35.5, lng: 139.5 } }),
             base("far", { coords: { lat: 10, lng: 10 } }),
@@ -347,6 +359,10 @@ describe("/map", () => {
             render(<MapPage />);
             act(() => { mapProps.searchArea?.({ south: 35, west: 139, north: 36, east: 140 }); });
             expect(mapProps.last?.ids).toEqual(["near"]);
+            // 地図の表示中は、地図の下のカプセルが数と × を出す。地図の見えないリストでは、ここで言う
+            expect(mapProps.areaLabel).toBe("この範囲の写真1枚");
+            expect(screen.queryByTestId("map-area-note")).toBeNull();
+            fireEvent.click(screen.getByTestId("map-view-list"));
             expect(screen.getByTestId("map-area-note").textContent).toContain("この範囲だけを表示しています");
             expect(screen.getByTestId("map-count").textContent).toBe("写真 2枚中 1枚");
             expect(mapProps.areaActive, "地図側のボタンが解除の文言に変わらない").toBe(true);
@@ -362,10 +378,43 @@ describe("/map", () => {
             expect(screen.getByTestId("photo-map")).toBeInTheDocument();
         });
 
+        it("まだ届いていない物と読めなかった物の数は、カプセルでも言わない", async () => {
+            const TOKYO = { south: 35, west: 139, north: 36, east: 140 };
+            ledger.pins = [{ slug: "t", name: "東京の所", region: "", lat: 35.6, lng: 139.7 }, { slug: "o", name: "大阪の所", region: "", lat: 34.7, lng: 135.5 }];
+            photosState.current = spread;
+            pinsState.failed = true;
+            const { rerender } = render(<MapPage />);
+            act(() => { mapProps.searchArea?.(TOKYO); });
+            expect(mapProps.areaLabel).toBe("この範囲の写真1枚");
+            photosState.current = [];
+            photosState.loaded = false;
+            rerender(<MapPage />);
+            expect(mapProps.areaLabel).toBe("この範囲だけを表示");
+            pinsState.failed = false;
+            rerender(<MapPage />);
+            expect(mapProps.areaLabel).toBe("この範囲の観光スポット1か所");
+            photosState.current = spread;
+            photosState.loaded = true;
+            rerender(<MapPage />);
+            expect(mapProps.areaLabel).toBe("この範囲の写真1枚 1か所");
+        });
+
+        it("地図を作れなかったら、PC でも左の列で範囲を外せる（カプセルが出ないため）", () => {
+            photosState.current = spread;
+            render(<MapPage />);
+            act(() => { mapProps.searchArea?.({ south: 35, west: 139, north: 36, east: 140 }); });
+            expect(screen.queryByTestId("map-area-note")).toBeNull();
+            act(() => { mapProps.failedChange?.(true); });
+            expect(screen.getByTestId("map-area-note").className.split(" ")).not.toContain("lg:hidden");
+            fireEvent.click(screen.getByTestId("map-area-clear"));
+            expect(mapProps.last?.ids).toEqual(["near", "far"]);
+        });
+
         it("断りの「範囲を外す」で外す", () => {
             photosState.current = spread;
             render(<MapPage />);
             act(() => { mapProps.searchArea?.({ south: 35, west: 139, north: 36, east: 140 }); });
+            fireEvent.click(screen.getByTestId("map-view-list"));
             fireEvent.click(screen.getByRole("button", { name: "範囲を外す" }));
             expect(screen.queryByTestId("map-area-note")).toBeNull();
             expect(mapProps.last?.ids).toEqual(["near", "far"]);
@@ -384,7 +433,8 @@ describe("/map", () => {
     // **ピンの中身は地図の外に出した。** 地図の中のポップアップは地図の
     // 高さに縛られ、低い画面では枠の外へ出ていた（実測 390x844 で3枚
     // 465px・地図の上へ 183px はみ出し、うち1枚は表示も操作もできなかった）
-    describe("ボトムシート", () => {
+    describe("押した写真の札（PC）", () => {
+        beforeEach(goWide);
         const withCoords = (id: string, extra: Partial<Photo> = {}) =>
             base(id, { coords: { lat: 35.68, lng: 139.77 }, ...extra });
 
@@ -510,7 +560,7 @@ describe("/map", () => {
         });
 
         // シートは画面の下 275px を覆う（Chromium で実測）。地図の操作ボタンと
-        // 「この範囲で探す」がその下に入ると、95% 不透明な面越しに薄く見えた
+        // 「このエリアを検索」がその下に入ると、95% 不透明な面越しに薄く見えた
         // まま押せない——このリポジトリが何度も踏んでいる形（`2922526f`）
         it("開いている間は、地図に「シートが開いている」と伝える", () => {
             const photos = [base("a", { coords: { lat: 35.42, lng: 138.88 } })];
@@ -529,6 +579,116 @@ describe("/map", () => {
             fireEvent.click(screen.getByRole("button", { name: "この写真を閉じる" }));
             expect(screen.queryByTestId("map-photo-sheet")).toBeNull();
         });
+    });
+});
+
+/** スマホの地図（iOS の地図の形・2026-12-31）。検索と種類は地図の上、一覧は下の真ん中のボタンから、押したピンは低い札 */
+describe("スマホの地図の形", () => {
+    const here = { coords: { lat: 35.42, lng: 138.88 } };
+    const search = async (value: string) => {
+        fireEvent.change(screen.getByTestId("map-search-input"), { target: { value } });
+        await act(async () => { await new Promise((r) => setTimeout(r, 300)); });
+    };
+
+    it("題（h1）は残し、種類は丸を押した時だけ出す。選ぶと閉じて、欄の中の × で外せる", () => {
+        photosState.current = [base("a", { ...here, category: "nature" }), base("b", { ...here, category: "food" })];
+        render(<MapPage />);
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("撮影地マップ");
+        const chips = screen.getByTestId("map-category-chips");
+        const filter = screen.getByRole("button", { name: "種類で絞る" });
+        expect(chips.className).toContain("max-lg:hidden");
+        expect(filter.getAttribute("aria-expanded")).toBe("false");
+        fireEvent.click(filter);
+        expect(filter.getAttribute("aria-expanded")).toBe("true");
+        expect(chips.className).not.toContain("max-lg:hidden");
+
+        fireEvent.click(within(chips).getAllByRole("switch")[1]);
+        expect(chips.className).toContain("max-lg:hidden");
+        expect(document.activeElement).toBe(filter);
+        expect(mapProps.last?.ids).toHaveLength(1);
+        fireEvent.click(screen.getByTestId("map-category-clear"));
+        expect(mapProps.last?.ids).toHaveLength(2);
+        expect(screen.queryByTestId("map-category-clear")).toBeNull();
+        expect(document.activeElement).toBe(filter);
+    });
+
+    it("絞って1つも残らなければ、地図の上で言って1回で外せる", async () => {
+        photosState.current = [base("a", here)];
+        render(<MapPage />);
+        expect(screen.queryByTestId("map-none-clear")).toBeNull();
+        await search("どこにも無い語");
+        fireEvent.click(screen.getByTestId("map-none-clear"));
+        expect(mapProps.last?.ids).toEqual(["a"]);
+    });
+
+    it("1枚のピンは、札の段がその写真へのリンク。一覧のボタンは出さない", () => {
+        const photos = [base("a", { ...here, location: "山中湖" })];
+        photosState.current = photos;
+        render(<MapPage />);
+        act(() => { mapProps.select?.({ photos, index: 0 }); });
+        const card = screen.getByTestId("map-pin-card");
+        expect(within(card).getByText("山中湖")).toBeInTheDocument();
+        expect(within(card).getByText("この周辺の写真1枚")).toBeInTheDocument();
+        expect(within(card).getByTestId("map-pin-card-link")).toHaveAttribute("href", ROUTES.PHOTO("a"));
+        expect(within(card).queryByTestId("map-pin-open")).toBeNull();
+        // 撮影地の頁は2枚以上ある所だけ
+        expect(within(card).queryByTestId("map-sheet-location-link")).toBeNull();
+    });
+
+    it("束のピンは「N枚の写真を見る」で送れる一覧が開き、閉じると札へ戻る", () => {
+        const photos = ["a", "b", "c", "d"].map((id) => base(id, { ...here, location: "山中湖" }));
+        photosState.current = photos;
+        render(<MapPage />);
+        act(() => { mapProps.select?.({ photos, index: 0 }); });
+        const card = screen.getByTestId("map-pin-card");
+        expect(within(card).getByText("この周辺の写真4枚")).toBeInTheDocument();
+        expect(within(card).getByRole("button", { name: "この撮影地の写真を見る" }).textContent).toBe("+1");
+        expect(within(card).getByTestId("map-sheet-location-link").getAttribute("href")).toContain("/location/");
+
+        fireEvent.click(screen.getByRole("button", { name: "4枚の写真を見る" }));
+        expect(screen.getByText("1 / 4")).toBeInTheDocument();
+        fireEvent.click(within(screen.getByTestId("map-sheet-strip")).getAllByRole("button")[2]);
+        expect(screen.getByText("3 / 4")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "この写真を閉じる" }));
+        expect(screen.queryByTestId("map-photo-sheet")).toBeNull();
+        fireEvent.click(within(screen.getByTestId("map-pin-card")).getByRole("button", { name: "この写真を閉じる" }));
+        expect(screen.queryByTestId("map-pin-card")).toBeNull();
+    });
+
+    it("リストの並びの字は、見えている範囲の外が近くても合う（範囲の中が先）", async () => {
+        ledger.pins = [
+            { slug: "side", name: "横に外れた所", region: "", lat: 35.0, lng: 135.06 },
+            { slug: "up", name: "上の端の所", region: "", lat: 35.08, lng: 135.0 },
+        ];
+        render(<MapPage />);
+        act(() => { mapProps.viewport?.({ center: { lat: 35, lng: 135 }, bounds: { south: 34.91, west: 134.95, north: 35.09, east: 135.05 } }); });
+        await act(async () => { fireEvent.click(screen.getByTestId("map-view-list")); });
+        expect(screen.getAllByTestId("map-spot-row").map((r) => r.getAttribute("href"))).toEqual(["/spots/up", "/spots/side"]);
+        expect(screen.getByTestId("map-spot-order").textContent).toContain("見えている範囲を先に");
+    });
+
+    it("リストの観光スポットは、地図の中心からの距離と旗を出す。引くのはリストを開いてから1回だけ", async () => {
+        photosState.current = [base("a", here)];
+        ledger.pins = [
+            { slug: "far", name: "遠い所", region: "山形県", lat: 38.58, lng: 140.53 },
+            { slug: "near", name: "近い所", region: "山梨県", lat: 35.43, lng: 138.88 },
+        ];
+        render(<MapPage />);
+        expect(userFetch, "地図を開いただけで行きたい場所を引いている").not.toHaveBeenCalled();
+        expect(screen.getByTestId("map-spot-order").textContent).toBe("");
+        act(() => { mapProps.viewport?.({ center: { lat: 35.42, lng: 138.88 }, bounds: { south: 35, west: 138, north: 36, east: 139 } }); });
+        await act(async () => { fireEvent.click(screen.getByTestId("map-view-list")); });
+        expect(screen.getByTestId("map-spot-order").textContent).toBe("見えている範囲を先に、中心から近い順");
+        const rows = screen.getAllByTestId("map-spot-row");
+        expect(rows[0].textContent).toContain("近い所");
+        expect(rows[0].textContent).toContain("約1.1km");
+        expect(userFetch).toHaveBeenCalledTimes(1);
+        userFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ slugs: ["SPOT-near"] }) });
+        const flag = screen.getByRole("button", { name: "行きたい（近い所）" });
+        // 旗はリンクの外（押しても頁へ飛ばない）
+        expect(flag.closest("a")).toBeNull();
+        await act(async () => { fireEvent.click(flag); });
+        expect(userFetch).toHaveBeenLastCalledWith("/user/spots", expect.objectContaining({ body: JSON.stringify({ slug: "SPOT-near" }) }));
     });
 });
 
@@ -721,7 +881,7 @@ describe("公式撮影地ガイドのピン", () => {
             expect(mapProps.spotSlugs).toEqual(["ginzan-onsen"]);
         });
 
-        it("「この範囲で探す」でスポットも範囲の中だけになる", () => {
+        it("「このエリアを検索」でスポットも範囲の中だけになる", () => {
             photosState.current = [P("a")];
             ledger.pins = [PIN, GINZAN];
             render(<MapPage />);
@@ -750,7 +910,7 @@ describe("公式撮影地ガイドのピン", () => {
         });
 
         /// スマホで長い一覧が地図より前に来ない（「一覧」を押したときだけ）
-        it("スマホでは、地図の表示中はスポットの一覧を隠し、「一覧」で出す", () => {
+        it("スマホでは、地図の表示中はスポットの一覧を隠し、「リストで見る」で出す", () => {
             photosState.current = [P("a")];
             ledger.pins = [PIN];
             render(<MapPage />);
@@ -759,6 +919,9 @@ describe("公式撮影地ガイドのピン", () => {
             expect(wrap.className).toContain("lg:block");
             fireEvent.click(screen.getByTestId("map-view-list"));
             expect(screen.getByTestId("map-lists").className).not.toContain("hidden");
+            // 押したボタンは消えるので、替わりのボタンへフォーカスを移す（置き去りにしない）
+            expect(screen.queryByTestId("map-view-list")).toBeNull();
+            expect(document.activeElement).toBe(screen.getByTestId("map-view-map"));
         });
 
         // cfc451eb のレビュー 3: 地図の語も読み・英語名・別名に当てる（「さがす」と同じ索引）
@@ -904,15 +1067,15 @@ describe("公式撮影地ガイドのピン", () => {
         expect(screen.queryByTestId("map-spot-sheet")).toBeTruthy();
         await act(async () => { mapProps.select?.({ photos: [P("a")], index: 0 }); });
         expect(screen.queryByTestId("map-spot-sheet")).toBeNull();
-        expect(screen.queryByTestId("map-photo-sheet")).toBeTruthy();
+        expect(screen.queryByTestId("map-pin-card")).toBeTruthy();
     });
 
     it("スポットのピンを押すと、写真のシートは閉じる", async () => {
         show();
         await act(async () => { mapProps.select?.({ photos: [P("a")], index: 0 }); });
-        expect(screen.queryByTestId("map-photo-sheet")).toBeTruthy();
+        expect(screen.queryByTestId("map-pin-card")).toBeTruthy();
         await act(async () => { mapProps.selectSpot?.("takaya-jinja"); });
-        expect(screen.queryByTestId("map-photo-sheet")).toBeNull();
+        expect(screen.queryByTestId("map-pin-card")).toBeNull();
     });
 
     /// 開いているスポットを地図へ伝える（そのピンを目立たせるため）
@@ -963,7 +1126,7 @@ describe("1か所見て戻ったとき", () => {
         ledger.pins = [PIN, GINZAN];
     });
 
-    it("語とリストの表示を戻す。地図は「地図」を押すまで作らない（隠れた枠で作ると広げ具合が狂う）", async () => {
+    it("語とリストの表示を戻す。地図は「地図で見る」を押すまで作らない（隠れた枠で作ると広げ具合が狂う）", async () => {
         const first = render(<MapPage />);
         await typeQuery("銀山温泉");
         fireEvent.click(screen.getByTestId("map-view-list"));
@@ -972,7 +1135,7 @@ describe("1か所見て戻ったとき", () => {
         goBack();
         render(<MapPage />);
         expect(field().value).toBe("銀山温泉");
-        expect(screen.getByTestId("map-view-list").getAttribute("aria-pressed")).toBe("true");
+        expect(screen.getByTestId("map-view-map"), "リストの表示が戻っていない").toBeInTheDocument();
         const list = within(screen.getByTestId("map-spot-list"));
         expect(list.getByText("銀山温泉")).toBeInTheDocument();
         expect(list.queryByText("高屋神社"), "絞り込みが戻っていない").toBeNull();
@@ -982,7 +1145,7 @@ describe("1か所見て戻ったとき", () => {
         expect(screen.getByTestId("photo-map")).toBeInTheDocument();
     });
 
-    it("カテゴリと「この範囲で探す」の範囲も戻す（地図の表示のままなら地図もすぐ出す）", () => {
+    it("カテゴリと「このエリアを検索」の範囲も戻す（地図の表示のままなら地図もすぐ出す）", () => {
         const first = render(<MapPage />);
         fireEvent.click(within(screen.getByTestId("map-category-chips")).getAllByRole("switch")[1]);
         const picked = mapProps.last?.ids;
@@ -993,7 +1156,7 @@ describe("1か所見て戻ったとき", () => {
         goBack();
         render(<MapPage />);
         expect(mapProps.last?.ids).toEqual(picked);
-        expect(screen.getByTestId("map-area-note")).toBeInTheDocument();
+        expect(mapProps.areaActive).toBe(true);
         expect(screen.getByTestId("photo-map")).toBeInTheDocument();
     });
 
@@ -1005,7 +1168,7 @@ describe("1か所見て戻ったとき", () => {
 
         const second = render(<MapPage />);
         expect(field().value).toBe("");
-        expect(screen.getByTestId("map-view-map").getAttribute("aria-pressed")).toBe("true");
+        expect(screen.getByTestId("map-view-list"), "地図の表示で始まっていない").toBeInTheDocument();
         expect(mapProps.spotSlugs).toHaveLength(2);
         second.unmount();
 

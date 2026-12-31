@@ -12,11 +12,10 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import type { CountryCard, OverseasCountries } from "@/lib/data/overseasCountries";
 import type { TopicView } from "@/lib/data/spotTopics";
 import { useLocale } from "@/app/i18n/context";
-import { CHIP_HIT, CHIP_OFF, CHIP_ROW, CHIP_SIZE } from "./chipStyles";
 import CountryFlag from "./CountryFlag";
-import { focusTarget } from "./focusTarget";
 import SectionHead from "./SectionHead";
 import { HeadCount, TopicChips } from "./SpotList";
+import SpotJumpBand, { JUMP_STICKY } from "./SpotJumpBand";
 import SpotPhoto, { usePhotoFailed } from "./SpotPhoto";
 import { CREDIT_ROWS, CreditLink, CreditRow, photoCreditId } from "./SpotPhotoParts";
 
@@ -90,19 +89,10 @@ export default function CountryTiles({ countries, themes }: { countries: Oversea
         <div data-testid="country-tiles" onClickCapture={openCredits}>
             <section aria-labelledby="topic-related-0" className="mt-8 lg:mt-10">
                 <SectionHead className="mb-3 lg:mb-4" id="topic-related-0" eyebrow={en ? `${n} countries and regions` : `${n}の国と地域`} title={en ? "By country or region" : "国と地域で探す"} />
-                <nav aria-label={en ? "Go to region" : "地域へ移動"}>
-                    <ul className={CHIP_ROW} style={{ listStyle: "none" }}>
-                        {countries.continents.map((g) => (
-                            <li key={g.key}>
-                                <Link href={`#${anchor(g.key)}`} prefetch={false} onClick={focusTarget} className={`${CHIP_HIT} inline-flex items-center rounded-full ${CHIP_OFF} transition-colors`} style={CHIP_SIZE}>
-                                    {en ? g.nameEn : g.name}
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
+                <SpotJumpBand className={JUMP_STICKY} label={en ? "Go to region" : "地域へ移動"}
+                    items={countries.continents.map((g) => ({ id: anchor(g.key), label: en ? g.nameEn : g.name }))} />
                 {countries.continents.map((g) => (
-                    <section key={g.key} id={anchor(g.key)} aria-labelledby={`${anchor(g.key)}-h`} className="scroll-mt-20 mt-6 lg:mt-7">
+                    <section key={g.key} id={anchor(g.key)} aria-labelledby={`${anchor(g.key)}-h`} className="scroll-mt-[calc(var(--header-h)+68px)] lg:scroll-mt-20 mt-6 lg:mt-7">
                         <h3 id={`${anchor(g.key)}-h`} className="m-0 mb-3 font-serif font-bold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{en ? g.nameEn : g.name}</h3>
                         <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-x-4 lg:gap-x-6 lg:gap-y-8 m-0 p-0" style={{ listStyle: "none" }}>
                             {g.cards.map((c) => <li key={c.flag}><Tile card={c} en={en} /></li>)}

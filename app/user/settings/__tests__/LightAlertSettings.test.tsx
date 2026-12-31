@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-// **設定の Pro の節**（光と天気の知らせ・2026-10-11 owner）。
+// **設定の「通知」の節と、「旅と写真」の予報の行**（光と天気の知らせ・2026-10-11 owner）。
 // - Pro でない人（自分のプロフィールの `pro` が偽）・読めなかったときは**節ごと出さない**
 //   （Web では何も売らない＝入口も見せない）
 // - Pro の人には一覧（/user/light）への行と「前の晩に知らせる」の入切
@@ -15,11 +15,15 @@ vi.mock("../../../../lib/utils/api", async (importActual) => ({
     userFetch: (...a: unknown[]) => mockUserFetch(...a),
 }));
 
-import LightAlertSettings from "../LightAlertSettings";
+vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
+import { LightForecastRow, NotificationSettings } from "../LightAlertSettings";
 import { useOwnSettings } from "../ownSettings";
 
 /** 画面（`page.tsx`）と同じく、値は `useOwnSettings` が1回だけ読んで渡す */
-const Harness = () => <LightAlertSettings locale="ja" own={useOwnSettings()} />;
+const Harness = () => {
+    const own = useOwnSettings();
+    return <><NotificationSettings locale="ja" own={own} /><LightForecastRow locale="ja" own={own} /></>;
+};
 
 const profile = (body: Record<string, unknown>, put: { ok: boolean; status?: number } = { ok: true }) =>
     mockUserFetch.mockImplementation(async (url: string, init?: RequestInit) => {

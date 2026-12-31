@@ -19,7 +19,8 @@ import { SPOT_FRAME } from "../components/spotListShape";
 import {
     EmptyState, LoadingState, OFFLINE_TITLE, RetryButton, STATE_ACTION_CLASS, STATE_LAYOUT, StateMark, StateMessage, StateTitle,
 } from "../components/StateViews";
-import { publicImageUrl } from "@/lib/utils/seo";
+import { useIsWide } from "../../lib/hooks/useIsWide";
+import { AlbumGrid, AlbumMosaic, membersText, type AlbumPhoto } from "../user/albums/AlbumPhotos";
 
 /**
  * 共同アルバムの招待（案C・板 Social_invite・2026-12-26）。
@@ -34,7 +35,6 @@ import { publicImageUrl } from "@/lib/utils/seo";
  */
 
 type InviteAlbum = { id: string; title: string; memberCount: number };
-type InvitePhoto = { id: string; src: string; thumbSrc?: string; blurDataURL?: string };
 
 const EYEBROW = "m-0 eyebrow text-accent";
 const touch = { touchAction: "manipulation" } as const;
@@ -64,10 +64,11 @@ function InviteView() {
     const token = usePrivateLinkToken();
     const { isAuthenticated, loading: authLoading, userId } = useAuth();
     const { showToast } = useToast();
+    const wide = useIsWide();
 
     const [trouble, setTrouble] = React.useState<Trouble | "network" | null>(token ? null : TROUBLES.broken);
     const [album, setAlbum] = React.useState<InviteAlbum | null>(null);
-    const [photos, setPhotos] = React.useState<InvitePhoto[]>([]);
+    const [photos, setPhotos] = React.useState<AlbumPhoto[]>([]);
     /** いま参加した（端末の控えにあるだけなら false） */
     const [joinedNow, setJoinedNow] = React.useState(false);
     const [joining, setJoining] = React.useState(false);
@@ -77,7 +78,7 @@ function InviteView() {
         try {
             const res = await userPublicFetch(`/invites/${encodeURIComponent(token)}`);
             if (!res.ok) { setTrouble(await troubleOf(res)); return; }
-            const data = await res.json() as { album?: InviteAlbum; photos?: InvitePhoto[] };
+            const data = await res.json() as { album?: InviteAlbum; photos?: AlbumPhoto[] };
             if (!data.album?.id) { setTrouble("network"); return; }
             setAlbum(data.album);
             setPhotos(Array.isArray(data.photos) ? data.photos : []);
@@ -126,70 +127,94 @@ function InviteView() {
     const joined = joinedNow || joinedBefore;
     const back = `/j?t=${token}`;
 
-    return (
-        <main className={`${SPOT_FRAME} pt-5! lg:pt-10! lg:pb-[72px]`}>
-            <div className={photos.length > 0 ? "lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-12" : "lg:mx-auto lg:max-w-[360px]"}>
-                <div className={`${CARD} px-5 py-6 lg:px-8 lg:pt-10 lg:pb-8 text-center ${photos.length > 0 ? "lg:sticky lg:top-24" : ""}`}>
-                    <p className={EYEBROW}>アルバムへの招待</p>
-                    <h1 className="m-0 mt-3 font-serif font-bold text-3xl lg:text-4xl text-white text-balance [overflow-wrap:anywhere] [word-break:auto-phrase]">{album.title}</h1>
-                    {/* **枚数は出さない。** サーバーは返さない——消された写真の ID を持ち続けるので、数えると嘘になる */}
-                    <p className="m-0 mt-2 flex items-center justify-center gap-1.5 text-sm text-text-2 tabular-nums">
-                        <UsersIcon aria-hidden="true" className="h-4 w-4" />{album.memberCount}人が参加
-                    </p>
-                    {joined ? (
-                        <>
-                            <p className="m-0 mt-3 flex items-center justify-center gap-2 text-sm text-white">
-                                <CheckIcon aria-hidden="true" className="h-4 w-4 text-success" />{joinedNow ? "参加しました" : "参加済みのアルバムです"}
-                            </p>
-                            {joinedNow && <p className="m-0 mt-1 text-sm text-text-2">招待リンクが使える間は、<br />「共同アルバム」からも開けます。</p>}
-                            <Link href={`${ROUTES.UPLOAD}?album=${encodeURIComponent(album.id)}`} prefetch={false} className={`${main} mt-5`} style={touch}>写真を追加する</Link>
-                        </>
-                    ) : (
-                        <>
-                            {/* 写真が無いときは、下の空の文が同じ事を言う */}
-                            {photos.length > 0 && <p className="m-0 mt-3 lg:mt-5 text-sm text-text-2">参加すると、自分の写真も追加できます。</p>}
-                            {authLoading ? (
-                                // 確かめている間も札の高さを変えない（下はログイン前の2行の分）
-                                <div role="status" aria-label="読み込み中" className="mt-5 mb-[72px] h-[50px] rounded-full bg-surface-4" />
-                            ) : isAuthenticated ? (
-                                <>
-                                    {joinError && <SendError message={joinError} className="mt-4 -mb-2 text-left" />}
-                                    <button type="button" onClick={() => void join()} aria-disabled={joining || undefined} aria-busy={joining || undefined} className={`${main} mt-5`} style={touch}>
-                                        {joining && <ArrowPathIcon aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />}参加する
-                                    </button>
-                                </>
-                            ) : (
-                                <>
-                                    {/* **閲覧は誰でも、参加はログイン。** 戻り先を渡して、ログインや登録のあとこの招待へ帰ってこられるようにする */}
-                                    <Link href={loginWithNext(back)} prefetch={false} className={`${main} mt-5`} style={touch}>ログインして参加する</Link>
-                                    <div className="mt-2 flex items-center justify-center gap-1 text-sm text-text-2">
-                                        <span>はじめての方は</span>
-                                        <Link href={signupWithNext(back)} prefetch={false} style={touch}
-                                              className="inline-flex items-center gap-1 min-h-[44px] rounded font-semibold text-accent no-underline hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
-                                            新規登録する<ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
-                                        </Link>
-                                    </div>
-                                    <p className="m-0 mt-1 text-xs text-text-3">写真を見るだけなら、ログインは要りません。</p>
-                                </>
-                            )}
-                        </>
-                    )}
-                </div>
+    const none = photos.length === 0;
+    const gap = wide ? " mt-5" : "";
+    const says = joinedNow && <p className="m-0 mt-1 text-sm text-text-2">招待リンクが使える間は、<br />「共同アルバム」からも開けます。</p>;
+    /** 参加、または写真を足す。PC は札の中、スマホは画面の下 */
+    const act = joined ? (
+        <Link href={`${ROUTES.UPLOAD}?album=${encodeURIComponent(album.id)}`} prefetch={false} className={`${main}${gap}`} style={touch}>写真を追加する</Link>
+    ) : authLoading ? (
+        // 確かめている間も高さを変えない（PC の下の空きはログイン前の2行の分）
+        <div role="status" aria-label="読み込み中" className={`h-[50px] rounded-full bg-surface-4${wide ? " mt-5 mb-[72px]" : ""}`} />
+    ) : isAuthenticated ? (
+        <>
+            {joinError && <SendError message={joinError} className={`text-left ${wide ? "mt-4 -mb-2" : "mb-2"}`} />}
+            <button type="button" onClick={() => void join()} aria-disabled={joining || undefined} aria-busy={joining || undefined} className={`${main}${gap}`} style={touch}>
+                {joining && <ArrowPathIcon aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />}このアルバムに参加する
+            </button>
+        </>
+    ) : (
+        <>
+            {/* **閲覧は誰でも、参加はログイン。** 戻り先を渡して、ログインや登録のあとこの招待へ帰ってこられるようにする */}
+            <Link href={loginWithNext(back)} prefetch={false} className={`${main}${gap}`} style={touch}>ログインして参加する</Link>
+            <div className={`flex items-center justify-center gap-1 text-sm text-text-2 ${wide ? "mt-2" : "mt-1 -mb-2"}`}>
+                <span>はじめての方は</span>
+                <Link href={signupWithNext(back)} prefetch={false} style={touch}
+                      className="inline-flex items-center gap-1 min-h-[44px] rounded font-semibold text-accent no-underline hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                    新規登録する<ChevronRightIcon aria-hidden="true" className="h-4 w-4" />
+                </Link>
+            </div>
+        </>
+    );
+    const guest = !joined && !authLoading && !isAuthenticated;
+    const emptyBlock = <EmptyState icon={PhotoIcon} headingLevel={2} className="pt-8! pb-2!" title={"ここで見られる写真は、\nまだありません"} message="参加すると、自分の写真を追加できます。" />;
+    const eyebrow = joined ? "参加しているアルバム" : "共同アルバムに招待されています";
+    const name = album.title || "無題のアルバム";
 
-                {photos.length > 0 ? (
-                    <section aria-labelledby="invite-photos" className="mt-8 lg:mt-0 min-w-0">
-                        <SectionHead className="mb-4" id="invite-photos" eyebrow="新しい順" title="アルバムの写真" />
-                        <ul className="m-0 p-0 list-none grid grid-cols-3 lg:grid-cols-4 gap-1">
-                            {photos.map((p, i) => (
-                                <li key={p.id} className="aspect-square overflow-hidden rounded-md bg-surface-4">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img src={publicImageUrl(p.thumbSrc || p.src)} alt={`アルバムの写真 ${i + 1}枚目`} loading="lazy" className="w-full h-full object-cover" />
-                                </li>
-                            ))}
-                        </ul>
+    // スマホ（iOS の `InviteView`）: 組み絵、左寄せの題、4列の格子、参加は画面の下
+    if (!wide) {
+        return (
+            <main className={SPOT_FRAME}>
+                <AlbumMosaic photos={photos} />
+                <div className={none ? "pt-6" : "pt-4"}>
+                    <p className={EYEBROW}>{eyebrow}</p>
+                    <h1 className="m-0 mt-2 font-serif font-bold text-3xl text-white [overflow-wrap:anywhere] [word-break:auto-phrase]">{name}</h1>
+                    {/* **枚数は出さない。** サーバーは返さない——消された写真の ID を持ち続けるので、数えると嘘になる */}
+                    <p className="m-0 mt-2 text-[13px] leading-[18px] text-text-2 tabular-nums">{membersText(album.memberCount, false)}</p>
+                    {joinedNow && <p className="m-0 mt-3 flex items-center gap-2 text-sm text-white"><CheckIcon aria-hidden="true" className="h-4 w-4 text-success" />参加しました</p>}
+                    {says}
+                    {!joined && !none && <p className="m-0 mt-3 text-sm text-text-2">参加すると、自分の写真も追加できます。</p>}
+                    {guest && <p className="m-0 mt-1 text-xs text-text-3">写真を見るだけなら、ログインは要りません。</p>}
+                </div>
+                {none ? emptyBlock : (
+                    <section aria-labelledby="invite-photos" className="mt-6">
+                        <h2 id="invite-photos" className="m-0 mb-2.5 text-[13px] leading-[18px] font-semibold text-text-2">このアルバムの写真</h2>
+                        <AlbumGrid photos={photos} en={false} />
                     </section>
-                ) : (
-                    <EmptyState icon={PhotoIcon} headingLevel={2} className="pt-8! pb-2!" title={"ここで見られる写真は、\nまだありません"} message="参加すると、自分の写真を追加できます。" />
+                )}
+                <div data-testid="invite-bar" className="sticky z-30 mt-6 -mx-4 bg-bg px-4 py-3 sm:-mx-6 sm:px-6"
+                     style={{ bottom: "calc(var(--bottom-bar-h, 84px) + var(--mini-player-h, 0px))" }}>
+                    {act}
+                </div>
+            </main>
+        );
+    }
+
+    return (
+        <main className={`${SPOT_FRAME} pt-10! pb-[72px]`}>
+            <div className={none ? "mx-auto max-w-[360px]" : "grid grid-cols-[360px_minmax(0,1fr)] items-start gap-12"}>
+                <div className={`${CARD} px-8 pt-10 pb-8 text-center ${none ? "" : "sticky top-24"}`}>
+                    <p className={EYEBROW}>{eyebrow}</p>
+                    <h1 className="m-0 mt-3 font-serif font-bold text-4xl text-white text-balance [overflow-wrap:anywhere] [word-break:auto-phrase]">{name}</h1>
+                    <p className="m-0 mt-2 flex items-center justify-center gap-1.5 text-sm text-text-2 tabular-nums">
+                        <UsersIcon aria-hidden="true" className="h-4 w-4" />{membersText(album.memberCount, false)}
+                    </p>
+                    {joinedNow && (
+                        <p className="m-0 mt-3 flex items-center justify-center gap-2 text-sm text-white">
+                            <CheckIcon aria-hidden="true" className="h-4 w-4 text-success" />参加しました
+                        </p>
+                    )}
+                    {says}
+                    {/* 写真が無いときは、下の空の文が同じ事を言う */}
+                    {!joined && !none && <p className="m-0 mt-5 text-sm text-text-2">参加すると、自分の写真も追加できます。</p>}
+                    {act}
+                    {guest && <p className="m-0 mt-1 text-xs text-text-3">写真を見るだけなら、ログインは要りません。</p>}
+                </div>
+                {none ? emptyBlock : (
+                    <section aria-labelledby="invite-photos" className="min-w-0">
+                        <SectionHead className="mb-4" id="invite-photos" eyebrow="新しい順" title="アルバムの写真" />
+                        <AlbumGrid photos={photos} en={false} />
+                    </section>
                 )}
             </div>
         </main>
@@ -222,23 +247,32 @@ function InviteTrouble({ trouble, onRetry }: { trouble: Trouble | "network"; onR
 function InviteLoading() {
     const bone = "bg-surface-4 rounded";
     return (
-        <main className={`${SPOT_FRAME} pt-5! lg:pt-10!`}>
+        <main className={`${SPOT_FRAME} lg:pt-10!`}>
             {/* 読み上げは見出しで頁を渡り歩くので、読み込み中も1つ置く */}
             <h1 className="sr-only">アルバムへの招待</h1>
             <LoadingState bones={(
-                <div className="lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-12">
-                    <div className={`${CARD} px-5 py-6 lg:px-8 lg:pt-10 lg:pb-8 flex flex-col items-center`}>
-                        <div className={`${bone} mt-0.5 h-3 w-[120px]`} /><div className={`${bone} mt-[17px] h-[26px] w-[180px]`} />
-                        <div className={`${bone} mt-[13px] h-3.5 w-20`} /><div className={`${bone} mt-4 h-3.5 w-[240px]`} />
-                        <div className="mt-[22px] h-[50px] w-full rounded-full bg-surface-4" />
-                    </div>
-                    <div className="mt-8 lg:mt-0">
-                        <div className={`${bone} mt-0.5 h-3 w-16`} /><div className={`${bone} mt-[5px] mb-4 h-[22px] w-40`} />
-                        <div className="grid grid-cols-3 lg:grid-cols-4 gap-1">
-                            {Array.from({ length: 6 }, (_, i) => <div key={i} className="aspect-square rounded-md bg-surface-4" />)}
+                <>
+                    <div className="lg:hidden">
+                        <div className="-mx-4 h-[300px] bg-surface-4 sm:-mx-6" />
+                        <div className={`${bone} mt-4 h-3 w-[160px]`} /><div className={`${bone} mt-3 h-[26px] w-[180px]`} /><div className={`${bone} mt-3 h-3.5 w-20`} />
+                        <div className="mt-8 grid grid-cols-4 gap-0.5 overflow-hidden rounded-field">
+                            {Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-square bg-surface-4" />)}
                         </div>
                     </div>
-                </div>
+                    <div className="hidden lg:grid lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start lg:gap-12">
+                        <div className={`${CARD} px-8 pt-10 pb-8 flex flex-col items-center`}>
+                            <div className={`${bone} mt-0.5 h-3 w-[120px]`} /><div className={`${bone} mt-[17px] h-[26px] w-[180px]`} />
+                            <div className={`${bone} mt-[13px] h-3.5 w-20`} /><div className={`${bone} mt-4 h-3.5 w-[240px]`} />
+                            <div className="mt-[22px] h-[50px] w-full rounded-full bg-surface-4" />
+                        </div>
+                        <div>
+                            <div className={`${bone} mt-0.5 h-3 w-16`} /><div className={`${bone} mt-[5px] mb-4 h-[22px] w-40`} />
+                            <div className="grid grid-cols-4 gap-1 overflow-hidden rounded-field">
+                                {Array.from({ length: 8 }, (_, i) => <div key={i} className="aspect-square bg-surface-4" />)}
+                            </div>
+                        </div>
+                    </div>
+                </>
             )} />
         </main>
     );

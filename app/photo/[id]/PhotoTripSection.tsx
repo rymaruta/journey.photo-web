@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
     ArrowTopRightOnSquareIcon, BookOpenIcon, CameraIcon, ChevronRightIcon, MapIcon, MapPinIcon, SunIcon,
 } from "@heroicons/react/24/outline";
-import SaveSpotButton, { TRIP_TILE, TRIP_TEXT, TRIP_ICON, TRIP_MIN_H } from "../../components/SaveSpotButton";
+import { TRIP_TILE, TRIP_TEXT, TRIP_ICON, TRIP_MIN_H } from "../../components/SaveSpotButton";
 import { CARD } from "../../components/rowStyles";
 import type { SpotLink } from "@/lib/data/spotLink";
 import {
@@ -17,15 +17,14 @@ const ROW_FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-
 /**
  * 写真の頁の「**撮影地**」の節（板 Photo_detail の4・2026-12-26。以前は「次の旅へ」）。
  *
- * 場所についての物をここ1か所に集める: 場所の頁への行 →「行きたい」「地図で見る」「経路を調べる」→
+ * 場所についての物をここ1か所に集める: 場所の頁への行 →「地図で見る」「経路を調べる」→
  * いつ光がきれいか → この写真を見て撮った1枚を投稿する。判断は全部 `lib/utils/photoTrip.ts`。ここは並べるだけ。
  *
  * ## 出すもの（**持っているものだけ**。何も無ければ節ごと出さない）
  *
  *  - **場所の行** … 観光スポットが引ければその頁へ、引けなければ撮影地の写真の一覧へ。静的 HTML に焼く内部リンク
  *    （以前は写真の裾に重ねていた1行）
- *  - **行きたい** … 写真が台帳のスポット（`spot`）を指すときだけ。撮影スポットのページと同じ鍵なので、
- *    どこで押しても状態がそろう
+ *    （「行きたい」は題の下の場所の行・`PhotoPlaceRows`）
  *  - **地図で見る** … 撮影地マップのこの写真の位置（以前は「その他」の中）
  *  - **経路を調べる** … Google マップの経路（外へ出るリンク）
  *  - **次のゴールデンアワー** … 時計（`zone`）が分かるときだけ。**描くのは水和の後**——
@@ -36,7 +35,7 @@ const ROW_FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-
 export default function PhotoTripSection({
     spot, place, placeHref, mapHref, directionsTo, zone, inspiredPhotoId, locale,
 }: {
-    /** 写真が指す台帳のスポット（サーバーで解いたもの）。無ければ「行きたい」を出さない */
+    /** 写真が指す台帳のスポット（サーバーで解いたもの）。無ければ撮影地の行 */
     spot: SpotLink | null;
     /** 写真に書かれた撮影地（`placeNameAndRegion`）。無ければ name が空 */
     place: { name: string; region: string };
@@ -64,12 +63,12 @@ export default function PhotoTripSection({
         : placeHref && place.name
             ? { href: placeHref, kind: isJa ? "撮影地の写真" : "Photos from here", name: place.name, region: place.region, Icon: MapPinIcon, testId: "photo-place-link" }
             : null;
-    const cells = (spot ? 1 : 0) + (mapHref ? 1 : 0) + (routeHref ? 1 : 0);
+    const cells = (mapHref ? 1 : 0) + (routeHref ? 1 : 0);
     if (!row && cells === 0 && !inspiredPhotoId) return null;
 
     const line = golden ? goldenLineParts(golden, isJa) : null;
     const routeName = spot?.name || place.name;
-    const columns = cells === 3 ? "grid-cols-[repeat(3,auto)]" : cells === 2 ? "grid-cols-2" : "grid-cols-1";
+    const columns = cells === 2 ? "grid-cols-2" : "grid-cols-1";
 
     return (
         <section aria-label={isJa ? "撮影地" : "Location"} data-testid="photo-trip">
@@ -94,9 +93,6 @@ export default function PhotoTripSection({
                     )}
                     {cells > 0 && (
                         <div className={`grid ${columns} divide-x divide-line ${row ? "border-t border-line" : ""}`}>
-                            {spot && (
-                                <SaveSpotButton slug={spot.slug} name={spot.name} locale={isJa ? "ja" : "en"} kind="spot" variant="trip" />
-                            )}
                             {mapHref && (
                                 <Link href={mapHref} prefetch={false} className={`${TRIP_TILE} no-underline`} data-testid="photo-trip-map"
                                       style={{ minHeight: TRIP_MIN_H, touchAction: "manipulation" }}>

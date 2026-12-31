@@ -370,8 +370,8 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                         <EmptyState
                             icon={ClockIcon}
                             title={isJa ? "まだアーカイブがありません" : "Nothing archived yet"}
-                            message={isJa ? "ストーリーを投稿するときに「アーカイブに残す」をオンにすると、24時間を過ぎた後にここから選べます。"
-                                : "Turn on “Keep in archive” when posting a story; after 24 hours it appears here."}
+                            message={isJa ? "ストーリーを投稿するときに「24時間後も自分用に残す」をオンにすると、24時間を過ぎた後にここから選べます。"
+                                : "Turn on “Keep for me after 24 hours” when posting a story; after 24 hours it appears here."}
                             action={{ label: isJa ? "ストーリーを投稿する" : "Post a story", onClick: () => openPostEntry("page", null) }}
                         />
                     ) : (
@@ -409,7 +409,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                     {stories.some((s) => highlightRejection(s, isJa)) && (
                         <p className="m-0 mt-4 flex items-start gap-2 text-xs text-text-3">
                             <LockClosedIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
-                            <span>{isJa ? "鍵の印のストーリーは「アーカイブに残す」がオフだったので、ハイライトには入れられません。"
+                            <span>{isJa ? "鍵の印のストーリーは「24時間後も自分用に残す」がオフだったので、ハイライトには入れられません。"
                                 : "Stories with a lock weren’t saved to your archive, so they can’t go into a highlight."}</span>
                         </p>
                     )}

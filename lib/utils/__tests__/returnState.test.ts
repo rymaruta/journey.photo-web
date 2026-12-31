@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
-    currentPlace, forgetCameBack, readReturnState, resetReturnStateForTest, takeCameBack, writeReturnState,
+    currentPlace, forgetCameBack, handToNextPage, readReturnState, resetReturnStateForTest, takeCameBack, writeReturnState,
 } from "../returnState";
 
 /** 「戻る」「進む」。リンクを押した移動（`pushState`）では `popstate` は来ない */
@@ -45,6 +45,18 @@ describe("戻って着いたか（サイトの中の移動）", () => {
         pop();
         forgetCameBack(at);
         expect(takeCameBack()).toBe(false);
+    });
+});
+
+describe("次の頁へ、初めの状態を渡す", () => {
+    it("渡した先だけが、1回だけ受け取る", () => {
+        handToNextPage("/map", "k", { query: "京都" });
+        expect(readReturnState("k")).toEqual({ query: "京都" });
+        expect(takeCameBack("/map")).toBe(true);
+        expect(takeCameBack("/map")).toBe(false);
+        handToNextPage("/map", "k", { query: "京都" });
+        expect(takeCameBack("/spots"), "別の頁が受け取っている").toBe(false);
+        expect(takeCameBack("/map"), "あとから開いた地図に残っている").toBe(false);
     });
 });
 

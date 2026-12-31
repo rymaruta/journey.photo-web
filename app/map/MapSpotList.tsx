@@ -2,9 +2,12 @@
 
 import React, { useState } from "react";
 import type { SpotPin } from "../../lib/data/spotLink";
+import type { SavedSpots } from "../../lib/hooks/useSavedSpots";
+import { distanceLabel, haversineKm } from "../../lib/utils/journey";
 import { ROUTES } from "../../lib/routes";
 import { spotRowThumbPath } from "../../lib/utils/spotThumbPath";
 import PlaceName from "../components/PlaceName";
+import SaveSpotButton from "../components/SaveSpotButton";
 import { BTN_LINE } from "../components/buttonStyles";
 import MapListRow, { ROW_NAME, ROW_NAME_SIZE } from "./MapListRow";
 
@@ -18,12 +21,16 @@ const PAGE = 30;
  * 並びは渡された順（見えている範囲の中を近い順・`sortByViewport`）。地図を動かして並びが変わっても、広げた件数は保つ
  * （`pageKey`＝絞り込みの結果が同じ間は同じ一覧とみなす）。0件の案内は呼ぶ側（`MapPageClient`）が出す
  */
-export default function MapSpotList({ spots, locale, pageKey = spots }: {
+export default function MapSpotList({ spots, locale, pageKey = spots, from, saved }: {
     /** 絞り込み（語と範囲）を通したあとのスポット */
     spots: readonly SpotPin[];
     locale: "ja" | "en";
     /** 件数を先頭の30件に戻す合図。並べ替えただけの配列を渡すときは、並べる前の配列を渡す */
     pageKey?: unknown;
+    /** 距離の起点（地図の中心。並びの起点と同じ）。まだ分からなければ距離を出さない */
+    from?: { lat: number; lng: number };
+    /** 並べる頁が1回だけ引いた行きたい場所。渡すと行の右に旗を出す */
+    saved?: SavedSpots;
 }) {
     const en = locale === "en";
     // **どの配列に対する件数かを一緒に持つ**（絞り込みが変わったら先頭に戻る。effect で戻さない）
@@ -37,11 +44,14 @@ export default function MapSpotList({ spots, locale, pageKey = spots }: {
                 {spots.slice(0, limit).map((s) => (
                     <li key={s.slug}>
                         {/* 写真を出してよいかの判断はサーバー側で済んでいる（`hasSpotRowThumb`） */}
-                        <MapListRow href={`${ROUTES.SPOTS}/${s.slug}`} src={s.thumb ? spotRowThumbPath(s.slug) : undefined} testId="map-spot-row">
+                        <MapListRow href={`${ROUTES.SPOTS}/${s.slug}`} src={s.thumb ? spotRowThumbPath(s.slug) : undefined} testId="map-spot-row" round
+                                    action={saved && <SaveSpotButton slug={s.slug} name={s.name} locale={locale} kind="spot" variant="icon" place={s.region || undefined}
+                                                                     image={s.thumb ? spotRowThumbPath(s.slug) : undefined} spots={saved} />}>
                             <span className={ROW_NAME} style={ROW_NAME_SIZE}><PlaceName name={s.name} /></span>
                             <span className="block truncate text-text-3 mt-0.5" style={{ fontSize: "12px", lineHeight: "16px" }}>
                                 {/* 確かめていない行は、そう名乗る */}
                                 {s.draft && <span className="mr-1.5">{en ? "Draft" : "観光スポット（下書き）"}</span>}
+                                {from && <span className="mr-2 tabular-nums">{distanceLabel(haversineKm(from, s), !en)}</span>}
                                 {s.region}
                             </span>
                         </MapListRow>

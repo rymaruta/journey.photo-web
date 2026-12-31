@@ -25,8 +25,9 @@ type Props = {
      * 楽観更新・エラーの返し分けは `useFollow` の1本で共有する）。
      *
      * - `profile` … 人の頁の主の操作。「フォローする」
-     * - `outline` … 写真の頁とホームの「おすすめの人」。線の「フォローする」（2026-12-26・板 Photo_detail の1。
+     * - `outline` … 写真の頁。線の「フォローする」（2026-12-26・板 Photo_detail の1。
      *   白い塗りはその画面の主の操作だけに残す）
+     * - `solid` … ホームの「おすすめの人」。白の塗りの「フォロー」・幅 96（iOS の `HomeSuggestedPeopleView`）
      * - `followBack` … 通知一覧の「フォローバック」（モック 05 の注釈③）。**文言も変える**——通知の文脈では
      *   「フォロー」ではなく、相手のフォローに返す操作だから
      * - `list` … 人を探すとフォローの一覧の行。線の「フォローする」・幅 108 にそろえる
@@ -37,7 +38,7 @@ type Props = {
      * 「押しても数が動かない」「エラー文言が片方だけ古い」が必ず出る
      * （このリポジトリが何度も踏んでいる「同じものを二度作る」の形）。
      */
-    variant?: "profile" | "outline" | "followBack" | "list";
+    variant?: "profile" | "outline" | "solid" | "followBack" | "list";
     /**
      * 読み上げ用の名前。**一覧に並べるときは必ず渡す。**
      * 文言だけだと「フォローバック、ボタン」が人数ぶん続いて、
@@ -204,10 +205,10 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
             // 人の頁は主の操作の白い塗り、写真の頁と一覧の行は線、お知らせの「フォローバック」は白の小ボタン（`buttonStyles.ts`）
             className={variant === "profile"
                 ? `${PROFILE_FOLLOW_BTN} flex-shrink-0 ${isFollowing ? PROFILE_FOLLOW_ON : PROFILE_FOLLOW_OFF}`
-                : `${INLINE_BTN} flex-shrink-0 ${isFollowing ? FOLLOW_ON : compact ? FOLLOW_OFF : INLINE_LINE}`}
+                : `${INLINE_BTN} flex-shrink-0 ${isFollowing ? FOLLOW_ON : compact || variant === "solid" ? FOLLOW_OFF : INLINE_LINE}`}
             style={variant === "profile"
                 ? { touchAction: "manipulation" }
-                : { ...INLINE_BTN_STYLE, ...(variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W } : {}), touchAction: "manipulation" }}
+                : { ...INLINE_BTN_STYLE, ...(variant === "list" ? { minWidth: FOLLOW_LIST_MIN_W } : variant === "solid" ? { minWidth: "96px" } : {}), touchAction: "manipulation" }}
         >
             {isFollowing
                 ? (variant === "profile"
@@ -215,7 +216,7 @@ export function FollowAction({ targetUserId, isOwner, isAuthenticated, locale, v
                     : (locale === "en" ? "Following" : "フォロー中"))
                 : compact
                     ? (locale === "en" ? "Follow back" : "フォローバック")
-                    : (locale === "en" ? "Follow" : "フォローする")}
+                    : (locale === "en" ? "Follow" : variant === "solid" ? "フォロー" : "フォローする")}
         </button>
         {loginSheet && (
             <FollowLoginSheet

@@ -3,12 +3,13 @@
 /**
  * 設定（板 Settings・2026-12-26。節の順は iOS の新しい設定と同じ）。
  *
- *     アカウント        メールアドレスを変える（Web だけ）、パスワードを変える
- *     Pro               名前の横のバッジと Pro マーク、朝焼けと夕焼けの予報と知らせの入切（Pro の人だけ）
+ *     アカウント        いまログインしている自分、メールアドレスを変える（Web だけ）、パスワードを変える
+ *     通知              朝焼けの前の晩に知らせる（Pro の人だけ。いなければ節ごと出さない）
+ *     Pro               名前の横のバッジと Pro マーク
  *     見せる相手        親しい友達、ブロックした人
  *     プライバシー      Google などの検索に出さない
  *     旅の準備          共同アルバム、旅行プラン（Web だけの節）
- *     旅と写真          いいねした写真、構図一覧
+ *     旅と写真          朝焼けと夕焼けの予報（Pro の人だけ）、いいねした写真、構図一覧
  *     ヘルプ            使い方、利用規約とプライバシーポリシー、意見を送る、問い合わせ（宛先があるときだけ）
  *     ログアウトと削除  札を分ける（押し間違い）。削除は名前だけ danger で、確認の窓を開く
  *
@@ -36,9 +37,10 @@ import { useToast } from "../../../lib/hooks/useToast";
 import { ROUTES } from "../../../lib/routes";
 import { siteConfig } from "../../../lib/utils/seo";
 import DeleteAccountModal from "../../components/DeleteAccountModal";
-import LightAlertSettings from "./LightAlertSettings";
+import { LightForecastRow, NotificationSettings, showsLight } from "./LightAlertSettings";
 import SearchHiddenSetting from "./SearchHiddenSetting";
-import { useOwnSettings } from "./ownSettings";
+import SettingsAccountRow from "./SettingsAccountRow";
+import { useOwnSettings, type OwnSettings } from "./ownSettings";
 import { SETTINGS_CARD, SettingsGroup, SettingsRowButton, SettingsRowLink, SettingsShell, SettingsTopBones } from "./SettingsParts";
 
 /** 下の画面の行き先（`ROUTES.SETTINGS` の下） */
@@ -53,25 +55,26 @@ const SETTINGS_SUBPAGES = {
 export default function SettingsPage() {
     const { locale } = useLocale();
     const en = locale === "en";
+    const { isAuthenticated, loading } = useAuth();
+    const own = useOwnSettings(!loading && isAuthenticated);
     return (
         <SettingsShell
             section="spy"
+            notifications={showsLight(own)}
             title={en ? "Settings" : "設定"}
-            lead={en ? "Change your login details and who can see your posts." : "ログインの情報と、見せる相手を変えられます。"}
             guest={en ? "Settings are for people who are logged in." : "設定は、ログインした人だけの画面です。"}
             guestNote={en ? "You can also delete your account at the bottom\nof Settings after you log in." : "アカウントの削除も、ログインの後に\n設定のいちばん下からできます。"}
             bones={<SettingsTopBones />}
         >
-            <SettingsBody />
+            <SettingsBody own={own} />
         </SettingsShell>
     );
 }
 
-function SettingsBody() {
+function SettingsBody({ own }: { own: OwnSettings }) {
     const { deleteAccount, logout } = useAuth();
     const { locale } = useLocale();
     const en = locale === "en";
-    const own = useOwnSettings();
     const { showToast } = useToast();
 
     // アカウントの削除
@@ -108,17 +111,18 @@ function SettingsBody() {
     return (
         <>
             <SettingsGroup id="account">
+                <SettingsAccountRow own={own} locale={en ? "en" : "ja"} />
                 {/* メールアドレスの変更は Web だけ（メールがログインID・`email/page.tsx` の注記） */}
                 <SettingsRowLink href={SETTINGS_SUBPAGES.email} title={en ? "Change email address" : "メールアドレスを変える"}
                                  detail={en ? "The email address you log in with." : "ログインに使うメールアドレスです。"} />
-                <SettingsRowLink href={SETTINGS_SUBPAGES.password} title={en ? "Change password" : "パスワードを変える"}
-                                 detail={en ? "You can also log out of every device here." : "すべての端末からのログアウトも、ここでできます。"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.password} title={en ? "Change password" : "パスワードを変える"} />
             </SettingsGroup>
+
+            <NotificationSettings locale={en ? "en" : "ja"} own={own} />
 
             <SettingsGroup id="pro" testId="settings-pro">
                 <SettingsRowLink href={ROUTES.BADGES} title={en ? "Badge & Pro mark next to your name" : "名前の横のバッジと Pro マーク"}
-                                 detail={en ? "Choose the medal and Pro mark next to your name." : "名前の横に出すメダルと、Pro の印を選びます。"} />
-                <LightAlertSettings locale={en ? "en" : "ja"} own={own} />
+                                 detail={en ? "Choose the badge and Pro mark next to your name." : "名前の横に出すバッジと、Pro の印を選びます。"} />
             </SettingsGroup>
             {/* Pro かどうか分からないので、誰に見えてもよい1文にする */}
             {own.status === "error" && (
@@ -126,11 +130,9 @@ function SettingsBody() {
             )}
 
             <SettingsGroup id="audience">
-                <SettingsRowLink href={SETTINGS_SUBPAGES.closeFriends} title={en ? "Close friends" : "親しい友達"}
-                                 detail={en ? "Choose who can see posts shared with close friends." : "「親しい友達だけ」の投稿を見られる人を選びます。"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.closeFriends} title={en ? "Close friends" : "親しい友達"} />
                 {/* **解除できる場所がここしか無い**——ストーリーの返信からブロックできるぶん、戻す口が要る */}
-                <SettingsRowLink href={SETTINGS_SUBPAGES.blocked} title={en ? "Blocked people" : "ブロックした人"}
-                                 detail={en ? "See and unblock people you blocked." : "ブロックした人の確認と解除ができます。"} />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.blocked} title={en ? "Blocked people" : "ブロックした人"} />
             </SettingsGroup>
 
             <SearchHiddenSetting locale={en ? "en" : "ja"} own={own} />
@@ -143,6 +145,7 @@ function SettingsBody() {
             </SettingsGroup>
 
             <SettingsGroup id="photos">
+                <LightForecastRow locale={en ? "en" : "ja"} own={own} />
                 <SettingsRowLink href={ROUTES.FAVORITES} title={en ? "Liked photos" : "いいねした写真"}
                                  detail={en ? "See all the photos you liked." : "いいねした写真を、まとめて見ます。"} />
                 <SettingsRowLink href={ROUTES.COMPOSITION} title={en ? "Composition guide" : "構図一覧"}
@@ -152,10 +155,8 @@ function SettingsBody() {
             <SettingsGroup id="help">
                 <SettingsRowLink href={ROUTES.HELP} title={en ? "How to use" : "使い方"}
                                  detail={en ? "See how to use the site and the app, with pictures." : "サイトとアプリの使い方を、図で見ます。"} />
-                <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"}
-                                 detail={en ? "The rules for using this site, and how we handle your information." : "サイトを使うときの決まりと、情報の扱いです。"} />
-                <SettingsRowLink href={ROUTES.FEEDBACK("settings")} title={en ? "Send feedback" : "意見を送る"}
-                                 detail={en ? "Tell us what went wrong or what to improve." : "困ったことや、直してほしいことを送ります。"} testId="settings-feedback" />
+                <SettingsRowLink href={SETTINGS_SUBPAGES.legal} title={en ? "Terms & Privacy" : "利用規約とプライバシーポリシー"} />
+                <SettingsRowLink href={ROUTES.FEEDBACK("settings")} title={en ? "Send feedback" : "意見を送る"} testId="settings-feedback" />
                 {/* **宛先が空なら行を描かない。** `NEXT_PUBLIC_CONTACT_EMAIL` は `deploy.yml` が直書きで渡していて
                     （`publicEnvWiring.test.ts` が見張る）本番では出るが、押しても何も起きない行を残さない */}
                 {siteConfig.contactEmail && (
@@ -167,12 +168,11 @@ function SettingsBody() {
             {/* ログアウトは削除と同じ札に並べない（押し間違い・確認なしで効く） */}
             <SettingsGroup id="leave" bare>
                 <div className={SETTINGS_CARD} data-testid="settings-logout">
-                    <SettingsRowButton title={en ? "Log out" : "ログアウト"} detail={en ? "Logs out on this device only." : "この端末だけログアウトします。"}
+                    <SettingsRowButton title={en ? "Log out" : "ログアウト"}
                                        onClick={() => void handleLogout()} busy={signingOut} />
                 </div>
                 <div className={`${SETTINGS_CARD} mt-4`} data-testid="settings-delete">
                     <SettingsRowButton ref={deleteAccountBtnRef} danger chevron title={en ? "Delete account" : "アカウントの削除"}
-                                       detail={en ? "Your photos and profile are removed. You can't undo this." : "写真とプロフィールが消えて、元に戻せません。"}
                                        onClick={() => { setDeleteFailure(null); setShowDeleteModal(true); }} />
                 </div>
             </SettingsGroup>

@@ -1,4 +1,9 @@
 import GalleryPageClient from "../GalleryPageClient";
+import { homeSpotEntryData } from "../../lib/data/homeSpotEntry";
+import { homePlaceCards } from "../../lib/data/homePlaceTiles";
+import { searchSeasonCards } from "../../lib/data/searchSeasons";
+import { PlaceSection, SeasonSection } from "./SearchHubs";
+import CompositionSection from "./CompositionSection";
 
 /**
  * 写真をさがす。**絞り込み・件数・サムネのグリッド**を持つ面。
@@ -12,9 +17,24 @@ import GalleryPageClient from "../GalleryPageClient";
  * 無限にあり、どれも集約ページ（`/tag/*` など）と中身が重なる。
  * 構造化データも置かない（索引に入れないページなので機械向けの申告は要らない）。
  *
- * 色から探す・機材から探すは発見の面（`app/search/DiscoverSections.tsx`）の中に在る
- * （2026-10-31 束 1 で iOS の「色から探す」の形にし、以前の `ColorJourney` を外した）。
+ * 場所、季節、構図の段はここで描いて渡す（台帳を読むのはサーバーだけ。`GalleryPageClient` はホームと同じ部品なので、
+ * 向こうで import するとホームの JS に入る）。色と機材は `app/search/DiscoverSections.tsx` の中
  */
 export default function SearchPage() {
-    return <GalleryPageClient surface="search" />;
+    const { areas } = homeSpotEntryData();
+    const places = homePlaceCards(areas);
+    const seasons = searchSeasonCards(new Date());
+    return (
+        <GalleryPageClient surface="search" search={{
+            places: <PlaceSection cards={places} />,
+            seasons: <SeasonSection cards={seasons} />,
+            composition: <CompositionSection />,
+            // 候補の面に渡すのは名前と件数だけに絞る
+            suggest: {
+                places: places.map(({ pref, label, labelEn, count }) => ({ pref, label, labelEn, count })),
+                seasons: seasons.map(({ key, label, labelEn, href, count }) => ({ key, label, labelEn, href, count })),
+                areas,
+            },
+        }} />
+    );
 }

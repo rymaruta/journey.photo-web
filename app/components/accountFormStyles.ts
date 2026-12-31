@@ -25,18 +25,14 @@ export const AUTH_ACCENT_PRIMARY_CLASS =
 /** 2番手の線のボタン（iOS `.outline`・白28%の縁・高さ 50） */
 export const AUTH_OUTLINE_CLASS =
     `[@media(max-height:720px)]:min-h-11 w-full inline-flex items-center justify-center gap-2 ${BTN_FILL} bg-transparent text-white ring-1 ring-inset ring-white/30 hover:bg-white/10 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`;
-/** 文字だけのボタン（「パスワードを忘れた」・13・白72%・当たり 44） */
-export const AUTH_TEXT_BUTTON_CLASS =
-    "inline-flex items-center min-h-[44px] text-[13px] text-white/70 hover:text-white transition-colors disabled:opacity-40";
-/** 欄の下の注記（12・白60%） */
-export const AUTH_CAPTION_CLASS = "m-0 text-xs leading-relaxed text-white/60";
 
 /**
- * ログインと登録の本文の頭（写真の帯の上からロゴまで）。390×844 では iOS と同じ 142、背の低い画面ほど詰めて最小 96
- * （2026-11-25 owner の写真: iPhone の Safari は上下の帯で見える高さが約 664 しかなく、欄とログインのボタンが下のタブに隠れていた）。
- * 見える高さ（`svh`＝Safari の帯が出ているときの高さ）− 702 で、844 で 142・798 以下で 96
+ * ログインと登録の、写真の帯の高さと、本文の頭（ロゴの上端）。差は 16 で、ロゴと一文は帯の下の黒い地に出る。
+ * 欄とボタンが下のタブに隠れないよう、見える高さ（`svh`＝Safari の帯が出ているときの高さ）から下の段の 702 を引いた残りを
+ * 写真に使う（iOS `photoHeight` と同じ考え）。390×844 で頭は 142、798 以下で 96、720 以下で 64。上限は帯 235
  */
-export const AUTH_TOP_PAD_CLASS = "pt-[clamp(96px,calc(100svh_-_702px),142px)] [@media(max-height:720px)]:pt-16";
+export const AUTH_TOP_PAD_CLASS = "pt-[clamp(96px,calc(100svh_-_702px),251px)] [@media(max-height:720px)]:pt-16";
+export const AUTH_BAND_HEIGHT_CLASS = "h-[clamp(80px,calc(100svh_-_718px),235px)] [@media(max-height:720px)]:h-12";
 
 /**
  * 背の低い画面（見える高さ 720 以下・iPhone の Safari の約 664、375×667 など）の詰めた形（2026-11-25 owner の写真）。

@@ -1,11 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import { lockBodyScroll, unlockBodyScroll } from "@/lib/utils/scrollLock";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { XMarkIcon, Bars3Icon, PlusIcon } from "@heroicons/react/24/outline";
+import {
+    XMarkIcon, Bars3Icon, PlusIcon, ChevronRightIcon, MapPinIcon, UsersIcon, BookOpenIcon, QuestionMarkCircleIcon,
+    RectangleStackIcon, HeartIcon, BookmarkIcon, ChatBubbleOvalLeftIcon,
+} from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { log } from "../../lib/utils/log";
@@ -16,6 +19,7 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import HeaderAppLink, { useAppIPhone } from "./HeaderAppLink";
 import HeaderMessagesLink from "./HeaderMessagesLink";
+import WantFlagIcon from "./WantFlagIcon";
 import { HEADER_PRESS_ATTR, useCloseOnHeaderPress } from "../../lib/hooks/useCloseOnHeaderPress";
 import { useIsWide } from "../../lib/hooks/useIsWide";
 import { openPostEntry } from "../../lib/utils/postEntry";
@@ -36,10 +40,10 @@ const NotificationsBell = dynamic(() => import("./NotificationsBell"), {
 // キーボードの輪は**真鍮・内側**。パネルが `overflow` で切るので、外側に出すと輪の外半分が欠ける
 const MENU_ITEM = "block px-4 py-3.5 whitespace-nowrap text-base transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
 
-/** ☰ の中の1行 */
-function MenuItem({ className, children, ...button }: { className?: string } & React.ComponentProps<"button">) {
+/** ☰ の中の1行（PC の板） */
+function MenuItem({ children, ...button }: React.ComponentProps<"button">) {
     return (
-        <li className={className} style={{ margin: 0, padding: 0 }}>
+        <li style={{ margin: 0, padding: 0 }}>
             <button
                 {...button}
                 className={`${MENU_ITEM} text-white/90 bg-transparent hover:bg-white/10 hover:text-white w-full text-left`}
@@ -51,6 +55,53 @@ function MenuItem({ className, children, ...button }: { className?: string } & R
                 {children}
             </button>
         </li>
+    );
+}
+
+/**
+ * ☰ の中の1行（スマホのシート・iOS の `SiteMenuRow` と `SiteMenuPlainRow`）。
+ * 説明があれば高さ 72・左に 40 の印の札・明朝の題、無ければ 52 の素の行。`quiet`（ログアウト）は › と線を付けない
+ */
+function SheetRow({ title, note, icon: Icon, value, quiet = false, ...button }: {
+    title: string; note?: string; icon?: React.ElementType; value?: string; quiet?: boolean;
+} & Omit<React.ComponentProps<"button">, "title" | "value">) {
+    const id = useId();
+    const described = [note && `${id}n`, value && `${id}v`].filter(Boolean).join(" ") || undefined;
+    return (
+        <li style={{ margin: 0, padding: 0 }}>
+            <button
+                type="button"
+                {...button}
+                aria-labelledby={`${id}t`}
+                aria-describedby={described}
+                className={`flex w-full items-center gap-4 border-0 bg-transparent px-0 text-left transition-colors hover:bg-white/5 active:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${quiet ? "" : "border-b border-solid border-line"}`}
+                style={{ minHeight: note ? 72 : 52, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
+            >
+                {Icon && (
+                    <span aria-hidden="true" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-field bg-surface-2 text-white">
+                        <Icon style={{ width: 20, height: 20, strokeWidth: 1.6 }} />
+                    </span>
+                )}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span id={`${id}t`} data-menu-title="" className={note ? "truncate font-serif font-bold text-white" : quiet ? "text-text-2" : "text-white"}
+                          style={note ? { fontSize: "18px", lineHeight: "24px" } : { fontSize: "15px", lineHeight: "20px" }}>{title}</span>
+                    {note && <span id={`${id}n`} className="text-text-3 [word-break:auto-phrase]" style={{ fontSize: "12px", lineHeight: "16px" }}>{note}</span>}
+                </span>
+                {value && <span id={`${id}v`} className="flex-shrink-0 font-semibold text-accent tabular-nums" style={{ fontSize: "13px" }}>{value}</span>}
+                {!quiet && <ChevronRightIcon aria-hidden="true" className="flex-shrink-0 text-text-3" style={{ width: 16, height: 16, strokeWidth: 2 }} />}
+            </button>
+        </li>
+    );
+}
+
+/** スマホのシートの節（眉の見出しと行） */
+function SheetSection({ title, children }: { title: string; children: React.ReactNode }) {
+    const id = useId();
+    return (
+        <section aria-labelledby={id}>
+            <h2 id={id} className="m-0 mb-1 eyebrow eyebrow-line text-accent">{title}</h2>
+            <ul className="m-0 p-0" style={{ listStyle: "none" }}>{children}</ul>
+        </section>
     );
 }
 
@@ -172,8 +223,60 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
     // メッセージの未読（ヘッダーのふきだしと同じ1回の答え）。360px 未満はふきだしを ☰ の中へ移すので、☰ に点で出す
     const inbox = useDmInbox(isAuthenticated ? userId : null);
     const dmUnread = inbox.status === "ready" ? inbox.unread : 0;
-    // **PC（下のタブを出さない幅）だけの行**を足すか。CSS で隠すと、狭い画面で見えない行が最初のフォーカス先になる
+    // PC は小さい板、スマホは下から出るシート。CSS で隠すと、見えない行が最初のフォーカス先になるので描き分ける
     const wideMenu = useIsWide();
+    const en = locale === "en";
+
+    /** スマホのシートの中身（iOS の `SiteMenuView` と同じ節と言葉。「探す」は Web だけの行） */
+    const sheet = () => (
+        <>
+            {/* メッセージ: 360px 未満だけ（上のバーに入りきらないふきだしをここへ移す・2026-12-02 札 #796）。未読は数で言う */}
+            {isAuthenticated && (
+                <ul className="m-0 p-0 min-[360px]:hidden" style={{ listStyle: "none" }}>
+                    <SheetRow icon={ChatBubbleOvalLeftIcon} title={en ? "Messages" : "メッセージ"} note={en ? "Read them in the iPhone app" : "iPhone のアプリで読めます"}
+                              value={dmUnread > 0 ? (en ? `${dmUnread} unread` : `未読 ${dmUnread}件`) : undefined}
+                              onClick={() => handleNavigation(ROUTES.HELP_PAGE("messages"))} data-testid="menu-messages" />
+                </ul>
+            )}
+            {isAuthenticated && (
+                <SheetSection title={en ? "Plan a trip" : "旅を計画する"}>
+                    <SheetRow icon={WantFlagIcon} title={en ? "Want to go" : "行きたい場所"} note={en ? "See your places on a map" : "行きたい場所を地図で見る"}
+                              onClick={() => handleNavigation(ROUTES.SAVED_SPOTS)} />
+                </SheetSection>
+            )}
+            {/* 共同アルバムは会員だけ（PC の板の同じ行の注記） */}
+            {isAuthenticated && (isAdminUser || isGeneralUser) && (
+                <SheetSection title={en ? "Keep your travels" : "旅を残す"}>
+                    <SheetRow icon={RectangleStackIcon} title={navLabels.albums || "Shared Albums"} note={en ? "Collect photos with your travel companions" : "招待リンクで、旅の仲間と写真を集める"}
+                              onClick={() => handleNavigation(ROUTES.ALBUMS)} />
+                </SheetSection>
+            )}
+            <SheetSection title={en ? "Explore" : "探す"}>
+                <SheetRow icon={MapPinIcon} title={en ? "Photo spots" : "観光スポット"} note={en ? "Browse by prefecture or country" : "県や国から探す"} onClick={() => handleNavigation(ROUTES.SPOTS)} />
+                <SheetRow icon={UsersIcon} title={en ? "Find people" : "ユーザーを探す"} note={en ? "Search by name or @username" : "名前や @ユーザー名で探す"} onClick={() => handleNavigation(ROUTES.USER_SEARCH)} />
+                <SheetRow icon={BookOpenIcon} title={en ? "Photography guides" : "写真とカメラの教科書"} note={en ? "Learn how to take photos" : "写真の撮り方を読む"} onClick={() => handleNavigation(ROUTES.LEARN)} />
+                <SheetRow icon={QuestionMarkCircleIcon} title={en ? "How to use" : "使い方"} note={en ? "What each feature does" : "機能ごとの説明を読む"} onClick={() => handleNavigation(ROUTES.HELP)} />
+            </SheetSection>
+            <SheetSection title={en ? "More" : "ほか"}>
+                {isAuthenticated && (
+                    <>
+                        <SheetRow icon={HeartIcon} title={navLabels.favorites || "Favorites"} note={en ? "Photos you liked, the author is told" : "ハートを押した写真、作者に届きます"} onClick={() => handleNavigation(ROUTES.FAVORITES)} />
+                        <SheetRow icon={BookmarkIcon} title={navLabels.saves || "Saved"} note={en ? "Photos you saved for later" : "あとで見返す写真"} onClick={() => handleNavigation(ROUTES.SAVES)} />
+                        <SheetRow title={navLabels.settings || "Settings"} onClick={() => handleNavigation(ROUTES.SETTINGS)} />
+                    </>
+                )}
+                {/* ログインを確かめている間は、出し分ける行の高さだけ取る（PC の板の同じ所の注記） */}
+                {loading ? <li aria-hidden="true" style={{ margin: 0, padding: 0, height: 52 }} />
+                    : isAuthenticated ? <SheetRow quiet title={navLabels.logout || "Logout"} onClick={() => { setOpen(false); logout(); }} />
+                        : (
+                            <>
+                                <SheetRow title={navLabels.login || "Login"} onClick={() => handleNavigation(ROUTES.LOGIN)} />
+                                <SheetRow title={navLabels.signup || "Sign up"} onClick={() => handleNavigation(ROUTES.SIGNUP)} />
+                            </>
+                        )}
+            </SheetSection>
+        </>
+    );
 
     return (
         <nav aria-label={locale === "en" ? "Site header" : "ヘッダー"}
@@ -299,12 +402,35 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                         aria-hidden="true"
                     />
 
-                    {/* Menu panel。360px 未満は 52% だと 166 しか無く、「写真とカメラの教科書」と「メッセージ」の行が切れるので広げる */}
+                    {!wideMenu ? (
+                        /* スマホ: 下から出る全幅のシート（iOS の `SiteMenuView`・お知らせと同じ形）。上の帯は残すので ☰ でも閉じられる */
+                        <div data-testid="menu-sheet"
+                             className="absolute inset-x-0 bottom-0 flex max-h-[calc(100%-8px)] flex-col rounded-t-3xl bg-black pt-2 text-white shadow-[0_-1px_0_var(--color-line-strong)] story-media-in">
+                            <div aria-hidden="true" className="mx-auto mb-1 h-[5px] w-9 flex-shrink-0 rounded-full bg-white/30" />
+                            <div className="grid flex-shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center px-5" style={{ minHeight: 44 }}>
+                                <button type="button" onClick={closeMenu}
+                                        className="justify-self-start rounded text-white hover:text-white/80 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                        style={{ fontSize: 17, lineHeight: "24px", minHeight: 44, minWidth: 44, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
+                                    {en ? "Close" : "閉じる"}
+                                </button>
+                                <p className="m-0 font-semibold text-white" style={{ fontSize: "17px", lineHeight: "24px" }}>{en ? "Menu" : "メニュー"}</p>
+                            </div>
+                            {/* 画面が低いときは中を送る。左右はノッチ、下はホームへ戻る帯のぶん空ける */}
+                            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pt-4 pl-[max(20px,env(safe-area-inset-left,0px))] pr-[max(20px,env(safe-area-inset-right,0px))] pb-[calc(32px+env(safe-area-inset-bottom,0px))]">
+                                <nav aria-label={en ? "Main menu" : "メインメニュー"} className="flex flex-col gap-8">{sheet()}</nav>
+                                <div className="mt-8 flex flex-wrap gap-x-4 text-accent" style={{ fontSize: "12px", lineHeight: "16px" }}>
+                                    {([[ROUTES.TERMS, en ? "Terms of Use" : "利用規約"], [ROUTES.PRIVACY, en ? "Privacy Policy" : "プライバシーポリシー"]] as const).map(([href, label]) => (
+                                        <Link key={href} href={href} prefetch={false} onClick={closeMenu}
+                                              className="inline-flex min-h-[44px] items-center rounded text-accent underline underline-offset-2 hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                              style={{ touchAction: "manipulation" }}>{label}</Link>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    ) : (
                     <div
-                        className="absolute top-2 right-4 md:right-8 w-[52%] max-w-[220px] max-[359px]:w-[264px] max-[359px]:max-w-none rounded-2xl ring-1 ring-line shadow-2xl overflow-x-hidden overflow-y-auto overscroll-contain story-media-in"
-                        // **画面が低いときは中でスクロールさせる。** 横向きの iPhone
-                        // （高さ 390px）ではログイン中の項目が入り切らず、「設定」
-                        // 「ログアウト」が画面の外に出ていた（実測: パネルの下端 489px）。
+                        className="absolute top-2 right-8 w-[52%] max-w-[220px] rounded-2xl ring-1 ring-line shadow-2xl overflow-x-hidden overflow-y-auto overscroll-contain story-media-in"
+                        // **画面が低いときは中でスクロールさせる。**
                         // ページのスクロールは `lockBodyScroll` で止めているので、
                         // パネル自身が縮まないと届く手段が無い。下は 8px と
                         // ホームへ戻る帯のぶん空ける（帯の上で押すとホームへ戻る
@@ -316,12 +442,12 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                             marginRight: "env(safe-area-inset-right, 0px)",
                         }}
                     >
-                        <nav aria-label="メインメニュー">
+                        <nav aria-label={en ? "Main menu" : "メインメニュー"}>
                             <ul className="flex flex-col m-0 p-0 divide-y divide-white/5" style={{ listStyle: "none" }}>
                                 {/* 撮影地マップは 2026-11-12 に外した（デザインの案 第10章「どこに何を置くか」・iOS の ≡ と同じ）。
                                     下の札（`BottomNav`）と PC の上の帯の「マップ」と同じ所へ行く入口が2つあった。フッターの地図は残す */}
-                                {/* マイページ（PC だけ・2026-12-24）: 下のタブが無い幅なので、入口をここに置く */}
-                                {wideMenu && isAuthenticated && userId && (
+                                {/* マイページ（2026-12-24）: 下のタブが無い幅なので、入口をここに置く。スマホのシートには出さない（下の札と同じ所） */}
+                                {isAuthenticated && userId && (
                                     <MenuItem onClick={() => handleNavigation(ROUTES.USER_PROFILE(userId))}>{locale === "en" ? "My Page" : "マイページ"}</MenuItem>
                                 )}
                                 {/* 撮影スポット（2026-11-05 owner「WEB版をもっと認知してもらいたい」）: 3,000 件超の入口がメニューに無かった。公開の頁なので誰にでも出す */}
@@ -332,22 +458,9 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                 <MenuItem onClick={() => handleNavigation(ROUTES.LEARN)}>{locale === "en" ? "Photography guides" : "写真とカメラの教科書"}</MenuItem>
                                 {/* 使い方（2026-12-26 の板 Static 1）: 頁はあるのに、Web からの入口が無かった。足もとには足さない（全部の頁のリンクが増える） */}
                                 <MenuItem onClick={() => handleNavigation(ROUTES.HELP)}>{locale === "en" ? "How to use" : "使い方"}</MenuItem>
-                                {/* 投稿（PC のログイン前だけ・2026-12-24）: ログイン中は上の帯に「投稿する」がある。押すとログインへ（来た理由つき） */}
-                                {wideMenu && !loading && !isAuthenticated && (
+                                {/* 投稿（ログイン前だけ・2026-12-24）: ログイン中は上の帯に「投稿する」がある。押すとログインへ（来た理由つき） */}
+                                {!loading && !isAuthenticated && (
                                     <MenuItem onClick={() => { setOpen(false); openPostEntry("menu", toggleRef.current); }}>{locale === "en" ? "Post a photo" : "写真を投稿する"}</MenuItem>
-                                )}
-                                {/* メッセージ: 360px 未満だけ（上のバーに入りきらないふきだしをここへ移す・2026-12-02 札 #796）。未読は数で言う */}
-                                {isAuthenticated && (
-                                    <MenuItem className="min-[360px]:hidden" onClick={() => handleNavigation(ROUTES.HELP_PAGE("messages"))} data-testid="menu-messages">
-                                        <span className="flex items-center justify-between gap-2">
-                                            {/* 上の帯のふきだしと同じひとこと（行き先はアプリでの読み方の頁） */}
-                                            <span className="min-w-0 flex flex-col">
-                                                {locale === "en" ? "Messages" : "メッセージ"}
-                                                <span className="text-text-2 [word-break:auto-phrase]" style={{ fontSize: "12px", lineHeight: "16px" }}>{locale === "en" ? "Read them in the iPhone app" : "iPhone のアプリで読めます"}</span>
-                                            </span>
-                                            {dmUnread > 0 && <span className="flex-shrink-0 font-semibold text-accent tabular-nums" style={{ fontSize: "13px" }}>{locale === "en" ? `${dmUnread} unread` : `未読 ${dmUnread}件`}</span>}
-                                        </span>
-                                    </MenuItem>
                                 )}
                                 {/* いいねした写真: **ログイン中だけ**（2026-11-09 から。未ログインのいいねは端末に溜めない・
                                     以前に端末へ残ったお気に入りも出さない＝空の頁にしかならない） */}
@@ -372,8 +485,6 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                                         </span>
                                     </li>
                                 )}
-                                {/* マイページ（自分のプロフィール）は、スマホでは出さない（2026-11-12・案 第10章・iOS の ≡ と同じ。PC はいちばん上）。
-                                    下の札の「マイページ」と同じ所へ行く入口が2つあった */}
                                 {/* 共同アルバム（案C）。**ログイン中だけ**——招待リンクを
                                     配る側の画面で、未ログインには行き先が無い。
                                     文言は他の項目と同じく `navLabels` から取る
@@ -416,6 +527,7 @@ export default function HeaderNav({ className = "" }: { className?: string }) {
                             </ul>
                         </nav>
                     </div>
+                    )}
                 </div>,
                 document.body,
             )}

@@ -48,7 +48,7 @@ beforeEach(() => {
 /** 下書きを開いて曲の検索欄まで進める */
 async function openSongPicker() {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "story.jpg", { type: "image/jpeg" }));
     // 「曲」の道具を開くと、探す欄がすぐ出る（2026-12-27 から「曲を付ける」は無い）

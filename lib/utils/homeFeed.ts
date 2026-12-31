@@ -131,7 +131,13 @@ export function firstPostPhotoIds(photos: readonly Photo[], now: Date = new Date
 /** おすすめの人（フォローが0人のときにホームへ出す人・札 journey.photo-ios#796・2026-12-02） */
 export type SuggestedPerson = { userId: string; name: string; count: number;
     /** @ の名前（写真が持つ `uploaderUsername`）。同じ表示名の人が並んでも見分けられるように添える。無ければ空 */
-    handle: string };
+    handle: string;
+    /** いちばん新しい写真の撮影地（保存された値のまま）。無ければ空 */
+    location: string;
+    /** 新しい順に最大 `PHOTOS_PER_PERSON` 枚（名前より先に写真で選べるように） */
+    photos: Photo[] };
+/** おすすめの人に添える写真の数（iOS の `SuggestedPeople.photosPerPerson`） */
+export const PHOTOS_PER_PERSON = 3;
 
 /**
  * **フォローが0人の人に出す「おすすめの人」**。公開の写真を、撮った人ごとに数えて多い順に `limit` 人。
@@ -141,21 +147,22 @@ export type SuggestedPerson = { userId: string; name: string; count: number;
  * 端末の中で数えるだけ（新しい口・費用は無し）
  */
 export function suggestedPeople(photos: readonly Photo[], exclude: ReadonlySet<string>, limit = 3): SuggestedPerson[] {
-    const byUser = new Map<string, { name: string; handle: string; count: number; latest: Photo }>();
+    const byUser = new Map<string, { name: string; handle: string; photos: Photo[] }>();
     for (const p of photos) {
         if (p.published === false || !p.userId || exclude.has(p.userId)) continue;
         const name = (p.displayName ?? "").trim();
         const handle = (p.uploaderUsername ?? "").trim().replace(/^@+/, "");
         const cur = byUser.get(p.userId);
-        if (!cur) { byUser.set(p.userId, { name, handle, count: 1, latest: p }); continue; }
-        cur.count += 1;
+        if (!cur) { byUser.set(p.userId, { name, handle, photos: [p] }); continue; }
+        cur.photos.push(p);
         if (!cur.name && name) cur.name = name;
         if (!cur.handle && handle) cur.handle = handle;
-        if (comparePosted(p, cur.latest) < 0) cur.latest = p;
     }
+    for (const v of byUser.values()) v.photos.sort(comparePosted);
     return [...byUser.entries()]
         .filter(([, v]) => v.name !== "")
-        .sort(([ia, a], [ib, b]) => (b.count - a.count) || comparePosted(a.latest, b.latest) || ia.localeCompare(ib))
+        .sort(([ia, a], [ib, b]) => (b.photos.length - a.photos.length) || comparePosted(a.photos[0], b.photos[0]) || ia.localeCompare(ib))
         .slice(0, limit)
-        .map(([userId, v]) => ({ userId, name: v.name, handle: v.handle, count: v.count }));
+        .map(([userId, v]) => ({ userId, name: v.name, handle: v.handle, count: v.photos.length,
+            location: (v.photos[0].location ?? "").trim(), photos: v.photos.slice(0, PHOTOS_PER_PERSON) }));
 }

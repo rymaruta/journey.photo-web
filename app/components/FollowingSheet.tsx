@@ -15,6 +15,7 @@
  * - 行はアイコン・名前と @ユーザー名・フォローの札。札は人のページ・お知らせと同じ `FollowAction`
  *   （2つ目のフォローボタンを作らない）。自分の行・退会した人には出さない
  * - 読み込み中は灰の骨格、一部だけのときは「全 N 人のうち M 人を表示しています」
+ * - 1人でもいれば「名前で探す」。読めている分だけを探すので、一部だけのときは「…の中から探しています」と言う
  *
  * 2026-12-27（板 People_follows_sp）: 入れ物は共通の `SheetFrame`（閉じる・背景を止める・フォーカスはそちらが持つ）。
  * 上の行に字の「閉じる」。0人のときは、何をすると並ぶかと次の一手を出す
@@ -26,6 +27,7 @@ import { ClockIcon, UsersIcon } from "@heroicons/react/24/outline";
 import UserAvatar from "./UserAvatar";
 import { FollowAction } from "./FollowButton";
 import { EmptyState, ErrorState, LoadingState, RetryButton, STATE_LAYOUT, StateMark, StateMessage, StateTitle } from "./StateViews";
+import PeopleSearchField, { filterPeople } from "./PeopleSearchField";
 import SheetFrame from "./SheetFrame";
 import { TAB_BASE, TAB_ON, TAB_OFF, TAB_ROW } from "./tabStyles";
 import { useAuth } from "../auth/context";
@@ -113,6 +115,10 @@ export default function FollowingSheet({ userId, kind, locale, onClose, openerRe
     }, [userId, kind, reload]);
 
     const { state, rows, total } = lists[current];
+    /** 打った字は、札を切り替えても残す */
+    const [query, setQuery] = useState("");
+    const typing = query.trim() !== "";
+    const shown = filterPeople(rows, query);
     const title = en ? TITLE[current].en : TITLE[current].ja;
 
     /** 矢印キーで札を移る（`role="tab"` の作法。停止点は選んでいる札だけ） */
@@ -205,7 +211,9 @@ export default function FollowingSheet({ userId, kind, locale, onClose, openerRe
                         lineAction={isMine && current === "following" ? undefined : true}
                     />
                 )}
-                {rows.map((u) => (u.deleted ? (
+                {rows.length > 0 && <PeopleSearchField query={query} onQuery={setQuery} en={en} className="py-3" />}
+                {rows.length > 0 && <p role="status" className={shown.length > 0 ? "sr-only" : "m-0 py-6 text-center text-sm text-text-2"}>{shown.length > 0 ? "" : en ? "No matches" : "見つかりませんでした"}</p>}
+                {shown.map((u) => (u.deleted ? (
                     // **退会した人はリンクにしない**（開いても空のページ）。
                     // 退会が消すのは本人の `following#` だけなので、
                     // 他人の一覧には残り続ける。コメント欄・ストーリーの
@@ -253,9 +261,9 @@ export default function FollowingSheet({ userId, kind, locale, onClose, openerRe
                     ぶんもここに出る */}
                 {state === "ready" && rows.length > 0 && total > rows.length && (
                     <p className="m-0 py-3 text-center text-xs text-text-3 tabular-nums">
-                        {en
-                            ? `Showing ${rows.length} of ${total}`
-                            : `全 ${total} 人のうち ${rows.length} 人を表示しています`}
+                        {typing
+                            ? (en ? `Searching ${rows.length} of ${total}` : `全 ${total} 人のうち ${rows.length} 人の中から探しています`)
+                            : (en ? `Showing ${rows.length} of ${total}` : `全 ${total} 人のうち ${rows.length} 人を表示しています`)}
                     </p>
                 )}
             </div>

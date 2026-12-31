@@ -10,14 +10,14 @@ const LIVE = [0.75, 0.75, 1.33, 1.33, 1.33, 1.33, 1.33, 1.33, 0.75, 1.33, 0.96, 
 const WILD = [3, 0.5, 0.5, 3, 3, 1, 0.5, 2.4, 1.9, 0.5, 0.5, 0.5, 3];
 
 type Placed = { w: number; h: number };
-/** ブラウザの折り返しと同じに、幅を足して箱を越えたら次の段 */
+/** ブラウザの折り返しと同じに、幅を足して箱を越えたら次の段（小数の足し算の誤差は越えたと数えない。ブラウザは 1/64px で切り捨てる） */
 function flow(frames: readonly number[], spots: readonly RowSpot[], box: number, gap: number): Placed[][] {
     const rows: Placed[][] = [];
     let used = Infinity;
     spots.forEach((s, i) => {
         const w = s.share * box - s.px;
         const all = w + (s.rest ? s.rest.share * box - s.rest.px : 0);
-        if (used + gap + all > box) { rows.push([]); used = -gap; }
+        if (used + gap + all > box + 1e-6) { rows.push([]); used = -gap; }
         rows[rows.length - 1].push({ w, h: w / frames[i] });
         used += gap + all;
     });
@@ -64,7 +64,7 @@ describe("写真を切らずに高さをそろえた段に組む", () => {
     });
 
     it("字の入る並びは、字の入らない細い札を作らない（極端な形を除く本番の比）", () => {
-        for (const [l, k] of [[SEARCH_ROWS, "sp"], [SEARCH_ROWS, "md"], [SEARCH_ROWS, "lg"], [SPOT_ROWS, "lg"]] as const) {
+        for (const [l, k] of [[SPOT_ROWS, "sp"], [SPOT_ROWS, "md"], [SPOT_ROWS, "lg"]] as const) {
             const spec = l[k]!;
             const rows = flow(LIVE, placeInRows(LIVE, spec, l.chunks), spec.width, spec.gap);
             expect(Math.min(...rows.flat().map((x) => x.w)), k).toBeGreaterThan(spec.minWidth! - 12);
@@ -79,10 +79,17 @@ describe("写真を切らずに高さをそろえた段に組む", () => {
         expect(placeInRows([1.5], SPOT_ROWS.sp, [60])[0]).toMatchObject({ share: 1, px: 0 });
     });
 
+    it("「探す」のスマホ: 先頭が横長なら偶数枚でも大きく1枚、あとは1段に2枚か3枚（iOS の listRows）", () => {
+        const rowsIn = (frames: number[]) => flow(frames, placeInRows(frames, SEARCH_ROWS.sp, [60]), 390, 2).map((r) => r.length);
+        expect(rowsIn([1.5, 1.5, 1.5, 1.5, 0.67, 0.67, 0.67, 1.5, 0.67])[0]).toBe(1);
+        expect(rowsIn([1.5, 1.5, 1.5, 0.75, 0.75, 0.75])).toEqual([1, 2, 3]);
+        expect(rowsIn([0.75, 0.75, 0.75])).toEqual([3]);
+    });
+
     it("🔴 `sizes` は、その画面の幅で描かれる幅と合う", () => {
         /** 画面の幅 → 箱の幅（`next dev` を実ブラウザで開いて読んだ・2026-12-28） */
-        const search: [number, "sp" | "md" | "lg", number][] = [[320, "sp", 288], [390, "sp", 358], [640, "sp", 592], [768, "md", 720], [1023, "md", 975], [1024, "lg", 960], [1183, "lg", 1119], [1184, "lg", 1120], [1536, "lg", 1120]];
-        const spot: typeof search = [...search.slice(0, 5), [1024, "lg", 520], [1183, "lg", 679], [1184, "lg", 680], [1536, "lg", 680]];
+        const search: [number, "sp" | "md" | "lg", number][] = [[320, "sp", 320], [390, "sp", 390], [640, "sp", 640], [768, "md", 768], [1023, "md", 1023], [1024, "lg", 960], [1183, "lg", 1119], [1184, "lg", 1120], [1536, "lg", 1120]];
+        const spot: typeof search = [[320, "sp", 288], [390, "sp", 358], [640, "sp", 592], [768, "md", 720], [1023, "md", 975], [1024, "lg", 520], [1183, "lg", 679], [1184, "lg", 680], [1536, "lg", 680]];
         for (const [layout, table] of [[SEARCH_ROWS, search], [SPOT_ROWS, spot]] as const) {
             const cells = rowsOf(LIVE, layout);
             for (const [vw, k, box] of table) {

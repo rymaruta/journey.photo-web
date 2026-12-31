@@ -73,10 +73,10 @@ beforeEach(() => {
 /** 「あなた」からファイルを選んで下書きを開き、投稿ボタンまで進める */
 async function postStory() {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "story.jpg", { type: "image/jpeg" }));
-    const post = await screen.findByRole("button", { name: "投稿する" });
+    const post = await screen.findByRole("button", { name: "載せる" });
     await userEvent.click(post);
 }
 

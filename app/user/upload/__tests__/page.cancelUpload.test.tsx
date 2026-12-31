@@ -508,7 +508,7 @@ describe("アップロード中にやめる", () => {
         await userEvent.click(publish);
         // 送っている間は進みと「やめる」だけ。閉じる・投稿する・下書きは出さない
         expect(await screen.findByText("写真を送っています")).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /閉じる|投稿する|下書き|写真を外す/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /キャンセル|投稿する|下書き|写真を外す/ })).toBeNull();
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));
 
         await waitFor(() => expect(toasts()).toContain("info:送るのをやめました"));
@@ -564,7 +564,7 @@ describe("アップロード中にやめる", () => {
 
         render(<UploadPage />);
         // 取り込みは1枚ごとに 1.1 秒 待つので、既定の1秒では間に合わない
-        const publish = await screen.findByRole("button", { name: /2件投稿する/ }, { timeout: 5_000 });
+        const publish = await screen.findByRole("button", { name: /2枚を投稿する/ }, { timeout: 5_000 });
         await waitFor(() => expect(publish).not.toBeDisabled(), { timeout: 5_000 });
         await userEvent.click(publish);
         await waitFor(() => expect(finishSave, "1枚目の保存まで進んでいない").not.toBeNull());
@@ -597,7 +597,7 @@ describe("アップロード中にやめる", () => {
         });
 
         render(<UploadPage />);
-        const publish = await screen.findByRole("button", { name: /2件投稿する/ }, { timeout: 5_000 });
+        const publish = await screen.findByRole("button", { name: /2枚を投稿する/ }, { timeout: 5_000 });
         await waitFor(() => expect(publish).not.toBeDisabled(), { timeout: 5_000 });
         await userEvent.click(publish);
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));

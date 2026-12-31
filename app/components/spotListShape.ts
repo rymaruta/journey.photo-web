@@ -21,6 +21,8 @@ export type SpotTileItem = {
     name: string;
     /** 名前の下の行（場所か種類） */
     sub?: string;
+    /** 種類（神社、城など）。スマホの行の2行目だけに出す（県の頁） */
+    kind?: string;
     summary?: string;
     /** 季節の一文・撮り方のこつ。`label` は真鍮の頭の語（「秋」「撮り方」） */
     note?: { label: string; text: string };

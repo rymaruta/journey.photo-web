@@ -22,7 +22,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 // `ShareMenu` は必須の `contentType` を受け取って渡す（下で、必須のままなのを見る）
-const CT = /(?:["'](photo|spot|quiz|trip)["']|\bcontentType)\s*\)/;
+const CT = /(?:["'](photo|spot|quiz|trip|album)["']|\bcontentType)\s*\)/;
 
 describe("共有の呼び出しは、何を共有したかを渡している", () => {
     const calls: Array<{ file: string; line: string }> = [];

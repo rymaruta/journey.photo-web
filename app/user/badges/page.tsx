@@ -4,7 +4,7 @@
  * **自分のメダルの棚**と**名前の横の設定**（板 Badges_medals・2026-12-26。前の形は 2026-10-11 owner の決定）。
  *
  * - 「名前の横に飾る」——今のメダル。ボタンで名前の横の設定（`NameSideSheet`）
- * - 「手に入れたメダル」——3つの棚板に、持っているもの（「あと◯で銀」）とまだのもの（灰色）
+ * - 3つの棚板に、持っているもの（「あと◯で銀」）とまだのもの（灰色）。押すと取った日やもらい方（`MedalSheet`）
  *
  * 読むのは2本。`GET /user/profile`（名前の横の初期値。**生の値**から読む——`readNameSide` の注記）と
  * `GET /user/badges`（棚。開くたびにサーバーが数え直す）。**片方が落ちても、もう片方は出す**。
@@ -18,7 +18,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
-import { BTN_FILL } from "../../components/buttonStyles";
+import { BTN_FILL, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
 import { BackLink } from "../../components/formParts";
 import GuestNotice from "../../components/GuestNotice";
 import MedalIcon from "../../components/MedalIcon";
@@ -27,14 +27,16 @@ import { CARD } from "../../components/rowStyles";
 import SectionHead from "../../components/SectionHead";
 import { SPOT_FRAME } from "../../components/spotListShape";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
+import { useIsWide } from "../../../lib/hooks/useIsWide";
 import { useToast } from "../../../lib/hooks/useToast";
 import { ROUTES } from "../../../lib/routes";
 import { userFetch } from "../../../lib/utils/api";
 import { badgeImage, badgeLabel, sanitizeBadgeMap, type BadgeMap } from "../../../lib/data/badges";
 import {
     hasEarlyMemberQualification, ownShelf, readBadgeProgress, readNameSide,
-    type BadgeProgressMap, type NameSideProfile,
+    type BadgeProgressMap, type NameSideProfile, type ShelfItem,
 } from "../../../lib/data/badgeShelf";
+import MedalSheet from "./MedalSheet";
 import NamePreview from "./NamePreview";
 import NameSideSheet from "./NameSideSheet";
 
@@ -63,11 +65,15 @@ export default function BadgesPage() {
     const locale = rawLocale === "en" ? "en" : "ja";
     const en = locale === "en";
     const { showToast } = useToast();
+    const wide = useIsWide();
 
     const [profile, setProfile] = useState<Load<NameSideProfile>>({ state: "loading" });
     const [shelf, setShelf] = useState<Load<{ badges?: BadgeMap; progress: BadgeProgressMap }>>({ state: "loading" });
     const [sheetOpen, setSheetOpen] = useState(false);
     const openerRef = useRef<HTMLButtonElement | null>(null);
+    /** 棚で押したメダル */
+    const [picked, setPicked] = useState<ShelfItem | null>(null);
+    const [takingOff, setTakingOff] = useState(false);
 
     // 「読み込み中」に戻すのは押し直したときだけ（初回は初期値が読み込み中）。
     // 効果の中で同期に setState しない（react-hooks/set-state-in-effect）
@@ -100,7 +106,7 @@ export default function BadgesPage() {
         return () => ac.abort();
     }, [loading, isAuthenticated, loadProfile, loadShelf]);
 
-    const title = en ? "Medals" : "メダル";
+    const title = en ? "Badges" : "バッジ";
     if (!loading && !isAuthenticated) {
         return (
             <main className={SPOT_FRAME}>
@@ -126,13 +132,52 @@ export default function BadgesPage() {
     const open = { ref: openerRef, type: "button" as const, onClick: () => setSheetOpen(true), "aria-haspopup": "dialog" as const, "aria-expanded": sheetOpen, "data-testid": "name-side-open", style: { touchAction: "manipulation" as const } };
     const note = mine && marksNote(mine, en);
 
+    /** 飾っているメダルを、選ぶシートを開かずに外す（送るのは `displayBadge` だけ） */
+    const takeOff = async () => {
+        if (takingOff || !mine) return;
+        setTakingOff(true);
+        try {
+            const res = await userFetch("/user/profile", { method: "PUT", body: JSON.stringify({ displayBadge: null }) });
+            if (!res.ok) throw new Error(String(res.status));
+            const saved = readNameSide(await res.json().catch(() => null));
+            setProfile({ state: "ready", value: saved ? { ...saved, badges: saved.badges ?? mine.badges } : { ...mine, displayBadge: null } });
+            // 「外す」は消えるので、隣の「選ぶ」へ
+            openerRef.current?.focus();
+        } catch {
+            showToast(en ? "Couldn't take it off. Please try again later." : "外せませんでした。\n時間をおいてもう一度お試しください。", "error");
+        } finally {
+            setTakingOff(false);
+        }
+    };
+    const chosenName = mine?.displayBadge && current ? badgeLabel(mine.displayBadge, current.tier, locale) : null;
+    /** 飾っているメダルの絵。無ければ点線の丸 */
+    const art = (size: string) => (currentSrc
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={currentSrc} alt="" width={96} height={96} className={`shrink-0 ${size}`} />
+        : <span aria-hidden="true" className={`shrink-0 rounded-full border border-dashed border-white/30 ${size}`} />);
     const oneOnly = en ? "You can show one" : "飾れるのは1つです";
-    const card = (
-        <section aria-labelledby="badges-name-side" className={`${CARD} p-4 lg:p-5`} data-testid="name-side-card">
+    // スマホは横1行（iOS の `BadgeShelfView` の札）。印の設定は「変える」のシートの中
+    const card = !wide && mine ? (
+        <section aria-labelledby="badges-name-side" className={`${CARD} p-[14px]`} data-testid="name-side-card">
             <div className="flex items-center gap-3">
-                <h2 id="badges-name-side" className="m-0 flex-1 eyebrow eyebrow-line text-accent">{en ? "Next to your name" : "名前の横に飾る"}</h2>
-                {mine && <span className="lg:hidden text-xs text-text-3">{oneOnly}</span>}
+                {art("w-[52px] h-[52px]")}
+                <div className="min-w-0 flex-1" data-testid="name-side-current">
+                    <h2 id="badges-name-side" className="m-0 text-xs font-normal text-text-3">{en ? "Next to your name" : "名前の横に飾る"}</h2>
+                    <p className={`m-0 mt-0.5 text-[15px] leading-5 font-semibold [word-break:auto-phrase] ${chosenName ? "text-white" : "text-text-2"}`}>{chosenName ?? (en ? "Nothing chosen yet" : "まだ選んでいません")}</p>
+                </div>
+                <button {...open} style={{ ...INLINE_BTN_STYLE, ...open.style }} className={`${INLINE_BTN} ${INLINE_LINE} shrink-0`}>{current ? (en ? "Change" : "変える") : (en ? "Choose" : "選ぶ")}</button>
+                {chosenName && (
+                    <button type="button" onClick={() => void takeOff()} aria-disabled={takingOff || undefined} aria-label={en ? `Take off ${chosenName}` : `${chosenName}を外す`} style={{ touchAction: "manipulation" }}
+                            className="shrink-0 min-h-[44px] min-w-[44px] -mx-1 rounded text-[13px] text-text-2 transition hover:text-white aria-disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                        {en ? "Take off" : "外す"}
+                    </button>
+                )}
             </div>
+            {note && <p className="m-0 mt-2.5 text-xs text-text-3">{note}</p>}
+        </section>
+    ) : (
+        <section aria-labelledby="badges-name-side" className={`${CARD} p-4 lg:p-5`} data-testid="name-side-card">
+            <h2 id="badges-name-side" className="m-0 eyebrow eyebrow-line text-accent">{en ? "Next to your name" : "名前の横に飾る"}</h2>
             {profile.state === "loading" ? (
                 <LoadingState className="mt-4" locale={locale} bones={(
                     <div className="flex items-center gap-4">
@@ -148,31 +193,26 @@ export default function BadgesPage() {
                 </div>
             ) : (
                 <>
-                    <div className="mt-4 lg:mt-5 flex lg:flex-col items-center gap-4 lg:text-center">
-                        {currentSrc ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img src={currentSrc} alt="" width={96} height={96} className="shrink-0 w-16 h-16 lg:w-24 lg:h-24" />
-                        ) : (
-                            <span aria-hidden="true" className="shrink-0 w-16 h-16 lg:w-24 lg:h-24 rounded-full border border-dashed border-white/30" />
-                        )}
+                    <div className="mt-5 flex flex-col items-center gap-4 text-center">
+                        {art("w-24 h-24")}
                         <div className="min-w-0" data-testid="name-side-current">
                             <p className="m-0 text-base font-semibold text-white">
-                                {mine.displayBadge && current ? badgeLabel(mine.displayBadge, current.tier, locale) : (en ? "No medal chosen" : "飾るメダルを選んでいません")}
+                                {chosenName ?? (en ? "No medal chosen" : "飾るメダルを選んでいません")}
                             </p>
                             <p className="m-0 mt-0.5 text-sm text-text-2">
                                 {current ? (en ? "Shown next to your name" : "名前の横に出ています") : (en ? "Choose one to show next to your name" : "選ぶと、名前の横に出ます")}
                             </p>
                         </div>
                     </div>
-                    <div className="hidden lg:block mt-5 pt-4 border-t border-line">
+                    <div className="mt-5 pt-4 border-t border-line">
                         <p className="m-0 mb-2 text-xs text-text-3">{en ? "On your profile" : "プロフィールでの見え方"}</p>
                         <NamePreview profile={mine} side={mine} locale={locale} className="text-2xl" />
                     </div>
-                    <button {...open} className={`${BTN_FILL} mt-4 lg:mt-5 w-full bg-accent-fill text-ink transition hover:brightness-110 active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}>
+                    <button {...open} className={`${BTN_FILL} mt-5 w-full bg-accent-fill text-ink transition hover:brightness-110 active:scale-[0.98] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}>
                         {current ? (en ? "Change medal" : "飾るメダルを変える") : (en ? "Choose a medal" : "飾るメダルを選ぶ")}
                     </button>
-                    <p className="hidden lg:block m-0 mt-3 text-xs text-text-3 text-center">{oneOnly}</p>
-                    {note && <p className="m-0 mt-3 lg:mt-1 text-xs text-text-3 text-center">{note}</p>}
+                    <p className="m-0 mt-3 text-xs text-text-3 text-center">{oneOnly}</p>
+                    {note && <p className="m-0 mt-1 text-xs text-text-3 text-center">{note}</p>}
                 </>
             )}
         </section>
@@ -200,15 +240,11 @@ export default function BadgesPage() {
             </div>
         ) : (
             <section aria-labelledby="badges-shelf">
-                <SectionHead id="badges-shelf" className="mb-6"
-                    eyebrow={none ? (en ? "Coming up" : "これから") : (en ? "From your posts" : "投稿の記録")}
-                    title={none ? (en ? "Medals you can earn" : "手に入るメダル") : (en ? "Medals earned" : "手に入れたメダル")}
-                    action={(
-                        <span className="shrink-0 text-sm leading-7! text-text-2 tabular-nums" data-testid="badges-count">
-                            <span className={none ? "" : "font-semibold text-white"}>{ownedCount}</span> / {items.length}
-                        </span>
-                    )} />
-                <MedalShelf items={items} locale={locale} own />
+                {none ? (
+                    <SectionHead id="badges-shelf" className="mb-6" eyebrow={en ? "Coming up" : "これから"} title={en ? "Badges you can earn" : "手に入るバッジ"}
+                        action={<span className="shrink-0 text-sm leading-7! text-text-2 tabular-nums" data-testid="badges-count">{ownedCount} / {items.length}</span>} />
+                ) : <h2 id="badges-shelf" className="sr-only">{en ? "Your badges" : "手に入れたバッジ"}</h2>}
+                <MedalShelf items={items} locale={locale} own onPick={setPicked} />
             </section>
         );
 
@@ -219,32 +255,27 @@ export default function BadgesPage() {
             </BackLink>
             <header className="pt-2 lg:pt-0">
                 <h1 className="m-0 font-serif font-bold text-3xl lg:text-4xl text-white">{title}</h1>
-                {/* 0個のときは、下の空の文が同じ事を言う */}
-                {!none && (
-                    <p className="m-0 mt-2 max-w-[720px] text-sm lg:text-base text-text-2 [word-break:auto-phrase]">
-                        {(en
-                            ? ["Post photos to earn medals for how many you take and where you go.", "Most medals have four tiers: bronze, silver, gold and rainbow."]
-                            : ["写真を投稿すると、撮った数や行った場所に合わせてメダルが手に入ります。", "多くのメダルには、銅、銀、金、虹の4つの段があります。"]
-                        ).map((t) => <span key={t} className="lg:block">{t}{en ? " " : ""}</span>)}
-                    </p>
-                )}
             </header>
             {none ? (
                 <>
                     <EmptyState icon={MedalIcon} headingLevel={2} className="pt-8! pb-2!"
-                        title={en ? "No medals yet" : "まだメダルがありません"}
+                        title={en ? "No badges yet" : "まだバッジはありません"}
                         message={en ? "Post one photo to earn your first medal.\nPost more, and go more places, to earn the others." : "写真を1枚投稿すると、最初のメダルが手に入ります。\n撮った数や行った場所が増えると、\nほかのメダルも手に入ります。"}
                         action={{ label: en ? "Post a photo" : "写真を投稿する", href: ROUTES.UPLOAD }} />
                     {profile.state === "failed" ? <div className="mt-6">{card}</div> : noneRow && <div className="lg:max-w-[420px] lg:mx-auto">{noneRow}</div>}
                     <div className="mt-8 lg:mt-12">{shelfBody}</div>
                 </>
             ) : (
-                <div className="mt-6 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
+                <div className="mt-5 lg:mt-10 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12">
                     <div className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24">{card}</div>
-                    <div className="min-w-0 mt-10 lg:mt-0 lg:col-start-1 lg:row-start-1">{shelfBody}</div>
+                    <div className="min-w-0 mt-8 lg:mt-0 lg:col-start-1 lg:row-start-1">{shelfBody}</div>
                 </div>
             )}
 
+            {picked && shelf.state === "ready" && (
+                <MedalSheet item={picked} at={shelf.value.badges?.[picked.key]?.at} progress={shelf.value.progress[picked.key as keyof BadgeProgressMap]}
+                            locale={locale} onClose={() => setPicked(null)} />
+            )}
             {sheetOpen && mine && (
                 <NameSideSheet
                     profile={mine}

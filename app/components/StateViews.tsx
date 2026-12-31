@@ -54,7 +54,7 @@ export function StateMessage({ children }: { children: React.ReactNode }) {
 export const STATE_LAYOUT = "flex flex-col items-center justify-center gap-3 text-center w-full max-w-[420px] mx-auto px-6 py-14";
 
 export type StateAction =
-    | { label: string; href: string; onClick?: () => void }
+    | { label: string; href: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void }
     | { label: string; onClick: () => void; href?: undefined };
 
 /**
@@ -288,11 +288,16 @@ function Bones({ kind }: { kind: LoadingKind }) {
                 </>
             );
         case "photo":
-            // 写真1枚の頁: 写真（スマホは端から端）→ 題 → 撮影地 → 説明 → 人の行 → いいね → 3つの小ボタン。PC は右の列に文
+            // 写真1枚の頁: 写真（スマホは端から端）→ 印だけの操作の1行 → 題 → 撮影地 → 説明 → 人の行。PC は右の列に文
             return (
                 <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
-                    <div className={`${BONE} -mx-4 lg:mx-0 aspect-[4/3] lg:rounded-xl`} />
-                    <div className="pt-5 lg:pt-0">
+                    <div>
+                        <div className={`${BONE} -mx-4 lg:mx-0 aspect-[4/3] lg:rounded-xl`} />
+                        <div className="mt-1 flex h-[44px] items-center gap-6 lg:mt-2" data-testid="photo-bones-actions">
+                            {[0, 1, 2, 3].map((i) => <div key={i} className={`${BONE} h-6 w-6 rounded-full ${i === 2 ? "ml-auto" : ""}`} />)}
+                        </div>
+                    </div>
+                    <div className="pt-3 lg:pt-0">
                         <Bar w="62%" h={28} />
                         <div className="mt-[14px]"><Bar w="44%" /></div>
                         <div className="mt-[22px]"><Bar w="100%" /></div>
@@ -302,10 +307,6 @@ function Bones({ kind }: { kind: LoadingKind }) {
                             <div className={`${BONE} w-[40px] h-[40px] rounded-full flex-shrink-0`} />
                             <Lines a="96px" b="72px" className="flex-1" />
                             <div className={`${BONE} w-[96px] h-[36px] rounded-full flex-shrink-0`} />
-                        </div>
-                        <div className={`${BONE} mt-5 h-[50px] rounded-full`} />
-                        <div className="mt-3 flex gap-2">
-                            {[0, 1, 2].map((i) => <div key={i} className={`${BONE} h-[36px] flex-1 rounded-full`} />)}
                         </div>
                     </div>
                 </div>

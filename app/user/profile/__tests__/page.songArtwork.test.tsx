@@ -56,7 +56,7 @@ describe("プロフィール編集: 保存済みの曲のアートワーク", ()
         mockUserFetch.mockResolvedValue(ok({ userId: "u1", songs: [song(EVIL)] }));
         render(<ProfilePage />);
 
-        await screen.findByText("曲名");
+        await screen.findAllByText("曲名"); // 見本と、BGM の行
         expect(imgSrcs(), "許可していないホストを読み込んでいる").not.toContain(EVIL);
     });
 
@@ -64,7 +64,7 @@ describe("プロフィール編集: 保存済みの曲のアートワーク", ()
         mockUserFetch.mockResolvedValue(ok({ userId: "u1", songs: [song(GOOD)] }));
         render(<ProfilePage />);
 
-        await screen.findByText("曲名");
+        await screen.findAllByText("曲名"); // 見本と、BGM の行
         expect(imgSrcs(), "正当なアートワークまで消している").toContain(GOOD);
     });
 

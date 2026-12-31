@@ -286,6 +286,34 @@ describe("フォロワー／フォロー中の札と、行ごとの札", () => {
         expect(await screen.findByText("@tabibito_b")).toBeInTheDocument();
     });
 
+    it("名前か @ユーザー名の一部で探せる。札を切り替えても字は残り、当たらなければそう言う", async () => {
+        const user = userEvent.setup();
+        mockUserFetch.mockImplementation(async (url: string) => ({
+            ok: true, json: async () => String(url).endsWith("/followers")
+                ? { users: [{ id: "u9", name: "そら" }], total: 1 }
+                : { users: [{ id: "u2", name: "山田" }, { id: "u3", name: "霧", username: "Kiri_Photo" }], total: 80 },
+        }));
+        view();
+        const field = await screen.findByRole("searchbox", { name: "名前で探す" });
+        await user.type(field, "@kiri");
+        expect(screen.getByText("霧")).toBeInTheDocument();
+        expect(screen.queryByText("山田")).toBeNull();
+        // 全員は読めていないので、どこから探したかを言う
+        expect(screen.getByText("全 80 人のうち 2 人の中から探しています")).toBeInTheDocument();
+        await user.click(screen.getByRole("tab", { name: /フォロワー/ }));
+        expect(screen.getByRole("searchbox", { name: "名前で探す" })).toHaveValue("@kiri");
+        expect(screen.getByText("見つかりませんでした")).toBeInTheDocument();
+        await user.clear(screen.getByRole("searchbox", { name: "名前で探す" }));
+        expect(screen.getByText("そら")).toBeInTheDocument();
+    });
+
+    it("一覧が無い間と0人のときは、探す欄を出さない", async () => {
+        listOk([]);
+        view();
+        await screen.findByText("まだ誰もフォローしていません");
+        expect(screen.queryByRole("searchbox")).toBeNull();
+    });
+
     it("片方だけ失敗しても、もう一方は出る。失敗した側には「もう一度」を置く", async () => {
         mockUserFetch.mockImplementation(async (path: string) =>
             String(path).endsWith("/followers")

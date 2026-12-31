@@ -137,13 +137,15 @@ describe("アップロード: サーバーの上限を入力にも入れる", ()
 
     it("カテゴリは maxLength=100", async () => {
         await withOnePhoto();
+        fireEvent.click(await screen.findByRole("button", { name: /^詳しい設定/ }));
+        fireEvent.click(screen.getByRole("button", { name: /^カテゴリ/ }));
         const el = await screen.findByLabelText(/^カテゴリ（/);
         expect(el.getAttribute("maxlength")).toBe("100");
     });
 
     it("タイトルは maxLength=200", async () => {
         await withOnePhoto();
-        const el = await screen.findByLabelText(/枚目のタイトル/);
+        const el = await screen.findByLabelText(/枚目の題/);
         expect(el.getAttribute("maxlength")).toBe("200");
     });
 

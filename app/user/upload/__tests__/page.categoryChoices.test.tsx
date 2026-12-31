@@ -74,6 +74,8 @@ async function pickOne() {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
     await screen.findByText(/選んだ写真すべてに付きます/);
+    await userEvent.click(screen.getByRole("button", { name: /^詳しい設定/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^カテゴリ/ }));
 }
 
 const chip = (c: string) => screen.getByRole("switch", { name: `カテゴリ: ${c}` });
@@ -97,6 +99,12 @@ describe("アップロード画面: カテゴリを選ぶ", () => {
         await userEvent.click(chip("食べ物"));
         expect(field().value, "押しても欄に入っていない").toBe("食べ物");
         expect(chip("食べ物")).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("畳んだ札の右にも、選んだカテゴリを出す", async () => {
+        await pickOne();
+        await userEvent.click(chip("食べ物"));
+        expect(screen.getByRole("button", { name: /^詳しい設定/ })).toHaveTextContent("食べ物");
     });
 
     it("別のチップを押すと置き換わる（カテゴリは1つ）", async () => {

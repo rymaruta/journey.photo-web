@@ -36,6 +36,11 @@ describe("ToastContainer - ヘッダーと重ならない配置の回帰ガー�
         expect(root.style.bottom, "safe-area を空けていない").toContain("safe-area-inset-bottom");
     });
 
+    it("タブの上に貼り付く帯があれば、その高さのぶん上へ出す", () => {
+        const { container } = render(<ToastContainer />);
+        expect((container.firstElementChild as HTMLElement).style.bottom).toContain("var(--post-bar-h, 0px)");
+    });
+
     it("コンテナ自体はクリックを透過する（空き領域がヘッダー操作を奪わない）", () => {
         const { container } = render(<ToastContainer />);
         const root = container.firstElementChild as HTMLElement;

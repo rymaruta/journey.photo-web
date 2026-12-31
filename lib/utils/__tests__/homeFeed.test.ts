@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Photo } from "@/lib/data/photos";
-import { recommendedOrder } from "../homeFeed";
+import { recommendedOrder, suggestedPeople } from "../homeFeed";
 
 const p = (id: string, over: Partial<Photo> = {}): Photo =>
     ({ id, src: "", title: id, category: "travel", tags: [], ...over } as Photo);
@@ -41,5 +41,23 @@ describe("recommendedOrder（iOS の HomeFeed.arrange(.recommended) と同じ）
         const input = [p("a", { likes: 1 }), p("b", { likes: 2 })];
         recommendedOrder(input);
         expect(ids(input)).toEqual(["a", "b"]);
+    });
+});
+
+describe("suggestedPeople（おすすめの人）", () => {
+    it("新しい写真を3枚までと、いちばん新しい写真の撮影地を添える。数は全部を数え、除く人と非公開の写真は入れない", () => {
+        const day = (n: number) => `2026-03-0${n}T00:00:00Z`;
+        const people = suggestedPeople([
+            p("a1", { userId: "A", displayName: "Aさん", location: "京都", createdAt: day(1) }),
+            p("a4", { userId: "A", displayName: "Aさん", location: "金沢", createdAt: day(4) }),
+            p("a2", { userId: "A", displayName: "Aさん", createdAt: day(2) }),
+            p("a3", { userId: "A", displayName: "Aさん", createdAt: day(3) }),
+            p("a5", { userId: "A", displayName: "Aさん", createdAt: day(5), published: false }),
+            p("b1", { userId: "B", displayName: "Bさん", createdAt: day(9) }),
+            p("me", { userId: "me", displayName: "自分", createdAt: day(9) }),
+        ], new Set(["me"]));
+        expect(people.map((x) => [x.userId, x.count, x.location, ids(x.photos)])).toEqual([
+            ["A", 4, "金沢", ["a4", "a3", "a2"]], ["B", 1, "", ["b1"]],
+        ]);
     });
 });

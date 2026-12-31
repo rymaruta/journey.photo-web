@@ -15,8 +15,8 @@ export function EditBones({ locale = "ja" }: { locale?: string }) {
             <div className="h-14 lg:h-16" />
             <div className={`${PAGE_BOX} pt-5 lg:pt-0`}><h1 className={POST_H1}>{locale === "en" ? "Edit photo" : "写真を編集"}</h1></div>
             <div aria-hidden="true" className="mt-5 lg:mx-auto lg:mt-10 lg:grid lg:max-w-[1184px] lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16 lg:px-8">
-                <div className="aspect-[4/3] bg-surface-4 lg:rounded-xl" />
-                <div className="mt-10 px-4 sm:px-6 lg:mt-0 lg:px-0 flex flex-col gap-4">
+                <div className="mx-4 h-[140px] w-[112px] rounded-field bg-surface-4 sm:mx-6 lg:mx-0 lg:aspect-[4/3] lg:h-auto lg:w-auto lg:rounded-xl" />
+                <div className="mt-4 px-4 sm:px-6 lg:mt-0 lg:px-0 flex flex-col gap-4">
                     <div className="h-6 w-2/5 rounded-sm bg-surface-4" />
                     <div className="h-12 rounded-field bg-surface-4" />
                     <div className="h-28 rounded-field bg-surface-4" />

@@ -42,7 +42,8 @@ import { EmptyState, ErrorState } from "../components/StateViews";
  *  - PC は左に写真と出典、右に題と名前と操作（`head` は頁が静的な HTML に入れる題と使い方）
  */
 
-type Decision = { card: SwipeCard; choice: "want" | "skip"; added: boolean };
+/** `failed` は、サーバーが受け取れなかった「行きたい」（挟む札の数に入れない） */
+type Decision = { card: SwipeCard; choice: "want" | "skip"; added: boolean; failed?: boolean };
 type Load = { state: "loading" } | { state: "failed" } | { state: "ready"; cards: SwipeCard[] };
 
 const THRESHOLD = 110;
@@ -104,7 +105,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
 
     const current = deck && deck[decisions.length] ? deck[decisions.length] : null;
     const upcoming = deck && deck[decisions.length + 1] ? deck[decisions.length + 1] : null;
-    const wants = decisions.filter((d) => d.choice === "want").length;
+    const wants = decisions.filter((d) => d.choice === "want" && !d.failed).length;
     const paused = current !== null && showsSwipePause(decisions.length, wants, continuedAt);
     /** 行きたい場所の数（一覧と、この画面で入れられた分）。一覧が読めないときは出さない（0 と言い切らない） */
     const wishCount = saved.failed ? null : dedupeSavedKeys([
@@ -112,7 +113,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
     ]).length;
     // 挟む札の主ボタン。ログインしていない人は新規登録を主にし、ログインは下の文字のリンク
     // （札 journey.photo-ios#630、2026-11-15 判断。本番の会員は約7人で、ここに来る人の多くは未登録）
-    const pauseHref = isAuthenticated ? ROUTES.SAVED_SPOTS_MAP : signupBenefitsSignupHref(ROUTES.SWIPE, "swipe");
+    const pauseHref = isAuthenticated ? ROUTES.SAVED_SPOTS : signupBenefitsSignupHref(ROUTES.SWIPE, "swipe");
 
     /**
      * ログイン中の「行きたい」で、まだサーバーの答えを待っている札（slug → 入れられたか）。
@@ -151,6 +152,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
                     void request.then((ok) => {
                         if (pendingAdds.current.get(card.slug) === request) pendingAdds.current.delete(card.slug);
                         if (!ok) {
+                            setDecisions((d) => d.map((x) => (x.card.slug === card.slug && x.choice === "want" ? { ...x, failed: true } : x)));
                             // 札はもう先へ進んでいるので、どこを入れられなかったかを名前で言う
                             showToast(en ? `Couldn't add ${card.name} to Want to go` : `${card.name}を行きたい場所に入れられませんでした`, "error", 6000, undefined, undefined,
                                 en ? "Check your connection, then add it again from the spot's page." : "通信を確かめて、観光スポットのページから入れ直してください。");
@@ -346,13 +348,17 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
                             <div className={`${BOX} !bg-surface-4 motion-safe:animate-pulse`} role="status" aria-label={en ? "Loading" : "読み込み中"} data-testid="swipe-loading" />
                         ) : paused ? (
                             <div key={`pause-${decisions.length}`} className={`${BOX} p-6 lg:p-10 flex flex-col justify-center gap-3 cursor-grab`} {...drag} data-testid="swipe-pause">
-                                <MapIcon aria-hidden="true" className="text-accent" style={{ width: 28, height: 28 }} />
+                                {isAuthenticated
+                                    ? <CheckIcon aria-hidden="true" className="text-accent" style={{ width: 28, height: 28 }} />
+                                    : <MapIcon aria-hidden="true" className="text-accent" style={{ width: 28, height: 28 }} />}
                                 <h2 className="m-0 font-serif font-bold text-white text-[22px] leading-[28px] lg:text-[26px] lg:leading-[32px]">
-                                    {en ? `See your ${wants} place${wants === 1 ? "" : "s"} on a map and in a trip` : lines(`選んだ ${wants}か所を、`, "地図と旅行プランで")}
+                                    {isAuthenticated
+                                        ? (en ? `Your ${wants} place${wants === 1 ? " is" : "s are"} in Want to go` : lines(`選んだ${wants}か所を`, "行きたい場所に入れました"))
+                                        : (en ? `See your ${wants} place${wants === 1 ? "" : "s"} on a map and in a trip` : lines(`選んだ${wants}か所を`, "地図と旅行プランで見る"))}
                                 </h2>
                                 <p className="m-0 text-text-2 text-[13px] leading-[18px] lg:text-[15px] lg:leading-[22px]">
                                     {isAuthenticated
-                                        ? (en ? "They're in your saved places." : lines("行きたい場所に入っています。", "地図で並べて見られます。"))
+                                        ? (en ? "Find them any time in Want to go on My Page." : lines("マイページの「行きたい場所」で、", "いつでも見られます"))
                                         : (en ? "They're in your saved places on this device. Sign in to see them on a map." : lines("この端末の行きたい場所に入っています。", "ログインすると、地図で並べて見られます。"))}
                                 </p>
                             </div>
@@ -404,7 +410,7 @@ export default function SwipeClient({ head }: { head?: React.ReactNode }) {
                         {/* 写真の無い札の主ボタン＝真鍮の塗りに墨 */}
                         <Link href={pauseHref} prefetch={false} data-testid="swipe-pause-action"
                               className={`${BTN_FILL} ${focus} bg-accent-fill text-ink inline-flex items-center justify-center no-underline hover:brightness-110`}>
-                            {isAuthenticated ? (en ? "See on map" : "地図で見る") : (en ? "Sign up to see" : "新規登録して見る")}
+                            {isAuthenticated ? (en ? "See your list" : "行きたい場所を見る") : (en ? "Sign up to see" : "新規登録して見る")}
                         </Link>
                         <button type="button" onClick={() => choose("skip")} className={`${BTN_LINE} ${focus} hover:bg-white/5`} data-testid="swipe-continue">
                             {en ? "Keep swiping" : "続けて選ぶ"}

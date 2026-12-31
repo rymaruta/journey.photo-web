@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 // サーバーは超えた分を**黙って切る**（`sanitizeText` / `sanitizeTitle`）。
 // 上限を告げる文言も入力の制限も無かったので、保存は成功したように見えて、
@@ -39,11 +39,12 @@ beforeEach(() => {
 
 describe("/user/edit: サーバーの上限を入力にも入れる", () => {
     it.each([
-        ["タイトル", "200"],
+        ["題", "200"],
         ["撮影地", "200"],
         ["カテゴリ（1つ）", "100"],
     ])("%s は maxLength=%s", async (label, max) => {
         render(<EditPage />);
+        if (label.startsWith("カテゴリ")) fireEvent.click(await screen.findByRole("button", { name: /^詳しい設定/ }));
         const el = await screen.findByLabelText(label).catch(() => null)
             ?? await waitFor(() => {
                 const found = screen.getByText(label).parentElement?.querySelector("input");

@@ -48,9 +48,10 @@ const GalleryPageClient = (await import("../GalleryPageClient")).default;
 
 /**
  * 2026-10-31 束 1 S1・S2: さがすのカテゴリとタグのチップは**何かを探している間だけ**出る（iOS の `isDiscovering`）。
- * 対象の「写真」を選んで、チップの出る状態にしてから見る
+ * 検索欄を押すと出る対象の「写真」を選んで、チップの出る状態にしてから見る
  */
 function showChips() {
+    fireEvent.click(screen.getByRole("searchbox"));
     fireEvent.click(screen.getByRole("button", { name: "写真" }));
 }
 

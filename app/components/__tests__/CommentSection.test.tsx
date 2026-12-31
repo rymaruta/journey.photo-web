@@ -62,7 +62,7 @@ beforeEach(() => {
 async function typeAndSend(text: string) {
     render(<CommentSection photoId="p1" locale="ja" />);
     await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());
-    fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: text } });
+    fireEvent.change(screen.getByPlaceholderText("コメントを書く"), { target: { value: text } });
     fireEvent.click(screen.getByRole("button", { name: "送信する" }));
 }
 
@@ -85,7 +85,7 @@ describe("CommentSection: 断られた理由の表示", () => {
         // 送れなかった知らせは、数秒で消えるトーストではなく入力欄の上に残す（2026-12-26）
         expect((await screen.findByTestId("comment-send-error")).textContent).toContain("同じ写真へのコメントは10件までです");
         expect(mockShowToast).not.toHaveBeenCalled();
-        expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value, "書いた文が消えた").toBe("11件目");
+        expect((screen.getByPlaceholderText("コメントを書く") as HTMLTextAreaElement).value, "書いた文が消えた").toBe("11件目");
     });
 
     it("2回目に1回目の文言を出さない（別の理由には別の文言）", async () => {
@@ -115,10 +115,10 @@ describe("CommentSection: 断られた理由の表示", () => {
         let done!: (v: unknown) => void;
         mockUserFetch.mockImplementation(() => new Promise((r) => { done = r; }));
         await typeAndSend("いいね");
-        fireEvent.keyDown(screen.getByPlaceholderText("コメントを追加…"), { key: "Enter", ctrlKey: true });
+        fireEvent.keyDown(screen.getByPlaceholderText("コメントを書く"), { key: "Enter", ctrlKey: true });
         await waitFor(() => expect(done).toBeTruthy());
         done({ ok: true, json: async () => ({ comment: { id: "c1", uid: "me", name: "私", text: "いいね", t: "2026-08-20T00:00:00Z" } }) });
-        await waitFor(() => expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value).toBe(""));
+        await waitFor(() => expect((screen.getByPlaceholderText("コメントを書く") as HTMLTextAreaElement).value).toBe(""));
         expect(screen.queryByTestId("comment-send-error")).toBeNull();
     });
 
@@ -132,7 +132,7 @@ describe("CommentSection: 断られた理由の表示", () => {
 
         await waitFor(() => expect(screen.getByText("いいね")).toBeInTheDocument());
         expect(mockShowToast).not.toHaveBeenCalled();
-        expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value).toBe("");
+        expect((screen.getByPlaceholderText("コメントを書く") as HTMLTextAreaElement).value).toBe("");
     });
 });
 
@@ -173,7 +173,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         const status = screen.getByTestId("comment-posted-status");
         expect(status.getAttribute("aria-live")).toBe("polite");
         expect(status.textContent).toBe("");
-        fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "送った" } });
+        fireEvent.change(screen.getByPlaceholderText("コメントを書く"), { target: { value: "送った" } });
         fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await waitFor(() => expect(status.textContent).toBe("コメントを送りました"));
         // 並びは新しい順のまま（先頭が送った1件）
@@ -191,7 +191,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         mockUserFetch.mockResolvedValue(posted("new", "送った"));
         render(<CommentSection photoId="p1" locale="en" />);
         await screen.findByText("前からある");
-        fireEvent.change(screen.getByPlaceholderText("Add a comment…"), { target: { value: "送った" } });
+        fireEvent.change(screen.getByPlaceholderText("Write a comment"), { target: { value: "送った" } });
         fireEvent.click(screen.getByRole("button", { name: "Post" }));
         await waitFor(() => expect(screen.getByTestId("comment-posted-status").textContent).toBe("Comment posted"));
         // スクロールは描画後の useEffect で起きる。文が先に見える瞬間があるので、記録が入るまで待つ（2026-11-06）
@@ -204,7 +204,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
         mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<CommentSection photoId="p1" locale="ja" />);
         await screen.findByText("前からある");
-        fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "x" } });
+        fireEvent.change(screen.getByPlaceholderText("コメントを書く"), { target: { value: "x" } });
         fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await screen.findByTestId("comment-send-error");
         expect(scrolled).toHaveLength(0);
@@ -212,7 +212,7 @@ describe("CommentSection: 送ったコメントを見せる", () => {
     });
 });
 
-// 取得の失敗が「まだコメントがありません」と同じ見た目だった（SW-b2）。
+// 取得の失敗が「まだコメントはありません」と同じ見た目だった（SW-b2）。
 // 付いているコメントが消えたように見える。失敗は失敗と伝えて再試行を出す。
 describe("CommentSection: 一覧の取得失敗", () => {
     it("失敗は0件表示と混ぜず、再読み込みで立て直す", async () => {
@@ -225,7 +225,7 @@ describe("CommentSection: 一覧の取得失敗", () => {
         render(<CommentSection photoId="p1" locale="ja" />);
 
         expect(await screen.findByText(/コメントを読み込めませんでした/)).toBeInTheDocument();
-        expect(screen.queryByText(/まだコメントがありません/)).toBeNull();
+        expect(screen.queryByText(/まだコメントはありません/)).toBeNull();
 
         fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByText("きれい")).toBeInTheDocument();
@@ -243,7 +243,7 @@ describe("CommentSection: 失敗表示中の投稿", () => {
         render(<CommentSection photoId="p1" locale="ja" />);
         expect(await screen.findByText(/コメントを読み込めませんでした/)).toBeInTheDocument();
 
-        fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "投稿できた" } });
+        fireEvent.change(screen.getByPlaceholderText("コメントを書く"), { target: { value: "投稿できた" } });
         fireEvent.click(screen.getByRole("button", { name: "送信する" }));
 
         expect(await screen.findByText("投稿できた")).toBeInTheDocument();
@@ -435,7 +435,7 @@ describe("CommentSection: 変換中の送信", () => {
     async function typeAndKey(text: string, key: Record<string, unknown>) {
         render(<CommentSection photoId="p1" locale="ja" />);
         await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalled());
-        const box = screen.getByPlaceholderText("コメントを追加…");
+        const box = screen.getByPlaceholderText("コメントを書く");
         fireEvent.change(box, { target: { value: text } });
         fireEvent.keyDown(box, { key: "Enter", ctrlKey: true, ...key });
     }
@@ -478,25 +478,25 @@ describe("CommentSection: 変換中の送信", () => {
 //
 // 行のふるいを足したとき `?? []` にしたので、`items` が配列でなくても
 // `count` はサーバー値がそのまま入る——見出し「コメント 3」＋本文
-// 「まだコメントがありません。最初のひとことを。」が同時に出る。
+// 「まだコメントはありません」が同時に出る。
 // `loadError` の分岐は既にあるのに通っていなかった。
 describe("CommentSection: 応答の形がおかしいとき", () => {
     it.each([
         ["items が配列でない", { items: { a: 1 }, count: 3 }],
         ["items が無い", { count: 3 }],
-    ])("%s なら『まだコメントがありません』と混ぜない", async (_name, body) => {
+    ])("%s なら『まだコメントはありません』と混ぜない", async (_name, body) => {
         mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => body });
         render(<CommentSection photoId="p1" locale="ja" />);
         expect(await screen.findByText(/読み込めませんでした|失敗/),
             "0件と同じ見た目になっている").toBeInTheDocument();
-        expect(screen.queryByText(/まだコメントがありません/)).toBeNull();
+        expect(screen.queryByText(/まだコメントはありません/)).toBeNull();
     });
 
     // 正常系: 本当に0件なら今までどおり
-    it("本当に0件なら『まだコメントがありません』", async () => {
+    it("本当に0件なら『まだコメントはありません』", async () => {
         mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ items: [], count: 0 }) });
         render(<CommentSection photoId="p1" locale="ja" />);
-        expect(await screen.findByText(/まだコメントがありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/まだコメントはありません/)).toBeInTheDocument();
     });
 });
 
@@ -519,6 +519,6 @@ describe("CommentSection: セッションが切れていたとき", () => {
         mockUserFetch.mockRejectedValue(new Error(AUTH_REQUIRED_MESSAGE));
         await typeAndSend("いいね");
         await waitFor(() => expect(mockShowToast).toHaveBeenCalled());
-        expect((screen.getByPlaceholderText("コメントを追加…") as HTMLTextAreaElement).value).toBe("いいね");
+        expect((screen.getByPlaceholderText("コメントを書く") as HTMLTextAreaElement).value).toBe("いいね");
     });
 });

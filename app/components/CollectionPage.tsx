@@ -77,7 +77,7 @@ export default async function CollectionPage({ type, slug }: { type: CollectionT
         <>
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(galleryData) }} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(breadcrumbData) }} />
-            <CollectionPageClient photos={gridPhotos} heading={heading} description={description} breadcrumb={breadcrumb} type={type} related={related} nearby={gridNearby} />
+            <CollectionPageClient photos={gridPhotos} heading={heading} description={description} breadcrumb={breadcrumb} type={type} shareUrl={pageUrl} related={related} nearby={gridNearby} />
         </>
     );
 }

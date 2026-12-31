@@ -57,6 +57,9 @@ import { userPublicFetch } from "../../../lib/utils/api";
 import SpotAutoNotice from "./SpotAutoNotice";
 import PhotoSongSection from "./PhotoSongSection";
 import PhotoTripSection from "./PhotoTripSection";
+import PhotoPlaceRows, { placeSharesSpotName } from "./PhotoPlaceRows";
+import { authorShelf, authorShelfText, type AuthorShelf } from "@/lib/utils/authorPhotos";
+import { exifSettingsParts } from "@/lib/utils/exifDisplay";
 import { SpotLineRows, type SpotRow } from "../../components/SpotRows";
 import InspiredByLine from "../../components/InspiredByLine";
 import { inspiredSourceFor, type InspiredLink } from "@/lib/utils/inspired";
@@ -71,7 +74,7 @@ import { PHOTO_COLUMNS, guessPhotoColumns, pickPhotoColumns, type PhotoColumns }
 import { EmptyState, LoadingState, ErrorState, RetryButton } from "@/app/components/StateViews";
 import OfflineBand from "@/app/components/OfflineBand";
 import { CARD } from "@/app/components/rowStyles";
-import { BTN_FILL, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "@/app/components/buttonStyles";
+import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "@/app/components/buttonStyles";
 import SignUpBenefits from "@/app/components/SignUpBenefits";
 
 // **全画面は押したときに読む**（写真ページの最初の JS に載せない。検索の着地点で、
@@ -83,20 +86,20 @@ const subscribeNever = () => () => {};
 /** カテゴリ・タグのチップ（共通の寸法 `CHIP_SIZE`・当たり 44） */
 const CHIP_CLASS = `${CHIP_HIT} inline-flex items-center gap-1.5 rounded-full no-underline ${CHIP_OFF} transition-colors`;
 
+/** 作者の行のすぐ下に並べる写真の数（iOS の `AuthorMorePhotos.limit`） */
+const AUTHOR_TOP = 4;
 /** 写真を押した／引いたの境目（px）。これより動いたら「送った」で、全画面は開かない */
 const HERO_TAP_SLOP = 10;
 
 /** 頁の幅。スマホは写真が端まで、PC は 1184（中身 1120） */
 const PAGE = "relative min-h-screen text-white bg-bg max-w-2xl lg:max-w-[1184px] mx-auto w-full lg:px-8 pb-8";
 const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
-/** 操作の段の線の小さいボタン（コメント、保存する、共有する） */
-const SUB_ACTION = `${INLINE_BTN} ${INLINE_LINE} flex-auto gap-1.5`;
-/** 左右の余白は 10 まで詰める（幅 360 で3つの印が押しつぶされて消えた）。広い画面では `flex-auto` が伸ばすので見た目は同じ */
-const SUB_ACTION_STYLE = { ...INLINE_BTN_STYLE, paddingLeft: "10px", paddingRight: "10px" } as const;
-/** 操作の印。360 より狭い画面では字だけにする（字は減らさない） */
-const SUB_ICON = "h-4 w-4 flex-shrink-0 max-[359px]:hidden";
-/** 写真を送る線の丸（44） */
-const STEP_BTN = `inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 transition-colors ${FOCUS}`;
+/** 操作の段の印のボタン（印 24・数 15・当たり 44・左右 6。並びを外へ 6 出して、印の端を本文の端にそろえる） */
+const BAR_BTN = `inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-[5px] rounded-md px-1.5 text-base text-white tabular-nums hover:text-white/80 transition-colors disabled:opacity-60 ${FOCUS}`;
+const BAR_BTN_STYLE = { touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } as const;
+const BAR_ICON = "h-6 w-6 flex-shrink-0";
+/** 写真を送る線の丸（44）。スマホでは普段は見せない */
+const STEP_BTN = `max-lg:not-focus-visible:sr-only inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full ring-1 ring-inset ring-line-strong text-white hover:bg-white/10 transition-colors ${FOCUS}`;
 
 /**
  * 写真の上の行（板 Photo_detail の2・2026-12-26）: 左に「戻る」、右に「その他」。写真の上には何も重ねない。
@@ -373,6 +376,8 @@ type PhotoPageClientProps = {
     initialPhoto?: Photo;
     // ビルド時にサーバで計算した回遊リンク。クライアント取得完了までのSSR/初期表示に使う
     initialRelated?: RelatedSets;
+    /** 撮った人の写真の枚数と撮った所（ビルド時の値。一覧を取り直したら数え直す） */
+    initialAuthorShelf?: AuthorShelf | null;
     /**
      * この写真が指す公式スポット（**サーバー側で解いたもの**）。
      * 🔴 **画面から台帳を読まない**——`content/spots.json` の全文が写真ページのチャンクに載る
@@ -404,7 +409,7 @@ type PhotoPageClientProps = {
     single?: boolean;
 };
 
-export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null, single = false }: PhotoPageClientProps) {
+export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, initialAuthorShelf = null, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null, single = false }: PhotoPageClientProps) {
     usePlaceTable();
     const { locale, labels } = useLocale();
     const [extractedExif, setExtractedExif] = useState<ExtractedExif | null>(null);
@@ -539,13 +544,15 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         return [
             {
                 src: photo.src, srcAvif: photo.srcAvif, blurDataURL: photo.blurDataURL,
+                // 全画面の小さい写真の列だけが読む（`PhotoViewer`）
+                thumbSrc: photo.thumbSrc, thumbSm: photo.thumbSm, thumbAvif: photo.thumbAvif, thumbSmAvif: photo.thumbSmAvif,
                 width: photo.width, height: photo.height,
             },
             // **壊れた要素は落とす**（本番のデータは何でもありうる。ここで
             // 落ちると写真ページが丸ごとエラーカードになる）
             ...(photo.extraImages ?? []).filter((i) => typeof i?.src === "string" && !!i.src),
         ];
-    }, [photo?.src, photo?.srcAvif, photo?.blurDataURL, photo?.width, photo?.height, photo?.extraImages]);
+    }, [photo?.src, photo?.srcAvif, photo?.blurDataURL, photo?.thumbSrc, photo?.thumbSm, photo?.thumbAvif, photo?.thumbSmAvif, photo?.width, photo?.height, photo?.extraImages]);
     const [shown, setShown] = useState(0);
     /** 写真を全画面で見ている（`PhotoViewer`）。開いている間の送りは `shown` を共有する */
     const [viewerOpen, setViewerOpen] = useState(false);
@@ -693,6 +700,11 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
             nearby: nearbyPhotos(photo, allPhotos, 8),
         };
     }, [photo, allPhotos, initialRelated]);
+    // 作者の行の下に4枚、残りは下の節へ（内部リンクは減らさない）
+    const authorTop = related.author.slice(0, AUTHOR_TOP);
+    const authorRest = related.author.slice(AUTHOR_TOP);
+    const shelf = useMemo(() => (photo && allPhotos.length > 1 ? authorShelf(photo, allPhotos) : initialAuthorShelf),
+        [photo, allPhotos, initialAuthorShelf]);
 
     // PC の2列の組み方。静的な HTML は見積もりで描き、描いたあとに左右の高さを測って違っていたら直す
     // （高さは組み方で変わらないので、行ったり来たりしない）
@@ -775,8 +787,12 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const locationText = typeof photo.location === "string" ? photo.location : "";
     // 題の下と「撮影地」の札と関連の題に出す撮影地（名前と県・市だけ。住所の全文は出さない）
     const place = placeNameAndRegion(locationText);
-    // 観光スポットが引けたら、名前も県と市も台帳のものを出す（札の行き先と同じ名前にそろえる）
-    const shownPlace = spotLink ? { name: spotLink.name, region: spotLink.region } : place;
+    const placeSlug = place.name ? slugify(locationText, "location") : "";
+    const placeHref = placeSlug ? collectionPath("location", placeSlug) : null;
+    const placeRows = (place.name ? 1 : 0) + (spotLink && !placeSharesSpotName(place.name, spotLink.name) ? 1 : 0);
+    const authorFallbackAlt = photo.displayName
+        ? (locale === "en" ? `Photo by ${photo.displayName}` : `${photo.displayName}さんの写真`)
+        : undefined;
     // **題が無い写真の見出し。** 題は空にできる（`api-user/src/upload.ts` は
     // 空なら `title` の欄ごと持たない）ので、題をそのまま見出しに入れるだけだと
     // **中身の無い見出し**になる——読み上げは「見出し」とだけ言い、検索の
@@ -882,10 +898,10 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const chipCount = (hasCategory ? 1 : 0) + (photo.tags?.length ?? 0);
     const storedCamera = dedupeCameraName(photo.exif?.camera);
     const hasRelated = !!(related.prev || related.next) || (!daily && nearbySpots.length > 0)
-        || related.author.length > 0 || related.location.length > 0 || related.nearby.length > 0;
+        || authorRest.length > 0 || related.location.length > 0 || related.nearby.length > 0;
     const columnPlan = measured?.plan ?? guessPhotoColumns({
         width: photo.width, height: photo.height, title: titleText || fallbackHeading, paragraphs,
-        hasPlace: !!shownPlace.name, hasCredit: !!(photo.photographer || photo.license), hasInspired: !!inspired,
+        placeRows, hasAuthorMore: authorTop.length > 0, hasCredit: !!(photo.photographer || photo.license), hasInspired: !!inspired,
         chips: chipCount, hasSong,
     });
     const columns = PHOTO_COLUMNS[columnPlan];
@@ -937,9 +953,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbData).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }}
                 />
             )}
-            {/* 並び（HTML もこの順。板 Photo_detail・2026-12-26）: 戻るとその他 → 写真 → 題、撮影地、説明、撮った人、操作 →
+            {/* 並び（HTML もこの順。板 Photo_detail・2026-12-26）: 戻るとその他 → 写真 → 操作 → 題、撮影地、説明、撮った人、その人の写真 →
                 コメント → 撮影地 → 撮影情報 → カテゴリとタグ → 曲 → ほかの写真と場所 → 登録の案内。
-                PC は左に写真とカテゴリと曲とコメント、右に題からの情報（組み方は `lib/utils/photoPageColumns.ts`） */}
+                PC は左に写真と操作、カテゴリと曲、コメント、右に題からの情報（組み方は `lib/utils/photoPageColumns.ts`） */}
             <main className={PAGE}>
             <BackRow locale={locale}>
                 <MoreMenu
@@ -1015,46 +1031,93 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 )}
                 </div>
 
-                {/* 複数枚の送り。写真の上に重ねず、写真の下の1行に置く */}
-                {images.length > 1 && (
-                    <div className="flex items-center justify-between gap-3 px-4 pt-3 lg:px-0" data-testid="photo-pager">
-                        <button type="button" onClick={() => setShown((i) => (i - 1 + images.length) % images.length)}
-                                aria-label={locale === "en" ? "Previous photo" : "前の写真"} className={STEP_BTN} style={{ touchAction: "manipulation" }}>
-                            <ChevronLeftIcon aria-hidden="true" className="h-5 w-5" />
+                {/* 操作の段（iOS の `socialBar`）。写真のすぐ下に印だけの1行: 左 いいね、コメント、中央 送りの点、右 保存、共有。
+                    塗りも枠も無い。数は 0 より大きいときだけ */}
+                <div className="relative mx-[10px] flex flex-wrap items-center pt-1 lg:-mx-1.5 lg:pt-2" data-testid="photo-actions">
+                    <div className="flex flex-1 items-center gap-1">
+                        <button
+                            type="button"
+                            onClick={handleLike}
+                            disabled={likePending}
+                            aria-pressed={isFav}
+                            aria-label={likeCount > 0
+                                ? (locale === "en" ? `Like (${likeCount.toLocaleString()})` : `いいねする ${likeCount.toLocaleString()}件`)
+                                : (locale === "en" ? "Like" : "いいねする")}
+                            className={BAR_BTN}
+                            style={BAR_BTN_STYLE}
+                            data-testid="photo-like"
+                        >
+                            {isFav ? <HeartIcon aria-hidden="true" className={BAR_ICON} /> : <HeartIconOutline aria-hidden="true" className={BAR_ICON} />}
+                            {likeCount > 0 && <span>{likeCount.toLocaleString()}</span>}
                         </button>
-                        <span aria-hidden="true" className="flex min-w-0 flex-wrap items-center justify-center gap-x-3 gap-y-1">
-                            <span className="flex flex-wrap justify-center gap-[6px]" data-testid="photo-page-dots">
+                        <button
+                            type="button"
+                            onClick={() => commentsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" })}
+                            aria-label={commentCount > 0
+                                ? (locale === "en" ? `Comments (${commentCount.toLocaleString()})` : `コメント ${commentCount.toLocaleString()}件`)
+                                : (locale === "en" ? "Comments" : "コメント")}
+                            className={BAR_BTN}
+                            style={BAR_BTN_STYLE}
+                            data-testid="photo-go-comments"
+                        >
+                            <ChatBubbleOvalLeftIcon aria-hidden="true" className={BAR_ICON} />
+                            {commentCount > 0 && <span>{commentCount.toLocaleString()}</span>}
+                        </button>
+                    </div>
+                    {/* 複数枚の送り。スマホは横に払って送るので点だけ（前後のボタンは読み上げとキーボードのために残し、
+                        フォーカスが当たったら見せる）。点が多いと印とぶつかるので、スマホでは上の行に分ける */}
+                    {images.length > 1 && (
+                        <div className={`flex items-center justify-center gap-2 lg:gap-3 ${images.length > 5 ? "max-lg:-order-1 max-lg:basis-full" : ""}`} data-testid="photo-pager">
+                            <button type="button" onClick={() => setShown((i) => (i - 1 + images.length) % images.length)}
+                                    aria-label={locale === "en" ? "Previous photo" : "前の写真"} className={STEP_BTN} style={{ touchAction: "manipulation" }}>
+                                <ChevronLeftIcon aria-hidden="true" className="h-5 w-5" />
+                            </button>
+                            <span aria-hidden="true" className="flex justify-center gap-[6px]" data-testid="photo-page-dots">
                                 {images.map((_, i) => (
                                     <span key={i} className={`block h-1.5 w-1.5 rounded-full ${i === shown ? "bg-white" : "bg-white/40"}`} />
                                 ))}
                             </span>
-                            <span className="text-sm text-text-2 tabular-nums" data-testid="photo-headline">
-                                {locale === "en" ? `${shown + 1}/${images.length}` : `${shown + 1}/${images.length}枚`}
-                            </span>
-                        </span>
-                        <button type="button" onClick={() => setShown((i) => (i + 1) % images.length)}
-                                aria-label={locale === "en" ? "Next photo" : "次の写真"} className={STEP_BTN} style={{ touchAction: "manipulation" }}>
-                            <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                            <button type="button" onClick={() => setShown((i) => (i + 1) % images.length)}
+                                    aria-label={locale === "en" ? "Next photo" : "次の写真"} className={STEP_BTN} style={{ touchAction: "manipulation" }}>
+                                <ChevronRightIcon aria-hidden="true" className="h-5 w-5" />
+                            </button>
+                            {/* 点と「1/3枚」は飾り。送った結果はここで1回だけ伝わる */}
+                            <p className="sr-only" aria-live="polite">
+                                {locale === "en" ? `Photo ${shown + 1} of ${images.length}` : `${images.length}枚中 ${shown + 1}枚目`}
+                            </p>
+                        </div>
+                    )}
+                    <div className="flex flex-1 items-center justify-end gap-1">
+                        <button
+                            type="button"
+                            onClick={handleSave}
+                            aria-pressed={saved}
+                            aria-disabled={savePending || undefined}
+                            aria-label={locale === "en" ? "Save" : "保存する"}
+                            className={BAR_BTN}
+                            style={BAR_BTN_STYLE}
+                            data-testid="photo-save"
+                        >
+                            {saved ? <BookmarkSolidIcon aria-hidden="true" className={BAR_ICON} /> : <BookmarkIcon aria-hidden="true" className={BAR_ICON} />}
                         </button>
-                        {/* 点と「1/3枚」は飾り。送った結果はここで1回だけ伝わる */}
-                        <p className="sr-only" aria-live="polite">
-                            {locale === "en" ? `Photo ${shown + 1} of ${images.length}` : `${images.length}枚中 ${shown + 1}枚目`}
-                        </p>
+                        <button type="button" onClick={handleShare} aria-label={locale === "en" ? "Share" : "共有する"}
+                                className={BAR_BTN} style={BAR_BTN_STYLE} data-testid="photo-share">
+                            <ArrowUpOnSquareIcon aria-hidden="true" className={BAR_ICON} />
+                        </button>
                     </div>
-                )}
+                </div>
             </div>
 
-            <div ref={infoCellRef} className={`self-start min-w-0 px-4 pt-5 lg:px-0 lg:pt-0 lg:col-start-2 ${columns.info}`} data-testid="photo-details">
-                <h1 className="m-0 font-serif text-3xl font-bold break-words">{titleText || fallbackHeading}</h1>
-                {shownPlace.name && (
-                    <p className="m-0 mt-2 flex items-start gap-1.5 text-sm text-text-2" data-testid="photo-place">
-                        <MapPinIcon aria-hidden="true" className="mt-px h-4 w-4 flex-shrink-0" />
-                        <span className="flex min-w-0 flex-wrap gap-x-[6px]">
-                            <span className="break-words">{shownPlace.name}</span>
-                            {shownPlace.region && <span className="text-text-3">{shownPlace.region}</span>}
+            <div ref={infoCellRef} className={`self-start min-w-0 px-4 pt-3 lg:px-0 lg:pt-0 lg:col-start-2 ${columns.info}`} data-testid="photo-details">
+                <div className="flex items-baseline justify-between gap-3">
+                    <h1 className="m-0 min-w-0 flex-1 font-serif text-3xl font-bold break-words">{titleText || fallbackHeading}</h1>
+                    {images.length > 1 && (
+                        <span aria-hidden="true" className="flex-shrink-0 text-sm text-text-3 tabular-nums" data-testid="photo-headline">
+                            {locale === "en" ? `${shown + 1}/${images.length}` : `${shown + 1}/${images.length}枚`}
                         </span>
-                    </p>
-                )}
+                    )}
+                </div>
+                <PhotoPlaceRows place={place} placeHref={daily ? null : placeHref} placeSlug={placeSlug} spot={spotLink ?? null} locale={lang} />
 
                 {/* 自動の結びつけ（撮った本人だけ・journey.photo-ios#425）。撮影地の行のすぐ下に「外す」の札を置く */}
                 {isOwnPhoto && autoActive && spotAuto && (
@@ -1136,58 +1199,27 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     </div>
                 )}
 
+                {/* 撮った人のほかの写真を4枚（iOS の `AuthorMorePhotosSection`）。残りは下の節 */}
+                <RelatedPhotos
+                    id="photo-author-photos-heading"
+                    testId="photo-author-more"
+                    className="mt-3"
+                    title={photo.displayName
+                        ? (locale === "en" ? `More from ${photo.displayName}` : `${photo.displayName}さんのほかの写真`)
+                        : (locale === "en" ? "More photos" : "ほかの写真")}
+                    photos={authorTop}
+                    locale={lang}
+                    side
+                    more={photo.userId ? { href: ROUTES.USER_PROFILE(photo.userId), label: locale === "en" ? "See all" : "すべて見る" } : undefined}
+                    note={shelf ? authorShelfText(shelf, lang) : undefined}
+                    fallbackAlt={authorFallbackAlt}
+                />
+
                 {/* 「この写真を見て撮影」。元の写真が公開の一覧に居るときだけ出る */}
                 {inspired && <div className="mt-4"><InspiredByLine source={inspired} locale={locale} /></div>}
+            </div>{/* /photo-details（題から撮った人まで） */}
 
-                {/* 操作の段。**塗りは「いいねする」1つだけ**（板 Photo_detail の1）。押したあとは線の「いいね済み」。
-                    数は 0 より大きいときだけ */}
-                <div className="mt-5" data-testid="photo-actions">
-                    <button
-                        type="button"
-                        onClick={handleLike}
-                        disabled={likePending}
-                        aria-pressed={isFav}
-                        className={`flex w-full items-center justify-center gap-2 transition disabled:opacity-60 ${BTN_FILL} ${isFav ? "ring-1 ring-inset ring-line-strong text-white hover:bg-white/5" : "bg-primary text-ink hover:brightness-110"} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}
-                        style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
-                        data-testid="photo-like"
-                    >
-                        {isFav ? <HeartIcon aria-hidden="true" className="h-5 w-5" /> : <HeartIconOutline aria-hidden="true" className="h-5 w-5" />}
-                        <span>{isFav ? (locale === "en" ? "Liked" : "いいね済み") : (locale === "en" ? "Like" : "いいねする")}</span>
-                        {likeCount > 0 && <span className="font-normal tabular-nums">{likeCount.toLocaleString()}</span>}
-                    </button>
-                    <div className="mt-3 flex gap-2">
-                        <button
-                            type="button"
-                            onClick={() => commentsRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" })}
-                            className={SUB_ACTION}
-                            style={SUB_ACTION_STYLE}
-                            data-testid="photo-go-comments"
-                        >
-                            <ChatBubbleOvalLeftIcon aria-hidden="true" className={SUB_ICON} />
-                            {locale === "en" ? "Comments" : "コメント"}
-                            {commentCount > 0 && <span className="font-normal text-text-2 tabular-nums">{commentCount.toLocaleString()}</span>}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleSave}
-                            aria-pressed={saved}
-                            aria-disabled={savePending || undefined}
-                            className={SUB_ACTION}
-                            style={SUB_ACTION_STYLE}
-                            data-testid="photo-save"
-                        >
-                            {saved ? <BookmarkSolidIcon aria-hidden="true" className={SUB_ICON} /> : <BookmarkIcon aria-hidden="true" className={SUB_ICON} />}
-                            {saved ? (locale === "en" ? "Saved" : "保存済み") : (locale === "en" ? "Save" : "保存する")}
-                        </button>
-                        <button type="button" onClick={handleShare} className={SUB_ACTION} style={SUB_ACTION_STYLE} data-testid="photo-share">
-                            <ArrowUpOnSquareIcon aria-hidden="true" className={SUB_ICON} />
-                            {locale === "en" ? "Share" : "共有する"}
-                        </button>
-                    </div>
-                </div>
-            </div>{/* /photo-details（題から操作の段まで） */}
-
-            {/* **コメントは操作の段のすぐ後**（2026-11-15 owner 判断・札 journey.photo-ios#625。読んでから書くまでを遠くしない）。
+            {/* **コメントは題からの情報のすぐ後**（2026-11-15 owner 判断・札 journey.photo-ios#625。読んでから書くまでを遠くしない）。
                 操作の段の「コメント」を押したらここへ送る。サイトの帯は画面の上に留まるので、その高さぶん手前で止める */}
             <section ref={commentsRef} aria-labelledby="photo-comments-heading"
                      className={`self-start min-w-0 px-4 pt-10 lg:px-0 lg:col-start-1 ${columns.comments}`}
@@ -1212,7 +1244,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 {!daily && <PhotoTripSection
                     spot={spotLink ?? null}
                     place={place}
-                    placeHref={place.name ? collectionPath("location", slugify(locationText, "location")) : null}
+                    placeHref={placeHref}
                     mapHref={mapHash ? `${ROUTES.MAP}${mapHash}` : null}
                     directionsTo={directionsTarget(photo, spotLink?.coords)}
                     zone={photoLightZone(spotLink?.coords, spotTimeZone)}
@@ -1283,8 +1315,8 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                         距離は出さない（写真の場所を割り出させない） */}
                     {!daily && nearbySpots.length > 0 && (
                         <section aria-labelledby="photo-nearby-spots-heading" className="min-w-0 lg:order-3" data-testid="photo-nearby-spots">
-                            <div className="mb-4 flex min-h-[44px] items-center">
-                                <h2 id="photo-nearby-spots-heading" className="m-0 font-serif text-2xl font-bold">
+                            <div className="mb-2.5 flex min-h-[44px] items-center">
+                                <h2 id="photo-nearby-spots-heading" className="m-0 font-serif text-[18px] leading-6 font-bold">
                                     {locale === "en" ? "Photo spots nearby" : "近くの観光スポット"}
                                 </h2>
                             </div>
@@ -1292,16 +1324,16 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                         </section>
                     )}
                     <RelatedPhotos
-                        id="photo-author-photos-heading"
+                        id="photo-author-rest-heading"
+                        testId="photo-author-rest"
                         className="lg:order-4"
+                        headingAs="p"
                         title={photo.displayName
-                            ? (locale === "en" ? `More from ${photo.displayName}` : `${photo.displayName}さんのほかの写真`)
-                            : (locale === "en" ? "More photos" : "ほかの写真")}
-                        photos={related.author}
+                            ? (locale === "en" ? `Even more from ${photo.displayName}` : `${photo.displayName}さんの写真の続き`)
+                            : (locale === "en" ? "Even more photos" : "写真の続き")}
+                        photos={authorRest}
                         locale={lang}
-                        fallbackAlt={photo.displayName
-                            ? (locale === "en" ? `Photo by ${photo.displayName}` : `${photo.displayName}さんの写真`)
-                            : undefined}
+                        fallbackAlt={authorFallbackAlt}
                     />
                     <RelatedPhotos
                         id="photo-place-photos-heading"
@@ -1347,6 +1379,10 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     onIndexChange={setShown}
                     altFor={(i) => (i === 0 ? altText : `${altText}（${i + 1}/${images.length}）`)}
                     title={titleText || fallbackHeading}
+                    // 題の代わりに撮影地を出している写真では、同じ名前をくり返さない
+                    place={titleText ? place.name || spotLink?.name : undefined}
+                    settings={exifSettingsParts(mergedExif)}
+                    onShare={() => void handleShare()}
                     liked={isFav}
                     likeCount={likeCount}
                     likePending={likePending}

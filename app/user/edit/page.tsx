@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, LockClosedIcon, MapPinIcon, PhotoIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { CalendarIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ClockIcon, EyeIcon, LockClosedIcon, MapPinIcon, PhotoIcon, TrashIcon } from "@heroicons/react/24/outline";
 import type { Photo } from "@/lib/data/photos";
 import { sourceStoryIdOf, findOwnStory, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
@@ -41,7 +41,7 @@ import { PAGE_BOX } from "../../components/spotListShape";
 import SectionHead from "../../components/SectionHead";
 import SendError from "../../components/SendError";
 import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
-import { CategoryField, TagField, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, HELP_CLASS } from "../../components/PostFields";
+import { CategoryField, FieldHead, FoldRow, TagField, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, HELP_CLASS } from "../../components/PostFields";
 import { useIsWide } from "../../../lib/hooks/useIsWide";
 import { readAudience, type Audience } from "../../../lib/utils/audience";
 import { TAGS_MAX, TAG_LEN_MAX, descToText, describeOverLimit, isEnglishOnly, mergeLocalizedDescription, mergeLocalizedTitle, titleToText } from "./fields";
@@ -538,6 +538,9 @@ function EditContent() {
 
     /** PC の題の行（「保存する」を持つ）が画面から出たか。出たら低い1行を貼り付ける */
     const wide = useIsWide();
+    /** スマホ: 切り出す範囲と「詳しい設定」は畳んでおく */
+    const [cropOpen, setCropOpen] = useState(false);
+    const [detailsOpen, setDetailsOpen] = useState(false);
     const [stuck, setStuck] = useState(false);
     const watchRef = useRef<IntersectionObserver | null>(null);
     const headRef = useCallback((el: HTMLDivElement | null) => {
@@ -616,18 +619,20 @@ function EditContent() {
         </p>
     ));
 
-    const photoBlock = photo.src && (
-        <div>
-            {/* 写真に載せるのは白い枠だけ。字と操作は下に出す。
-                原本ではなくサムネを掴ませる（位置は割合で持つので結果は同じ。原本は数MB） */}
-            <div className="overflow-hidden lg:rounded-xl">
+    // 原本ではなくサムネを掴ませる（位置は割合で持つので結果は同じ。原本は数MB）
+    const photoSrc = photo.src && (photo.thumbSrc || photo.src);
+    const onPhotoError = (el: HTMLImageElement) => { setImageError(true); void dropCachedPhoto(el.currentSrc || el.src); };
+    const cropPicker = photoSrc && (
+        <>
+            {/* 写真に載せるのは白い枠だけ。字と操作は下に出す */}
+            <div className="overflow-hidden rounded-xl">
                 <CropFramePicker
                     key={shownSrc}
-                    src={publicImageUrl(photo.thumbSrc || photo.src)}
+                    src={publicImageUrl(photoSrc)}
                     label={isJa ? "小さく切って出すときの範囲。白い枠を動かして決められます" : "The area kept when the photo is cropped small. Drag the white frame to choose it"}
                     focalPoint={focalPoint ?? undefined}
                     onChange={setFocalPoint}
-                    onLoadError={(el) => { setImageError(true); void dropCachedPhoto(el.currentSrc || el.src); }}
+                    onLoadError={onPhotoError}
                     // 取れなかったときに枠ごと消えないよう、高さを取っておく（どの写真を触っているかが分からなくなる）
                     fallback={
                         <div className="w-full h-40 flex flex-col items-center justify-center gap-2 bg-surface text-text-2">
@@ -637,115 +642,159 @@ function EditContent() {
                     }
                 />
             </div>
-            <div className={PHOTO_SIDE}>
-                {!imageError && (
-                    <div className="mt-2 flex items-center justify-between gap-4 min-h-[44px]">
-                        <p className="m-0 text-xs leading-4 text-text-3">
-                            {isJa ? <>小さく切って出すときは、白い枠の中が出ます。<br className="lg:hidden" />写真を動かして決められます。</>
-                                : "When the photo is cropped small, what's inside the white frame is shown. Drag the photo to choose it."}
-                        </p>
-                        {/* 0.5 を入れず「持たない」に戻す（持たない写真と同じ形にしておく）。動かしていなければ出さない */}
-                        {focalPoint && (
-                            <button type="button" onClick={() => setFocalPoint(null)} className={`flex-none text-sm ${textBtn}`} style={{ touchAction: "manipulation" }}>
-                                {isJa ? "中央に戻す" : "Reset to center"}
-                            </button>
-                        )}
-                    </div>
-                )}
-                {exifSummary.length > 0 && (
-                    <div className="mt-2 text-xs leading-4 text-text-3">
-                        <p className="m-0 text-text-2">{isJa ? "撮影情報（自動）" : "Photo info (automatic)"}</p>
-                        {/* 項目の途中（「2026 / 年10月」）で折らない */}
-                        <p className="m-0 flex flex-wrap gap-x-3">{exifSummary.map((v) => <span key={v} className="min-w-0 break-words">{v}</span>)}</p>
-                    </div>
-                )}
-                {/* 消して投稿し直すと URL、いいね、コメント、投稿日、アルバムが全部消える。中身だけ入れ替える。
-                    入力欄は `sr-only` で置く（`display:none` だとキーボードだけで選べない） */}
-                <div className="mt-4">
-                    <input
-                        id="replace-photo"
-                        type="file"
-                        accept="image/*"
-                        className="peer sr-only"
-                        disabled={replacing}
-                        onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            // 値を空にしないと、同じファイルをもう一度選んだときに `change` が来ない
-                            e.target.value = "";
-                            if (f) void replacePhoto(f);
-                        }}
-                    />
-                    <label htmlFor="replace-photo"
-                           className={`inline-flex items-center justify-center gap-2 ${BTN_LINE} transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${replacing ? "opacity-50 cursor-default" : "hover:bg-white/10 cursor-pointer"}`}
-                           style={{ touchAction: "manipulation" }}>
-                        <PhotoIcon className="w-5 h-5" aria-hidden="true" />
-                        {replacing ? (isJa ? "差し替えています…" : "Replacing…") : (isJa ? "写真を差し替える" : "Replace photo")}
-                    </label>
-                    <p className={HELP_CLASS}>
-                        {isJa
-                            ? `${daily ? "ひとこと" : "タイトル、説明"}、いいね、コメントはそのまま残ります。撮影情報と撮影日は新しい写真から読み直します。位置情報は、送る前に端末で取り除きます。`
-                            : `The ${daily ? "caption" : "title, description"}, likes and comments stay. Photo info and the date are re-read from the new photo. Location data is removed on your device before upload.`}
+            {!imageError && (
+                <div className="mt-2 flex items-center justify-between gap-4 min-h-[44px]">
+                    <p className="m-0 text-xs leading-4 text-text-3">
+                        {isJa ? <>小さく切って出すときは、白い枠の中が出ます。<br className="lg:hidden" />写真を動かして決められます。</>
+                            : "When the photo is cropped small, what's inside the white frame is shown. Drag the photo to choose it."}
                     </p>
+                    {/* 0.5 を入れず「持たない」に戻す（持たない写真と同じ形にしておく）。動かしていなければ出さない */}
+                    {focalPoint && (
+                        <button type="button" onClick={() => setFocalPoint(null)} className={`flex-none text-sm ${textBtn}`} style={{ touchAction: "manipulation" }}>
+                            {isJa ? "中央に戻す" : "Reset to center"}
+                        </button>
+                    )}
                 </div>
-            </div>
+            )}
+        </>
+    );
+    const exifBlock = exifSummary.length > 0 && (
+        <div className="mt-2 text-xs leading-4 text-text-3">
+            <p className="m-0 text-text-2">{isJa ? "撮影情報（自動）" : "Photo info (automatic)"}</p>
+            {/* 項目の途中（「2026 / 年10月」）で折らない */}
+            <p className="m-0 flex flex-wrap gap-x-3">{exifSummary.map((v) => <span key={v} className="min-w-0 break-words">{v}</span>)}</p>
         </div>
     );
-
-    const wordsBlock = (
-        <section aria-labelledby="edit-words" className={photo.src ? "mt-10 lg:mt-0" : undefined}>
-            <SectionHead id="edit-words" eyebrow={isJa ? "写真のこと" : "About the photo"} title={daily ? (isJa ? "ひとことと撮影日" : "Caption and date") : isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
-            <div className="flex flex-col gap-4">
-                {!daily && <PostField id="edit-title" label={isJa ? "タイトル" : "Title"}>
-                    {isEnglishOnly(photo.title, true) && (
-                        <EnglishOnlyNote>{isJa
-                            ? "この写真は英語のタイトルしか持っていません。この欄の文字はそのまま日本語タイトルとして保存されます。"
-                            : "This photo only has an English title. What you see here will be saved as the Japanese title."}</EnglishOnlyNote>
+    /* 消して投稿し直すと URL、いいね、コメント、投稿日、アルバムが全部消える。中身だけ入れ替える。
+       入力欄は `sr-only` で置く（`display:none` だとキーボードだけで選べない） */
+    const replaceBlock = (
+        <div>
+            <input
+                id="replace-photo"
+                type="file"
+                accept="image/*"
+                className="peer sr-only"
+                disabled={replacing}
+                onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    // 値を空にしないと、同じファイルをもう一度選んだときに `change` が来ない
+                    e.target.value = "";
+                    if (f) void replacePhoto(f);
+                }}
+            />
+            <label htmlFor="replace-photo"
+                   className={`inline-flex items-center justify-center gap-2 ${BTN_LINE} transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${replacing ? "opacity-50 cursor-default" : "hover:bg-white/10 cursor-pointer"}`}
+                   style={{ touchAction: "manipulation" }}>
+                <PhotoIcon className="w-5 h-5" aria-hidden="true" />
+                {replacing ? (isJa ? "差し替えています…" : "Replacing…") : (isJa ? "写真を差し替える" : "Replace photo")}
+            </label>
+            <p className={HELP_CLASS}>
+                {isJa
+                    ? `${daily ? "ひとこと" : "題、説明"}、いいね、コメントはそのまま残ります。撮影情報と撮影日は新しい写真から読み直します。位置情報は、送る前に端末で取り除きます。`
+                    : `The ${daily ? "caption" : "title, description"}, likes and comments stay. Photo info and the date are re-read from the new photo. Location data is removed on your device before upload.`}
+            </p>
+        </div>
+    );
+    const photoBlock = photoSrc && (wide ? (
+        <div>{cropPicker}{exifBlock}<div className="mt-4">{replaceBlock}</div></div>
+    ) : (
+        <div className="px-4 sm:px-6">
+            <div className="flex items-center gap-3.5">
+                {/* 切り出しの結果がそのまま見える（枠を動かすと、ここも動く） */}
+                <div data-testid="edit-thumb" className="flex-none flex h-[140px] w-[112px] items-center justify-center overflow-hidden rounded-field bg-surface-2">
+                    {imageError ? <PhotoIcon aria-hidden="true" className="w-8 h-8 text-text-3" /> : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={publicImageUrl(photoSrc)} alt="" className="h-full w-full object-cover" onError={(e) => onPhotoError(e.currentTarget)}
+                             style={focalPoint ? { objectPosition: `${focalPoint.x * 100}% ${focalPoint.y * 100}%` } : undefined} />
                     )}
-                    <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX}
-                           className={POST_FIELD_CLASS} style={POST_FIELD_STYLE} />
-                </PostField>}
-                <PostField id="edit-description" label={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "説明" : "Description"} error={descOver}
-                           help={isJa ? "改行すると段落になります。" : "A line break starts a new paragraph."}>
-                    {isEnglishOnly(photo.description) && (
-                        <EnglishOnlyNote>{isJa
-                            ? "この写真は英語の説明しか持っていません。この欄の文字はそのまま日本語の説明として保存されます。"
-                            : "This photo only has an English description. What you see here will be saved as the Japanese description."}</EnglishOnlyNote>
-                    )}
-                    <textarea id="edit-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
-                              aria-invalid={descOver ? true : undefined}
-                              aria-describedby={descOver ? "edit-description-error" : "edit-description-help"}
-                              className={POST_AREA_CLASS.replace("resize-none", "resize-y block")} style={POST_FIELD_STYLE} />
-                </PostField>
-                <div className="grid gap-4 lg:grid-cols-2 [&>div]:min-w-0">
-                    {!daily && <PostField id="edit-location" label={isJa ? "撮影地" : "Place"}>
-                        <div className={ICON_FIELD}>
-                            <MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
-                            <input id="edit-location" type="text" value={location}
-                                   // 地名を変えたら候補を捨てる（「福岡」の候補を、「京都」に直したあとに押せてしまう）
-                                   onChange={(e) => { setLocation(e.target.value); setPlaceResults(null); }}
-                                   maxLength={LOCATION_MAX} list="own-locations" className={ICON_FIELD_INPUT} style={POST_FIELD_STYLE} />
-                        </div>
-                        {/* 前に使った値を候補に出す（選ばずに自由入力もできる） */}
-                        <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
-                    </PostField>}
-                    <PostField id="edit-date" label={isJa ? "撮影日" : "Date taken"}>
-                        <div className={ICON_FIELD}>
-                            <CalendarIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
-                            {/* カレンダーの選択肢を絞るだけ（打てば範囲外も入る）。断るのはサーバー（`dateWasRejected`） */}
-                            <input id="edit-date" type="date" min={PHOTO_DATE_MIN} max={todayForDateInput()} value={date}
-                                   onChange={(e) => setDate(e.target.value)} className={ICON_FIELD_INPUT} style={POST_FIELD_STYLE} />
-                        </div>
-                    </PostField>
                 </div>
+                <div className="min-w-0 flex-1">{replaceBlock}</div>
+            </div>
+            {imageError ? <p className="m-0 mt-2 text-sm text-text-2">{isJa ? "画像を読み込めません" : "Couldn't load image"}</p> : (
+                <button type="button" onClick={() => setCropOpen((v) => !v)} aria-expanded={cropOpen}
+                        className={`mt-1 inline-flex items-center gap-1 min-h-[44px] rounded text-sm text-text-2 hover:text-white transition-colors ${FOCUS_RING}`}
+                        style={{ touchAction: "manipulation" }}>
+                    {isJa ? "切り出す範囲を決める" : "Choose the cropped area"}
+                    <ChevronDownIcon aria-hidden="true" className={`w-4 h-4 transition-transform motion-reduce:transition-none ${cropOpen ? "rotate-180" : ""}`} />
+                </button>
+            )}
+            {cropOpen && !imageError && cropPicker}
+            {exifBlock}
+        </div>
+    ));
+
+    const titleField = !daily && (
+        <PostField id="edit-title" label={isJa ? "題" : "Title"} count={title.length} max={TITLE_MAX}>
+            {isEnglishOnly(photo.title, true) && (
+                <EnglishOnlyNote>{isJa
+                    ? "この写真は英語の題しか持っていません。この欄の文字はそのまま日本語の題として保存されます。"
+                    : "This photo only has an English title. What you see here will be saved as the Japanese title."}</EnglishOnlyNote>
+            )}
+            <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX}
+                   placeholder={isJa ? "例: 高屋神社の雲海" : "e.g. Sea of clouds at Takaya"}
+                   className={POST_FIELD_CLASS} style={POST_FIELD_STYLE} />
+        </PostField>
+    );
+    const descriptionField = (
+        <PostField id="edit-description" label={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "説明" : "Description"} error={descOver}
+                   help={isJa ? "改行すると段落になります。" : "A line break starts a new paragraph."}>
+            {isEnglishOnly(photo.description) && (
+                <EnglishOnlyNote>{isJa
+                    ? "この写真は英語の説明しか持っていません。この欄の文字はそのまま日本語の説明として保存されます。"
+                    : "This photo only has an English description. What you see here will be saved as the Japanese description."}</EnglishOnlyNote>
+            )}
+            <textarea id="edit-description" placeholder={daily ? undefined : isJa ? "どんな写真ですか" : "What is this photo about?"} value={description} onChange={(e) => setDescription(e.target.value)} rows={4}
+                      aria-invalid={descOver ? true : undefined}
+                      aria-describedby={descOver ? "edit-description-error" : "edit-description-help"}
+                      className={POST_AREA_CLASS.replace("resize-none", "resize-y block")} style={POST_FIELD_STYLE} />
+        </PostField>
+    );
+    const placeField = !daily && (
+        <PostField id="edit-location" label={isJa ? "撮影地" : "Place"}>
+            <div className={ICON_FIELD}>
+                <MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
+                <input id="edit-location" type="text" value={location}
+                       // 地名を変えたら候補を捨てる（「福岡」の候補を、「京都」に直したあとに押せてしまう）
+                       onChange={(e) => { setLocation(e.target.value); setPlaceResults(null); }}
+                       maxLength={LOCATION_MAX} list="own-locations" className={ICON_FIELD_INPUT} style={POST_FIELD_STYLE} />
+            </div>
+            {/* 前に使った値を候補に出す（選ばずに自由入力もできる） */}
+            <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
+        </PostField>
+    );
+    const dateField = (
+        <PostField id="edit-date" label={isJa ? "撮影日" : "Date taken"}>
+            <div className={ICON_FIELD}>
+                <CalendarIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
+                {/* カレンダーの選択肢を絞るだけ（打てば範囲外も入る）。断るのはサーバー（`dateWasRejected`） */}
+                <input id="edit-date" type="date" min={PHOTO_DATE_MIN} max={todayForDateInput()} value={date}
+                       onChange={(e) => setDate(e.target.value)} className={ICON_FIELD_INPUT} style={POST_FIELD_STYLE} />
+            </div>
+        </PostField>
+    );
+    const wordsBlock = (
+        <section aria-labelledby="edit-words" className={photo.src ? "mt-4 lg:mt-0" : undefined}>
+            <FieldHead wide={wide} id="edit-words" eyebrow={isJa ? "写真のこと" : "About the photo"} title={daily ? (isJa ? "ひとことと撮影日" : "Caption and date") : isJa ? "題と説明" : "Title and description"} className="mb-4" />
+            <div className="flex flex-col gap-4">
+                {wide ? <>{titleField}{descriptionField}<div className="grid gap-4 grid-cols-2 [&>div]:min-w-0">{placeField}{dateField}</div></>
+                    : <>{placeField}{titleField}{descriptionField}{dateField}</>}
             </div>
         </section>
     );
 
+    const categoryField = <CategoryField id="edit-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} locale={lang} />;
     const tagsBlock = (
-        <section aria-labelledby="edit-find" className="mt-10 lg:mt-16">
-            <SectionHead id="edit-find" eyebrow={isJa ? "見つけてもらう" : "Get found"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="mb-4" />
-            <div className="flex flex-col gap-6">
-                <CategoryField id="edit-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} locale={lang} />
+        <section aria-labelledby="edit-find" className="mt-4 lg:mt-16">
+            <FieldHead wide={wide} id="edit-find" eyebrow={isJa ? "見つけてもらう" : "Get found"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="mb-4" />
+            <div className="flex flex-col gap-4 lg:gap-6">
+                {wide ? categoryField : (
+                    <div className="rounded-2xl bg-surface ring-1 ring-inset ring-line">
+                        <FoldRow id="edit-details" label={isJa ? "詳しい設定" : "More settings"} value={category.trim() || (isJa ? "カテゴリなし" : "No category")}
+                                 open={detailsOpen} onToggle={() => setDetailsOpen((v) => !v)}>
+                            <div className="px-4 pb-4">{categoryField}</div>
+                        </FoldRow>
+                    </div>
+                )}
                 <TagField id="edit-tags" value={tagsInput} onChange={setTagsInput} max={TAGS_MAX} lenMax={TAG_LEN_MAX} locale={lang}
                           label={isJa ? "タグ" : "Tags"}
                           saved={original?.tags}

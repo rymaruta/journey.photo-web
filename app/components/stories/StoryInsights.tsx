@@ -100,7 +100,7 @@ export default function StoryInsights({
                     ) : viewers === null ? (
                         <LoadingState kind="people" locale={locale} className="py-1" />
                     ) : viewers.length === 0 ? (
-                        <EmptyState icon={EyeIcon} title={en ? "No viewers yet" : "まだ見た人はいません"}
+                        <EmptyState icon={EyeIcon} title={en ? "No views yet" : "まだ誰も見ていません"}
                                     message={en ? "When someone who is logged in watches it, their name shows up here." : "ログインしている人が見ると、ここに名前が並びます。"} />
                     ) : (
                         <ul className="list-none m-0 p-0 divide-y divide-line">

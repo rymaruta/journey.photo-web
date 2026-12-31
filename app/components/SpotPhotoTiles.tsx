@@ -57,7 +57,7 @@ export function PhotoTileLink({ href, label, count, cover, testId, pc }: TilePro
 
 /**
  * **1県だけの地方（北海道、沖縄）**。地方の見出しはここで描く。
- * 電話は、左に見出しと数、右に 3:2 の写真（2列ぶん）で、全体が1つのリンク。PC はほかの県と同じ札。
+ * 電話は、見出しと数の下に幅いっぱいの横長の写真1枚（2.6:1・iOS と同じ）で、全体が1つのリンク。PC はほかの県と同じ札。
  * 電話では見出しと札の名前が並んで2回に見えるので、札の名前は読み上げにだけ残す（リンクの名前になる）
  */
 export function SoloAreaTile({ href, label, count, cover, testId, id, heading }: TileProps & { id: string; heading: string }) {
@@ -68,23 +68,23 @@ export function SoloAreaTile({ href, label, count, cover, testId, id, heading }:
         <div className="relative max-lg:max-w-[560px]">
             <h2 id={id} className="m-0 font-serif text-2xl leading-[1.3] font-bold text-white max-lg:absolute max-lg:pointer-events-none lg:mb-3">{heading}</h2>
             <Link href={href} prefetch={false} data-testid={testId} data-photo={photo ? "1" : "0"} data-solo="1"
-                  className={`${TILE} max-lg:grid max-lg:grid-cols-3 max-lg:gap-3`}>
-                <span className={`${FRAME} max-lg:col-span-2 aspect-[3/2] lg:aspect-square ${photo ? "bg-surface-4" : `${NO_PHOTO} p-2 text-center`}`}>
+                  className={`${TILE} max-lg:flex max-lg:flex-col max-lg:gap-3`}>
+                <span className={`${FRAME} aspect-[2.6/1] lg:aspect-square ${photo ? "bg-surface-4" : `${NO_PHOTO} p-2 text-center`}`}>
                     {photo
-                        ? <SpotPhoto src={cover.src} cell={3 / 2} sizes="(min-width: 64rem) 110px, (min-width: 40rem) 366px, 61vw" onFail={fail} />
+                        ? <SpotPhoto src={cover.src} cell={3 / 2} sizes="(min-width: 64rem) 110px, (min-width: 40rem) 560px, 92vw" onFail={fail} />
                         : <>
                             <PhotoIcon aria-hidden="true" className="w-5 h-5 text-text-3 lg:hidden" />
                             <span aria-hidden="true" className={`${NAME} max-lg:hidden`}>{label}</span>
                         </>}
                 </span>
-                <span className="max-lg:order-first max-lg:pt-8">
+                <span className="max-lg:order-first max-lg:self-end max-lg:leading-[29px]">
                     <span className={photo ? `max-lg:sr-only lg:block lg:mt-2 ${NAME} group-hover:underline underline-offset-4` : "sr-only"}>{label}</span>
-                    <span className="block text-sm text-text-2 tabular-nums lg:flex lg:items-center lg:min-h-[44px]">{spots(count, en)}</span>
+                    <span className="block text-sm max-lg:leading-[inherit] text-text-2 tabular-nums lg:flex lg:items-center lg:min-h-[44px]">{spots(count, en)}</span>
                 </span>
             </Link>
             {photo && cover.creditKey && (
                 <CreditLink creditKey={cover.creditKey} name={cover.creditName ?? label} place={cover.creditName ? label : undefined}
-                            className="absolute left-0 top-[50px] !justify-start lg:left-auto lg:right-0 lg:top-auto lg:bottom-0 lg:!justify-end" />
+                            className="max-lg:ml-auto lg:absolute lg:right-0 lg:bottom-0" />
             )}
         </div>
     );

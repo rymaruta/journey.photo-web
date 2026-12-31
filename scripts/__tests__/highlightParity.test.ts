@@ -26,7 +26,7 @@ describe("ハイライト: サーバーと画面で同じ上限", () => {
     it("画面の判定はサーバーと同じ（印がある）", () => {
         const base = { id: "s", src: "x", userId: "u", createdAt: "2026-07-04T00:00:00Z", expiresAt: "2026-07-05T00:00:00Z" };
         expect(highlightRejection({ ...base, archive: true }, true)).toBeNull();
-        expect(highlightRejection({ ...base }, true)).toMatch(/アーカイブ/);
+        expect(highlightRejection({ ...base }, true)).toMatch(/自分用に残す/);
         // サーバーは `archive !== true` で断る
         expect(server).toMatch(/row\.archive !== true/);
     });

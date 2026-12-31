@@ -8,21 +8,23 @@ import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
 import { forgotPassword, confirmForgotPassword } from "../../lib/auth/cognito";
 import { LIMIT, emailProblem, failureOf, sentence, type AuthFailure } from "../../lib/auth/authFailure";
-import { PASSWORD_RULE, passwordProblem } from "../../lib/auth/passwordRule";
+import { passwordProblem } from "../../lib/auth/passwordRule";
 import { userFetch } from "../../lib/utils/api";
 import { LOADING_REVEAL_MS } from "../components/StateViews";
 import AuthPhotoGrid from "../components/AuthPhotoGrid";
+import CodeBoxes, { isFullCode } from "../components/CodeBoxes";
+import PasswordRules from "../components/PasswordRules";
 import NoticeBand from "../components/NoticeBand";
 import SendError from "../components/SendError";
 import WantFlagIcon from "../components/WantFlagIcon";
-import { AUTH_PHRASE_CLASS, phraseBreaks } from "../components/AuthPhotoBand";
+import { AuthBrand, AuthPhotoBand, AUTH_PHRASE_CLASS, phraseBreaks } from "../components/AuthPhotoBand";
 import { FederatedSignIn } from "../components/FederatedSignIn";
 import { PAGE_BOX } from "../components/spotListShape";
 import { ROUTES, safeNextPath } from "../../lib/routes";
 import { pendingNameKey } from "../../lib/utils/pendingName";
 import { track, signupFromVia } from "../../lib/utils/analytics";
 import { parseLoginVia, loginReason, LOGIN_REASON_GENERIC_JA, type LoginVia } from "../../lib/auth/loginVia";
-import { FIELD_LABEL_CLASS, LOGIN_INPUT_CLASS, LOGIN_LINE_CLASS, LOGIN_PRIMARY_CLASS } from "../components/accountFormStyles";
+import { AUTH_TOP_PAD_CLASS, FIELD_LABEL_CLASS, LOGIN_INPUT_CLASS, LOGIN_LINE_CLASS, LOGIN_PRIMARY_CLASS } from "../components/accountFormStyles";
 
 type Step = "login" | "forgot-send" | "forgot-confirm";
 
@@ -38,21 +40,31 @@ const VIA_ICONS: Record<LoginVia, React.ComponentType<{ className?: string; styl
 
 const TITLES: Record<Step, string> = { login: "ログイン", "forgot-send": "パスワードを忘れた", "forgot-confirm": "新しいパスワードを決める" };
 
-/** 写真、題、案内までの共通の枠。スマホは写真の下に、PC は右の 400 の列に置く */
-function Frame({ step, rows, pictures, lead, children }: {
-    step: Step; rows?: 1 | 2; pictures?: boolean; lead: React.ReactNode; children?: React.ReactNode;
+/**
+ * 写真、題、案内までの共通の枠。スマホは登録の頁と同じ（写真の帯の下に、ロゴと一文）、PC は写真を左、欄を右の 400 の列に置く。
+ * コードを入れる段はスマホで帯とロゴを出さない（iOS `codeScreen`。キーボードが下半分を占め、箱が押し出される）
+ */
+function Frame({ step, pictures, lead, children }: {
+    step: Step; pictures?: boolean; lead: React.ReactNode; children?: React.ReactNode;
 }) {
+    const band = step !== "forgot-confirm";
     return (
-        <main className="min-h-screen bg-bg text-white pb-10">
-            <div className={`${PAGE_BOX} max-lg:px-0 sm:max-lg:px-0 lg:pt-12 lg:grid lg:grid-cols-[minmax(0,640px)_400px] lg:items-start lg:justify-between lg:gap-10`}>
-                <div>
-                    <AuthPhotoGrid rows={rows} pictures={pictures} />
-                    <p className="hidden lg:block m-0 mt-4 font-serif font-bold text-2xl text-text-2">写真から、次の旅が始まる。</p>
+        <main className="relative isolate min-h-screen overflow-hidden bg-bg text-white pb-10">
+            {band && (
+                <div className="lg:hidden" data-testid="login-head">
+                    <AuthPhotoBand pictures={pictures} lazy />
+                    <div className={`relative z-10 mx-auto w-full max-w-[432px] px-4 ${AUTH_TOP_PAD_CLASS}`}><AuthBrand /></div>
                 </div>
-                <div className="mx-auto w-full max-w-[432px] px-4 pt-4 lg:max-w-none lg:px-0 lg:pt-0" data-testid="login-content">
-                    <p className="eyebrow m-0 text-accent lg:hidden">写真から、次の旅が始まる。</p>
+            )}
+            <div className={`${PAGE_BOX} max-lg:px-0 sm:max-lg:px-0 lg:pt-12 lg:grid lg:grid-cols-[minmax(0,640px)_400px] lg:items-start lg:justify-between lg:gap-10`}>
+                <div className="hidden lg:block">
+                    <AuthPhotoGrid pictures={pictures} />
+                    <p className="m-0 mt-4 font-serif font-bold text-2xl text-text-2">写真から、次の旅が始まる。</p>
+                </div>
+                <div className={`relative mx-auto w-full max-w-[432px] px-4 ${band ? "pt-2" : "pt-6"} lg:max-w-none lg:px-0 lg:pt-0`} data-testid="login-content">
                     <p className="eyebrow m-0 text-accent hidden lg:block">アカウントがある人</p>
-                    <h1 className="m-0 mt-1 lg:mt-3 font-serif font-bold text-3xl lg:text-4xl [word-break:auto-phrase]">{TITLES[step]}</h1>
+                    {/* スマホのログインは大きいロゴが見出し（登録の頁と同じ）。題は読み上げだけ */}
+                    <h1 className={`${step === "login" ? "max-lg:sr-only" : ""} m-0 lg:mt-3 font-serif font-bold text-3xl lg:text-4xl [word-break:auto-phrase]`}>{TITLES[step]}</h1>
                     {lead}
                     {children}
                 </div>
@@ -120,7 +132,7 @@ function LoginForm() {
     const [codeExpired, setCodeExpired] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [fedBusy, setFedBusy] = useState(false);
-    /** 済んだ知らせ（送りました、変えました）。題の下に出す */
+    /** 済んだ知らせ（変えました）。題の下に出す */
     const [notice, setNotice] = useState("");
     const formRef = useRef<HTMLFormElement | null>(null);
     // 骨組みは、頁を開いてから 0.3 秒で出す（JavaScript が動く前の HTML の待ちと合わせて数える）
@@ -239,7 +251,6 @@ function LoginForm() {
             const result = await forgotPassword(username.trim());
             if (result.success) {
                 goTo("forgot-confirm");
-                setNotice("確認コードを送りました。\nメールを見て、6桁の数字を入れてください。");
             } else {
                 setFailure(result.code === "LimitExceededException" ? LIMIT : failed(result.code === "NetworkError"));
             }
@@ -255,13 +266,12 @@ function LoginForm() {
         if (submitting) return;
         clearErrors();
         // **送る前に決まりを全部見る。** 以前は長さだけで、記号の無い `Password1` は往復してから断られていた。
-        // コードはメールから写すと空白が付くことがあり、日本語の入力のままだと全角になる（`type="text"` はブラウザが直さない）
-        const code = resetCode.normalize("NFKC").replace(/\s/g, "");
-        if (blocked({ code: /^\d{6}$/.test(code) ? undefined : "6桁の数字を入れてください。", newPassword: passwordProblem(newPassword) ?? undefined })) return;
+        // コードの空白と全角は、欄（`CodeBoxes`）が先に直す
+        if (blocked({ code: isFullCode(resetCode) ? undefined : "6桁の数字を入れてください。", newPassword: passwordProblem(newPassword) ?? undefined })) return;
         setSubmitting(true);
         const failed = (network: boolean) => failureOf("パスワードを変えられませんでした。", "パスワードを変える", network);
         try {
-            const result = await confirmForgotPassword(username.trim(), code, newPassword);
+            const result = await confirmForgotPassword(username.trim(), resetCode, newPassword);
             if (result.success) {
                 // ログインの欄へ戻して案内する（完了だけの画面を挟まない）。メールアドレスは入ったまま
                 goTo("login");
@@ -282,7 +292,6 @@ function LoginForm() {
     };
 
     const reason = loginReason(via);
-    const rows = step === "forgot-confirm" || (step === "login" && reason.need) ? 1 : 2;
     const doneNotice = notice || (verified && step === "login" ? "メールアドレスの確認が済みました。\nログインしてください。" : "");
     const lead = (
         <>
@@ -292,7 +301,10 @@ function LoginForm() {
                     <span className="whitespace-pre-line">{doneNotice}</span>
                 </p>
             ) : step === "login" && !reason.need ? <Lead testId="login-reason">{reason.get}</Lead>
-                : step === "forgot-send" ? <Lead>登録したメールアドレスに、確認コードを送ります。</Lead> : null}
+                : step === "forgot-send" ? <Lead>登録したメールアドレスに、確認コードを送ります。</Lead>
+                : step === "forgot-confirm" ? (
+                    <p role="status" className="m-0 mt-2 text-[15px] leading-[22px] text-text-2"><b className="font-semibold text-white break-all">{username.trim()}</b> に<br />6桁のコードを送りました</p>
+                ) : null}
             {/* なぜログインが要るか、ログインすると何ができるか（押して来た物ごとの帯） */}
             {step === "login" && via && reason.need && (
                 <NoticeBand icon={VIA_ICONS[via]} title={reason.need} testId="login-reason" className="mt-3">
@@ -305,7 +317,7 @@ function LoginForm() {
 
     // 確かめている間と、ログイン済みで行き先へ移る間。**送っている間は形を替えない**（`login` も `loading` を立てる）
     if ((loading || isAuthenticated) && !submitting && !fedBusy) {
-        return <Frame step={step} rows={rows} pictures={false} lead={lead}><LoginBones wait={boneWait} /></Frame>;
+        return <Frame step={step} pictures={false} lead={lead}><LoginBones wait={boneWait} /></Frame>;
     }
 
     /** 欄に共通の形と、誤りの結び付け。入れ直したら、赤い枠と文を消す */
@@ -319,7 +331,6 @@ function LoginForm() {
             onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
                 set(e.target.value);
                 if (wrong) setErrors((prev) => ({ ...prev, [name]: undefined }));
-                if (name === "code") setCodeExpired(false);
                 if (pair) setFailure(null);
             },
             "aria-invalid": wrong || pair ? true as const : undefined,
@@ -384,29 +395,37 @@ function LoginForm() {
     );
 
     const confirmForm = () => {
-        const codeProps = bind("code", "reset-code", setResetCode);
-        const ruleError = errorOf("newPassword", "reset-new-password");
+        const onCode = (v: string) => {
+            setResetCode(v);
+            if (errors.code) setErrors((prev) => ({ ...prev, code: undefined }));
+            setCodeExpired(false);
+            // 6桁そろったら、続けて新しいパスワードを打てるように欄を移す（iOS と同じ）
+            if (isFullCode(v) && !isFullCode(resetCode)) formRef.current?.querySelector<HTMLInputElement>('[data-field="newPassword"]')?.focus();
+        };
         return (
-            <form ref={formRef} onSubmit={handleForgotConfirm} noValidate className="mt-4 lg:mt-6">
-                {/* 直せない物は欄の形にしない。端末の鍵束が新しいパスワードを結び付ける手がかりだけ残す */}
-                <p className="m-0 text-sm font-semibold text-text-2">メールアドレス</p>
-                <p className="m-0 mt-1 text-base break-all">{username.trim()}</p>
+            <form ref={formRef} onSubmit={handleForgotConfirm} noValidate>
+                {/* 打ち間違えたメールアドレスへ送った人の戻り道 */}
+                <button type="button" onClick={submitting ? undefined : () => goTo("forgot-send")} aria-disabled={off}
+                    className="inline-flex min-h-[44px] items-center rounded text-sm font-semibold text-accent hover:text-accent-strong transition-colors aria-disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent" style={touch}>
+                    メールアドレスを変える
+                </button>
+                {/* 端末の鍵束が新しいパスワードを結び付ける手がかり */}
                 <input type="email" autoComplete="username" value={username} readOnly hidden />
-                <div className="mt-3">
+                <div className="mt-1">
                     {label("reset-code", "確認コード")}
-                    <input type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="6桁の数字" value={resetCode} {...codeProps} id="reset-code"
-                        className={`${codeProps.className} ${resetCode ? "tracking-[0.14em] tabular-nums" : ""}`} />
+                    <CodeBoxes id="reset-code" data-field="code" required readOnly={submitting} value={resetCode} onValue={onCode}
+                        aria-invalid={errors.code ? true : undefined} aria-describedby={errors.code ? "reset-code-error" : undefined} />
                     {errorOf("code", "reset-code")}
                 </div>
                 {codeExpired && (
                     <button type="button" onClick={() => goTo("forgot-send")} className={`${LOGIN_LINE_CLASS} mt-3`} style={touch}>コードを送り直す</button>
                 )}
-                <div className="mt-3">
+                <div className="mt-4">
                     {label("reset-new-password", "新しいパスワード")}
                     <input type="password" autoComplete="new-password" value={newPassword} {...bind("newPassword", "reset-new-password", setNewPassword, "reset-password-rule")} />
-                    {ruleError}
+                    {errorOf("newPassword", "reset-new-password")}
                 </div>
-                <p id="reset-password-rule" className={`m-0 text-xs text-text-3 ${ruleError ? "mt-2" : "mt-1.5"} [word-break:keep-all] [overflow-wrap:anywhere] [text-wrap:pretty]`}>{phraseBreaks(PASSWORD_RULE.replace(/ /g, "\u00a0"))}</p>
+                <PasswordRules id="reset-password-rule" password={newPassword} className="mt-2" />
                 {failureNote}
                 {primary("パスワードを変える")}
                 {backToLogin}
@@ -415,7 +434,7 @@ function LoginForm() {
     };
 
     return (
-        <Frame step={step} rows={rows} lead={lead}>
+        <Frame step={step} lead={lead}>
             {step === "login" && (
                 <div className="mt-4 lg:mt-6">
                     {/* Apple と Google（札 journey.photo-ios#730）。サーバーが Web の宛先を返したものだけ。使えないと分かったら詰める */}

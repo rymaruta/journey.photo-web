@@ -245,6 +245,8 @@ describe("アップロード画面: 観光スポットから来た投稿", () =>
         const { container } = render(<UploadPage />);
         await screen.findByTestId("upload-spot-banner");
         await pick(container);
+        await userEvent.click(screen.getByRole("button", { name: /^詳しい設定/ }));
+        await userEvent.click(screen.getByRole("button", { name: /^公開範囲/ }));
         await userEvent.click(screen.getByRole("radio", { name: /フォロワーのみ/ }));
         await publish();
         expect(savedBody()!.spotId).toBe(GINZAN.spotId);

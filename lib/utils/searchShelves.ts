@@ -27,6 +27,13 @@ export const GEAR_TEXT: Record<GearGroup, { label: { ja: string; en: string }; r
     telephoto: { label: { ja: "望遠で撮る", en: "Telephoto" }, range: { ja: "71mm〜", en: "71mm+" } },
 };
 
+/** 開いた棚の一言（iOS の `GearGroups`） */
+export const GEAR_HINT: Record<GearGroup, { ja: string; en: string }> = {
+    wide: { ja: "広く写す", en: "Takes in a wide view" },
+    standard: { ja: "見た目に近い広さで写す", en: "Close to what the eye sees" },
+    telephoto: { ja: "遠くを引き寄せる", en: "Brings distant subjects closer" },
+};
+
 /** 「35mm」「f=35 mm」から数を取り出す。読めなければ null（iOS の `millimeters`） */
 export function focalMillimeters(text: unknown): number | null {
     if (typeof text !== "string") return null;

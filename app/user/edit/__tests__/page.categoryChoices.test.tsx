@@ -45,6 +45,10 @@ const open = async (category: string) => {
     });
     render(<EditPage />);
     await screen.findByDisplayValue("湖");
+    const fold = screen.getByRole("button", { name: /^詳しい設定/ });
+    // 畳んでいても、付いているカテゴリは読める
+    expect(fold).toHaveTextContent(category || "カテゴリなし");
+    await userEvent.click(fold);
 };
 
 const savedCategory = async () => {

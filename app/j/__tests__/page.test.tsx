@@ -52,8 +52,23 @@ describe("招待ページ: 閲覧", () => {
     it("未ログインでも中身が見える", async () => {
         render(<InvitePage />);
         expect(await screen.findByText("北欧の冬")).toBeInTheDocument();
-        expect(screen.getByText(/3人が参加/)).toBeInTheDocument();
-        expect(document.body.querySelector("img[src='https://cdn/t1.jpg']"), "写真が出ていない").toBeTruthy();
+        expect(screen.getByText("3人")).toBeInTheDocument();
+        expect(screen.getByText("共同アルバムに招待されています")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "このアルバムの写真" })).toBeInTheDocument();
+        expect(screen.getByRole("img", { name: "アルバムの写真 1枚目" }).getAttribute("src")).toBe("https://cdn/t1.jpg");
+        // 上の組み絵は飾り。格子と同じ画像だけを使う（新しい取得を増やさない）
+        const mosaic = screen.getByTestId("album-mosaic");
+        expect(mosaic.getAttribute("aria-hidden")).toBe("true");
+        expect([...mosaic.querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual(["https://cdn/t1.jpg"]);
+    });
+
+    it("スマホの参加の口は、画面の下に留める（下のタブと再生バーの上）", async () => {
+        render(<InvitePage />);
+        const bar = await screen.findByTestId("invite-bar");
+        expect(bar.className).toContain("sticky");
+        expect(bar.style.bottom).toContain("--bottom-bar-h");
+        expect(bar.style.bottom).toContain("--mini-player-h");
+        expect(bar.querySelector("a")!.textContent).toBe("ログインして参加する");
     });
 
     it("未ログインならログインへ送る（戻り先つき）", async () => {
@@ -133,8 +148,8 @@ describe("招待ページ: 参加", () => {
 
     it("人数は、はじめて参加した時だけ1人増やす", async () => {
         render(<InvitePage />);
-        await userEvent.click(await screen.findByRole("button", { name: "参加する" }));
-        expect(await screen.findByText("4人が参加")).toBeInTheDocument();
+        await userEvent.click(await screen.findByRole("button", { name: "このアルバムに参加する" }));
+        expect(await screen.findByText("4人")).toBeInTheDocument();
         expect(screen.getByText("参加しました")).toBeInTheDocument();
     });
 
@@ -142,8 +157,8 @@ describe("招待ページ: 参加", () => {
         auth.current = { isAuthenticated: true, loading: false, userId: "me-2" };
         localStorage.setItem("journey:joined-albums:me-2", JSON.stringify([{ id: "alb-1", title: "北欧の冬", token: "x" }]));
         render(<InvitePage />);
-        expect(await screen.findByText("参加済みのアルバムです")).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "参加する" })).toBeNull();
+        expect(await screen.findByText("参加しているアルバム")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /参加する/ })).toBeNull();
         expect(screen.getByRole("link", { name: "写真を追加する" })).toBeInTheDocument();
     });
 
@@ -154,7 +169,7 @@ describe("招待ページ: 参加", () => {
         await userEvent.click(await screen.findByRole("button", { name: /参加する/ }));
         await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(
             "すでにこのアルバムに参加しています", "success"));
-        expect(screen.getByText("3人が参加"), "増えていないのに人数を足している").toBeInTheDocument();
+        expect(screen.getByText("3人"), "増えていないのに人数を足している").toBeInTheDocument();
         // それでも導線は出す（写真は足せる）
         expect(await screen.findByRole("link", { name: /写真を追加/ })).toBeInTheDocument();
     });

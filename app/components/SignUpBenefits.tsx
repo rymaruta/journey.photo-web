@@ -20,11 +20,11 @@ const ICONS: Record<SignUpBenefitId, React.ComponentType<React.SVGProps<SVGSVGEl
 };
 
 /**
- * **登録するとできること**の札（ホームと写真の頁で同じ形・板 Photo_detail の10・2026-12-26）。
+ * **登録するとできること**（ホームと写真の頁で同じ形・iOS の `HomeSignUpBenefitsView`）。
  *
- * ログインしていない人にだけ出す（確かめ中は出さない）。スマホは縦に4行、PC は1本の横長の札。
- * 以前の写真の頁は、写真を地にした札4枚の上に白い印を重ねていた（写真の上に物を置かない決まりと合わない）。
- * どちらの頁も塗りのボタンは頁の主の操作（いいねする、写真を投稿する）に残すので、ここの登録は線のボタン。
+ * ログインしていない人にだけ出す（確かめ中は出さない）。スマホは押せる札を2列、PC は1段に4枚。どの札も登録の頁へ行く。
+ * iOS は札の絵に写真を敷いて印を重ねるが、写真の上に物を置かない決まりなので、ここの印は無地の上に置く。
+ * どちらの頁も塗りのボタンは頁の主の操作（いいねする、写真を投稿する）に残すので、下の登録は線のボタン。
  */
 export default function SignUpBenefits({ locale, className = "" }: { locale: Locale; className?: string }) {
     const auth = useAuth();
@@ -33,25 +33,29 @@ export default function SignUpBenefits({ locale, className = "" }: { locale: Loc
     const lang = locale === "en" ? "en" : "ja";
     const headingId = "signup-benefits-heading";
     const focus = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+    const signup = signupBenefitsSignupHref(pathname);
     return (
-        <section aria-labelledby={headingId} data-testid="signup-benefits"
-                 className={`rounded-2xl bg-surface ring-1 ring-inset ring-line p-4 lg:flex lg:items-center lg:gap-8 lg:px-8 lg:py-6 ${className}`}>
-            <h2 id={headingId} className="m-0 flex-shrink-0 font-serif text-lg font-bold text-white">{SIGNUP_BENEFITS_HEADING[lang]}</h2>
-            <ul className="m-0 mt-4 p-0 grid gap-3 lg:mt-0 lg:flex-1 lg:grid-cols-[repeat(2,max-content)] lg:justify-center lg:gap-x-8" style={{ listStyle: "none" }}>
+        <section aria-labelledby={headingId} data-testid="signup-benefits" className={`flex flex-col gap-3 ${className}`}>
+            <h2 id={headingId} className="m-0 eyebrow eyebrow-line text-accent">{SIGNUP_BENEFITS_HEADING[lang]}</h2>
+            <ul className="m-0 p-0 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4" style={{ listStyle: "none" }}>
                 {SIGNUP_BENEFITS.map((b) => {
                     const Icon = ICONS[b.id];
                     return (
-                        <li key={b.id} className="flex items-center gap-3 text-sm text-text-2">
-                            <span aria-hidden="true" className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-surface-4">
-                                <Icon className="h-4 w-4 text-white" />
-                            </span>
-                            {b[lang]}
+                        <li key={b.id} className="m-0 p-0 flex">
+                            <Link href={signup} prefetch={false}
+                                  className={`flex w-full flex-col gap-2 rounded-xl bg-surface p-2 text-white no-underline ring-1 ring-inset ring-line transition-colors hover:bg-surface-2 ${focus}`}
+                                  style={{ touchAction: "manipulation" }}>
+                                <span aria-hidden="true" className="flex items-center justify-center rounded-lg bg-surface-3" style={{ height: 58 }}>
+                                    <Icon style={{ width: 26, height: 26 }} />
+                                </span>
+                                <span className="font-semibold [word-break:auto-phrase]" style={{ fontSize: "13px", lineHeight: "18px" }}>{b[lang]}</span>
+                            </Link>
                         </li>
                     );
                 })}
             </ul>
-            <div className="mt-5 flex flex-shrink-0 items-center gap-4 lg:mt-0">
-                <Link href={signupBenefitsSignupHref(pathname)} prefetch={false} data-testid="signup-benefits-signup"
+            <div className="flex items-center gap-4">
+                <Link href={signup} prefetch={false} data-testid="signup-benefits-signup"
                       className={`inline-flex items-center justify-center no-underline hover:bg-white/10 ${BTN_LINE} ${focus}`}
                       style={{ touchAction: "manipulation" }}>
                     {SIGN_IN_ASK_SIGNUP[lang]}

@@ -58,9 +58,9 @@ export function MosaicSkeleton({ layout = "page" }: { layout?: "page" | "column"
  * **ログインしていない人のホーム**（札 journey.photo-ios#796。2026-12-26 の板 Home で組み直した）。
  *
  *     大きな写真と「探す」（`HomeHero`）
- *     → 今週のN枚 → みんなの写真（大きく1枚＋4枚）→ 場所から探す（6県）→ 今の季節の観光スポット
- *     → ほかの探し方（日本地図、スワイプ、今週のお題）→ ほかの新しい写真 → 写真から探す（撮影地、カテゴリ、機材、タグ）
- *     → 写真を募集中と「登録するとできること」
+ *     → 今週のN枚 → みんなの写真（大きく1枚＋4枚）→ 今の季節の観光スポット → 「登録するとできること」（iOS のホームと同じ順）
+ *     → 場所から探す（6県）→ ほかの探し方（日本地図、スワイプ、今週のお題）→ ほかの新しい写真
+ *     → 写真から探す（撮影地、カテゴリ、機材、タグ）→ 写真を募集中
  *     （この下の「観光スポットを県から探す」は `app/page.tsx` の `HomeSpotEntry`）
  *
  * **PC は 1120 の幅いっぱいに1列で積む**（以前は左 640 の列＋右の柱で、柱が箱の中で送る形だった）。
@@ -177,8 +177,9 @@ export default function GuestHome({ locale, heading, hero = null, heroSetting, s
                     {latest}
                 </section>
 
-                <PlaceTiles cards={placeCards} locale={locale} />
                 <SpotsEntry locale={locale} seasonal={seasonal} />
+                <SignUpBenefits locale={locale} />
+                <PlaceTiles cards={placeCards} locale={locale} />
                 <HomeMoreRows map={map} signedIn={false} photos={photos} firstSeats={firstSeats} locale={locale} />
 
                 {rest.length > 0 && (
@@ -190,10 +191,7 @@ export default function GuestHome({ locale, heading, hero = null, heroSetting, s
 
                 {discover}
 
-                <div className="flex flex-col gap-4 lg:gap-6">
-                    <HomeFirstSeats seats={firstSeats} locale={locale} />
-                    <SignUpBenefits locale={locale} />
-                </div>
+                <HomeFirstSeats seats={firstSeats} locale={locale} />
             </div>
         </div>
     );

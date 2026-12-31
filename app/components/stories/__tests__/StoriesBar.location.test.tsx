@@ -70,10 +70,10 @@ beforeEach(() => {
 /** 画像を1枚選んで、下書きが開くまで待つ */
 async function pickImage() {
     const { container } = render(<StoriesBar />);
-    await screen.findByText("あなた");
+    await screen.findByText("ストーリーに載せる");
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["img"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+    await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
     // 撮影地は「撮影地」の道具の中（1度に1つだけ開く）
     await userEvent.click(screen.getByRole("tab", { name: "撮影地" }));
 }
@@ -86,7 +86,7 @@ async function pickImage() {
 describe("投稿の往復", () => {
     it("投稿の前にプロフィールを取りに行かない", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect(mockUserFetch.mock.calls.some((c) => c[0] === "/user/profile"),
             "捨てられる値のために往復を1つ増やしている").toBe(false);
@@ -94,7 +94,7 @@ describe("投稿の往復", () => {
 
     it("表示名を送らない（サーバーが引く）", async () => {
         await pickImage();
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect("displayName" in posted()[0], "受け取られない値を送っている").toBe(false);
     });
@@ -123,7 +123,7 @@ describe("ストーリーの撮影地", () => {
         mockReverse.mockResolvedValue("横浜市");
         await pickImage();
         await waitFor(() => expect((screen.getByRole("textbox", { name: "撮影地（任意）" }) as HTMLInputElement).value).toBe("横浜市"));
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
 
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect(posted()[0].location).toBe("横浜市");
@@ -141,7 +141,7 @@ describe("ストーリーの撮影地", () => {
         const input = await screen.findByRole("textbox", { name: "撮影地（任意）" });
         await waitFor(() => expect((input as HTMLInputElement).value).toBe("横浜市"));
         await userEvent.clear(input);
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
 
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect("location" in posted()[0]).toBe(false);
@@ -198,16 +198,16 @@ describe("撮影地を持ち越さない", () => {
         const held = heldReverse();
         mockExtract.mockResolvedValue({ latitude: 35.45, longitude: 139.63 });
         const { container } = render(<StoriesBar />);
-        await screen.findByText("あなた");
+        await screen.findByText("ストーリーに載せる");
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["A"], "a.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
 
         // 引いている途中で閉じて、別の写真（GPS 無し）を選ぶ
-        await userEvent.click(screen.getByLabelText("キャンセル"));
+        await userEvent.click(screen.getByLabelText("閉じる"));
         mockExtract.mockResolvedValue({});
         await userEvent.upload(input, new File(["B"], "b.jpg", { type: "image/jpeg" }));
-        await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+        await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
         await userEvent.click(screen.getByRole("tab", { name: "撮影地" }));
 
         // ここで1枚目の地名がようやく届く
@@ -235,10 +235,10 @@ describe("撮影地を持ち越さない", () => {
         }) as typeof document.createElement);
         try {
             const { container } = render(<StoriesBar />);
-            await screen.findByText("あなた");
+            await screen.findByText("ストーリーに載せる");
             const input = container.querySelector('input[type="file"]') as HTMLInputElement;
             await userEvent.upload(input, new File(["V"], "v.mp4", { type: "video/mp4" }));
-            await screen.findByRole("button", { name: "投稿する" }, { timeout: 5000 });
+            await screen.findByRole("button", { name: "載せる" }, { timeout: 5000 });
             expect(screen.queryByRole("tab", { name: "撮影地" }), "動画に撮影地の欄を出している").toBeNull();
         } finally {
             restore.mockRestore();
@@ -253,7 +253,7 @@ describe("撮影地を持ち越さない", () => {
         await waitFor(() => expect((screen.getByRole("textbox", { name: "撮影地（任意）" }) as HTMLInputElement).value).toBe("横浜 みなとみらい"));
 
         localStorage.setItem("jp_gps_autofill", "0");
-        await userEvent.click(screen.getByRole("button", { name: "投稿する" }));
+        await userEvent.click(screen.getByRole("button", { name: "載せる" }));
 
         await waitFor(() => expect(posted()).toHaveLength(1));
         expect("location" in posted()[0], "切ったのに送っている").toBe(false);

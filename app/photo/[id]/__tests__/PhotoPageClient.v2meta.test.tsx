@@ -75,7 +75,7 @@ describe("写真ページ: 撮影地の札の行", () => {
         expect(link.textContent).toContain("銀山温泉");
     });
 
-    it("台帳の観光スポットを指す写真は、観光スポットの頁へ（行は1つだけ）。題の下も観光スポットの名前と県、市", async () => {
+    it("台帳の観光スポットを指す写真は、観光スポットの頁へ（行は1つだけ）", async () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={{ ...BASE, location: "尾花沢" } as Photo}
                                 spotLink={{ slug: "ginzan-onsen", name: "銀山温泉", region: "山形県 尾花沢市" } as unknown as SpotLink} />);
         await screen.findByText("朝の湖");
@@ -83,7 +83,6 @@ describe("写真ページ: 撮影地の札の行", () => {
         expect(row.getAttribute("href")).toBe("/spots/ginzan-onsen");
         expect(row.textContent).toBe("観光スポット銀山温泉山形県 尾花沢市");
         expect(screen.queryByTestId("photo-place-link")).toBeNull();
-        expect(screen.getByTestId("photo-place").textContent).toBe("銀山温泉山形県 尾花沢市");
     });
 });
 

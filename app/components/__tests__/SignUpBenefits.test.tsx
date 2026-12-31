@@ -55,17 +55,20 @@ describe("登録するとできること（文と行き先）", () => {
 });
 
 describe("SignUpBenefits（画面）", () => {
-    it("未ログイン: 1枚の札に、見出し、できること4つ（字だけ）、「新規登録する」「ログインする」の1組", () => {
+    it("未ログイン: 見出し、できること4つ（どれも登録の頁へ行く札）、「新規登録する」「ログインする」の1組", () => {
         render(<SignUpBenefits locale="ja" />);
         const card = screen.getByTestId("signup-benefits");
         expect(within(card).getByRole("heading", { name: "登録するとできること" })).toBeTruthy();
         expect(within(card).getAllByRole("listitem").map((li) => li.textContent)).toEqual(SIGNUP_BENEFITS.map((b) => b.ja));
         const links = within(card).getAllByRole("link");
         expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+            ...SIGNUP_BENEFITS.map((b) => [b.ja, "/signup?next=%2Fphoto%2Fabc"]),
             ["新規登録する", "/signup?next=%2Fphoto%2Fabc"], ["ログインする", "/login?next=%2Fphoto%2Fabc"],
         ]);
         // 写真のある画面なので、塗りを足さない（主の操作は「いいねする」1つ）
         for (const a of links) expect(a.className).not.toMatch(/(^| )bg-(primary|accent-fill)( |$)/);
+        // 印は写真の上に重ねない（iOS の写真の地は持ち込まない）
+        expect(card.querySelector("img, picture")).toBeNull();
     });
 
     it("ログイン中と確かめ中は何も描かない", () => {
@@ -80,7 +83,7 @@ describe("SignUpBenefits（画面）", () => {
 
 describe("置き場所", () => {
     it("ログインの前のホームと写真の頁に配線し、登録とログインの頁は変えない", () => {
-        // 2026-12-02（札 journey.photo-ios#796）: ホームは写真のひと回り、場所の札、季節の後ろ
+        // ホームは写真のひと回りと季節の後ろ（順は `GalleryPageClient.homeDesign.test.tsx`）
         expect(read("app/components/home/GuestHome.tsx")).toContain('<SignUpBenefits locale={locale} />');
         expect(read("app/photo/[id]/PhotoPageClient.tsx")).toContain("<SignUpBenefits locale=");
         expect(read("app/signup/page.tsx")).not.toContain("SignUpBenefits");

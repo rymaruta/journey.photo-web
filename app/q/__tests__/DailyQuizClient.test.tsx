@@ -178,18 +178,17 @@ describe("今日の一問", () => {
         }
     });
 
-    it("白地は自分が選んだもの・外したら自分の選択に赤の縁と「選んだ答え」、正解は薄い真鍮の地と「正解」", async () => {
+    it("白地は正解と「正解」、外したら自分の選択に赤の縁と「あなたの答え」", async () => {
         render(<DailyQuizClient />);
         fireEvent.click(await screen.findByRole("button", { name: "山寺" }));
-        const chosen = screen.getByRole("button", { name: "山寺 選んだ答え" });
+        const chosen = screen.getByRole("button", { name: "山寺 あなたの答え" });
         const answer = screen.getByRole("button", { name: /銀山温泉/ });
-        expect(chosen.className).toContain("bg-primary");
+        expect(chosen.className).not.toContain("bg-primary");
         expect(chosen.getAttribute("aria-pressed")).toBe("true");
         expect(chosen.className).toContain("ring-danger");
-        expect(answer.className).not.toContain("bg-primary");
+        expect(answer.className).toContain("bg-primary");
         // 正解は字で示す。真鍮の輪はフォーカスの印と紛れるので付けない
         expect(answer.className).not.toContain("ring-accent");
-        expect(answer.className).toContain("bg-accent-soft");
         expect(answer).toHaveAccessibleName("銀山温泉 正解");
         // 印は飾り（読み上げの名前に入れない）
         expect(answer.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");

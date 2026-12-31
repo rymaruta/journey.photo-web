@@ -150,10 +150,10 @@ describe("入力欄の角", () => {
         expect(shared).toMatch(/SETTINGS_INPUT_CLASS =\s*"[^"]*\brounded-field\b/);
     });
 
-    it("欄を包む枠（投稿の位置情報）と、欄の前の「@」も同じ角", () => {
+    it("欄を包む枠（投稿の位置情報）と、欄の前の「@」（PC の枠）も同じ角", () => {
         expect(readFileSync(join(ROOT, "app/user/upload/page.tsx"), "utf8"))
             .toMatch(/<div className="flex items-center gap-2 [^"]*rounded-field bg-surface-2 border border-line-strong focus-within:/);
-        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toMatch(/const FIELD_BOX = `[^`]*\$\{FIELD_LOOK\}[^`]*`;[\s\S]*<div className=\{FIELD_BOX\}>\s*<span aria-hidden="true" className="text-text-3">@<\/span>/);
+        expect(readFileSync(join(ROOT, "app/user/profile/page.tsx"), "utf8")).toMatch(/const ROW_WIDE = "lg:rounded-field [^"]*";[\s\S]*const ROW_BOX = `[^`]*\$\{ROW_WIDE\}[^`]*`;[\s\S]*<div className=\{ROW_BOX\}>\s*<span aria-hidden="true" className="text-text-3">@<\/span>/);
     });
 });
 

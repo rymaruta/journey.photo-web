@@ -6,9 +6,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 暦日の差（**転がる24時間ではなく、日付が何回変わったか**）。
  *
  * 🔴 `Math.floor((now - at) / DAY_MS)` だと、**午前0時を回った直後に
- * 「今日」の見出しの下に昨日の夜の通知が並ぶ**。しかも通知の行は時刻だけを
- * 出す（`NotificationsBell` の `fmtTime`）ので、**午前1時に「今日 23:00」＝まだ来ていない
- * 時刻**に見える。見出しを暦日の言葉（今日・昨日）にした以上、判定も
+ * 「今日」の見出しの下に昨日の夜の通知が並ぶ**。見出しを暦日の言葉（今日・昨日）にした以上、判定も
  * 暦日にしないと表示が嘘になる。
  *
  * `Math.round` なのは夏時間のため（23時間・25時間の日がある）。
@@ -69,7 +67,7 @@ export function relativeTime(iso: string, locale: "ja" | "en", now: number = Dat
 
 /**
  * 昨日より前の書き方（`days` は暦の日の差・1以上）。「昨日」、6日前までは「3日前」、それより前は日付
- * （「9月12日」・去年より前は「2025年9月12日」）。`relativeTime` と、行の時刻を見出しに合わせるお知らせの鈴が使う
+ * （「9月12日」・去年より前は「2025年9月12日」）。`relativeTime` が使う
  */
 export function pastDay(t: number, days: number, locale: "ja" | "en", now: number = Date.now()): string {
     const en = locale === "en";
