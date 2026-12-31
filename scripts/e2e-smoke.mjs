@@ -463,21 +463,8 @@ async function runChecks(browser, eng) {
         console.log(`\n[${eng}][2] プロフィール`);
         await gotoSettled(page, `http://localhost:${PORT}/users/${profiles[0].replace(/\.html$/, "")}`);
         check(`[${eng}] プロフィール: ハイドレーション完了`, await waitForHydration(page));
-        const clicked = await page.evaluate(() => {
-            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-pressed]")];
-            const inactive = tabs.find((t) => t.getAttribute("aria-pressed") === "false");
-            if (!inactive) return null;
-            inactive.setAttribute("data-e2e-tab", "1");
-            inactive.click();
-            return true;
-        });
-        if (clicked) {
-            const switched = await page.waitForFunction(
-                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-pressed") === "true",
-                undefined, { timeout: 4000 },
-            ).then(() => true).catch(() => false);
-            check(`[${eng}] プロフィールのタブが切り替わる`, switched);
-        }
+        const shown = await page.locator('[data-profile-tab="map"], [data-profile-tab="trips"], a[href^="/users/trip"]').count();
+        check(`[${eng}] プロフィール: 人に旅の棚とマップを見せない`, shown === 0, `${shown}件`);
         await expectChromelessPhone(page, `[${eng}] プロフィール`, "main[data-chromeless-phone] a[href='/'][aria-label]");
     }
 
@@ -1212,6 +1199,10 @@ async function runSignedInChecks(browser, eng) {
             check(`${tag}: id が重複していない`, audit.dupIds.length === 0, audit.dupIds.slice(0, 3).join(" / "));
             check(`${tag}: 見出しが1つ`, audit.h1 === 1, `h1=${audit.h1}`);
             check(`${tag}: 横に溢れていない`, audit.overflow <= 1, `はみ出し=${audit.overflow}px`);
+            if (url === `/users/${sub}`) {
+                await page.locator('[data-profile-tab="trips"]').evaluate((el) => el.click(), undefined, { timeout: 4000 }).catch(() => {});
+                check(`${tag}: 旅の棚の札が開く`, await page.locator('[data-profile-tab="trips"][aria-selected="true"]').count() === 1);
+            }
             const real = bag.pageErrors.filter((m) => !isExpectedNetworkNoise(m));
             check(`${tag}: 実行時のJSエラーが無い`, real.length === 0, real.slice(0, 2).join(" / "));
             await page.close();
