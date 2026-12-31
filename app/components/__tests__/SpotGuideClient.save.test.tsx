@@ -69,7 +69,7 @@ describe("公式撮影地ガイドの「行きたい」", () => {
         await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false));
         fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ slugs: ["SPOT-takaya-jinja"] }) });
         btn.click();
-        await screen.findByRole("button", { name: "行きたい場所に入っています" });
+        await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" });
         expect(fetchMock).toHaveBeenLastCalledWith(
             "/user/spots",
             expect.objectContaining({ body: JSON.stringify({ slug: "SPOT-takaya-jinja" }) }),
