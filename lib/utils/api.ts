@@ -34,48 +34,24 @@ function getUserApiBaseUrl(): string {
 }
 
 /**
- * API の打ち切り（ミリ秒）。
- *
- * **打ち切りが1つも無かった。** 応答が返らない回線（電波が弱い・トンネル・
- * 相手が詰まっている）では、`fetch` は失敗もせずに待ち続ける。実測で
- * 出ていた症状: ストーリーの投稿が返らず**全画面の下書きから出られない**
- * （投稿ボタンもキャンセルも `disabled`）／フォローが「フォロー中」の見た目の
- * まま固まる／通知の取得が60秒ごとに積み上がる（4本が同時に開いたまま）。
- *
- * API Gateway 自身は29秒で切るので、それより手前で諦める。
- * **S3 への PUT はこの経路を通らない**（presign した URL へ素の `fetch`）ので、
- * 大きな写真のアップロードが途中で切られることはない。
+ * API の打ち切り（ミリ秒）。応答の返らない回線で、画面が待ち続けて固まらないように。
+ * API Gateway は29秒で切るので、その手前で諦める。S3 への PUT はこの経路を通らない。
  */
 export const REQUEST_TIMEOUT_MS = 20_000;
 
 /**
- * 打ち切りを個別に伸ばせるようにする。**退会だけは20秒では足りない**
- * ——サーバー側は既定6秒から29秒に広げてあり（`api-user/serverless.yml`）、
- * 残り6秒になるまで使い切る設計（`account.ts` の `CLEANUP_RESERVE_MS`）＝
- * 最長23秒かかる。クライアントが20秒で降りると、サーバーは走り続けて
- * 写真・S3・プロフィールを消すのに `cognitoDeleteAccount` に**進まない**
- * ——「写真だけ消えてログインできるアカウントが残る」という、
- * `app/auth/context.tsx` が名指しで避けている状態そのものになる。
+ * 打ち切りを個別に伸ばす口。退会は最長23秒かかる（`account.ts` の `CLEANUP_RESERVE_MS`）ので20秒では足りない。
+ * 先に降りると、写真だけ消えてログインできるアカウントが残る。
  */
 export type ApiRequestInit = RequestInit & { timeoutMs?: number };
 
 /**
- * 時間切れの中断を足した `RequestInit` を作る。呼び出し側が渡した
- * `signal`（画面を離れたときの後片付け・追い越しの破棄）も生かす。
- *
- * 中断の理由は `TimeoutError` にする——`AbortError` にすると、
- * 「自分で畳んだ」経路（`usePhotos` など `AbortError` を無視する実装がある）と
- * 区別できず、**時間切れが黙って捨てられる**。
+ * 時間切れの中断を足した `RequestInit` を作る。呼び出し側の `signal` も生かす。
+ * 理由は `TimeoutError` にする（`AbortError` は「自分で畳んだ」として各所が黙って捨てる）。
  */
 /**
- * トークンの取得（`lookupSession`）にも打ち切りを掛ける。
- *
- * **`fetch` に打ち切りを入れただけでは足りなかった。** `userFetch` は
- * `await getCurrentSession()` の**後**に `fetch` を
- * 呼ぶ。`amazon-cognito-identity-js` の `getSession` は期限切れトークンで
- * Cognito へ通信し、そのコールバックには時間切れが無い（ライブラリ側にも
- * こちら側にも）。返らなければ `fetch` に到達すらしないので、
- * 「返らない回線で固まる」がこの入口に残っていた（レビュー指摘）。
+ * トークンの取得（`lookupSession`）にも打ち切りを掛ける。期限切れだと Cognito へ通信し、
+ * ライブラリに時間切れが無いので、返らなければ `fetch` に届かない。
  */
 /**
  * トークン取得の待ち。**要求ごとの打ち切りとは別に、短く固定する**
@@ -130,20 +106,8 @@ function withTimeout(options?: ApiRequestInit): { init: RequestInit; done: () =>
 }
 
 /**
- * 本文の読み取りにも時間切れを掛ける。
- *
- * **`abort` では駄目だった。** `fetch` が返るのはヘッダが来た時点で、
- * そこから先（`res.json()`）を守るために「タイマーを残して後から
- * `abort` する」形にしたが、Chromium で測ると **本文の途中で中断すると
- * 理由が捨てられて `AbortError` になる**（実測: `TimeoutError` を渡しても
- * `AbortError: The user aborted a request.`）。`AbortError` は
- * 「自分で畳んだ」中断として各所が握り潰すので、時間切れが黙って消える。
- * さらに **本文を読む前に中断すると、その応答は二度と読めない**（実測）
- * ——`Promise.all([userPublicFetch(...), getCurrentSession()])` のように
- * 応答を受け取ってから他を待つ経路で、届いていた本文が読めなくなっていた。
- *
- * なので中断ではなく**読み取り側を競走させる**。理由はこちらが作るので
- * 必ず `TimeoutError` になり、応答そのものは壊さない。
+ * 本文の読み取りにも時間切れを掛ける。中断ではなく読み取り側を競走させる
+ * （本文の途中で `abort` すると理由が捨てられて `AbortError` になり、読む前だと応答が二度と読めない）。
  */
 function guardBody(res: Response, ms: number): Response {
     const race = <T,>(run: () => Promise<T>): Promise<T> => {
@@ -227,15 +191,8 @@ export async function userPublicFetch(path: string, options?: ApiRequestInit): P
 }
 
 /**
- * API のエラー応答から、利用者に見せる一文を取り出す。
- *
- * このAPIは日本語の理由を `{ error: "..." }` で返す
- * （例: 「アップロード上限（100枚）に達しています」「そのユーザー名は既に使われています」）。
- * ところが呼び出し側の多くは本文を捨てて「保存に失敗しました」とだけ出すか、
- * 生のJSONを80文字で切って出していた。前者は原因が分からず何度も同じ操作を
- * 繰り返すことになり、後者はクラッシュログのように見える。
- *
- * 読めなければ渡された既定文に落とす。
+ * API のエラー応答から、利用者に見せる一文を取り出す（このAPIは日本語の理由を `{ error }` で返す）。
+ * 読めなければ渡された既定文。
  */
 /**
  * トークンが取れないときに userFetch / userPublicFetch が投げるエラーの文言。
@@ -245,21 +202,14 @@ export async function userPublicFetch(path: string, options?: ApiRequestInit): P
 export const AUTH_REQUIRED_MESSAGE = "認証が必要です。ログインしてください。";
 
 /**
- * **セッションを確かめられなかった**ときの文言。
- *
- * 機内モードだけでなく、ホテル・空港の Wi-Fi（キャプティブポータル）や
- * 中継機のエラーページでも起きる——「繋がってはいるが Cognito に届いて
- * いない」。ここで `AUTH_REQUIRED_MESSAGE` を出すのは**嘘**で、しかも
- * 言われたとおりログインし直そうにも、その通信も通らない。
+ * セッションを確かめられなかったときの文言（機内モード、ホテルや空港の Wi-Fi など）。
+ * ログインし直す案内は出さない（その通信も通らない）。
  */
 export { NETWORK_UNREACHABLE_MESSAGE };
 
 /**
- * こちらが自分で組み立てた「そのまま画面に出してよい」失敗の文言。
- * 違うもの（`TypeError: Failed to fetch` のような技術文字列）なら null。
- *
- * **9か所が `e.message === AUTH_REQUIRED_MESSAGE` を各自で書いていた。**
- * 文言が2つになった時点で、片方だけ足し忘れる形になる（この台帳の型2）。
+ * こちらが組み立てた「そのまま画面に出してよい」失敗の文言。
+ * 違うもの（`TypeError: Failed to fetch` など）なら null。
  */
 export function sessionErrorMessage(e: unknown): string | null {
     const m = e instanceof Error ? e.message : "";
@@ -272,14 +222,8 @@ export function sessionErrorMessage(e: unknown): string | null {
 export const SESSION_EXPIRED_MESSAGE = "セッションの有効期限が切れています。ログインし直してください";
 
 /**
- * 「消そうとしたものが既に無い」＝目的は達成、と読める 404 か。
- *
- * **サーバーが返した 404 だけ**を成功として扱う。ベースURLの設定ミスで
- * API Gateway が返す 404（ルートが無い）まで飲むと、削除できていないのに
- * 「削除しました」と出る——このファイルの getUserApiBaseUrl のコメントが
- * 警告している踏み方そのもの。うちの API は理由を必ず日本語の
- * `{ error: ... }` で返す（api-user/src/http.ts の jsonError）ので、
- * それを目印にする。API Gateway は `{ message: "Not Found" }`。
+ * 「消そうとしたものが既に無い」と読める 404 か。サーバーが返した 404（日本語の `{ error }` を持つ）だけを見る。
+ * ルートが無いときの API Gateway の 404（`{ message: "Not Found" }`）は成功にしない。
  */
 export async function isGoneResponse(res: Response): Promise<boolean> {
     if (res.status !== 404) return false;
@@ -292,13 +236,8 @@ export async function isGoneResponse(res: Response): Promise<boolean> {
 }
 
 /**
- * 「**その道がまだ無い**」404 か（API Gateway が返す `{ message: "Not Found" }`）。
- *
- * `isGoneResponse` の裏返し。うちの API の 404 は必ず日本語の `{ error }` を
- * 持つので、`error` が無く `message: "Not Found"` だけの 404 は、ルートが
- * デプロイされていない（Web が API より先に出た）合図と読める。
- * 新しい口へ切り替える途中で、**古い口に戻ってよい回だけ**を見分けるのに使う
- * （サーバーが「写真が見つかりません」と断った 404 では戻らない）。
+ * 「その道がまだ無い」404 か（API Gateway の `{ message: "Not Found" }`）。
+ * 新しい口へ切り替える途中で、古い口に戻ってよい回だけを見分ける。
  */
 export async function isMissingRouteResponse(res: Response): Promise<boolean> {
     if (res.status !== 404) return false;

@@ -5,6 +5,7 @@
 
 import React from "react";
 import { MapPinIcon } from "@heroicons/react/24/outline";
+import { MONTH_EN } from "@/lib/utils/photoDate";
 
 /** 頁の枠（幅 1184。左右はスマホ 16・PC 32） */
 export const WRAP = "mx-auto w-full max-w-[1184px] px-4 lg:px-8";
@@ -107,7 +108,6 @@ export function dayLabel(iso: string, isJa: boolean): string {
     const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
     return isJa ? `${y}年${mo}月${d}日` : `${MONTH_EN[mo - 1]} ${d}, ${y}`;
 }
-const MONTH_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /**
  * 事実の下の出典。**1行に1つ**「出典: 題（2026年9月25日確認）」。

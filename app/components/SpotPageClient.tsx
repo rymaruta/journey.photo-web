@@ -35,15 +35,8 @@ import Thumb from "./Thumb";
 import { columnFrame } from "@/lib/utils/photoColumns";
 
 /**
- * **ビューアは後ろへ回す**（レビューの指摘6）。
- *
- * 静的 import だと、**写真を1枚も開かない訪問者にも**`/location/*` の
- * 全ページでビューア一式（送り・スワイプ・いいね・保存・共有・
- * キーボード補助）の JS が配られる。開いたときに取りに行けばよい。
- *
- * `ssr: false` にするのは、ビューアが `window` と `document` を前提に
- * するため（静的書き出しの HTML には最初から出さない ＝ 開くまで
- * 存在しない、が正しい姿）。
+ * ビューアは開いたときに取りに行く（写真を開かない人にまで配らない）。
+ * `window` と `document` を前提にするので `ssr: false`。
  */
 /**
  * 帯の絵を一度に読む枚数（格子の `GRID_INITIAL_VISIBLE`／`GRID_STEP` と同じ 60）。
@@ -64,12 +57,8 @@ type Props = {
     /** そのページの canonical（共有するURL）。**画面側で組み立てない** */
     canonicalUrl: string;
     /**
-     * ふりがな（モック③）と概要（モック⑤）。**人が書いたぶんだけ**
-     * （`content/spot-master.json`）。無ければ `null` で、**枠ごと出さない**。
-     *
-     * 🔴 **`heading` や `description` に混ぜない。** 混ぜると `<title>` と
-     * `<meta name=description>` が動く＝検索結果の見え方が変わる
-     * （`docs/spot-master.md` の4節）。ここは本文にだけ出す。
+     * ふりがなと概要。人が書いたぶんだけ（`content/spot-master.json`）。無ければ枠ごと出さない。
+     * `heading` や `description` に混ぜない（`<title>` と説明文が動く・`docs/spot-master.md` の4節）。
      */
     reading: string | null;
     summary: string | null;
@@ -130,15 +119,8 @@ export default function SpotPageClient({
      * できるようにしない。
      */
     /**
-     * 撮影地マップ（`/map`）へ、**このスポットに寄せて**飛ぶためのハッシュ。
-     *
-     * 写真ページ（`PhotoPageClient`）が同じ形で作っているのと**同じ関数**
-     * （`formatMapHash`）。座標が無ければ空文字が返るので、そのまま
-     * 「寄せずに開く」側へ倒れる——**`formatMapHash` 自身が非有限を弾く**
-     * （`clampView` が `null` を返す）ので、ここで数の検査を写さない。
-     *
-     * ズームは `PHOTO_LINK_ZOOM`（12）。**座標は約1km に丸めてある**ので、
-     * これ以上寄せてもピンの位置に意味が無い、という既にある判断に乗る。
+     * 撮影地マップへこのスポットに寄せて飛ぶハッシュ。座標が無い・数でないときは空文字＝寄せずに開く。
+     * 座標は約1km に丸めてあるので `PHOTO_LINK_ZOOM` より寄せない。
      */
     const mapHash = coords ? formatMapHash({ lat: coords.lat, lng: coords.lng, zoom: PHOTO_LINK_ZOOM }) : "";
     const mapHref = `${ROUTES.MAP}${mapHash}`;
@@ -153,13 +135,7 @@ export default function SpotPageClient({
         if (id) runPhotoZoom(id, "close", () => setOpenIndex(null));
         else setOpenIndex(null);
     }, []);
-    /**
-     * **端末の「戻る」でビューアを閉じる**（履歴を1件積む）。
-     *
-     * 積まないと、戻るで**ページごと離脱する**——`/location/*` は検索の
-     * 着地点なので、そこで押すと**サイトの外**へ出る。その場で拡大する形に
-     * した回（③）の取りこぼしで、2026-09-22 のレビューで発覚した。
-     */
+    /** 端末の「戻る」でビューアを閉じる（履歴を1件積む。積まないと頁ごと離れる）。 */
     useViewerHistory(openIndex !== null, closeViewer);
     const openById = React.useCallback((photoId: string) => {
         const i = photos.findIndex((p) => p.id === photoId);

@@ -12,7 +12,7 @@ import { ChevronRightIcon } from "@heroicons/react/24/outline";
 import type { Metadata } from "next";
 import type { Crumb } from "@/app/components/PageCrumbs";
 import { ROUTES } from "@/lib/routes";
-import { appItunes, siteConfig, generateBreadcrumbStructuredData, shareOgImage, shareImageUrl, INDEXABLE_ROBOTS } from "@/lib/utils/seo";
+import { appItunes, siteConfig, generateBreadcrumbStructuredData, shareImageUrl, INDEXABLE_ROBOTS, openGraphOf } from "@/lib/utils/seo";
 
 /** JSON-LD を `<script>` に埋める形（`</script>` で閉じられないように。`SpotTopicPage` と同じ） */
 const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
@@ -50,15 +50,7 @@ export function helpMetadata(path: string, title: string, description: string): 
         alternates: { canonical: url },
         itunes: appItunes(url),
         robots: INDEXABLE_ROBOTS,
-        openGraph: {
-            type: "website",
-            locale: siteConfig.locale.ja,
-            url,
-            siteName: siteConfig.name,
-            title,
-            description,
-            images: [shareOgImage()],
-        },
+        openGraph: openGraphOf({ url, title, description }),
         twitter: {
             card: "summary_large_image",
             title,

@@ -78,14 +78,8 @@ const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
 
 /**
- * 動画のメタデータが返らないときの打ち切り。
- *
- * `loadedmetadata` も `error` も鳴らないまま終わる場合がある（メモリが
- * 足りない iOS Safari など。画像側の `loadImageFromFile` に同じ理由で
- * 同じ守りが入っている）。**動画側だけ抜けていた**ので、そうなると
- * 選んだのに下書きも出ずエラーも出ず、blob URL（最大50MB）が解放
- * されないまま溜まる。失敗として扱えば、呼び出し側の catch が
- * 「動画を読み込めませんでした」を出すところまで進む。
+ * 動画のメタデータが返らないときの打ち切り。`loadedmetadata` も `error` も鳴らない端末があり、
+ * 待ち続けると下書きも出ずエラーも出ず、blob URL（最大50MB）が解放されない
  */
 const VIDEO_METADATA_TIMEOUT_MS = 15000;
 
@@ -158,12 +152,7 @@ export default function StoriesBar() {
     /** 投稿中の要求。キャンセルを押したら中断する */
     const postAbortRef = useRef<AbortController | null>(null);
     const [draft, setDraft] = useState<Draft | null>(null);
-    /**
-     * 写真の上に置いた文字たち。**並びが重なり順**（後ろほど手前）。
-     *
-     * 文言はここが持ち、`caption`（残したときの題・検索に出る文章）は
-     * **サーバーがこれを繋いで**書く。2か所で持たない。
-     */
+    /** 写真の上に置いた文字たち。**並びが重なり順**（後ろほど手前）。`caption` は**サーバーがこれを繋いで**書く */
     const [texts, setTexts] = useState<StoryText[]>([]);
     const textsRef = useRef(texts);
     textsRef.current = texts;
@@ -210,13 +199,7 @@ export default function StoriesBar() {
 
     /** いま選んでいるもの（文字かスタンプ。無ければ null） */
     const current = selected !== null ? texts[selected] ?? null : null;
-    /**
-     * いま選んでいるものが**文字のとき**だけ中身を返す。
-     *
-     * 字体・色・下地はスタンプに効かない。分けずに出すと**押しても効かない
-     * 欄**が並ぶ——このファイルが既に「動かすものも飾るものも無いなら
-     * 欄を置かない」と書いている、その判断をスタンプにも当てる。
-     */
+    /** いま選んでいるものが**文字のとき**だけ中身を返す（字体・色・下地はスタンプに効かない） */
     // **「スタンプでない」ではなく「文字である」で絞る。** 否定で書くと、
     // 種類を足すたび（投票）に**新しい種類が文字の側へ落ちる**
     const currentText = current && isStoryTextItem(current) ? current : null;
@@ -246,17 +229,8 @@ export default function StoriesBar() {
     const editText = useCallback((value: string) => {
         setTexts((prev) => {
             const cur = selected !== null ? prev[selected] : undefined;
-            // **スタンプを選んでいるときは、それに文言を足さない。**
-            //
-            // 当てていたので、`addStamp` が置いた直後（選んだ状態）に打つと
-            // **1文字も入らなかった**——欄は `currentText?.text` を見るので
-            // 常に空、そのくせスタンプの中身には `text` が生えて、サーバーが
-            // 落とす（＝打った文字が黙って消える）。「スタンプを置いて、
-            // そのまま題を打つ」はいちばん自然な流れなので、ここは
-            // **新しい文字を足す**側へ倒す。
-            // **「文字である」で絞る**（`!isStoryStamp` だと投票が文字の側へ
-            // 落ちて、投票の中身に `text` が生える——⑨-2 で踏んだ形。
-            // スプレッドは余剰プロパティを型が止めないので、ここは型に頼れない）
+            // **スタンプを選んでいるときは、それに文言を足さず、新しい文字を足す**（足すとサーバーが落として、打った文字が消える）。
+            // **「文字である」で絞る**——`!isStoryStamp` だと投票の中身に `text` が生える
             if (cur && isStoryTextItem(cur)) {
                 return prev.map((t, i) => (i === selected ? { ...t, text: value } : t));
             }
@@ -285,13 +259,7 @@ export default function StoriesBar() {
         setSelected(texts.length < STORY_TEXTS_MAX ? texts.length : selected);
     }, [texts.length, selected]);
 
-    /**
-     * スタンプを1つ置く。
-     *
-     * **少しずつずらす**のは文字と同じ理由——同じ場所に重ねると掴み分け
-     * られない。置いたら**選んだ状態にする**ので、そのまま角のハンドルで
-     * 大きさと傾きを決められる。
-     */
+    /** スタンプを1つ置く。少しずつずらし（重ねると掴み分けられない）、**選んだ状態にする** */
     const addStamp = useCallback((stamp: StoryStampKey) => {
         setTexts((prev) => {
             if (prev.length >= STORY_TEXTS_MAX) return prev;
@@ -303,10 +271,8 @@ export default function StoriesBar() {
     /** 投票は1投稿に1つ（票をストーリー単位で数えるため）。既に在るか */
     const hasVote = texts.some(isStoryVote);
     /**
-     * 置いた投票に欠けがある（問いか2択が空）。**この間は投稿できない。**
-     * `sanitizeStoryTexts` は欠けた投票を落とす（既定で埋めない）ので、
-     * 送れてしまうと**カードは見えているのに投稿後に消える**。判定は
-     * サーバーと同じ1本（`isCompleteStoryVote`）
+     * 置いた投票に欠けがある（問いか2択が空）。**この間は投稿できない**——サーバーは欠けた投票を落とすので、
+     * カードは見えているのに投稿後に消える。判定はサーバーと同じ1本（`isCompleteStoryVote`）
      */
     const voteIncomplete = texts.some((t) => isStoryVote(t) && !isCompleteStoryVote(t));
 
@@ -331,14 +297,7 @@ export default function StoriesBar() {
         )));
     }, [selected]);
 
-    /**
-     * 選んでいる文字を消す。**残っていれば最後の1つを選び直す。**
-     *
-     * 何も選ばない形にすると、打つ欄が「選んでいない」状態になり、
-     * そこへ打つと**直すつもりで新しい文字ができる**（`editText` が
-     * 1つ目を作る経路に入る）。消したあとに続けて打つのは普通の流れなので、
-     * そこで驚かせない。
-     */
+    /** 選んでいる文字を消す。**残っていれば最後の1つを選び直す**——何も選ばないと、直すつもりで打った字が新しい文字になる */
     const removeSelected = useCallback(() => {
         if (selected === null) return;
         keepToolRef.current = true;
@@ -380,12 +339,8 @@ export default function StoriesBar() {
     /** 掴んでいる文字。指が離れるまで、その1つだけを動かす */
     const draggingIndexRef = useRef<number | null>(null);
     /**
-     * 写真の余白に置いた指。**タップ（外す）となぞり（動かす）を見分ける。**
-     *
-     * 文字そのものを掴む形だけだと、**操作の欄に隠れた文字に指が届かない**
-     * ——320×568 では写真の見えている高さが 160px しかない。
-     * 選んでいる間は、**写真のどこをなぞっても選んでいる文字が付いてくる**
-     * （owner:「指で決めれるようにしよう」）。
+     * 写真の余白に置いた指。**タップ（外す）となぞり（動かす）を見分ける。** 操作の欄に隠れた文字に指が届かないので、
+     * 選んでいる間は写真のどこをなぞっても、その文字が付いてくる
      */
     const bgPressRef = useRef<PressPoint | null>(null);
 
@@ -397,13 +352,7 @@ export default function StoriesBar() {
         setSelected(index);
     }, []);
 
-    /**
-     * 角のハンドルを掴んでいる間の控え。
-     *
-     * **`draggingIndexRef`（動かす）とは別に持つ。** 同じ ref を使うと、
-     * ハンドルを掴んだ指の動きが「文字を運ぶ」にも流れ込み、
-     * **回しながら文字が指を追って飛んでいく**。
-     */
+    /** 角のハンドルを掴んでいる間の控え。**`draggingIndexRef`（動かす）とは別に持つ**——同じだと、回しながら文字が指を追って飛ぶ */
     const handleGrabRef = useRef<{ index: number; grab: HandleGrab; pointerId: number } | null>(null);
 
     /**
@@ -481,14 +430,8 @@ export default function StoriesBar() {
      */
     const locationFromGpsRef = useRef(false);
     /**
-     * 下書きの世代。**自動入力の書き戻しを、今の下書きに限る。**
-     *
-     * 位置を引くのに数秒かかるので、その間に閉じて別の写真（や動画）を選ぶと、
-     * **前の写真の撮影地が次の投稿に載る**——自宅で撮った1枚を選んで閉じ、
-     * 次に別の写真を上げると、ログイン中の全員のトレイに自宅の地名が出る。
-     * そのまま「残す」を押せば公開写真の撮影地と地図のピンになる。
-     * 写真のアップロード画面は同じ形を2つの手（写真ごとの id 照合と
-     * 離脱の札）で塞いでいて、こちらだけ無かった。
+     * 下書きの世代。**自動入力の書き戻しを、今の下書きに限る**——位置を引く数秒の間に別の写真を選ぶと、
+     * 前の写真の撮影地（自宅など）が次の投稿に載る
      */
     const draftGenRef = useRef(0);
     // ストーリーの曲（任意・1曲）
@@ -557,12 +500,7 @@ export default function StoriesBar() {
      * （インスタと同じで、ストーリーに実際に乗る範囲がそのまま聴ける）。
      */
     const playPreview = useCallback((song: SongResult, startSec = 0, loopSec?: number) => {
-        // BGM が鳴っていたら止める。止めないとミニプレイヤーの曲と試聴が
-        // 同時に鳴り、しかもミニプレイヤーは再生中のまま見える。
-        // この下書きモーダルは z-[95] でミニプレイヤー（z-40）を覆うので、
-        // 止める手段が画面上に無い（リロードするまで2曲鳴り続ける）。
-        // 同じ場面の app/user/profile/page.tsx の togglePreview と、
-        // StoryViewer の冒頭には既に同じ一行が入っている。ここだけ抜けていた。
+        // BGM が鳴っていたら止める（このモーダルがミニプレイヤーを覆うので、画面上に止める手段が無い）
         stopGlobalMusic();
         let a = previewAudioRef.current;
         if (!a) {
@@ -687,15 +625,7 @@ export default function StoriesBar() {
         }
     }, [userId]);
 
-    /**
-     * ビューアの中でブロックしたか。**閉じたときに一覧を取り直す。**
-     *
-     * サーバーは `GET /stories` でブロック両向きを除外するが、ここが
-     * 取り直すのはマウント時と `isAuthenticated` の変化時だけ。
-     * 伝えないと、ブロックした相手のリングが残って開ける
-     * （プロフィール経由だと、ギャラリーへ戻る時点で再マウントされるので
-     *   症状が出ない——**症状が出る唯一の経路がビューア側**）。
-     */
+    /** ビューアの中でブロックしたか。**閉じたときに一覧を取り直す**（ブロックした相手のリングを残さない） */
     const blockedWhileViewingRef = useRef(false);
 
     useEffect(() => {
@@ -770,15 +700,8 @@ export default function StoriesBar() {
         return () => { try { URL.revokeObjectURL(url); } catch { /* ignore */ } };
     }, [draft?.previewUrl]);
 
-    // **Tab を中に閉じ込める。** `fixed inset-0 z-[95]` の全画面で、裏には
-    // ストーリーのリングとギャラリーの写真リンクが全部ある。
-    //
-    // 最初に当てるのは**キャンセル（✕）**。**指名する。**
-    // DOM 順の先頭は背面のメディアで、動画の下書きでは `<video controls>` が
-    // そこに来る（`video[controls]` を FOCUSABLE に入れたので巡回に乗る）。
-    // 指名しないと、動画を選んだときだけ初期フォーカスが動画に移る。
-    // キャプション入力を先頭にはしない——スマホでいきなりキーボードが
-    // 出るのは、写真を見ながら書く今の作りと合わない。
+    // **Tab を中に閉じ込める。** 最初に当てるのは**キャンセル（✕）を指名する**——DOM 順の先頭は、動画の下書きだと
+    // `<video controls>` になる。キャプションにもしない（いきなりキーボードが出る）
     const draftRef = useRef<HTMLDivElement | null>(null);
     const draftCancelRef = useRef<HTMLButtonElement | null>(null);
     useFocusTrap(draft !== null, draftRef, undefined, draftCancelRef);
@@ -791,14 +714,8 @@ export default function StoriesBar() {
             showToast(locale === "en" ? "Choose a photo or video (mp4)" : "写真または動画（mp4）を選んでください", "error");
             return;
         }
-        // **GIF はここで断る。** `toUploadSafeFile` は GIF を必ず
-        // `UnstrippableFileError` にする（アニメーションを保つため再エンコード
-        // せず、保険のバイト除去は JPEG だけ）。投稿時まで待つと、
-        // **キャプションと曲まで選んでから必ず断られる**——すぐ下の動画の
-        // 関門に「投稿時ではなく選択時にやる」と書いてあるのと同じ理由。
-        //
-        // **サイズ判定より前に置く。** 写真グリッド側が先に GIF を見るので、
-        // 順が違うと 60MB の GIF で画面ごとに違う理由が出る。
+        // **GIF はここで断る**（`toUploadSafeFile` が必ず断るので、キャプションまで書いたあとに失敗させない）。
+        // サイズ判定より前に置く——写真の投稿と理由の順を揃える
         if (file.type === "image/gif") {
             showToast(gifRejectedMessage(locale), "error");
             return;
@@ -835,15 +752,8 @@ export default function StoriesBar() {
                 showToast(locale === "en" ? "Could not read the video" : "動画を読み込めませんでした", "error");
                 return;
             }
-            // **位置情報はここで落とす。** 動画だけ関門を通していなかったので、
-            // 丸めていない緯度経度が付いたまま公開URLに乗っていた
-            // （iPhone の .mov、Android の .mp4 のどちらも入る）。
-            //
-            // **投稿時ではなく選択時にやる。** 投稿時だと、落とせない動画
-            // （WebM など）でもプレビュー・キャプション・曲選びまで進めてから
-            // 断ることになり、作った下書きが全部無駄になる。
-            // ここ1か所だけに置く——投稿時にも同じ関門を重ねると、
-            // 片方を壊してもテストが緑のままになる。
+            // **動画の位置情報はここで落とす。** 投稿時ではなく選択時にやる（落とせない形式を、書いたあとで断らない）。
+            // ここ1か所だけに置く——重ねると、片方を壊してもテストが緑のままになる
             try {
                 const { toUploadSafeVideo } = await import("../../../lib/utils/video");
                 prepared = await toUploadSafeVideo(file);
@@ -862,19 +772,8 @@ export default function StoriesBar() {
                 return;
             }
         }
-        // **下書きを開くときは、ビューアを必ず閉じる。**
-        //
-        // 動画は下ごしらえ（メタデータ読み＋箱の走査）に数秒かかる一方、
-        // その間リングは押せる（`disabled` は `posting` だけ）。押されると
-        // ビューアが開き、そこへ下書きが `z-[95]` でかぶさる——裏のビューアは
-        // 生きたままなので、BGM は鳴り続け、自動送りも進み、閲覧記録まで
-        // 送られる。キャプション欄で ← → を押すと**裏のストーリーが動く**
-        // （`StoryViewer` の keydown は `document` に付いている）。
-        // フォーカストラップも2つ同時に効く。
-        //
-        // リング側を止める（`preparing` を作って `disabled` に足す）案も
-        // あるが、それは「押しても何も起きない数秒」を新しく作る。
-        // 開くときに片方を閉じる方が、見えている物と操作の対応が保てる。
+        // **下書きを開くときは、ビューアを必ず閉じる。** 動画の下ごしらえの数秒の間にリングを押されると、
+        // 裏のビューアが生きたまま下書きがかぶさり、BGM も自動送りも閲覧記録も進む
         setViewerGroup(null);
         const gen = ++draftGenRef.current;
         setDraft({ file: prepared, previewUrl: URL.createObjectURL(prepared), mediaType: isVideo ? "video" : "image" });
@@ -884,14 +783,7 @@ export default function StoriesBar() {
         setStoryCoords(null);
         locationFromGpsRef.current = false;
 
-        // **撮影地は、EXIF を落とす前の元ファイルから読む。**
-        // 投稿の直前に `toUploadSafeFile` が GPS ごと消すので、ここを逃すと
-        // 二度と取れない。写真のアップロード画面と同じ形（設定 `jp_gps_autofill`・
-        // 座標はサーバーが約1kmに丸める・地名はサーバー越しに引く）。
-        //
-        // **下書きを開くのを待たせない。** 位置を引くのに数秒かかることが
-        // あり、その間プレビューが出ないと「固まった」に見える。
-        // 失敗しても黙って諦める（写真側と同じ——場所は必須ではない）。
+        // **撮影地は、EXIF を落とす前の元ファイルから読む。** 下書きを開くのは待たせない。失敗しても黙って諦める
         if (!isVideo) {
             void (async () => {
                 try {
@@ -1025,17 +917,8 @@ export default function StoriesBar() {
             }
             const { presignedUrl, publicUrl, key, contentType } = await presignedRes.json() as { presignedUrl: string; publicUrl: string; key?: string; contentType?: string };
 
-            // **PUT の前に控える。** ここが PUT のあとだったので、`fetch` が
-            // **reject** したとき（本文は上がりきったが応答が返らない）に
-            // catch の `discardUploaded()` が空振りしていた。押し直すと
-            // presign を取り直して別のキーへ上げ直すので、**再投稿のたびに
-            // 動画1本ぶんの孤児が増える**（写真より実害が大きい）。
-            //
-            // ストーリーは写真と違い「上げたが保存していない実体」を
-            // **使い回さない**（下書きにキーを覚えず、失敗したら presign から
-            // やり直す）ので、控えを2つに分ける必要は無い。
-            // 保存が通った時点で undefined に戻す——通ったあとの失敗
-            // （一覧の再読込など）で、**使われている実体**を消さないため。
+            // **PUT の前に控える**——`fetch` が reject しても本文は上がりきっていることがあり、再投稿のたびに孤児が増える。
+            // 保存が通った時点で undefined に戻す（通ったあとの失敗で、使われている実体を消さない）
             uploadedKey = key;
 
             const s3Res = await fetch(presignedUrl, {
@@ -1051,14 +934,7 @@ export default function StoriesBar() {
                 throw new Error("");
             }
 
-            // **表示名は取りに行かない。** ここで `GET /user/profile` を待って
-            // いたが、`createStory` は**クライアントの申告を受け取らない**
-            // （なりすまし防止のためサーバーが `lookupDisplayName` で引く。
-            // `stories.ts:176` にそう書いてある）。つまり**捨てられる値のために
-            // Lambda を1本余計に叩いて、その往復ぶん利用者を待たせていた**
-            // ——関数ごとにコールドスタートがあり、同時実行はアカウント全体で
-            // 10しかないので、待ちはミリ秒では済まない。
-            // 投稿の往復は presign → S3 → 保存 の3つで足りる。
+            // 表示名は送らない（`createStory` はクライアントの申告を受け取らず、サーバーが引く）
 
             const saveRes = await userFetch("/stories", {
                 method: "POST",

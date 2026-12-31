@@ -1,10 +1,12 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { UpdateCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json } from "./http";
 import { notifsId, NOTIFS_MAX, deletedAmong, withUnreadAsDeleted, DELETED_USER_NAME, visibleUnread } from "./notify";
-import { hiddenUserIds } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
+import { hiddenOrNone } from "./hiddenOrNone";
 
 // 通知の取得と既読化。
 // 通知本体は "notifs#<uid>" 文書に { items: Notif[], unread: number } として持つ。
@@ -19,8 +21,8 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
     // 実害はほぼ無いが、1か所だけ緩い状態を残さない。
     if (!uid) return jsonError(401, "認証が必要です");
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(uid) } }));
-        const all = (Array.isArray(res.Item?.items) ? res.Item.items : []).slice(0, NOTIFS_MAX);
+        const row = await getRow(notifsId(uid));
+        const all = (Array.isArray(row?.items) ? row.items : []).slice(0, NOTIFS_MAX);
 
         // **ブロックした相手の通知は出さない（両向き）。**
         //
@@ -42,10 +44,7 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
         const [hidden, gone] = all.length === 0
             ? [new Set<string>(), new Set<string>()]
             : await Promise.all([
-                hiddenUserIds(uid).catch((e) => {
-                    console.error("getNotifications: ブロック一覧を読めませんでした:", e);
-                    return new Set<string>();
-                }),
+                hiddenOrNone(uid, "getNotifications"),
                 deletedAmong(all.map((n) => (n as { byId?: unknown }).byId)).then(withUnreadAsDeleted),
             ]);
         const visible = (n: unknown): boolean => {
@@ -60,7 +59,7 @@ export const getNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = async
         // 見え方への影響は小さい（NotificationsBell は 9 を超えると "9+"
         // と描くので、ズレるのは「開くと50件しか無い」という点だけ）が、
         // 未読数と中身が食い違ったままにはしない。
-        const stored = typeof res.Item?.unread === "number" ? res.Item.unread : 0;
+        const stored = typeof row?.unread === "number" ? row.unread : 0;
         // **未読は「先頭 stored 件」＝位置の意味を持つ数**（追記は
         // `list_append(:new, existing)` で**先頭が新しい**——`notify.ts:170`）。
         // なので落としたぶんを**全体の長さ**で丸めるだけでは足りない
@@ -118,7 +117,7 @@ export const readNotifications: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
             ConditionExpression: "attribute_exists(id)",
             ExpressionAttributeValues: { ":z": 0 },
         })).catch((e) => {
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
         });
         return json(200, { ok: true });
     } catch (e) {

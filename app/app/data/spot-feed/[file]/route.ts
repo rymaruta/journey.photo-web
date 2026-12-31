@@ -1,4 +1,5 @@
 import { spotFeedFiles, spotFeedFileJson } from "@/lib/data/spotFeedShards";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **数を増やした撮影スポットの置き場**（`/app/data/spot-feed/index.json` と `/app/data/spot-feed/<区分>.json`・2026-10-07）。
@@ -21,10 +22,5 @@ export async function GET(_request: Request, { params }: { params: Promise<{ fil
     const { file } = await params;
     const json = spotFeedFileJson(file);
     if (json === undefined) return new Response("Not Found", { status: 404 });
-    return new Response(json, {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(json);
 }

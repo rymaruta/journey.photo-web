@@ -1,4 +1,5 @@
 import { swipeDeck } from "@/lib/data/swipeDeck";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **撮影スポットを払う画面の札の山**（`/app/data/swipe.json`・2026-11-11）。
@@ -9,10 +10,5 @@ import { swipeDeck } from "@/lib/data/swipeDeck";
 export const dynamic = "force-static";
 
 export function GET(): Response {
-    return new Response(JSON.stringify(swipeDeck()), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(JSON.stringify(swipeDeck()));
 }

@@ -35,6 +35,8 @@ const REC: SpotSampleRecord = {
 
 /** 本物の台帳の公開済みの1件（公開の門 `isPublished` を作り物で通す手間を省く） */
 const SPOT = (rawLedger as unknown as Spot[]).find((s) => s.slug === "kinkakuji")!;
+/** 台帳は1万件を超えるので、番号の表で引く（1件ごとに頭から探すと5秒の上限を超えた・2026-12-31） */
+const SPOT_BY_ID = new Map((rawLedger as unknown as Spot[]).map((s) => [s.spotId, s]));
 
 describe("1枚を表示の形へ", () => {
     it("作者・ライセンス・ライセンスの文面・出典・寸法を運ぶ", () => {
@@ -352,7 +354,6 @@ describe("作者の表記の崩れを直す規則（2026-10-11）", () => {
 });
 
 describe("リポジトリの確定ファイル", () => {
-    const ledger = rawLedger as unknown as Spot[];
     const file = rawSamples as unknown as SpotSamplesFile;
 
     /**
@@ -374,7 +375,7 @@ describe("リポジトリの確定ファイル", () => {
 
     it("🔴 書いてある1枚は、決めた理由で落とすもの以外どれも表示の形にできる", () => {
         for (const [spotId, entry] of Object.entries(file)) {
-            const spot = ledger.find((s) => s.spotId === spotId)!;
+            const spot = SPOT_BY_ID.get(spotId)!;
             for (const r of entry.samples) {
                 if (explained(r, spot)) continue;
                 expect(toSpotSample(r), `${spotId} ${r.file}`).toBeTruthy();
@@ -384,7 +385,7 @@ describe("リポジトリの確定ファイル", () => {
 
     it("公開済みのスポットで、落とす理由の無い1枚はそのまま出る", () => {
         for (const [spotId, entry] of Object.entries(file)) {
-            const spot = ledger.find((s) => s.spotId === spotId)!;
+            const spot = SPOT_BY_ID.get(spotId)!;
             if (!isPublished(spot)) continue;
             const expected = Math.min(MAX_SHOWN_SAMPLES, entry.samples.filter((r) => !explained(r, spot)).length);
             expect(spotSamples(spot, { file }).length, spot.slug).toBe(expected);
@@ -392,7 +393,7 @@ describe("リポジトリの確定ファイル", () => {
     });
 
     it("🔴 確認中（公開前）の撮影地に先に付けた作例は、公開されるまで画面・アプリに出ない", () => {
-        const pending = Object.keys(file).map((id) => ledger.find((s) => s.spotId === id)!).filter((s) => !isPublished(s));
+        const pending = Object.keys(file).map((id) => SPOT_BY_ID.get(id)!).filter((s) => !isPublished(s));
         for (const spot of pending) expect(spotSamples(spot, { file }), spot.slug).toEqual([]);
     });
 });
@@ -411,12 +412,10 @@ describe("撮影地ページの構造化データへの渡し方（レビュー 
     });
 
     it("🔴 実データ: 画面に出す作例は全部 ImageObject になり、ライセンス・出典・表示の文字を持つ", () => {
-        const ledger = rawLedger as unknown as Spot[];
-        const byId = new Map(ledger.map((s) => [s.spotId, s])); // 毎回台帳を頭から探すと、混んだ機械で5秒を超えた
         let autoCount = 0;
         let checked = 0;
         for (const spotId of Object.keys(rawSamples)) {
-            const spot = byId.get(spotId);
+            const spot = SPOT_BY_ID.get(spotId);
             if (!spot || !isPublished(spot)) continue;
             const shown = spotSamples(spot);
             const data = spotStructuredData(spot, { image: "https://example.com/c.jpg", samples: shown });

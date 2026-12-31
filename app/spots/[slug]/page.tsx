@@ -3,7 +3,7 @@ import SpotGuidePage from "@/app/components/SpotGuidePage";
 import { SPOTS } from "@/lib/data/spots";
 import { visibleSpots, isPublished } from "@/lib/utils/spotGuide";
 import { withPlaceholderParam } from "@/lib/server/staticParams";
-import { appItunes, siteConfig, pageRobots, shareOgImage } from "@/lib/utils/seo";
+import { appItunes, siteConfig, pageRobots, shareOgImage, shareCards } from "@/lib/utils/seo";
 import { spotLinkedPhoto } from "@/lib/data/spotSeo";
 import { loadAllPhotos } from "@/lib/server/photos";
 import { spotPageIndexable } from "@/lib/server/spotPagePhotos";
@@ -86,22 +86,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         // （写真と固有の文の量・`spotPageIndexable`。届けば次のビルドで戻る）。
         // サイトマップも同じ関数で外す。題・説明は変えない
         robots: pageRobots(verified && spotPageIndexable(spot, photos)),
-        openGraph: {
-            type: "article",
-            locale: siteConfig.locale.ja,
-            url,
-            siteName: siteConfig.name,
-            title,
-            description,
-            images: [ogImage],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title,
-            description,
-            images: [ogImage.url],
-            creator: siteConfig.twitterHandle,
-        },
+        ...shareCards({ type: "article", url, title, description, image: ogImage }),
     };
 }
 

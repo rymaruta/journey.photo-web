@@ -1,6 +1,8 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { wrote } from "./writeResult";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json } from "./http";
 import { isPro } from "./badgeKeys";
@@ -51,12 +53,7 @@ export const LIGHT_NOTE = `天気は外部の予報から。おすすめの時�
 
 /** 本人の行（Pro の判定と知らせの設定だけ） */
 async function readProfileBits(uid: string): Promise<Record<string, unknown> | undefined> {
-    const res = await ddb.send(new GetCommand({
-        TableName: USERS_TABLE,
-        Key: { userId: uid },
-        ProjectionExpression: "userId, supporter, lightAlert, deletedAt",
-    }));
-    return res.Item as Record<string, unknown> | undefined;
+    return getUser(uid, { fields: "userId, supporter, lightAlert, deletedAt" });
 }
 
 /** 「行きたい場所」のうち予報を出せるスポット（新しい順・上限つき） */
@@ -185,19 +182,13 @@ export const lightAlertMarkId = (uid: string) => `lightalert#${uid}`;
  * 送り済みの人にもう1通届く。
  */
 async function claimToday(uid: string, day: string): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: lightAlertMarkId(uid) },
-            UpdateExpression: "SET lastDay = :d, uid = :u",
-            ConditionExpression: "attribute_not_exists(lastDay) OR lastDay <> :d",
-            ExpressionAttributeValues: { ":d": day, ":u": uid },
-        }));
-        return true;
-    } catch (e) {
-        if ((e as { name?: string })?.name === "ConditionalCheckFailedException") return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: lightAlertMarkId(uid) },
+        UpdateExpression: "SET lastDay = :d, uid = :u",
+        ConditionExpression: "attribute_not_exists(lastDay) OR lastDay <> :d",
+        ExpressionAttributeValues: { ":d": day, ":u": uid },
+    })));
 }
 
 /**

@@ -109,30 +109,15 @@ function EditContent() {
     const [description, setDescription] = useState("");
     const [location, setLocation] = useState("");
     /**
-     * **地図に出す位置。撮影者本人が選ぶ。**
-     *
-     * 地名は自由入力なので、機械では「福岡」が福岡市か富山県の福岡町か
-     * 決められない（実測でどちらも起きた）。当てに行くのをやめて、
-     * **地名で候補を出して本人に選んでもらう**。選んだものは「おおよそ」では
-     * なく本人の指定なので、写真ページの「地図で見る」もそのまま出る。
-     * 精度は約1km に丸めたまま（サーバー側で丸める）。
+     * **地図に出す位置。撮影者本人が選ぶ**（地名の自由入力から機械では決められない）。候補を出して選んでもらう。
+     * 精度は約1km に丸めたまま（サーバー側で丸める）
      */
     const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-    /**
-     * 一覧（正方形）での切り抜き位置。**`null` は「中央」**（属性を持たない）。
-     * アップロード時だけでなくここでも直せないと、既にある写真は一生
-     * 中央のままになる——読む側は前からこれを見ていたのに、書く口が
-     * どこにも無かったのが元の状態
-     */
+    /** 一覧（正方形）での切り抜き位置。**`null` は「中央」**（属性を持たない） */
     const [focalPoint, setFocalPoint] = useState<FocalPoint | null>(null);
     /**
-     * **本人がこの画面で位置を触ったか。**
-     *
-     * 触ったなら、値が保存済みと同じでも送る。機械が当てた座標
-     * （`geoApprox: true`）と**同じ候補を本人が選んだとき**、値が等しいので
-     * 差分が出ず、サーバーは「おおよそ」の印を落とす分岐に入らない
-     * ——「機械の当て推量を本人が確定する」という、この機能が一番効く場面が
-     * 丸ごと無効になっていた（レビューが実測）。
+     * **本人がこの画面で位置を触ったか。** 触ったなら、値が保存済みと同じでも送る——機械が当てた座標と
+     * 同じ候補を本人が選んだとき、サーバーが「おおよそ」の印を落とせるように
      */
     const [coordsTouched, setCoordsTouched] = useState(false);
     /**
@@ -286,16 +271,9 @@ function EditContent() {
     }, [photoId, original, userId, isJa, showToast, router]);
 
     /**
-     * 保存で送る値と、開いた時点の値。
-     *
-     * **保存と「未保存か」の判定で同じものを使う。** 別々に組むと、片方だけ
-     * 直したときに「変えていないのに毎回聞く」（読まずに押すようになる）か
-     * 「変えたのに黙って捨てる」のどちらかへ静かにずれる。
-     *
-     * **実際に変えた項目だけ送る**理由: 開いた時点の値を毎回全部送っていたので、
-     * 同じ写真を2タブで開いて片方で直したあと、もう片方で保存すると
-     * **先の編集が黙って消えた**（サーバーは部分更新だが、こちらが全項目を
-     * 送れば同じこと）。published はボタンの選択そのものなので常に送る。
+     * 保存で送る値と、開いた時点の値。**保存と「未保存か」の判定で同じものを使う**。
+     * **実際に変えた項目だけ送る**——全部送ると、2タブで開いたとき先の編集が黙って消える。
+     * published はボタンの選択そのものなので常に送る
      */
     const buildFields = useCallback(() => {
         const tags = splitTags(tagsInput);
@@ -314,15 +292,8 @@ function EditContent() {
             // 外したときだけ null が差分として送られる（サーバーは REMOVE する）
             inspiredBy,
         };
-        // **比較先も同じ道を通す。** `changedFields` の相手は「保存されている姿」
-        // ではなく「触らなかったらこの画面が送る姿」でなければならない。
-        // `mergeLocalizedDescription` は英語が空なら**素の文字列**を返すので、
-        // `{ja:[…], en:[]}` で保存されている写真（実データ30枚のうち2枚）は
-        // 直接比べると**毎回「変わった」**になり、触っていない説明を毎回
-        // 送っていた——差分送信が防いでいたもの（2タブで開いて片方で説明を
-        // 直したあと、もう片方でタイトルだけ直して保存すると、先に書いた
-        // 説明が古い写しで上書きされる）がそこだけ効いていなかった。
-        // タイトルも同じ形（`en: ""` を持つ行）で起きうる——今の30枚には無い。
+        // **比較先も同じ道を通す。** 相手は「保存されている姿」ではなく「触らなかったらこの画面が送る姿」。
+        // 直接比べると、`{ja:[…], en:[]}` で保存されている写真が毎回「変わった」になる
         const originalFields: Record<string, unknown> = {
             title: mergeLocalizedTitle(original?.title, titleToText(original?.title)),
             description: mergeLocalizedDescription(original?.description, descToText(original?.description)),
@@ -337,23 +308,12 @@ function EditContent() {
         return { tags, nextDescription, nextFields, originalFields };
     }, [original, title, description, location, category, date, tagsInput, coords, focalPoint, inspiredBy]);
 
-    /**
-     * 保存していない変更があるか。
-     *
-     * この画面には未保存を知らせる仕組みが1つも無く、左上の矢印を押すと
-     * 黙って捨てていた（「保存する」は画面のいちばん下、矢印は上）。
-     * 座標は**触ったなら値が同じでも**未保存に数える——同じ候補を選び直すと
-     * サーバーが「おおよそ」の印を落とすので、保存の有無で結果が変わる。
-     */
+    /** 保存していない変更があるか。座標は**触ったなら値が同じでも**未保存に数える（保存の有無で結果が変わる） */
     const dirty = React.useMemo(() => {
         if (!original) return false;
         if (coordsTouched) return true;
-        // **日付だけは「欄に出した値と、いま欄にある値」で見る。**
-        // 保存の側は `mergeDate` を通すが、あれは捏造の UTC 0時（C-12）を
-        // わざと日付だけへ移行するので、**移行が要る行は開いた瞬間から
-        // 「変わった」**になる。触っていないのに毎回聞かれると、利用者は
-        // 読まずに押すようになり、確認そのものが意味を失う。
-        // 「送るべきか」と「触ったか」は別の問いなので、ここだけ分ける。
+        // **日付だけは「欄に出した値と、いま欄にある値」で見る**——保存の側の `mergeDate` は捏造の UTC 0時を
+        // わざと移行するので、移行が要る行は開いた瞬間から「変わった」になる
         if (date !== toDateInputValue(original.date)) return true;
         const { nextFields, originalFields } = buildFields();
         const changed = changedFields(nextFields, originalFields);
@@ -384,18 +344,8 @@ function EditContent() {
     useSignedOutNotice(gate, dirty, locale);
 
     /**
-     * **写真の差し替え。** 消して投稿し直さずに実体だけ入れ替える。
-     *
-     * 消して投稿し直すと `/photo/<id>` の URL が変わり（検索の評価がリセット）、
-     * いいね・コメント・投稿日・アルバム所属が全部消える。差し替えなら残る。
-     *
-     * **座標は送らない。** この画面には「地図に出す位置」という明示の操作が
-     * あり、そこは本人が選ぶもの。差し替えでピンが黙って動くのは驚きが大きい
-     * （位置情報の扱いは、このサイトがいちばん慎重にしているところ）。
-     * サーバー側は受け取れるので、要ると分かったら送る側を足せばよい。
-     *
-     * **サムネ・代表色・ぼかしも送らない。** サーバーが消して、次のビルドが
-     * 元画像から作り直す。ここで作ると同じものが2か所にできる。
+     * **写真の差し替え。** 投稿し直すと URL・いいね・コメント・投稿日・アルバムが消えるので、実体だけ入れ替える。
+     * **座標は送らない**（ピンが黙って動く）。サムネ・代表色・ぼかしも送らない（サーバーが消し、次のビルドが作り直す）
      */
     const replacePhoto = useCallback(async (file: File) => {
         if (!photoId || replacing) return;
@@ -505,14 +455,7 @@ function EditContent() {
             if (coordsTouched) changed.coords = coords;
             const body = { published, ...changed };
 
-            // **黙って切られる前に告げる。**
-            //
-            // **送る項目についてだけ言う。** `changedFields` は変えた項目しか
-            // 送らないので、説明を触っていない保存で「超えた分は保存されません」
-            // と出すのは嘘になる（タイトルだけ直しても毎回出ていた）。
-            //
-            // 見る上限は**送る形で変わる**（上の定数のコメントを見よ）。
-            // 保存は止めない——伝えたうえで、残す分はサーバーが決める。
+            // 黙って切られる前に告げる。**送る項目についてだけ言う**（触っていない説明について言うのは嘘になる）。保存は止めない
             const over = describeOverLimit(
                 "tags" in changed ? tags : undefined,
                 "description" in changed ? nextDescription : undefined,
@@ -561,10 +504,8 @@ function EditContent() {
     }, [photoId, buildFields, original, coords, coordsTouched, isJa, router, showToast]);
 
     /**
-     * 地名から位置の候補を出す。**押したときだけ1回投げる**——Nominatim は
-     * 打鍵ごとの検索を規約で禁じている。サーバー越しに叩くのは、利用者の IP を
-     * 相手に渡さず、規約が求める User-Agent をこちらで名乗るため
-     * （`api-user/src/geocodeSearch.ts`）。
+     * 地名から位置の候補を出す。**押したときだけ1回投げる**（Nominatim は打鍵ごとの検索を規約で禁じている）。
+     * 利用者の IP を相手に渡さないよう、サーバー越しに叩く
      */
     const searchPlaces = useCallback(async () => {
         const q = location.trim();

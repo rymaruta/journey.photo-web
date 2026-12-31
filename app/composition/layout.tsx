@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ROUTES } from "../../lib/routes";
-import { appItunes, INDEXABLE_ROBOTS, generateBreadcrumbStructuredData, shareImageUrl, shareOgImage, siteConfig } from "../../lib/utils/seo";
+import { appItunes, INDEXABLE_ROBOTS, generateBreadcrumbStructuredData, shareCards, siteConfig } from "../../lib/utils/seo";
 
 // 構図ガイドは**ログイン不要の公開頁**。page.tsx は "use client" で metadata を持てないので、
 // ここ（サーバー部品）で持つ。robots は手書きせず `INDEXABLE_ROBOTS` を引く
@@ -17,22 +17,7 @@ export const metadata: Metadata = {
     alternates: { canonical: URL },
     itunes: appItunes(URL),
     robots: INDEXABLE_ROBOTS,
-    openGraph: {
-        type: "website",
-        locale: siteConfig.locale.ja,
-        url: URL,
-        siteName: siteConfig.name,
-        title: TITLE,
-        description: DESCRIPTION,
-        images: [shareOgImage()],
-    },
-    twitter: {
-        card: "summary_large_image",
-        title: TITLE,
-        description: DESCRIPTION,
-        images: [shareImageUrl()],
-        creator: siteConfig.twitterHandle,
-    },
+    ...shareCards({ url: URL, title: TITLE, description: DESCRIPTION }),
 };
 
 export const compositionBreadcrumb = generateBreadcrumbStructuredData([

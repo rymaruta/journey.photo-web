@@ -3,6 +3,7 @@
 // fs（loadAllPhotos）を使うためサーバー（ルート）からのみ import すること。
 
 import type { Metadata } from "next";
+import type { Photo } from "../data/photos";
 import { loadAllPhotos } from "./photos";
 import {
     canonicalCollectionPath,
@@ -18,7 +19,7 @@ import {
     collectionCopy,
     type CollectionType,
 } from "../utils/collections";
-import { appItunes, fitTitle, siteConfig, publicImageUrl, pageRobots, shareImageUrl } from "../utils/seo";
+import { appItunes, fitTitle, siteConfig, publicImageUrl, pageRobots, shareCards, shareImageUrl } from "../utils/seo";
 import { withPlaceholderParam } from "./staticParams";
 
 /** 静的エクスポート用: そのタイプの全 slug を列挙（列挙外のパスは 404） */
@@ -35,6 +36,15 @@ export async function collectionStaticParams(type: CollectionType, paramKey: str
     return withPlaceholderParam(slugs.map((slug) => ({ [paramKey]: slug })), paramKey);
 }
 
+/**
+ * 共有カードの画像。一覧の縮小版（`thumbSrc`）ではなく、写真の頁と同じ本体（`src`）を先に見る
+ * （大きい1枚が好まれる）。写真が無ければ固定の代表画像
+ */
+function cardImage(photo: Photo | undefined): { url: string } {
+    const src = photo?.src || photo?.thumbSrc;
+    return { url: src ? publicImageUrl(src) : shareImageUrl() };
+}
+
 /** ランディングページのメタデータ（title/description/canonical/OG/Twitter） */
 export async function collectionMetadata(type: CollectionType, slug: string): Promise<Metadata> {
     const photos = await loadAllPhotos();
@@ -46,13 +56,6 @@ export async function collectionMetadata(type: CollectionType, slug: string): Pr
     // 組み立ては canonicalCollectionPath に一本化した（JSON-LD 側と
     // 別々に組んでいて食い違わせた）。
     const url = `${siteConfig.url}${canonicalCollectionPath(type, slug)}`;
-
-    const first = matched[0];
-    // 2026-10-31（#432）: 一覧の縮小版（`thumbSrc`・横 512 の webp）ではなく、写真の頁と同じ本体（`src`）を出す。
-    // 検索結果・共有カードは大きい1枚を好む（`max-image-preview: large`）。写真が無ければ固定の代表画像
-    const rawImage = first?.src || first?.thumbSrc;
-    // 出すURLはサイトのドメインに揃える（`publicImageUrl`）
-    const image = rawImage ? publicImageUrl(rawImage) : shareImageUrl();
 
     return {
         // サイト名は付けても 33 字に収まるときだけ（`fitTitle`・2026-11-25）。撮影地の名前は利用者の入力で長くなる
@@ -67,22 +70,7 @@ export async function collectionMetadata(type: CollectionType, slug: string): Pr
         // **線は種別で違う**（タグ・カテゴリ・機材は3枚、撮影地は2枚）ので、
         // 枚数の条件はここに書かず `isIndexableCollection` に集めてある。
         robots: pageRobots(isIndexableCollection(matched.length, type)),
-        openGraph: {
-            type: "website",
-            locale: siteConfig.locale.ja,
-            url,
-            siteName: siteConfig.name,
-            title,
-            description,
-            images: [{ url: image }],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title,
-            description,
-            images: [image],
-            creator: siteConfig.twitterHandle,
-        },
+        ...shareCards({ url, title, description, image: cardImage(matched[0]) }),
     };
 }
 
@@ -98,9 +86,6 @@ export async function collectionIndexMetadata(type: CollectionType): Promise<Met
     const entries = collectEntries(photos, type);
     const { title, description } = collectionIndexCopy(type, entries.length);
     const url = `${siteConfig.url}${collectionIndexPath(type)}`;
-    const first = photosInCollection(photos, type, entries[0]?.slug ?? "")[0];
-    const rawImage = first?.src || first?.thumbSrc;
-    const image = rawImage ? publicImageUrl(rawImage) : shareImageUrl();
 
     return {
         title: fitTitle(title),
@@ -108,21 +93,6 @@ export async function collectionIndexMetadata(type: CollectionType): Promise<Met
         alternates: { canonical: url },
         itunes: appItunes(url),
         robots: pageRobots(isIndexableCollectionIndex(entries.length)),
-        openGraph: {
-            type: "website",
-            locale: siteConfig.locale.ja,
-            url,
-            siteName: siteConfig.name,
-            title,
-            description,
-            images: [{ url: image }],
-        },
-        twitter: {
-            card: "summary_large_image",
-            title,
-            description,
-            images: [image],
-            creator: siteConfig.twitterHandle,
-        },
+        ...shareCards({ url, title, description, image: cardImage(photosInCollection(photos, type, entries[0]?.slug ?? "")[0]) }),
     };
 }

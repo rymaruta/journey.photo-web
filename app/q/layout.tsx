@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { appPageMetadata, siteConfig, shareOgImage, shareImageUrl } from "../../lib/utils/seo";
+import { appPageMetadata, siteConfig, shareCards } from "../../lib/utils/seo";
 import { ROUTES } from "../../lib/routes";
 
 // **検索結果に出さない。** 中身は日ごとに変わり、HTML には問題が入っていない
@@ -16,16 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     return {
         ...appPageMetadata(ROUTES.QUIZ, TITLE),
         description: DESCRIPTION,
-        openGraph: {
-            type: "website",
-            locale: "ja_JP",
-            url: `${siteConfig.url}${ROUTES.QUIZ}`,
-            siteName: siteConfig.name,
-            title,
-            description: DESCRIPTION,
-            images: [shareOgImage()],
-        },
-        twitter: { card: "summary_large_image", title, description: DESCRIPTION, images: [shareImageUrl()], creator: siteConfig.twitterHandle },
+        ...shareCards({ url: `${siteConfig.url}${ROUTES.QUIZ}`, title, description: DESCRIPTION }),
     };
 }
 
