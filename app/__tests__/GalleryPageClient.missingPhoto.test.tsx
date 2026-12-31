@@ -1,5 +1,5 @@
 import React from "react";
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 
 // **消された写真の共有リンクを踏んだとき、何も言わずにトップが出ていた。**
@@ -15,6 +15,10 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 // 「見つかりません」と言ってはいけない。
 
 const mockShowToast = vi.hoisted(() => vi.fn());
+/** 1枚だけ読む口（日常の写真は一覧に無い）。既定は「無い」 */
+const mockFetchPhotoById = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/utils/photoById", () => ({ fetchPhotoById: mockFetchPhotoById }));
+beforeEach(() => { mockFetchPhotoById.mockReset().mockResolvedValue(null); });
 const searchParams = vi.hoisted(() => ({ current: "" }));
 const auth = vi.hoisted(() => ({ current: { isAuthenticated: false, userId: null as string | null, loading: false } }));
 
@@ -372,5 +376,29 @@ describe("絞り込みで外れている写真を名指しされたとき", () =
 
         await new Promise((r) => setTimeout(r, 20));
         expect(mockShowToast).not.toHaveBeenCalled();
+    });
+});
+
+// 日常の写真は一覧に入らない（2026-12-31 owner）。知らせ、DM、共有のリンクはここへ来る
+describe("一覧に無い日常の写真", () => {
+    const realLocation = window.location;
+    afterEach(() => { Object.defineProperty(window, "location", { configurable: true, value: realLocation }); });
+
+    it("日常の頁へ移し、「見つかりません」と言わない", async () => {
+        const replace = vi.fn();
+        Object.defineProperty(window, "location", { configurable: true, value: { ...realLocation, pathname: "/", search: "?photo=d1", hash: "", href: realLocation.href, origin: realLocation.origin, replace } });
+        mockFetchPhotoById.mockResolvedValue({ id: "d1", src: "s", kind: "daily" });
+        searchParams.current = "d1";
+        render(<GalleryPageClient />);
+        await waitFor(() => expect(replace).toHaveBeenCalledWith("/daily?id=d1"));
+        expect(mockShowToast).not.toHaveBeenCalled();
+    });
+
+    it("通信に失敗したら「見つかりません」と言わない", async () => {
+        mockFetchPhotoById.mockRejectedValue(new Error("offline"));
+        searchParams.current = "d1";
+        render(<GalleryPageClient />);
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledTimes(1));
+        expect(String(mockShowToast.mock.calls[0][0])).toContain("読み込めませんでした");
     });
 });

@@ -68,7 +68,7 @@ describe("旅した距離（つなぐ順）", () => {
             date: "2024-11-02", createdAt: "2026-01-01T00:00:00.000Z", published: true, coords: { lat: 43.06, lng: 141.35 } },
     ];
 
-    // 距離は本人のページの「旅の記録」（タブ「旅」）に出る。
+    // 距離は本人のページの「旅の記録」（タブ「本棚」）に出る。
     // 本人の写真は自分の一覧（`userFetch`）から来る
     const asOwner = (photos: unknown[]) => {
         mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });
@@ -79,7 +79,7 @@ describe("旅した距離（つなぐ順）", () => {
         process.env.TZ = tz;
         asOwner(geoPhotos);
         const { unmount } = render(<UserProfileClient userId={OWNER} />);
-        fireEvent.click(await screen.findByRole("tab", { name: "旅" }));
+        fireEvent.click(await screen.findByRole("tab", { name: "本棚" }));
         const km = await screen.findByTestId("travel-distance");
         const value = km.textContent ?? "";
         unmount();
@@ -97,7 +97,7 @@ describe("旅した距離（つなぐ順）", () => {
         ];
         asOwner(withUndated);
         render(<UserProfileClient userId={OWNER} />);
-        fireEvent.click(await screen.findByRole("tab", { name: "旅" }));
+        fireEvent.click(await screen.findByRole("tab", { name: "本棚" }));
         const km = (await screen.findByTestId("travel-distance")).textContent ?? "";
 
         // シドニーを含めると1万km 単位で増える。含まれていないこと

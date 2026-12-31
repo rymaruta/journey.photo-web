@@ -4,7 +4,7 @@ import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { HeartIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
-import { ROUTES } from "@/lib/routes";
+import { photoHref } from "@/lib/utils/photoKind";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { relativeTime } from "@/lib/utils/relativeTime";
@@ -130,7 +130,7 @@ export function HomeTile({ photo, locale, large = false, frame: given, layout = 
 
     return (
         <Link
-            href={ROUTES.PHOTO(photo.id)}
+            href={photoHref(photo)}
             prefetch={false}
             // **読み上げの名前は中身から組む（`aria-label` を付けない）**——見えている字と名前が食い違わないように
             data-photo-id={photo.id}

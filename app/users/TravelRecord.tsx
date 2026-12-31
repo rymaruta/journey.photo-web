@@ -7,7 +7,7 @@ import { ROUTES } from "../../lib/routes";
 import { MoreLink } from "../components/SectionHead";
 
 /**
- * マイページのタブ「旅」のいちばん上に置く「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
+ * マイページのタブ「本棚」のいちばん上に置く「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
  *
  * - 真鍮の眉ラベル「旅の記録」と、右へ消えていく真鍮の細線。右端に一番古い写真の年
  * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国と地域は右

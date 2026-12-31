@@ -21,6 +21,8 @@ import SearchParamWatcher from "./components/SearchParamWatcher";
 import { resolveShortPhotoId } from "@/lib/utils/shortPhotoLink";
 import { firstPostPhotoIds } from "@/lib/utils/homeFeed";
 import { usePhotos } from "../lib/hooks/usePhotos";
+import { fetchPhotoById } from "@/lib/utils/photoById";
+import { isDaily } from "@/lib/utils/photoKind";
 import { useToast } from "../lib/hooks/useToast";
 import { useAuth } from "./auth/context";
 import { ChevronRightIcon, MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
@@ -305,8 +307,18 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     // 1行が「開くのを止める」に化ける（実際そうなっていた）。
     if (notFoundRef.current === photoParam) return;
     notFoundRef.current = photoParam;
-    setPendingPhoto(null);   // 無いと分かったので、死んだ ?photo= を URL に残さない
-    showToast(locale === "en" ? "That photo is no longer available." : "その写真は見つかりませんでした。", "error");
+    setPendingPhoto(photoParam);
+    // **日常の写真は一覧に入らない。** 1枚だけ読んで、日常なら日常の頁へ。そうでなければ「無い」と言う
+    void fetchPhotoById(photoParam).then((p) => {
+      if (isDaily(p)) { window.location.replace(ROUTES.DAILY(photoParam)); return; }
+      if (notFoundRef.current !== photoParam) return;   // 待つ間に別の写真へ移った
+      setPendingPhoto(null);   // 無いと分かったので、死んだ ?photo= を URL に残さない
+      showToast(locale === "en" ? "That photo is no longer available." : "その写真は見つかりませんでした。", "error");
+    }, () => {
+      if (notFoundRef.current !== photoParam) return;
+      notFoundRef.current = null;
+      tellCouldNotLoad();
+    });
   }, [photoParam, filteredPhotos, openById, PHOTOS, photosLoaded, photosFailed, showToast, locale, close, setPendingPhoto, setFilters, filters]);
 
   // **短縮リンクを `?photo=` に置き換える。** 一覧に1枚だけ当たればその写真へ。届いても当たらない・2枚当たるときは、

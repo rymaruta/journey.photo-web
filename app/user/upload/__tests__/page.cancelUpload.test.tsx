@@ -105,7 +105,7 @@ beforeEach(() => {
             return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: "https://cdn/x.jpg", key: KEY }) });
         }
         if (url === "/upload/discard") return Promise.resolve({ ok: true, json: async () => ({}) });
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         return Promise.resolve({ ok: true, json: async () => ({ id: "p1" }) });
     });
     mockReadSharedPayload.mockResolvedValue({
@@ -163,7 +163,7 @@ describe("アップロード中にやめる", () => {
                 return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: "https://cdn/x.jpg", key: KEY }) });
             }
             if (url === "/upload/discard") return Promise.resolve({ ok: true, json: async () => ({}) });
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             // 保存は中断されるまで返らない（本物の userFetch と同じく signal を見る）
             return new Promise((_res, reject) => {
                 if (init?.signal?.aborted) reject(new DOMException("cancelled", "AbortError"));
@@ -564,7 +564,7 @@ describe("アップロード中にやめる", () => {
 
         render(<UploadPage />);
         // 取り込みは1枚ごとに 1.1 秒 待つので、既定の1秒では間に合わない
-        const publish = await screen.findByRole("button", { name: /2件を投稿する/ }, { timeout: 5_000 });
+        const publish = await screen.findByRole("button", { name: /2件投稿する/ }, { timeout: 5_000 });
         await waitFor(() => expect(publish).not.toBeDisabled(), { timeout: 5_000 });
         await userEvent.click(publish);
         await waitFor(() => expect(finishSave, "1枚目の保存まで進んでいない").not.toBeNull());
@@ -597,7 +597,7 @@ describe("アップロード中にやめる", () => {
         });
 
         render(<UploadPage />);
-        const publish = await screen.findByRole("button", { name: /2件を投稿する/ }, { timeout: 5_000 });
+        const publish = await screen.findByRole("button", { name: /2件投稿する/ }, { timeout: 5_000 });
         await waitFor(() => expect(publish).not.toBeDisabled(), { timeout: 5_000 });
         await userEvent.click(publish);
         await userEvent.click(await screen.findByRole("button", { name: "やめる" }));

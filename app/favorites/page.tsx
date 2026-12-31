@@ -6,6 +6,8 @@ import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useAuth } from "../auth/context";
 import { useMyServerLikes } from "../../lib/hooks/useMyServerLikes";
 import { usePhotos } from "../../lib/hooks/usePhotos";
+import { useLoosePhotos } from "../../lib/hooks/useLoosePhotos";
+import { comparePosted } from "../../lib/utils/photoOrder";
 import PhotoShelf from "../components/PhotoShelf";
 import { EmptyState } from "../components/StateViews";
 import { ROUTES } from "../../lib/routes";
@@ -40,17 +42,24 @@ export default function FavoritesPage() {
     // （サーバーに届かない・件数にも通知にも入らない）ので、以前に端末へ残った分を「いいねした写真」と
     // 出さない（`useLocalFavoritesShown` と同じ判断。判定中も出さない）
     const showLocal = !authLoading && isAuthenticated;
+    const likedIds = React.useMemo(
+        () => new Set<string>([...(showLocal ? favorites : []), ...serverLikes.photoIds]), [favorites, showLocal, serverLikes.photoIds]);
+    // いいねした日常の写真は一覧に無いので、1枚ずつ読む
+    const loose = useLoosePhotos(React.useMemo(() => {
+        if (!photosLoaded || serverLikes.pending) return null;
+        const listed = new Set(allPhotos.map((p) => p.id));
+        return serverLikes.photoIds.filter((id) => !listed.has(id));
+    }, [photosLoaded, serverLikes.pending, serverLikes.photoIds, allPhotos]));
     const favoritePhotos = React.useMemo(() => {
-        const ids = new Set<string>(showLocal ? favorites : []);
-        for (const id of serverLikes.photoIds) ids.add(id);
-        return allPhotos.filter((p) => ids.has(p.id));
-    }, [favorites, showLocal, serverLikes.photoIds, allPhotos]);
+        const listed = allPhotos.filter((p) => likedIds.has(p.id));
+        return loose.found.size === 0 ? listed : [...listed, ...loose.found.values()].sort(comparePosted);
+    }, [likedIds, allPhotos, loose.found]);
 
     const en = locale === "en";
     return (
         <PhotoShelf
             testId="favorites"
-            photos={favoritePhotos} pending={authLoading || pending} failed={failed} retry={retry}
+            photos={favoritePhotos} pending={authLoading || pending || loose.pending} failed={failed} retry={retry}
             signedOut={!authLoading && !isAuthenticated}
             locale={locale}
             title={en ? "Liked Photos" : "いいねした写真"}

@@ -39,14 +39,14 @@ const selected = () => tabs().find((t) => t.getAttribute("aria-selected") === "t
 
 async function show() {
     render(<UserProfileClient userId="nobody" />);
-    await screen.findByRole("tab", { name: "Saved" });
+    await screen.findByRole("tab", { name: "Bookshelf" });
 }
 
 describe("マイページのタブの意味づけ", () => {
     it("🔴 `role=\"tablist\"` の中の `role=\"tab\"` で、選択中は `aria-selected`", async () => {
         await show();
         expect(screen.getByRole("tablist")).toBeTruthy();
-        expect(tabs()).toHaveLength(4); // 本人のページは4つ
+        expect(tabs()).toHaveLength(2); // 本人のページは投稿と本棚
         expect(selected()?.textContent).toContain("Posts");
         // **`aria-pressed` は名乗らない**（押し直しても外れないので嘘になる）
         for (const t of tabs()) expect(t.hasAttribute("aria-pressed"), "`aria-pressed` が残っている").toBe(false);
@@ -55,14 +55,14 @@ describe("マイページのタブの意味づけ", () => {
     // roving tabindex（停止点は1つ）。無いと、タブの数だけ Tab を押すことになる
     it("止まれるのは選択中のタブだけ", async () => {
         await show();
-        expect(tabs().map((t) => t.getAttribute("tabindex"))).toEqual(["0", "-1", "-1", "-1"]);
+        expect(tabs().map((t) => t.getAttribute("tabindex"))).toEqual(["0", "-1"]);
     });
 
     // 🔴 `role="tab"` を名乗った以上、矢印で動かないと壊れて見える
     it("矢印キーで隣のタブへ動き、フォーカスも移る", async () => {
         await show();
         fireEvent.keyDown(selected()!, { key: "ArrowRight" });
-        expect(selected()?.textContent).toContain("Trips");
+        expect(selected()?.textContent).toContain("Bookshelf");
         expect(document.activeElement).toBe(selected());
         // 端で折り返す（`tabKeys.ts` の規則）
         fireEvent.keyDown(selected()!, { key: "ArrowRight" });

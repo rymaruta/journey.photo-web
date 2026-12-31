@@ -7,15 +7,16 @@ import React from "react";
  *
  * いいね・保存・行きたい場所・アルバム・旅行プランが同じ型を使う。眉には題と同じ言葉を書かない（同じ言葉を2回読ませない）。
  *
- * 眉は飾り（読み上げに出さない）。題は h1 で、同じ頁の中にもう一度同じ語の見出しを置かない
- * （マイページの札の中は `embedded` で見出しごと省く）。件数は h1 の文に入れない
+ * 眉は飾り（読み上げに出さない）。題は h1 で、同じ頁の中にもう一度同じ語の見出しを置かない。件数は h1 の文に入れない
  */
-export default function ListPageHeader({ eyebrow, title, count, description, titleId, testId = "list-page-header", className = "mb-4 sm:mb-6", children }: {
+export default function ListPageHeader({ eyebrow, title, count, tabs, description, titleId, testId = "list-page-header", className = "mb-4 sm:mb-6", children }: {
     /** 眉（真鍮） */
     eyebrow?: string;
     title: string;
     /** 題のすぐ右の数（「12か所」「12枚」）。聞けたときだけ渡す */
     count?: React.ReactNode;
+    /** 題と説明の間の札（「保存」の写真と行きたい場所。どちらの頁でも札の位置がそろう） */
+    tabs?: React.ReactNode;
     description?: React.ReactNode;
     /** 題の id（`#site-title` を頼る箇所用） */
     titleId?: string;
@@ -32,6 +33,7 @@ export default function ListPageHeader({ eyebrow, title, count, description, tit
                 </h1>
                 {count && <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid={`${testId}-count`}>{count}</p>}
             </div>
+            {tabs}
             {description && (
                 <p className="m-0 mt-2 text-text-2 text-[13px] leading-[18px] lg:text-[15px] lg:leading-[22px] [word-break:auto-phrase]">{description}</p>
             )}

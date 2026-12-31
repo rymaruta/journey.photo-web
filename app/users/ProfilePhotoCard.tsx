@@ -9,6 +9,7 @@ import { fallbackPhotoTitle, photoOwnTitle } from "@/lib/utils/photoTitle";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { readAudience } from "../../lib/utils/audience";
+import { photoHref } from "../../lib/utils/photoKind";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "../components/Thumb";
 import { PhotoZoomSource } from "../components/PhotoZoom";
@@ -45,9 +46,10 @@ export type OwnPhotoActions = {
  * - 人の頁: 下に枚数（複数枚のとき）、PC はいいねの数も
  * - 自分の頁（`own` を渡したとき）: 下に今の状態を1つと「…」。状態が重なるときは、だれに見えるかを先にする。
  *   全部の状態は「…」を開いた所に並べる
+ * - 「人気」の札（`bare`）: 写真だけ。いいねの数は出さず、読み上げの名前にも入れない（2026-12-31 owner）。`lead` は大きい1枚目
  */
-export function PhotoCard({ photo, locale, own, pinned = false, priority = false }: {
-    photo: Photo; locale: string; own?: OwnPhotoActions; pinned?: boolean; priority?: boolean;
+export function PhotoCard({ photo, locale, own, pinned = false, priority = false, bare }: {
+    photo: Photo; locale: string; own?: OwnPhotoActions; pinned?: boolean; priority?: boolean; bare?: "lead" | "cell";
 }) {
     usePlaceTable();
     const loc = locale === "en" ? "en" : "ja";
@@ -61,7 +63,7 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
     const audience = readAudience((photo as { audience?: unknown }).audience);
     const audienceLabel = audience === "followers" ? (en ? "Followers only" : "フォロワーのみ")
         : audience === "closeFriends" ? (en ? "Close friends" : "親しい友達") : null;
-    const likeCount = typeof photo.likes === "number" && photo.likes > 0 ? photo.likes : 0;
+    const likeCount = !bare && typeof photo.likes === "number" && photo.likes > 0 ? photo.likes : 0;
     // 壊れた要素は数えない（「3枚」と出して開くと2枚、を作らない）
     const extraCount = Array.isArray(photo.extraImages)
         ? photo.extraImages.filter((i) => typeof i?.src === "string" && !!i.src).length : 0;
@@ -88,12 +90,12 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
               style={photo.dominantColor ? { backgroundColor: photo.dominantColor } : undefined}>
             {/* 押すと、この場所から写真が広がって開く */}
             <PhotoZoomSource photoId={photo.id}>
-                <Thumb photo={photo} alt={altText} sizes="(max-width: 1023px) 33vw, 244px" cellAspect={1} priority={priority} />
+                <Thumb photo={photo} alt={altText} sizes={bare === "lead" ? "(max-width: 1023px) 66vw, 492px" : "(max-width: 1023px) 33vw, 244px"} cellAspect={1} priority={priority} />
             </PhotoZoomSource>
         </span>
     );
     const link = (children: React.ReactNode) => (
-        <Link href={ROUTES.PHOTO(photo.id)} prefetch={false}
+        <Link href={photoHref(photo)} prefetch={false}
               aria-label={`${photoCardLabel(title, likeCount, locale)}${[countLabel, isHidden ? (en ? "Private" : "非公開") : null, audienceLabel].filter(Boolean).map((t) => (en ? ` (${t})` : `（${t}）`)).join("")}`}
               className="block rounded-md no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
@@ -101,6 +103,7 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
         </Link>
     );
 
+    if (bare) return link(image);
     if (!own) {
         return link(
             <>

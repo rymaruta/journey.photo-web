@@ -12,6 +12,7 @@ import { commentExcerpt } from "./commentExcerpt";
 import { truncate } from "./sanitize";
 import { isBlocked } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
+import { isDaily } from "./dailyKind";
 import { readLiveCaller } from "./liveCaller";
 import { parseMentionIds, resolveCommentMentions, type CommentMention } from "./commentMentions";
 import { isLivePhoto, ownerIdOf } from "./photoRow";
@@ -253,7 +254,7 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // 写真の存在確認（通知先とサムネ取得も兼ねる）
         const photo = await getRow<{
             src?: string; thumbSrc?: string; userId?: string; uploadedBy?: string; location?: string;
-            published?: boolean; story?: boolean; audience?: unknown;
+            published?: boolean; story?: boolean; audience?: unknown; kind?: unknown;
         }>(photoId);
         if (!photo || !photo.src) return jsonError(404, "写真が見つかりません");
         // 下書きとストーリーにはコメントさせない。以前は存在チェックだけだったので、
@@ -444,7 +445,8 @@ export const postComment: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             byName: comment.name,
             byId: uid,
             commentId: comment.id,
-            ...(photo.location ? { atLocation: photo.location } : {}),
+            // 日常の写真では、行に残してある撮影地を載せない（返信の相手と呼んだ人にも届く・`dailyKind.ts`）
+            ...(photo.location && !isDaily(photo) ? { atLocation: photo.location } : {}),
             t: comment.t,
         };
         // **返信の相手に知らせる**（2026-11-11・#541 の ②）。自分自身・ブロックのある相手（両向き）・

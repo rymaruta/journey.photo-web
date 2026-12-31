@@ -76,8 +76,9 @@ const fmt = (list: { id: string; ratio: number }[]) =>
         key = res.LastEvaluatedKey as Record<string, unknown> | undefined;
     } while (key);
 
-    // 写真の行だけ・公開だけ（`src` を持つものが写真。`published` は未指定が公開）
-    const photos = items.filter((p) => typeof p.src === "string" && p.published !== false);
+    // 写真の行だけ・公開の旅だけ（`src` を持つものが写真。`published` は未指定が公開）。
+    // 色タグは旅の一覧の絞り込みなので日常は数えない（残してある題を Actions の記録に出さない）
+    const photos = items.filter((p) => typeof p.src === "string" && p.published !== false && p.kind !== "daily");
 
     console.log(`公開写真: ${photos.length}枚\n`);
     console.log("【いま画面に出ている色タグ】は `dominantColor`（いちばん多い1ビン＝たいてい影）から決まる。");

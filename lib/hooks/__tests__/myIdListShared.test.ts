@@ -80,6 +80,7 @@ const EXEMPT: Array<[string, string]> = [
     ["useComments.ts", "写真ごとのコメント（他人のものも入る・ページ送りがある）"],
     ["usePhotoLikes.ts", "1枚に対する押す口（一覧ではない）"],
     ["usePhotoSave.ts", "1枚に対する押す口（一覧ではない）"],
+    ["usePhotoKindMove.ts", "旅と日常の入れ替え（書く口）。読むのは束の写真を集めるときだけ"],
     ["useFollow.ts", "フォローの状態（一覧ではなく1件の真偽）"],
     // 2026-12-02（札 journey.photo-ios#796）: メッセージの受信箱の要約（未読の数と会話の名前・抜粋）。ID の一覧ではなく、
     // ヘッダーと PC の柱が分け合うよう頁ごとに1回だけ引いてモジュールに持つ

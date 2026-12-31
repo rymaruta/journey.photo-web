@@ -11,6 +11,7 @@ import { hiddenUserIds, isBlocked } from "./blockCheck";
 // 同じ理由でここへ切り出していたので、そちらに寄せた
 import { followingId, isFollowing } from "./followCheck";
 import { isRestrictedRow } from "./sanitize";
+import { isDaily } from "./dailyKind";
 // **画像の URL に期限を付ける。** 鍵が無い環境では何もしない（`signedUrl.ts`）
 import { signPhotoImages } from "./signedUrl";
 import { stripPrivate } from "./privateFields";
@@ -80,7 +81,7 @@ export const getRestrictedFeed: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
             const page = await queryRestricted(lastKey);
             lastKey = page.lastKey;
             scanned += page.items.length;
-            const notBlocked = page.items.filter((i) => !hidden.has(String(i.userId ?? "")));
+            const notBlocked = page.items.filter((i) => !isDaily(i) && !hidden.has(String(i.userId ?? "")));
 
             // 自分を「親しい友達」に入れている人は、その人の行を読まないと分からない。
             // 「親しい友達」に**出している人だけ**読む

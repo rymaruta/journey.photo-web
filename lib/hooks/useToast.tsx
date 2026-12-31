@@ -11,7 +11,7 @@ export type Toast = {
     type: ToastType;
     duration?: number;
     /** 案内の次の一手（「ログイン」など）。内部の頁への遷移だけ（`href` はサイト内の絶対パス） */
-    action?: ToastAction;
+    action?: ToastAction | ToastUndo;
     /** 2つ目の一手（未ログインの案内の「ログイン」。主の `action` は「新規登録」・札 journey.photo-ios#630） */
     secondaryAction?: ToastAction;
     /** 主の文の下に置く小さな説明（2026-12-16・板 27d）。あるときは一手を文の下の段に並べる */
@@ -19,10 +19,12 @@ export type Toast = {
 };
 
 export type ToastAction = { label: string; href: string };
+/** その場でやり直す一手（「元に戻す」）。頁は移らない */
+export type ToastUndo = { label: string; onSelect: () => void };
 
 type ToastContextType = {
     toasts: Toast[];
-    showToast: (message: string, type?: ToastType, duration?: number, action?: ToastAction, secondaryAction?: ToastAction, detail?: string) => void;
+    showToast: (message: string, type?: ToastType, duration?: number, action?: ToastAction | ToastUndo, secondaryAction?: ToastAction, detail?: string) => void;
     removeToast: (id: string) => void;
 };
 
@@ -38,7 +40,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         return () => { timers.forEach(clearTimeout); };
     }, []);
 
-    const showToast = useCallback((message: string, type: ToastType = "success", duration: number = 3000, action?: ToastAction, secondaryAction?: ToastAction, detail?: string) => {
+    const showToast = useCallback((message: string, type: ToastType = "success", duration: number = 3000, action?: ToastAction | ToastUndo, secondaryAction?: ToastAction, detail?: string) => {
         const id = Math.random().toString(36).substring(2, 9);
         const newToast: Toast = { id, message, type, duration, ...(action ? { action } : {}), ...(secondaryAction ? { secondaryAction } : {}), ...(detail ? { detail } : {}) };
 

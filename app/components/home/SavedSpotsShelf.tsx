@@ -24,12 +24,8 @@ export type SavedPlaceCard = {
     href: string | null;
     name: string;
     note: string;
-    /** 観光スポットの地域の全部（「香川県 観音寺市」）。棚は県だけの `note` を使う */
-    region: string;
     /** 撮影地の写真の枚数（集約の頁と同じ数え方）。まだ分からなければ無い */
     count?: number;
-    /** 索引は読めたのに、その中に無い観光スポット（頁が無くなった） */
-    missing: boolean;
     photo: Photo | null;
     src: string | null;
     credit: NonNullable<SpotSearchRow["image"]>["credit"] | null;
@@ -66,7 +62,6 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
                     key, kind: "spot", href: row ? `${ROUTES.SPOTS}/${parsed.slug}` : null,
                     // スラッグの無い壊れた鍵（`SPOT-`）は鍵そのもの。名前が空だと、本人が外す手段を失う
                     name: row?.n ?? (decodeSavedSlug(parsed.slug) || key), note: row?.g?.split(/\s+/)[0] ?? "",
-                    region: row?.g ?? "", missing: !!rows && !row,
                     photo: null, src: row?.image?.src ?? null, credit: row?.image?.credit ?? null,
                 };
             }
@@ -75,7 +70,7 @@ export function useSavedSpotCards(slugs: readonly string[], photos: readonly Pho
                 ? [...photosInCollection([...photos], "location", parsed.slug)].sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))[0] ?? null
                 : null;
             return {
-                key, kind: "location", region: "", missing: false, count: entry?.count, href: collectionPath("location", parsed.slug),
+                key, kind: "location", count: entry?.count, href: collectionPath("location", parsed.slug),
                 name: entry?.label ?? decodeSavedSlug(parsed.slug), note: entry ? (locale === "en" ? `${entry.count} ${entry.count === 1 ? "photo" : "photos"}` : `${entry.count}枚`) : "",
                 photo: cover, src: null, credit: null,
             };

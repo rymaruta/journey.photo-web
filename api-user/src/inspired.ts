@@ -7,6 +7,7 @@ import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { isBlocked } from "./blockCheck";
 import { isPublicListPhoto } from "./feed";
 import { canViewPhoto } from "./restrictedFeed";
+import { isDaily } from "./dailyKind";
 import { pushNotification, lookupDisplayName, lookupListIdentity } from "./notify";
 
 /**
@@ -268,7 +269,7 @@ export const getInspiredSource: APIGatewayProxyHandlerV2WithJWTAuthorizer = asyn
         if (photo.published === false && owner !== uid) return jsonError(404, "写真が見つかりません");
         if (!await canViewPhoto(photo, uid)) return jsonError(404, "写真が見つかりません");
 
-        const sourceId = sanitizeInspiredBy(photo.inspiredBy);
+        const sourceId = isDaily(photo) ? undefined : sanitizeInspiredBy(photo.inspiredBy);
         if (!sourceId) return json(200, { inspiredBy: null }, NO_STORE);
         const source = await readVisibleSource(sourceId, [uid, owner]);
         if (!source) return json(200, { inspiredBy: null }, NO_STORE);

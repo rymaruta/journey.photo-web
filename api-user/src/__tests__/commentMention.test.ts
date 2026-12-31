@@ -128,6 +128,13 @@ describe("postComment: 人を呼ぶ", () => {
         expect(notice.text).toBeUndefined();
     });
 
+    it("日常の写真では、行に残してある撮影地を持ち主にも呼んだ人にも送らない", async () => {
+        world([kenjiComment], { kind: "daily" });
+        expect((await post({ mentions: [AOI] })).statusCode).toBe(200);
+        expect(sentTypes()).toEqual([[MIKA, "comment"], [AOI, "commentmention"]]);
+        for (const [, notice] of mockPush.mock.calls) expect(notice).not.toHaveProperty("atLocation");
+    });
+
     it("この写真にもうコメントした人は、フォローしていなくても呼べる", async () => {
         const writes = world(undefined, undefined, []);
         expect((await post({ text: "@けんじ 見て", mentions: [KENJI] })).statusCode).toBe(200);

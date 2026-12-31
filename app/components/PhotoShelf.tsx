@@ -22,10 +22,8 @@ type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
  *   ログイン前      題と案内だけ（もう一方の頁もログインしてからの物なので、リンクも出さない）
  *   0件、失敗       真ん中の文が同じ事を言うので、題の下の一文を省く
  *   一部だけ失敗    読めた写真は残し、並びの上に1行で知らせる
- *
- * `embedded`（マイページの札の中）は、札の名前がそのまま題なので見出しを出さず、一文とリンクを写真の下に置く
  */
-export default function PhotoShelf({ photos, pending, failed, retry, signedOut, locale, title, listLabel, description, other, guest, empty, error, embedded = false, testId }: {
+export default function PhotoShelf({ photos, pending, failed, retry, signedOut, locale, title, tabs, listLabel, description, other, guest, empty, error, testId }: {
     photos: Photo[];
     /** まだ答えが出そろっていない（ログインの確かめも含む） */
     pending: boolean;
@@ -34,6 +32,8 @@ export default function PhotoShelf({ photos, pending, failed, retry, signedOut, 
     signedOut: boolean;
     locale: Locale;
     title: string;
+    /** 題の下の札（`SavedTabs`） */
+    tabs?: React.ReactNode;
     listLabel: string;
     description: React.ReactNode;
     /** もう一方の頁への道 */
@@ -42,7 +42,6 @@ export default function PhotoShelf({ photos, pending, failed, retry, signedOut, 
     empty: React.ReactNode;
     /** 読めなかったとき。題は「\n」で折る所を決められる */
     error: { title: string; safe: string };
-    embedded?: boolean;
     testId: string;
 }) {
     const en = locale === "en";
@@ -84,19 +83,6 @@ export default function PhotoShelf({ photos, pending, failed, retry, signedOut, 
                 </div>
             ) : empty;
 
-    if (embedded) {
-        return (
-            <section className="w-full text-white">
-                {body}
-                {n > 0 && (
-                    <div className="mt-6 flex flex-col">
-                        <p className="m-0 text-text-3 text-[13px] leading-[18px] [word-break:auto-phrase]">{description}</p>
-                        {otherLink}
-                    </div>
-                )}
-            </section>
-        );
-    }
     return (
         <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
             <BackToMyPage />
@@ -106,6 +92,7 @@ export default function PhotoShelf({ photos, pending, failed, retry, signedOut, 
                 eyebrow={en ? "Kept for later" : "取っておいたもの"}
                 title={title}
                 count={!pending && !failed && !signedOut && n > 0 ? (en ? `${n} ${n === 1 ? "photo" : "photos"}` : `${n}枚`) : null}
+                tabs={tabs}
                 description={!signedOut && (n > 0 || pending) ? description : null}
             >
                 {!signedOut && otherLink}

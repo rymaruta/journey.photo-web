@@ -123,7 +123,7 @@ describe("留めたあと、ログインし直したとき", () => {
         // 別のタブでログインし直した（storage イベントで isAuthenticated が戻る）
         auth.isAuthenticated = true;
         rerender(<EditPage />);
-        await waitFor(() => expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos").length).toBe(2));
+        await waitFor(() => expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos?kind=all").length).toBe(2));
 
         expect(screen.getByDisplayValue("夕焼けの色"), "ログインし直したら打ちかけが消えた").toBeInTheDocument();
     });
@@ -135,7 +135,7 @@ describe("留めたあと、ログインし直したとき", () => {
         await waitFor(() => expect(toasts().length).toBeGreaterThan(0));
         auth.isAuthenticated = true;
         rerender(<EditPage />);
-        await waitFor(() => expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos").length).toBe(2));
+        await waitFor(() => expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos?kind=all").length).toBe(2));
 
         fireEvent.click(screen.getByRole("button", { name: "保存する" }));
         await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/photos/p1")).toBe(true));
@@ -204,7 +204,7 @@ describe("留めている間に押せるもの", () => {
 
         auth.isAuthenticated = true;
         rerender(<EditPage />);
-        await waitFor(() => expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos").length).toBe(2));
+        await waitFor(() => expect(mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos?kind=all").length).toBe(2));
         auth.isAuthenticated = false;
         rerender(<EditPage />);
 

@@ -117,7 +117,7 @@ describe("アップロードの残り枚数", () => {
 describe("アップロードしたら残り枚数を減らす", () => {
     it("成功した枚数だけ減る", async () => {
         mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
-            if (url === "/user/photos" && !init?.method) {
+            if (url === "/user/photos?kind=all" && !init?.method) {
                 return Promise.resolve({ ok: true, json: async () => photos(LIMIT - 3) });
             }
             if (url === "/upload/presigned-url") {

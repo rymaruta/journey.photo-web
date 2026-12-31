@@ -81,7 +81,7 @@ function Row({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: boolean
     );
 }
 
-/** タブ「旅」の棚（見出し、いちばん新しい一冊、行、説明）。0冊なら次の一手 */
+/** タブ「本棚」の棚（見出し、いちばん新しい一冊、行、説明）。0冊なら次の一手 */
 export function TripShelfList({ trips, userId, isJa }: { trips: Trip[]; userId: string; isJa: boolean }) {
     if (trips.length === 0) {
         return (
@@ -109,7 +109,7 @@ export function TripShelfList({ trips, userId, isJa }: { trips: Trip[]; userId: 
 }
 
 /**
- * 頭の下の**旅の記録の1行**。本人は押すとタブ「旅」が開く。人のページは距離と国の数だけで、押せない（`onOpen` 無し）。
+ * 頭の下の**旅の記録の1行**。本人は押すとタブ「本棚」が開く。人のページは距離と国の数だけで、押せない（`onOpen` 無し）。
  * 最初の HTML にも出る（数だけなので軽い。写真が届いてから足すと、下の格子が押し下がる）
  */
 export function TripsSummaryLine({ distanceKm, countryCount, tripCount, isJa, onOpen }: {
@@ -135,7 +135,7 @@ export function TripsSummaryLine({ distanceKm, countryCount, tripCount, isJa, on
             type="button"
             onClick={onOpen}
             data-testid="profile-trips-line"
-            aria-label={isJa ? `${label}、${facts.join("、")}。タブ「旅」を開く` : `${label}, ${facts.join(", ")}. Open the Trips tab`}
+            aria-label={isJa ? `${label}、${facts.join("、")}。タブ「本棚」を開く` : `${label}, ${facts.join(", ")}. Open the Bookshelf tab`}
             className={`flex min-h-[44px] w-full items-center gap-3 rounded-sm text-left text-sm text-text-2 transition-colors hover:text-white ${FOCUS}`}
             style={{ touchAction: "manipulation" }}
         >

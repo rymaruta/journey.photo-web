@@ -6,6 +6,7 @@ import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
 import { jsonError, json } from "./http";
 import { stripForPublicList } from "./privateFields";
 import { isRestrictedRow } from "./sanitize";
+import { isDaily } from "./dailyKind";
 
 /**
  * GET /feed?limit=&cursor= — 公開写真の一覧を、新しい順に**ページで**返す（認証なし）。
@@ -53,7 +54,7 @@ const MAX_CURSOR_LENGTH = 512;
 
 /**
  * 公開一覧に載せてよい行か。**写真（`src` を持つ）・公開中（`published !== false`）・
- * ストーリーでない・公開範囲を絞っていない**。
+ * ストーリーでない・公開範囲を絞っていない・日常でない**。
  *
  * 公開範囲は `sanitize.ts` の `isRestrictedRow` で見る（写しを作らない。
  * `api/src/photos.ts` の `isRestricted` とは `restrictedRuleParity.test.ts` が突き合わせる）。
@@ -69,6 +70,7 @@ export function isPublicListPhoto(item: Record<string, unknown>): boolean {
     if (!item.src) return false;
     if (item.published === false) return false;
     if (item.story === true) return false;
+    if (isDaily(item)) return false;
     if (isRestrictedRow(item)) return false;
     if (typeof item.audience === "string" && item.audience !== "") return false;
     return true;

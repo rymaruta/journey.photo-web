@@ -15,6 +15,7 @@ const photos: Photo[] = [
 ] as unknown as Photo[];
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
+const mockPublicFetch = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ isAuthenticated: true, loading: false }));
 
 const photosState = vi.hoisted(() => ({ loaded: true, failed: false }));
@@ -27,7 +28,7 @@ vi.mock("../../auth/context", () => ({ useAuth: () => ({ ...auth, userId: auth.i
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../lib/utils/api", async (importActual) => {
     const actual = await importActual<typeof import("../../../lib/utils/api")>();
-    return { ...actual, userFetch: (...a: unknown[]) => mockUserFetch(...a) };
+    return { ...actual, userFetch: (...a: unknown[]) => mockUserFetch(...a), publicFetch: (...a: unknown[]) => mockPublicFetch(...a) };
 });
 
 const SavesPage = (await import("../page")).default;
@@ -43,6 +44,7 @@ beforeEach(() => {
     photosState.failed = false;
     mockRetryPhotos.mockReset();
     mockUserFetch.mockReset().mockResolvedValue(ok([]));
+    mockPublicFetch.mockReset().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) });
 });
 
 describe("保存した写真のページ", () => {
@@ -59,7 +61,7 @@ describe("保存した写真のページ", () => {
     it("いいねした写真とは別物だと画面に書いてある", async () => {
         mockUserFetch.mockResolvedValue(ok(["b"]));
         render(<SavesPage />);
-        expect(screen.getByRole("heading", { name: "保存した写真" })).toBeTruthy();
+        expect(screen.getByRole("heading", { name: "保存" })).toBeTruthy();
         await waitFor(() => expect(screen.getByText("撮った人には知らされません。")).toBeTruthy());
         const link = screen.getByRole("link", { name: "いいねした写真を見る" });
         expect(link.getAttribute("href")).toBe("/favorites");
@@ -180,25 +182,30 @@ describe("保存した写真のページ", () => {
     });
 });
 
-// 2026-11-04（札 #478）: 見出しの型と、マイページの札の中（embedded）の見出し
-describe("見出しの型と札の中", () => {
+// 2026-11-04（札 #478）: 見出しの型
+describe("見出しの型", () => {
     it("単独の頁: 眉 → 明朝の題と枚数 → 一文。枚数は見出しの文に入れない", async () => {
         mockUserFetch.mockResolvedValue(ok(["b"]));
         render(<SavesPage />);
-        const h1 = screen.getByRole("heading", { level: 1, name: "保存した写真" });
+        const h1 = screen.getByRole("heading", { level: 1, name: "保存" });
         expect(h1.className).toContain("font-serif");
         await waitFor(() => expect(count()).toBe("1枚"));
     });
 
-    it("札の中（embedded）では見出しを出さない（札の名前と同じ語を重ねない）", async () => {
-        mockUserFetch.mockResolvedValue(ok(["b"]));
-        const { default: Content } = await import("../SavedPhotosContent");
-        render(<Content embedded />);
-        await waitFor(() => expect(screen.getByText("写真B")).toBeTruthy());
-        expect(screen.queryByRole("heading", { name: /保存した写真/ })).toBeNull();
-        expect(count()).toBeNull();
-        // 一文は格子の下（iOS `savedArea`）
-        expect(screen.getByText("撮った人には知らされません。")).toBeTruthy();
+    it("中は「写真」と「行きたい場所」。いまの方に印（2026-12-31 owner）", () => {
+        render(<SavesPage />);
+        const links = [...screen.getByRole("navigation", { name: "保存した物" }).querySelectorAll("a")];
+        expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]))
+            .toEqual([["写真", "/saves", "page"], ["行きたい場所", "/saved-spots", null]]);
+    });
+
+    it("保存した日常の写真（一覧に無い）も、保存した順に並ぶ", async () => {
+        mockUserFetch.mockResolvedValue(ok(["d", "a"]));
+        mockPublicFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ id: "d", src: "https://cdn.example.com/d.jpg", kind: "daily" }) });
+        const { container } = render(<SavesPage />);
+        await waitFor(() => expect(count()).toBe("2枚"));
+        expect(mockPublicFetch).toHaveBeenCalledTimes(1);
+        expect([...new Set([...container.querySelectorAll('a[href^="/daily"], a[href^="/?photo"]')].map((a) => a.getAttribute("href")))]).toEqual(["/daily?id=d", "/?photo=a"]);
     });
 
     // 読めた写真は残し、並びの上に1行で知らせる（赤い字にしない）

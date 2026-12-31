@@ -8,6 +8,7 @@ import { pushNotification, lookupDisplayName } from "./notify";
 import { updateUserList, readUserList } from "./userList";
 import { canViewPhoto } from "./restrictedFeed";
 import { isRestrictedRow } from "./sanitize";
+import { hideTripFields } from "./dailyKind";
 import { isBlocked } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
 import { noteLiker } from "./likers";
@@ -267,7 +268,8 @@ export const likePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         try {
             const res = await incrementLikes(photoId, userId);
             const likes = (res.Attributes?.likes as number | undefined) ?? 1;
-            const photo = res.Attributes as { userId?: string; uploadedBy?: string; src?: string; thumbSrc?: string; location?: string } | undefined;
+            // 日常の写真では、行に残してある撮影地を知らせに載せない（`dailyKind.ts`）
+            const photo = res.Attributes && hideTripFields(res.Attributes as { userId?: string; uploadedBy?: string; src?: string; thumbSrc?: string; location?: string });
 
             // 🔴 **持ち主にブロックされた人のいいねは戻して 404**（2026-10-03）。
             // 公開範囲を絞った写真は `canViewPhoto` がブロックを見るが、公開の写真は
