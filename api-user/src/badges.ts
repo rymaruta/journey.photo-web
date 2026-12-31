@@ -244,7 +244,8 @@ export function countryOfText(text: unknown): string | null {
     for (const [ja, en] of COUNTRY_SORTED) {
         if (folded.includes(ja) || folded.includes(en)) return ja;
     }
-    return null;
+    // 撮影地の候補の字は「日本」を書かない（「富士吉田市（山梨県）」「Fujiyoshida, Yamanashi」・2026-12-30）。県の名前があれば日本
+    return PREFECTURE_NAMES.some((n) => folded.includes(n)) || PREF_EN.some((en) => `, ${folded}`.endsWith(`, ${en}`)) ? "日本" : null;
 }
 
 // ─── 季節 ───────────────────────────────────────────────────

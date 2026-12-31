@@ -131,6 +131,7 @@ describe("見直しで出た誤り（2026-10-31・2回目・本物の台帳）",
     it("撮影地の1項目そのもの・語として書かれていれば結ぶ（ヨーク・ポルト・パリの代表点）", () => {
         expect(matcher.match({ location: "ヨーク, イギリス" })).toMatch(/^sp_/);
         expect(slugOf.get(matcher.match({ location: "ポルト, ポルトガル" }) ?? "")).toBe("porto");
+        expect(slugOf.get(matcher.match({ location: "ポルト（ポルトガル）" }) ?? "")).toBe("porto");
         expect(slugOf.get(matcher.match({ title: "ヴァンドーム広場", location: "パリ", coords: { lat: 48.86, lng: 2.32 }, geoApprox: true }) ?? "")).toBe("place-vendome");
     });
 });
