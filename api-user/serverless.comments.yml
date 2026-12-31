@@ -232,3 +232,34 @@ functions:
             type: jwt
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 日常の写真を読む口（2026-12-31・`src/dailyFeed.ts`）。口は3つでも関数は1つ（部品を増やさない）
+  dailyFeed:
+    handler: src/dailyFeed.handler
+    timeout: 10
+    environment:
+      # 絞った写真の画像 URL に期限を付ける鍵（user API の `getRestrictedFeed` と同じ。空なら署名しない）
+      CLOUDFRONT_KEY_PAIR_ID: ${param:cloudfrontKeyPairId, ''}
+      CLOUDFRONT_PRIVATE_KEY: ${param:cloudfrontPrivateKey, ''}
+    events:
+      - httpApi:
+          path: /feed/daily
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/daily/{userId}
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/photos/{id}
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
