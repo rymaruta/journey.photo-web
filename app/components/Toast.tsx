@@ -6,7 +6,9 @@
 import React, { useEffect, useRef } from "react";
 import { XMarkIcon, CheckCircleIcon, ExclamationCircleIcon, InformationCircleIcon } from "@heroicons/react/24/outline";
 import Link from "next/link";
-import { useToast, type Toast as ToastType } from "../../lib/hooks/useToast";
+import { useToast, type Toast as ToastType, type ToastUndo } from "../../lib/hooks/useToast";
+
+const ACTION_CLASS = "inline-flex items-center justify-center min-h-[44px] px-2 -my-2 text-sm font-semibold text-link whitespace-nowrap rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 flex-shrink-0";
 
 function ToastItem({ toast }: { toast: ToastType }) {
     const { removeToast } = useToast();
@@ -50,18 +52,23 @@ function ToastItem({ toast }: { toast: ToastType }) {
     const actions = (
         <>
             {/* 次の一手（未ログインの案内の「ログイン」など）。当たりは 44pt、色は黒い地の上の真鍮（`text-link`） */}
-            {toast.action && (
+            {toast.action && ("onSelect" in toast.action ? (
+                <button type="button" onClick={() => { removeToast(toast.id); (toast.action as ToastUndo).onSelect(); }}
+                        data-testid="toast-undo" className={ACTION_CLASS} style={{ touchAction: "manipulation" }}>
+                    {toast.action.label}
+                </button>
+            ) : (
                 <Link
                     href={toast.action.href}
                     prefetch={false}
                     onClick={() => removeToast(toast.id)}
                     data-testid="toast-action"
-                    className="inline-flex items-center justify-center min-h-[44px] px-2 -my-2 text-sm font-semibold text-link whitespace-nowrap rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 flex-shrink-0"
+                    className={ACTION_CLASS}
                     style={{ touchAction: "manipulation" }}
                 >
                     {toast.action.label}
                 </Link>
-            )}
+            ))}
             {/* 2つ目の一手（未ログインの案内の「ログイン」）。主の「新規登録」より控えめに text-2 の字。当たりは 44pt */}
             {toast.secondaryAction && (
                 <Link

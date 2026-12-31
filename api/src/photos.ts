@@ -3,6 +3,7 @@ import { listPhotos, listPhotosByUser, getPhotoById, listAllPhotosForAdmin } fro
 import { isAdmin } from "./auth";
 import { JSON_HEADERS, NO_STORE, json, jsonError } from "../../api-user/src/http";
 import type { Photo } from "./types";
+import { hideTripFields } from "../../api-user/src/dailyKind";
 
 /** 公開の一覧と1枚の答えに付ける共有キャッシュ（`json` の3つ目に渡す） */
 const PUBLIC_CACHE = { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" };
@@ -117,7 +118,7 @@ export const getPhotos: APIGatewayProxyHandlerV2 = async (event) => {
         const userId = event.queryStringParameters?.userId;
         if (userId) {
             // 特定の人の分は GSI の Query なので、その人の枚数で収まる
-            const photos = await listPhotosByUser(userId);
+            const photos = await listPhotosByUser(userId, event.queryStringParameters?.kind === "daily");
             // 1人ぶんの一覧では元の写真が公開か分からないので、`inspiredBy` は載せない
             // （空の集合で絞る＝全部落ちる）
             return json(200, pruneInspiredBy(photos.filter((p) => !isRestricted(p)).map(stripPrivate), new Set()), PUBLIC_CACHE);
@@ -177,7 +178,7 @@ export const getPhoto: APIGatewayProxyHandlerV2 = async (event) => {
             || isRestricted(photo)) {
             return jsonError(404, "写真が見つかりません");
         }
-        return json(200, stripPrivate(photo), PUBLIC_CACHE);
+        return json(200, stripPrivate(hideTripFields(photo)), PUBLIC_CACHE);
     } catch (e) {
         console.error("getPhoto error:", e);
         return jsonError(500, "写真の取得に失敗しました");

@@ -7,14 +7,13 @@ import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useLocale } from "../i18n/context";
 import { MapIcon } from "@heroicons/react/24/outline";
-import ListPageHeader from "../components/ListPageHeader";
+import SavedHeader from "../components/SavedHeader";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
 import { collectEntries, collectionPath } from "../../lib/utils/collections";
 import type { SpotLink } from "../../lib/data/spotLink";
 import { parseSavedKey, dedupeSavedKeys, decodeSavedSlug } from "../../lib/utils/savedSpotKey";
-import { loadSpotSearchIndex } from "../../lib/hooks/useSpotSearchIndex";
 import SpacedParts from "@/app/components/SpacedParts";
 
 /**
@@ -56,30 +55,12 @@ import SpacedParts from "@/app/components/SpacedParts";
  * **その全文がこのページのチャンクに載る**（台帳に1件入れてビルドして実測）。
  * **受け取るのは解いたあとの `SpotLink` だけ**——解くのは `page.tsx`。
  */
-type SpotPreview = Pick<SpotLink, "name" | "region"> & { stage?: SpotLink["stage"] };
-export default function SavedSpotsClient({ spots, embedded = false }: { spots: Record<string, SpotPreview>; embedded?: boolean }) {
+export default function SavedSpotsClient({ spots }: { spots: Record<string, SpotLink> }) {
     const { locale } = useLocale();
     const en = locale === "en";
     const { isAuthenticated, loading: authLoading } = useAuth();
     const { photos, loaded } = usePhotos();
     const { slugs, pending, failed, retry, toggle, busy } = useSavedSpots(isAuthenticated, authLoading);
-    // プロフィールは公開の頁。台帳の全文をクライアントに入れたり、全員のプロフィールの HTML に載せたりしない。
-    // 名前だけの索引を、本人が「行きたい場所」の札を開いたときにだけ取りに行く。
-    const [spotPreviews, setSpotPreviews] = React.useState<Record<string, SpotPreview> | null>(null);
-    React.useEffect(() => {
-        if (!embedded || spotPreviews || !slugs.some((key) => parseSavedKey(key).kind === "spot")) return;
-        let active = true;
-        void loadSpotSearchIndex().then((rows) => {
-            if (!active || !rows) return;
-            const preview: Record<string, SpotPreview> = {};
-            for (const row of rows) preview[row.s] = { name: row.n, region: row.g ?? "" };
-            // 名前だけの索引には公開の状態が無い。「公式」の印をこちらで作らない（`stage` を入れない）。
-            setSpotPreviews(preview);
-        });
-        return () => { active = false; };
-    }, [embedded, spotPreviews, slugs]);
-    const availableSpots = embedded ? (spotPreviews ?? {}) : spots;
-
 
     /**
      * 保存したスラッグ → 見出しと枚数。
@@ -98,7 +79,7 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
             if (parsed.kind === "spot") {
                 // 台帳に無い＝公開条件を満たさない／下書きに戻った
                 // ＝そのページは作られていない（＝リンク先が無い）
-                const sp = availableSpots[parsed.slug];
+                const sp = spots[parsed.slug];
                 return {
                     key,
                     kind: "spot" as const,
@@ -123,13 +104,13 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
                 stage: null,
             };
         });
-    }, [photos, slugs, en, loaded, availableSpots]);
+    }, [photos, slugs, en, loaded, spots]);
 
     const guest = !authLoading && !isAuthenticated;
     if (guest && entries.length === 0) {
         // 端末に何も無い未ログイン。アカウントに入れた人がログインし忘れて「消えた」と思わないよう、ログインも並べる
         return (
-            <Shell locale={locale} embedded={embedded}>
+            <Shell locale={locale}>
                 <EmptyState
                     title={en ? "No places yet" : "行きたい場所はまだありません"}
                     message={en
@@ -148,7 +129,7 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
         // docstring が「混ぜない」と書いている当の形）。
         // **数えるのは描く一覧そのもの**（`entries`）——生の `slugs` で
         // 数えると、畳んだぶん・壊れた値のぶんだけ行数と食い違う
-        <Shell locale={locale} count={pending || failed ? null : entries.length} embedded={embedded} guest={guest}>
+        <Shell locale={locale} count={pending || failed ? null : entries.length} guest={guest}>
             {guest && <GuestNote en={en} />}
             {pending ? (
                 // 読み込み中は行と同じ形の灰の骨格（iOS `JPLoadingState(kind: .rows)`・0.3 秒より早ければ出さない）
@@ -282,20 +263,15 @@ function GuestNote({ en }: { en: boolean }) {
 }
 
 /**
- * 見出し。**マイページの札の中（`embedded`）では題を出さない**——札の名前「行きたい場所」がそのまま題で、
- * 同じ語の見出しが中にもう一度出ていた（2026-11-04 判断・棚卸し 11）。iOS の札の中は
- * 眉「すべての行きたい場所 · N」＋右に「地図で見る」だけ。単独の頁（`/saved-spots`）は
- * 他の一覧の頁と同じ型（眉 → 明朝の題 → 一行）に、同じ行を足す。
- *
+ * 見出し（「保存」と2つの札・`SavedHeader`）と、眉「すべての行きたい場所 N」＋右に「地図で見る」の行。
  * 「地図で見る」は黒地の上の手がかりなので真鍮（owner の好み）。件数は聞けたときだけ（`count`）
  */
-function Shell({ locale, count, children, embedded = false, guest = false }: {
-    locale: "ja" | "en"; count?: number | null; children: React.ReactNode; embedded?: boolean;
+function Shell({ locale, count, children, guest = false }: {
+    locale: "ja" | "en"; count?: number | null; children: React.ReactNode;
     /** 未ログインで端末の控えを出しているとき。地図はログインしてから（地図の頁はログインを求める）なので口を出さない */
     guest?: boolean;
 }) {
     const en = locale === "en";
-    const Root = embedded ? "section" : "main";
     const known = typeof count === "number";
     const mapRow = known && count > 0 && !guest && (
         <div className="flex items-center gap-2 mb-2" data-testid="saved-spots-maprow">
@@ -315,16 +291,10 @@ function Shell({ locale, count, children, embedded = false, guest = false }: {
         </div>
     );
     return (
-        <Root className={embedded ? "w-full text-white" : "p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full pb-28"}>
-            {!embedded && (
-                <ListPageHeader
-                    eyebrow={en ? "WANT TO GO" : "行きたい場所"}
-                    title={en ? "Want to go" : "行きたい場所"}
-                    description={en ? "Spots you saved." : "保存した観光スポット。"}
-                />
-            )}
+        <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full pb-28">
+            <SavedHeader current="places" locale={locale} description={en ? "Spots you saved." : "保存した観光スポット。"} />
             {mapRow}
             {children}
-        </Root>
+        </main>
     );
 }

@@ -79,7 +79,7 @@ beforeEach(() => {
     draft.save.mockClear(); draft.read.mockReset().mockResolvedValue(null); draft.clear.mockClear();
     mockShowToast.mockReset();
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         if (url === "/upload/presigned-url") {
             return Promise.resolve({
                 ok: true,
@@ -268,7 +268,7 @@ describe("アップロード画面: 書きかけの控え（7d2ea8f のレビュ
 
     it("上げ始めたら控えを消し、一部だけ失敗したら残り（失敗した写真）で書き直す", async () => {
         mockUserFetch.mockImplementation((url: string) => {
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             if (url === "/upload/presigned-url") {
                 return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: "https://cdn/uploads/me/a.jpg", key: "uploads/me/a.jpg" }) });
             }
@@ -302,7 +302,7 @@ describe("アップロード画面: 書きかけの控え（7d2ea8f のレビュ
 describe("アップロード画面: 書きかけの控え（76f7c7b のレビュー）", () => {
     it("S3 まで上がって保存で落ちた写真は、置き場所ごと控える", async () => {
         mockUserFetch.mockImplementation((url: string) => {
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             if (url === "/upload/presigned-url") {
                 return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: "https://cdn/uploads/me/a.jpg", key: "uploads/me/a.jpg" }) });
             }

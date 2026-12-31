@@ -2236,9 +2236,9 @@ export async function readTheirTrunk(viewer: string, target: string, now: Date =
         const res = await ddb.send(new GetCommand({
             TableName: PHOTOS_TABLE,
             Key: { id: doc.ticket.photoId },
-            ProjectionExpression: "id, userId, uploadedBy, src, published, story, audience",
+            ProjectionExpression: "id, userId, uploadedBy, src, published, story, audience, kind",
         }));
-        // 置いたあとで消した・非公開にした・公開範囲を絞った写真は出さない
+        // 置いたあとで消した・非公開にした・公開範囲を絞った・日常へ移した写真は出さない
         if (isOwnPublicPhoto(res.Item as Record<string, unknown> | undefined, target)) {
             ticket = { ...doc.ticket, face: pro ? doc.ticket.face : 0 };
         }

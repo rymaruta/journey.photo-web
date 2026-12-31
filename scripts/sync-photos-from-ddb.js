@@ -239,6 +239,22 @@ function blockMarkerIds(items) {
         .filter((id) => typeof id === "string" && id.startsWith("block#")));
 }
 
+/**
+ * 静的サイトに載せてよい行か。テーブルには like#/go# マーカーや golist#/notifs# 文書が同居しているので、
+ * `src` を持つ item（=写真）だけを通す
+ */
+function isOnSite(item) {
+    return !!item.src && item.published !== false && item.story !== true
+        // **公開範囲を絞った写真は静的サイトに出さない。**
+        // ここは全員に配る JSON なので、載せた時点で「フォロワーだけ」は
+        // 守れない（個別ページもサイトマップもここから作られる）。
+        // 出すのは実行時の口（`GET /feed/restricted`）だけ
+        && !item.audience
+        // **日常の写真も出さない**（2026-12-31 owner・`api-user/src/dailyKind.ts`）。検索、サイトマップ、地図、
+        // 作例、人の頁は全部この JSON から作る。日常は実行時の口（`api-user/src/dailyFeed.ts`）だけ
+        && item.kind !== "daily";
+}
+
 async function scan() {
     const client = new DynamoDBClient({ region: REGION });
     const ddb = DynamoDBDocumentClient.from(client, {
@@ -263,12 +279,7 @@ async function scan() {
     // テーブルには like#/go# マーカーや golist#/notifs# 文書が同居しているため、
     // src を持つ item（=写真）だけを photos.json に出す（プライバシー保護）。
     const photos = items
-        .filter(item => item.src && item.published !== false && item.story !== true
-            // **公開範囲を絞った写真は静的サイトに出さない。**
-            // ここは全員に配る JSON なので、載せた時点で「フォロワーだけ」は
-            // 守れない（個別ページもサイトマップもここから作られる）。
-            // 出すのは実行時の口（`GET /feed/restricted`）だけ
-            && !item.audience)
+        .filter(isOnSite)
         .map(stripPrivateFields);
     // 「この写真を見て撮影」: 元の写真が公開の一覧に居ない・ブロックの関係なら落とす
     return pruneInspiredBy(photos, blockMarkerIds(items))
@@ -604,4 +615,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { siteHeroFields, SITE_HERO_ID, pruneInspiredBy, blockMarkerIds, checkWriteSafety, existingCount, readLastSyncedCount, writeLastSyncedCount, SYNC_STATS_ID, stripPrivateFields, PRIVATE_FIELDS, freshDisplayNames, buildIndex, placeIndexOf, publicProfileFields, lastPublicProfiles, profileWriteNotes };
+module.exports = { isOnSite, siteHeroFields, SITE_HERO_ID, pruneInspiredBy, blockMarkerIds, checkWriteSafety, existingCount, readLastSyncedCount, writeLastSyncedCount, SYNC_STATS_ID, stripPrivateFields, PRIVATE_FIELDS, freshDisplayNames, buildIndex, placeIndexOf, publicProfileFields, lastPublicProfiles, profileWriteNotes };

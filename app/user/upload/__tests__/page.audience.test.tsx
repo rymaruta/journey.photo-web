@@ -64,7 +64,7 @@ beforeEach(() => {
     mockPush.mockReset();
     mockShowToast.mockReset();
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         if (url === "/upload/presigned-url") {
             return Promise.resolve({
                 ok: true,
@@ -84,7 +84,7 @@ async function pickPhoto(container: HTMLElement) {
 }
 
 async function uploadOne(container: HTMLElement) {
-    if (!container.querySelector('input[type="radio"]')) await pickPhoto(container);
+    if (!container.querySelector('input[name="audience"]')) await pickPhoto(container);
     const publish = await screen.findByRole("button", { name: /投稿する/ });
     await waitFor(() => expect(publish).not.toBeDisabled());
     await userEvent.click(publish);

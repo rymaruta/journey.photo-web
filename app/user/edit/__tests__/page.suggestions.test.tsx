@@ -41,7 +41,7 @@ const PHOTOS = [
     { id: "p3", src: "s", userId: "me", location: "京都", category: "街", published: false },
 ];
 
-const listCalls = () => mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos");
+const listCalls = () => mockUserFetch.mock.calls.filter((c) => c[0] === "/user/photos?kind=all");
 
 beforeEach(() => {
     mockUserFetch.mockReset().mockImplementation((url: string, init?: { method?: string }) => {

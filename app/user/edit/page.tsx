@@ -15,6 +15,7 @@ import { sourceStoryIdOf, findOwnStory, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
 import { log } from "../../../lib/utils/log";
 import { PageSpinner } from "../../components/MemberPageParts";
+import { isDaily, photoHref } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { toastWithStaticPage } from "../../../lib/utils/staticPage";
 import { sessionErrorMessage } from "../../../lib/utils/api";
@@ -269,7 +270,7 @@ function EditContent() {
             setLoadingPhoto(true);
             try {
                 const { userFetch } = await import("../../../lib/utils/api");
-                const res = await userFetch("/user/photos");
+                const res = await userFetch("/user/photos?kind=all");
                 if (res.ok) {
                     const all = await res.json() as Photo[];
                     if (aborted) return;
@@ -517,7 +518,7 @@ function EditContent() {
                 isJa,
             );
             // 差し替えた姿を見せる（撮影情報も入れ替わっている）
-            router.push(ROUTES.PHOTO(photoId));
+            router.push(photoHref(photo ?? { id: photoId }));
         } catch (e) {
             log.error("replace photo error:", e);
             const known = sessionErrorMessage(e);
@@ -525,7 +526,7 @@ function EditContent() {
         } finally {
             setReplacing(false);
         }
-    }, [photoId, replacing, isJa, router, showToast]);
+    }, [photoId, photo, replacing, isJa, router, showToast]);
 
     const save = useCallback(async (published: boolean) => {
         if (!photoId) return;
@@ -571,7 +572,7 @@ function EditContent() {
                 toastWithStaticPage(showToast, base, await res.json().catch(() => null), isJa);
                 // 公開したままの保存は写真ページへ戻す。下書き一覧へ落とすと、
                 // 直したものを確かめられない（そこには公開写真が出ない）。
-                router.push(published && photoId ? ROUTES.PHOTO(photoId) : ROUTES.DRAFTS);
+                router.push(published && photoId ? photoHref(original ?? { id: photoId }) : ROUTES.DRAFTS);
             } else {
                 // readApiError に寄せる。自前で本文を読むと、API Gateway の
                 // {"message":"Unauthorized"} を拾えず「保存に失敗しました」になる
@@ -674,7 +675,9 @@ function EditContent() {
     // しか来ない前提で作られていたが、写真ページからも来るようになった。
     // 公開写真を編集したあと「（空かもしれない）下書き一覧」に落とされると、
     // 直したものを確かめられない。
-    const backHref = isDraft ? ROUTES.DRAFTS : ROUTES.PHOTO(photo.id);
+    const backHref = isDraft ? ROUTES.DRAFTS : photoHref(photo);
+    /** 日常の写真は、ひとことと撮影日だけ（題、場所、カテゴリ、タグ、地図の位置は無い・2026-12-31 owner） */
+    const daily = isDaily(photo);
     const ex = photo.exif ?? {};
     // 撮影日時は生の保存値ではなく整形して出す（他の3か所と同じ）。
     // ここだけ抜けていて "2024-11-01T07:30:00" がそのまま並んでいた。
@@ -798,14 +801,14 @@ function EditContent() {
                         </label>
                         <p className="mt-1.5 text-[12px] text-white/50">
                             {isJa
-                                ? "タイトル、説明、いいね、コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。"
+                                ? `${daily ? "ひとこと" : "タイトル、説明"}、いいね、コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。`
                                 : "Title, description, likes and comments are kept. EXIF and the date are re-read from the new photo. Location data is stripped on your device before upload."}
                         </p>
                     </div>
                 )}
 
                 <form onSubmit={(e) => { e.preventDefault(); void save(true); }} className="space-y-5">
-                    <div>
+                    {!daily && <div>
                         <label className={labelCls} htmlFor="edit-title">{isJa ? "タイトル" : "Title"}</label>
                         {isEnglishOnly(photo?.title, true) && (
                             <p className="text-[12px] text-white/80 mb-1 flex items-start gap-1">
@@ -819,10 +822,10 @@ function EditContent() {
                             maxLength={TITLE_MAX}
                             className={inputCls} style={{ fontSize: "16px" }}
                             placeholder={isJa ? "任意" : "Optional"} />
-                    </div>
+                    </div>}
 
                     <div>
-                        <label className={labelCls} htmlFor="edit-description">{isJa ? "説明" : "Description"}</label>
+                        <label className={labelCls} htmlFor="edit-description">{daily ? (isJa ? "ひとこと" : "A few words") : (isJa ? "説明" : "Description")}</label>
                         {isEnglishOnly(photo?.description) && (
                             <p className="text-[12px] text-white/80 mb-1 flex items-start gap-1">
                                 <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />
@@ -833,11 +836,11 @@ function EditContent() {
                         )}
                         <textarea id="edit-description" value={description} onChange={(e) => setDescription(e.target.value)}
                             rows={5} className={inputCls + " resize-y"} style={{ fontSize: "16px" }}
-                            placeholder={isJa ? "任意（改行で段落）" : "Optional (newline = paragraph)"} />
+                            placeholder={daily ? (isJa ? "書かなくてもかまいません" : "Optional") : (isJa ? "任意（改行で段落）" : "Optional (newline = paragraph)")} />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 [&>div]:min-w-0">
-                        <div>
+                        {!daily && <div>
                             <label className={labelCls} htmlFor="edit-location">{isJa ? "場所" : "Location"}</label>
                             <input id="edit-location" type="text" value={location}
                                 // **地名を変えたら候補を捨てる。** 残すと「福岡」で出した
@@ -850,7 +853,7 @@ function EditContent() {
                             <datalist id="own-locations">
                                 {ownValues.locations.map((v) => <option key={v} value={v} />)}
                             </datalist>
-                        </div>
+                        </div>}
                         <div>
                             <label className={labelCls} htmlFor="edit-date">{isJa ? "撮影日" : "Date"}</label>
                             {/* カレンダーの選択肢を絞るだけ（打てば範囲外も入る）。断るのはサーバー
@@ -861,7 +864,7 @@ function EditContent() {
                         </div>
                         {/* **カテゴリは決まった選択肢から選ぶ**（owner の指示）。1つしか持てないので、別のチップを押すと置き換わる。
                             自由入力は残す（owner の判断）。2列ぶん使うのは、半分の幅だとチップが3行に伸びるため */}
-                        <div className="col-span-2">
+                        {!daily && <div className="col-span-2">
                             <label className={labelCls} htmlFor="edit-category">{isJa ? "カテゴリ" : "Category"}</label>
                             <div className="flex flex-wrap gap-2 mb-2" role="group" aria-label={isJa ? "カテゴリを選ぶ" : "Choose a category"}>
                                 {CATEGORY_CHOICES.map((c) => {
@@ -894,9 +897,9 @@ function EditContent() {
                             <datalist id="own-categories">
                                 {ownValues.categories.map((v) => <option key={v} value={v} />)}
                             </datalist>
-                        </div>
+                        </div>}
                         {/* タグだけ2列ぶん使う（半分の幅だと候補チップが5行に伸びて、左が空く） */}
-                        <div className="col-span-2">
+                        {!daily && <div className="col-span-2">
                             <label className={labelCls} htmlFor="edit-tags">{isJa ? "タグ（カンマ区切り）" : "Tags (comma separated)"}</label>
                             <input id="edit-tags" type="text" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)}
                                 autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -924,7 +927,7 @@ function EditContent() {
                                     })}
                                 </div>
                             )}
-                        </div>
+                        </div>}
                     </div>
 
                     {/* 「この写真を見て撮影」。**付けるのは投稿のとき（編集では外すだけ）**。
@@ -955,7 +958,7 @@ function EditContent() {
                         地名は自由入力なので、機械では「福岡」が福岡市か富山県の
                         福岡町か決められない（実測でどちらも起きた）。候補を出して
                         選んでもらう */}
-                    <div>
+                    {!daily && <div>
                         {/* **ここは `<label>` にしない。** 中身は1つの入力ではなく
                             ボタンと状態表示の集まりで、`<label>` は単一の部品にしか
                             結べない（結べない `<label>` は読み上げに何も渡さない）。
@@ -1020,7 +1023,7 @@ function EditContent() {
                                     : "Saved rounded to about 1 km — the neighbourhood, not the exact spot."}
                             </p>
                         </div>
-                    </div>
+                    </div>}
                 </form>
             </div>
 

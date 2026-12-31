@@ -7,6 +7,7 @@ import { listMyPhotos } from "./ddb-photos";
 import { requestSiteRebuild } from "./rebuild";
 import { assertLiveCaller } from "./liveCaller";
 import type { Photo } from "./types";
+import { isDaily } from "./dailyKind";
 
 /**
  * **Web のトップの大きな写真の設定**（2026-12-16 ひゃんさん「管理者だけ変更できる機能も欲しい。選択かランダムにできるのがいい」
@@ -51,7 +52,7 @@ type HeroRow = Partial<Photo> & { width?: number; height?: number; sensitive?: b
 /** 大きく出せる写真か（Web の `heroUsable` と同じ決まり。加えて、公開の一覧に出ない写真は選ばせない） */
 export function heroUsable(p: HeroRow | null | undefined): boolean {
     if (!p || p.published === false || p.sensitive === true) return false;
-    if (p.story === true || p.audience) return false;
+    if (p.story === true || p.audience || isDaily(p)) return false;
     if (!p.src || !p.srcAvif) return false;
     const w = p.width ?? 0, h = p.height ?? 0;
     if (w > 0 && h > 0 && Math.max(w, h) < HERO_MIN_LONG_EDGE) return false;

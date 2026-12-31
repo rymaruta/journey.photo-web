@@ -54,7 +54,7 @@ const PHOTOS = [
 function respond(blocked: boolean) {
     mockUserFetch.mockReset().mockImplementation(async (path: string) => {
         if (path === "/user/blocks") return { ok: true, json: async () => ({ blockedIds: blocked ? [OWNER] : [] }) };
-        if (path === "/user/photos") return { ok: true, json: async () => PHOTOS };
+        if (path === "/user/photos?kind=all") return { ok: true, json: async () => PHOTOS };
         return { ok: true, json: async () => [] };
     });
 }
@@ -114,7 +114,7 @@ describe("本人のページの旅の一冊", () => {
         expect(card.querySelector(".font-serif")!.textContent, "題は明朝 18").toBe("東京の旅");
         expect(line.querySelector("h2")!.textContent).toBe("旅");
         fireEvent.click(within(line).getByTestId("profile-trips-all"));
-        const panel = screen.getByRole("tabpanel", { name: "旅の記録" });
+        const panel = screen.getByRole("tabpanel", { name: "本棚" });
         const shelf = within(panel).getByTestId("trip-shelf");
         // 新しい一冊が大きな表紙の札、2冊目からは行
         expect(within(shelf).getByTestId("trip-shelf-cover").textContent).toContain("東京の旅");

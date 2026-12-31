@@ -7,7 +7,7 @@ import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useLocalFavoritesShown } from "../../lib/hooks/useLocalFavoritesShown";
 import { HeartIcon } from "@heroicons/react/24/solid";
 import { HeartIcon as HeartOutlineIcon, Square2StackIcon } from "@heroicons/react/24/outline";
-import { ROUTES } from "../../lib/routes";
+import { photoHref } from "../../lib/utils/photoKind";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
 import { photoAltText } from "../../lib/utils/photoAlt";
@@ -240,7 +240,7 @@ const GalleryItem = React.memo(function GalleryItem({
     // 分類の表示名。**帯を出すかどうかの判定と同じ値で描く**——別々に書くと
     // 片方だけの変異がどちらも観測できなくなる（`2bba4291` の型）
     const categoryLabel = categoryDisplayMap?.[photo.category ?? ""] ?? "";
-    const href = ROUTES.PHOTO(photo.id);
+    const href = photoHref(photo);
     // **その場で開く条件は2つ。** (1) 静的ページが無い写真（`/?photo=<id>` は今いる URL なので、遷移しても何も起きない）。
     // (2) 呼ぶ側が `openInPlace` を立てた画面。どちらでも `<Link href>` は残る
     const opensHere = !!onOpenPhoto && (openInPlace || href.startsWith("/?photo="));

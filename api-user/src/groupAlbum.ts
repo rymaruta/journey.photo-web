@@ -8,6 +8,7 @@ import { removePhotosFromAlbum } from "./albumCleanup";
 import { hiddenUserIds } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
 import { isRestrictedRow } from "./sanitize";
+import { hideTripFields } from "./dailyKind";
 
 /**
  * グループの写真（共同アルバム）（2026-12-11・札 journey.photo-ios#875 の 6。owner 承認 2026-12-11）。
@@ -243,8 +244,8 @@ export async function groupAlbumPhotos(
     const hidden = await hiddenUserIds(viewer);
     while (out.length < GROUP_ALBUM_PAGE && pos < all.length && scanned < GROUP_ALBUM_SCAN) {
         const ids = all.slice(pos, pos + Math.min(GROUP_ALBUM_PAGE, GROUP_ALBUM_SCAN - scanned));
-        const rows = await readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt");
-        const checked = await Promise.all(ids.map((id) => visiblePhoto(id, rows.get(id), viewer, members, hidden)));
+        const rows = await readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt, kind");
+        const checked = await Promise.all(ids.map((id) => visiblePhoto(id, hideTripFields(rows.get(id) ?? {}), viewer, members, hidden)));
         for (let i = 0; i < ids.length; i++) {
             pos++;
             scanned++;

@@ -6,6 +6,8 @@ import { useAuth } from "../auth/context";
 import { useMyServerLikes } from "../../lib/hooks/useMyServerLikes";
 import { useImagePreloader } from "../../lib/hooks/useImagePreloader";
 import { usePhotos } from "../../lib/hooks/usePhotos";
+import { useLoosePhotos } from "../../lib/hooks/useLoosePhotos";
+import { comparePosted } from "../../lib/utils/photoOrder";
 import GalleryGrid from "../components/GalleryGrid";
 import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../components/gridSizes";
 import ListPageHeader from "../components/ListPageHeader";
@@ -19,7 +21,7 @@ export default function FavoritesPage() {
     const { locale, labels } = useLocale();
     const { favorites } = useFavorites();
     const { preloadMultiple } = useImagePreloader();
-    const { photos: allPhotos } = usePhotos();
+    const { photos: allPhotos, loaded: photosLoaded } = usePhotos();
     const { isAuthenticated, loading: authLoading } = useAuth();
     // **サーバーにも聞く。** 端末の控え（localStorage）だけを見ていたので、
     // スマホで押したいいねを PC で開くと0件だった（同じ写真のページは
@@ -32,11 +34,18 @@ export default function FavoritesPage() {
     // （サーバーに届かない・件数にも通知にも入らない）ので、以前に端末へ残った分を「いいねした写真」と
     // 出さない（`useLocalFavoritesShown` と同じ判断。判定中も出さない）
     const showLocal = !authLoading && isAuthenticated;
+    const likedIds = React.useMemo(
+        () => new Set<string>([...(showLocal ? favorites : []), ...serverLikes.photoIds]), [favorites, showLocal, serverLikes.photoIds]);
+    // いいねした日常の写真は一覧に無いので、1枚ずつ読む
+    const loose = useLoosePhotos(React.useMemo(() => {
+        if (!photosLoaded || serverLikes.pending) return null;
+        const listed = new Set(allPhotos.map((p) => p.id));
+        return serverLikes.photoIds.filter((id) => !listed.has(id));
+    }, [photosLoaded, serverLikes.pending, serverLikes.photoIds, allPhotos]));
     const favoritePhotos = React.useMemo(() => {
-        const ids = new Set<string>(showLocal ? favorites : []);
-        for (const id of serverLikes.photoIds) ids.add(id);
-        return allPhotos.filter((p) => ids.has(p.id));
-    }, [favorites, showLocal, serverLikes.photoIds, allPhotos]);
+        const listed = allPhotos.filter((p) => likedIds.has(p.id));
+        return loose.found.size === 0 ? listed : [...listed, ...loose.found.values()].sort(comparePosted);
+    }, [likedIds, allPhotos, loose.found]);
 
     // お気に入りの画像をプリロード
     React.useEffect(() => {
@@ -66,8 +75,8 @@ export default function FavoritesPage() {
                 eyebrow={serverLikes.pending || n === 0 ? (en ? "LIKED" : "いいね") : en ? `LIKED ${n}` : `いいね ${n}枚`}
                 title={en ? "Liked Photos" : "いいねした写真"}
                 description={en
-                    ? "Photos you liked. The photographer is notified, and the same list appears on your other devices and the web. Bookmarked photos are under Saved on your page."
-                    : "ハートを押した写真。作者に届き、ほかの端末や Web でも同じ一覧が見られます。しおりで保存した写真はマイページの「保存」に。"}
+                    ? "Photos you liked. The photographer is notified, and the same list appears on your other devices and the web. Bookmarked photos are behind the bookmark at the top of your page."
+                    : "ハートを押した写真。作者に届き、ほかの端末や Web でも同じ一覧が見られます。しおりで保存した写真は、マイページの右上のしおりの中に。"}
             />
 
             {/* 取りに行って失敗した回は、黙って短い一覧を出さない
@@ -93,7 +102,7 @@ export default function FavoritesPage() {
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                     {...signInAskActions(locale, ROUTES.FAVORITES, "like")}
                 />
-            ) : serverLikes.pending && n === 0 ? (
+            ) : (serverLikes.pending || loose.pending) && n === 0 ? (
                 // 読み込み中は格子の灰の骨格（iOS `JPLoadingState(kind: .grid)`・0.3 秒より早ければ出さない）
                 <LoadingState kind="grid" locale={en ? "en" : "ja"} />
             ) : n === 0 && serverLikes.failed ? (

@@ -33,7 +33,7 @@ const WALL_CLOCK = "2024-11-01T07:30:00";   // 日本の朝＝UTC では前日
 
 function mount(date: string) {
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") {
+        if (url === "/user/photos?kind=all") {
             return Promise.resolve({ ok: true, json: async () => [{
                 id: "p1", src: "https://cdn/p1.jpg", title: "夕焼け", location: "江ノ島", date, published: true,
             }] });
