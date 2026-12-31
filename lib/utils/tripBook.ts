@@ -270,7 +270,7 @@ export function shelfTrips(photos: ReadonlyArray<TripPhoto>, timeZone?: string):
 
 /**
  * 人に見せてよい写真（iOS の `PhotoTrip.isPublic`）: 下書きでなく、公開範囲を絞っていない。
- * Web の棚と旅の記録は**誰が見ても同じ数**にするため、本人のページでもこれだけで作る
+ * 旅の一冊の頁は誰が開いても公開写真から作るので、Web の棚は本人のページでもこれだけで作る
  */
 export function isPublicPhoto(p: TripPhoto): boolean {
     if (p.published === false) return false;

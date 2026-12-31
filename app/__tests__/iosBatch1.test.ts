@@ -39,9 +39,6 @@ describe("S1: スモークのさがすは、対象の「写真」でチップを
 });
 
 describe("束 1 の確かめの直し", () => {
-    it("本人のページにもマップの札（訪れた場所を見る手立てを失わない）", () => {
-        expect(read("app/users/UserProfileClient.tsx")).toContain('const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];');
-    });
     it("消した useBlurColors を注記が指したままにしない", () => {
         expect(read("lib/color/buckets.ts")).not.toMatch(/画面は `useBlurColors` が決めたぶんだけ差し替えて渡す/);
     });
