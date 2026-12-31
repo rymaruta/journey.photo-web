@@ -13,12 +13,15 @@ import React, {
 } from "react";
 import debounce from "lodash.debounce";
 import { isImeKey } from "../../lib/utils/ime";
-import { CheckIcon, ChevronDownIcon, MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, ChevronDownIcon, MagnifyingGlassIcon, Squares2X2Icon, XMarkIcon } from "@heroicons/react/24/outline";
 import { createPortal } from "react-dom";
 import { getLabels } from "../i18n/labels";
 import type { FilterValues } from "../../lib/types/gallery";
 import { tagKey } from "../../lib/utils/collections";
+import type { Photo } from "../../lib/data/photos";
 import ChipRow from "./ChipRow";
+import ChipCheck from "./ChipCheck";
+import Thumb from "./Thumb";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./chipStyles";
 
 const noopSubscribe = () => () => {};
@@ -47,7 +50,34 @@ type Props = {
     showCategories?: boolean;
     /** タグのチップを出すか。探している間だけ */
     showTags?: boolean;
+    /** カテゴリの丸の写真（その分類でいいねの多い1枚）。無い分類は印だけ */
+    categoryCovers?: Record<string, Photo>;
+    /** 検索欄を押した（候補を出す） */
+    onOpenSearch?: () => void;
+    /** 確定キーで語を送った（候補を閉じて結果へ） */
+    onSubmitSearch?: (query: string) => void;
+    /** あるときだけ「キャンセル」を欄の右に出す（語を消して、探す前へ戻る） */
+    onCancelSearch?: () => void;
 };
+
+/** カテゴリの丸（iOS の `CategoryCircle`）: 直径 56、下に名前 12。選んだものは白い輪 */
+const CIRCLE = "group flex-none flex flex-col items-center gap-1.5 w-[68px] pt-1 rounded-lg text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const CIRCLE_NAME = { fontSize: "12px", lineHeight: "16px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } as const;
+
+function CategoryCircle({ name, active, onClick, cover, all = false }: { name: string; active: boolean; onClick: () => void; cover?: Photo; all?: boolean }) {
+    return (
+        <button type="button" onClick={onClick} aria-pressed={active} aria-label={name}
+                className={`${CIRCLE} ${active ? "text-white font-semibold" : "text-text-2 hover:text-white"}`} style={CIRCLE_NAME}>
+            {/* 輪は写真の外（写真の上に線を重ねない） */}
+            <span aria-hidden="true" data-testid="category-circle"
+                  className={`relative block w-[56px] h-[56px] rounded-full overflow-hidden ${active ? "ring-[2.5px] ring-white ring-offset-2 ring-offset-bg" : "ring-1 ring-line-strong"} ${all && active ? "bg-white text-ink" : "bg-surface-2 text-text-2"}`}>
+                {all ? <Squares2X2Icon className="absolute inset-0 m-auto" style={{ width: 22, height: 22 }} />
+                    : cover && <Thumb photo={cover} alt="" sizes="56px" cellAspect={1} />}
+            </span>
+            <span className="block w-full wrap-anywhere">{name}</span>
+        </button>
+    );
+}
 
 function FilterBarInner({
     categories,
@@ -62,6 +92,10 @@ function FilterBarInner({
     scopeRow,
     showCategories = true,
     showTags = true,
+    categoryCovers,
+    onOpenSearch,
+    onSubmitSearch,
+    onCancelSearch,
 }: Props) {
     // 並べ替えを描く先（結果の見出しの右・`GalleryPageClient`）。載ってから探す（静的 HTML には無い操作）
     // 静的書き出し・水和の最初の回は null（サーバーと同じ）、載ったあとは描く先の要素
@@ -261,7 +295,6 @@ function FilterBarInner({
     const STYLE = useMemo(
         () => ({
             chipBase: { ...CHIP_SIZE, borderRadius: 9999, width: "auto", flexShrink: 0 } as React.CSSProperties,
-            controlBtn: { ...CHIP_SIZE, borderRadius: 9999, whiteSpace: "nowrap", flexShrink: 0 } as React.CSSProperties,
         }),
         []
     );
@@ -269,47 +302,11 @@ function FilterBarInner({
     // render helpers memoized
     const renderCategoryButtons = useMemo(
         () =>
-            categories.map((c) => {
-                const active = values.category === c;
-                return (
-                    <button
-                        key={c}
-                        type="button"
-                        onClick={() => onChange({ category: c })}
-                        aria-pressed={active}
-                        aria-label={labelForCategory(c)}
-                        className={`${CHIP_HIT} inline-flex items-center justify-center text-[13px] transition-colors ${active ? CHIP_ON : CHIP_OFF}`}
-                        style={{
-                            ...STYLE.controlBtn,
-                            touchAction: "manipulation",
-                            WebkitTapHighlightColor: "transparent",
-                        }}
-                    >
-                        {labelForCategory(c)}
-                    </button>
-                );
-            }),
-        [categories, values.category, onChange, labelForCategory, STYLE.controlBtn]
-    );
-
-    const renderAllButton = useMemo(
-        () => (
-            <button
-                type="button"
-                onClick={() => onChange({ category: "all" })}
-                aria-pressed={values.category === "all"}
-                aria-label={labelForCategory("all")}
-                className={`${CHIP_HIT} inline-flex items-center justify-center text-[13px] transition-colors ${values.category === "all" ? CHIP_ON : CHIP_OFF}`}
-                style={{
-                    ...STYLE.controlBtn,
-                    touchAction: "manipulation",
-                    WebkitTapHighlightColor: "transparent",
-                }}
-            >
-                {labelForCategory("all")}
-            </button>
-        ),
-        [values.category, onChange, labelForCategory, STYLE.controlBtn]
+            categories.map((c) => (
+                <CategoryCircle key={c} name={labelForCategory(c)} active={values.category === c}
+                                cover={categoryCovers?.[c]} onClick={() => onChange({ category: c })} />
+            )),
+        [categories, values.category, onChange, labelForCategory, categoryCovers]
     );
 
     const renderTagChips = useMemo(
@@ -338,10 +335,11 @@ function FilterBarInner({
                             WebkitTapHighlightColor: "transparent",
                         }}
                     >
+                        {active && <ChipCheck />}
                         <span className="truncate" style={{ maxWidth: 160 }}>
                             {display}
                         </span>
-                        {showCount ? <span className={`text-[12px] ${active ? "text-ink/70" : "text-text-3"} tabular-nums`}>{count}</span> : null}
+                        {showCount ? <span className={`text-[12px] ${active ? "text-accent" : "text-text-3"} tabular-nums`}>{count}</span> : null}
                     </button>
                 );
             }),
@@ -408,7 +406,8 @@ function FilterBarInner({
     const en = safeLocale === "en";
     return (
         <section className={className}>
-            <div className="relative">
+            <div className="flex items-center gap-1">
+            <div className="relative flex-1 min-w-0">
                 <label htmlFor="filter-query" className="sr-only">
                     {labels.search.fieldName}
                 </label>
@@ -419,13 +418,17 @@ function FilterBarInner({
                     type="search"
                     value={localQuery}
                     onChange={(e) => onQueryChange(e.target.value)}
+                    onFocus={onOpenSearch}
                     onCompositionStart={() => { composingRef.current = true; }}
                     onCompositionEnd={onCompositionEnd}
                     onKeyDown={(e) => {
                         // 確定キー（iPhone では「検索」）でキーボードを閉じる。結果は打つたびに
                         // 出ているので、閉じないとキーボードが結果を隠したまま残る。
                         // 変換の確定の Enter は除く
+                        if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { debouncedApply.flush(); onSubmitSearch?.(localQuery); }
                         if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.currentTarget.blur();
+                        // 字があるときの Escape は、欄を空にするだけ（`type="search"` の働き）
+                        if (e.key === "Escape" && !localQuery && onCancelSearch) { onCancelSearch(); e.currentTarget.blur(); }
                     }}
                     enterKeyHint="search"
                     placeholder={labels.search.placeholder}
@@ -450,13 +453,21 @@ function FilterBarInner({
                     </button>
                 )}
             </div>
+            {onCancelSearch && (
+                <button type="button" onClick={() => { debouncedApply.cancel(); setLocalQuery(""); appliedQueryRef.current = ""; onCancelSearch(); }}
+                        className="flex-none inline-flex items-center justify-center min-h-[44px] min-w-[44px] pl-2 rounded text-white hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        style={{ fontSize: "15px", lineHeight: "22px", touchAction: "manipulation" }}>
+                    {en ? "Cancel" : "キャンセル"}
+                </button>
+            )}
+            </div>
 
             {/* 段の当たりは 44 ずつ。スマホは間 4、PC は折り返した段と同じ 8 */}
-            <div className="mt-3 flex flex-col gap-1 lg:gap-2">
+            <div className="mt-3 empty:hidden flex flex-col gap-1 lg:gap-2">
                 {scopeRow}
                 {showCategories && categories.length > 0 && (
-                    <ChipRow id="search-row-category" label={en ? "Category" : "カテゴリ"} testId="search-category-chips">
-                        {renderAllButton}
+                    <ChipRow id="search-row-category" label={en ? "Category" : "カテゴリ"} testId="search-category-chips" circles>
+                        <CategoryCircle all name={labelForCategory("all")} active={values.category === "all"} onClick={() => onChange({ category: "all" })} />
                         {renderCategoryButtons}
                     </ChipRow>
                 )}

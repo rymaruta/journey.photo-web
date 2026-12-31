@@ -65,6 +65,15 @@ export function writeReturnState(key: string, json: string): void {
     try { window.sessionStorage.setItem(key, json); } catch { /* 控えられなくても画面は動く */ }
 }
 
+/**
+ * 次に開く頁（`at`）へ、初めの状態を1回だけ渡す（「探す」の0件から、打った語を地図へ）。URL に語を残さない。
+ * 行き先は `takeCameBack` で受け取るので、「戻る」で帰ってきたときと同じに戻る。**すぐ後に同じタブで移るときだけ**呼ぶ
+ */
+export function handToNextPage(at: string, key: string, value: unknown): void {
+    writeReturnState(key, JSON.stringify(value));
+    poppedTo = at;
+}
+
 /** 試験だけ */
 export function resetReturnStateForTest(): void {
     poppedTo = null;

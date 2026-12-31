@@ -32,7 +32,7 @@ export default function SectionHead({
     /** 題の右の短い注記（12・灰）。題が長くて並ばなければ下へ折れる */
     aside?: React.ReactNode;
     href?: string;
-    moreLabel?: string;
+    moreLabel?: React.ReactNode;
     testId?: string;
     className?: string;
 }) {
@@ -61,7 +61,7 @@ export default function SectionHead({
 /**
  * **「すべて見る ›」**（板の `.more`）。13・真鍮・右に › 16・当たり 44×44。先読みしない
  */
-export function MoreLink({ href, label, testId, onClick }: { href: string; label: string; testId?: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
+export function MoreLink({ href, label, testId, onClick }: { href: string; label: React.ReactNode; testId?: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
     return (
         <Link
             href={href}

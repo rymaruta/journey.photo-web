@@ -78,7 +78,7 @@ describe("写真が1枚も無い環境のトップ", () => {
     // ありません。」——**取り違えると、外すべき条件があることが伝わらない**。
     // **絞り込みは「さがす」の持ち場**になったので、そちらの面で見る
     // （トップは1列のカードで、絞り込みの欄を持たない）
-    it("写真があって絞り込みで0件なら、従来の文言のまま", async () => {
+    it("写真があって絞り込みで0件なら、「まだ無い」と言わない", async () => {
         photosState.current = [{
             id: "p1", userId: "u1", src: "https://cdn/p1.jpg",
             title: { ja: "写真", en: "Photo" }, category: "street", tags: [],
@@ -89,7 +89,7 @@ describe("写真が1枚も無い環境のトップ", () => {
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
 
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        await waitFor(() => expect(screen.getByText("条件に合う写真がありません")).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("見つかりませんでした")).toBeInTheDocument());
         expect(screen.queryByText("まだ写真がありません。"),
             "絞り込みで0件なのに「まだ無い」と言っている").toBeNull();
     });

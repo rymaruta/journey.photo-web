@@ -10,15 +10,18 @@ import SharedSectionHead from "../components/SectionHead";
 import { placeParts } from "@/lib/utils/placeParts";
 import { CameraIcon } from "@heroicons/react/24/outline";
 import { featuredGroups } from "@/lib/utils/featured";
-import { colorShelves, gearShelves, COLOR_TEXT, GEAR_TEXT, type GearGroup } from "@/lib/utils/searchShelves";
+import { colorShelves, gearShelves, COLOR_TEXT, GEAR_HINT, GEAR_TEXT } from "@/lib/utils/searchShelves";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { columnFrame } from "@/lib/utils/photoColumns";
 import { rowsOf } from "@/lib/utils/photoRows";
 import { ROUTES } from "@/lib/routes";
+import { sortForCollection, type CollectionSort } from "@/lib/utils/photoOrder";
 
 import GalleryGrid from "../components/GalleryGrid";
-import SeasonIcon from "../components/SeasonIcon";
+import SpacedParts from "../components/SpacedParts";
+import CollectionSortChips from "../components/CollectionSortChips";
+import SpotJumpBand, { JUMP_STICKY } from "../components/SpotJumpBand";
 import { BLEED } from "../components/SpotList";
 import { PICK_ROWS, SEARCH_ROWS, SEARCH_PLACE_SIZES } from "../components/gridSizes";
 
@@ -44,21 +47,18 @@ import { PICK_ROWS, SEARCH_ROWS, SEARCH_PLACE_SIZES } from "../components/gridSi
  * （「パリ」と「パリ, フランス」）もあちらが持っている——自前で数え直すと、
  * チップの数と飛んだ先の枚数が食い違う。
  */
-const SEASON_LINKS = [
-    { slug: "spring", ja: "春", en: "Spring" },
-    { slug: "summer", ja: "夏", en: "Summer" },
-    { slug: "autumn", ja: "秋", en: "Autumn" },
-    { slug: "winter", ja: "冬", en: "Winter" },
-] as const;
-
 type Props = {
     /** 絞り込み前の全写真（節は「いま何があるか」を出す面なので、絞り込みに連動させない） */
     photos: Photo[];
     locale: string;
     /** カテゴリのスラッグ → 表示名（`GalleryPageClient` が持っているものをそのまま） */
     categoryDisplayMap: Record<string, string>;
-    /** 先頭の「今日の一問」（PC は撮影地の右の列に置く） */
+    /** 「今日の一問」（PC は撮影地の右の列に置く） */
     quiz?: React.ReactNode;
+    /** 場所から探す、季節で探す、構図のガイド（`app/search/page.tsx` が描いて渡す） */
+    places?: React.ReactNode;
+    seasons?: React.ReactNode;
+    composition?: React.ReactNode;
 };
 
 /** 撮影地の札の数（PC は4列2段） */
@@ -142,22 +142,49 @@ function SectionHead(props: { id: string; eyebrow: string; title: string; href?:
 
 /** 節の見出しの下（板 `.sec-head` の 16） */
 const HEAD = "mb-4";
-/** 開いた棚の見出し（札の「広角で撮る」を、写真を言う形に） */
-const GEAR_SHELF_JA: Record<GearGroup, string> = { wide: "広角で撮った写真", standard: "標準で撮った写真", telephoto: "望遠で撮った写真" };
+
+/** 開いた色か機材の棚（iOS の `CollectionPhotosScreen` の頭）: 眉 → 題 → 枚数と分け方 → 一言 → 並べ替え → 写真 */
+function OpenShelf({ order, eyebrow, title, note, hint, photos, isJa, categoryDisplayMap, onOpenPhoto }: {
+    /** スマホで、押した区画のすぐ下に置く並び */
+    order: "order-6" | "order-7";
+    eyebrow: string; title: string; note: string; hint?: string; photos: Photo[]; isJa: boolean;
+    categoryDisplayMap: Record<string, string>; onOpenPhoto?: (photoId: string) => boolean;
+}) {
+    const [sort, setSort] = React.useState<CollectionSort>("popular");
+    const sorted = React.useMemo(() => sortForCollection(photos, sort), [photos, sort]);
+    const n = photos.length;
+    return (
+        <section aria-labelledby="discover-shelf" data-testid="discover-open-shelf"
+                 className={`${order} max-lg:-mt-5 pt-4 border-t border-line lg:order-4 lg:col-span-3 lg:mt-8 lg:pt-6`}>
+            <p aria-hidden="true" className="m-0 eyebrow text-accent">{eyebrow}</p>
+            <h3 id="discover-shelf" className="m-0 mt-1.5 font-serif font-bold" style={{ fontSize: "22px", lineHeight: "28px" }}>{title}</h3>
+            <p className="m-0 mt-1 text-text-2 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                <SpacedParts parts={[isJa ? `${n}枚` : `${n} photo${n === 1 ? "" : "s"}`, note]} />
+            </p>
+            {hint && <p className="m-0 text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>{hint}</p>}
+            {n > 1 && <CollectionSortChips sort={sort} onSort={setSort} en={!isJa} testId="discover-shelf-sort" className="mt-3" />}
+            <div className="mt-4">
+                <GalleryGrid photos={sorted} locale={isJa ? "ja" : "en"} categoryDisplayMap={categoryDisplayMap} priorityCount={4}
+                             onOpenPhoto={onOpenPhoto} rows={SEARCH_ROWS} captions={false} />
+            </div>
+        </section>
+    );
+}
 
 /**
- * **「探す」の、何も探していない間の面**（2026-12-26 の板 Search_top）。
+ * **「探す」の、何も探していない間の面**（段の順は iOS の `SearchScope`）。
  *
- *     スマホ  今日の一問 → 撮影地（横に送る）→ 季節 → おすすめ → 色 → 機材
- *     PC      撮影地（4列2段）と今日の一問 ／ 季節、色、機材の3列 ／ おすすめ（8列）
+ *     スマホ  場所 → 季節 → 今日の一問 → 撮影地（横に送る）→ おすすめ → 色 → 機材 → 構図
+ *     PC      場所（6列）／ 撮影地（4列2段）と今日の一問 ／ 季節、色、機材の3列 ／ おすすめ（8列）／ 構図
  *
+ * - 頭は段へ飛ぶチップの1列（`SpotJumpBand`）。出している段だけ。1つなら出さない
+ * - 場所、季節、構図は `app/search/page.tsx` が描いて渡す（ホームの JS を太らせない）
  * - 撮影地: 写真の多い順（「人気」とは呼ばない）。名前は写真の下。国だけの札は出さない
- * - 季節: 観光スポットの季節の頁へ。撮影地の写真とは別の物なので、写真が無くてもいつも出す（内部リンク）
  * - 色と機材: 押すと、その写真を**押した区画のすぐ下**（PC は3列の下に全幅）に開く。どちらか1つだけ開き、押し直すと閉じる
  *
- * 並べ替えは CSS だけ（`lg:order-*`）。木は1つで、同じ節を2度描かない
+ * 並べ替えは CSS だけ（`order-*`）。スマホでは中の箱を `contents` にして1列に並べる。木は1つで、同じ節を2度描かない
  */
-export default function DiscoverSections({ photos, locale, categoryDisplayMap, onOpenPhoto, quiz }: Props & {
+export default function DiscoverSections({ photos, locale, categoryDisplayMap, onOpenPhoto, quiz, places, seasons, composition }: Props & {
     /** 静的ページの無い新着写真をその場で開く（下の格子と同じもの） */
     onOpenPhoto?: (photoId: string) => boolean;
 }) {
@@ -210,26 +237,26 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
 
     const openColor = open?.startsWith("color:") ? colors.find((c) => `color:${c.family}` === open) : undefined;
     const openGear = open?.startsWith("gear:") ? gear.find((g) => `gear:${g.group}` === open) : undefined;
-    /** 開いた棚。見出しは「何の写真か」と枚数 */
-    const shelf = (title: string, list: Photo[]) => (
-        <section aria-labelledby="discover-shelf" data-testid="discover-open-shelf"
-                 className="mt-5 pt-4 border-t border-line lg:order-4 lg:col-span-3 lg:mt-8 lg:pt-6">
-            <div className="flex flex-wrap items-baseline gap-x-2 mb-3">
-                <h3 id="discover-shelf" className="m-0 font-serif font-bold" style={{ fontSize: "17px", lineHeight: "24px" }}>{title}</h3>
-                <p className="m-0 text-text-3 tabular-nums" style={{ fontSize: "13px", lineHeight: "18px" }}>{isJa ? `${list.length}枚` : `${list.length} photo${list.length === 1 ? "" : "s"}`}</p>
-            </div>
-            <GalleryGrid photos={list} locale={isJa ? "ja" : "en"} categoryDisplayMap={categoryDisplayMap} priorityCount={4}
-                         onOpenPhoto={onOpenPhoto} rows={SEARCH_ROWS} />
-        </section>
-    );
     const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 
+    const jumps = [
+        ...(places ? [{ id: "discover-places", label: isJa ? "場所" : "Places" }] : []),
+        ...(seasons ? [{ id: "discover-seasons", label: isJa ? "季節" : "Season" }] : []),
+        ...(colors.length > 0 ? [{ id: "discover-colors", label: isJa ? "色" : "Colors" }] : []),
+        ...(gear.length > 0 ? [{ id: "discover-gear", label: isJa ? "機材" : "Gear" }] : []),
+        ...(composition ? [{ id: "discover-composition", label: isJa ? "構図" : "Composition" }] : []),
+    ];
+
     return (
-        <div className="mt-5 lg:mt-12" data-testid="discover-sections">
-            <div className={`flex flex-col gap-8 lg:gap-12 ${spots.length > 0 ? "lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start" : ""}`}>
-                {quiz && <div className={spots.length > 0 ? "lg:order-2" : "lg:max-w-[357px]"} data-testid="search-quiz-row">{quiz}</div>}
+        <div className="mt-3 lg:mt-6" data-testid="discover-sections">
+            {jumps.length > 1 && <SpotJumpBand items={jumps} label={isJa ? "探し方" : "Browse by"} testId="search-jump" className={JUMP_STICKY} />}
+            {/* 飛んだ先の見出しが、上の帯とチップに隠れない（眉のぶんも足す） */}
+            <div className="mt-5 lg:mt-8 flex flex-col gap-10 lg:gap-16 [&_h2]:scroll-mt-[calc(var(--header-h)+92px)] lg:[&_h2]:scroll-mt-[calc(var(--header-h)+44px)]">
+            {places && <div className="order-1">{places}</div>}
+            <div className={`contents ${spots.length > 0 ? "lg:order-2 lg:grid lg:gap-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start" : "lg:order-2 lg:block"}`}>
+                {quiz && <div className={`order-3 ${spots.length > 0 ? "lg:order-2" : "lg:max-w-[357px]"}`} data-testid="search-quiz-row">{quiz}</div>}
                 {spots.length > 0 && (
-                    <section aria-labelledby="discover-spots" className="min-w-0">
+                    <section aria-labelledby="discover-spots" className="min-w-0 order-4 lg:order-1">
                         {/* **「人気」とは呼ばない。** 数えているのは投稿の枚数だけで、閲覧数も保存数も持っていない（指示書 7） */}
                         <SectionHead id="discover-spots" eyebrow={isJa ? "撮影地" : "Places"} title={isJa ? "写真の多い撮影地" : "Places with the most photos"}
                                      href={ROUTES.MAP} moreLabel={isJa ? "地図で見る" : "View on map"} />
@@ -254,24 +281,11 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                 )}
             </div>
 
-            <div className="mt-10 flex flex-col lg:mt-16 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-10 lg:items-start">
-                <section aria-labelledby="discover-seasons" data-testid="discover-seasons" className="lg:order-1">
-                    <SectionHead id="discover-seasons" eyebrow={isJa ? "季節" : "Season"} title={isJa ? "季節から探す" : "Browse by season"} />
-                    <ul className="grid grid-cols-4 lg:grid-cols-2 gap-2 lg:gap-3 m-0 p-0" style={{ listStyle: "none" }}>
-                        {SEASON_LINKS.map((season) => (
-                            <li key={season.slug}>
-                                <Link href={`/spots/season/${season.slug}`} prefetch={false}
-                                      className={`flex items-center justify-center gap-2 min-h-[56px] lg:min-h-[64px] rounded-xl bg-surface ring-1 ring-inset ring-line text-white no-underline hover:bg-surface-2 transition-colors ${FOCUS} ${isJa ? "" : "max-lg:flex-col max-lg:gap-1 max-lg:py-2"}`}>
-                                    <SeasonIcon season={season.slug} />
-                                    <span className="font-serif font-bold" style={isJa ? { fontSize: "17px", lineHeight: "24px" } : { fontSize: "15px", lineHeight: "20px" }}>{isJa ? season.ja : season.en}</span>
-                                </Link>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+            <div className="contents lg:order-3 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] lg:gap-x-10 lg:items-start">
+                {seasons && <div className="order-2 lg:order-1 min-w-0">{seasons}</div>}
 
                 {featured && (
-                    <section aria-labelledby="discover-picks" className="mt-10 lg:order-5 lg:col-span-3 lg:mt-16 min-w-0">
+                    <section aria-labelledby="discover-picks" className="order-5 lg:col-span-3 lg:mt-16 min-w-0">
                         <SectionHead id="discover-picks" eyebrow={featured.label} title={isJa ? "おすすめ" : "Picks"}
                                      href={linkTo("category", featured.slug)} moreLabel={isJa ? "すべて見る" : "See all"} />
                         {/* 写真は切らない。スマホは高さ 160 でそろえて横に送り、PC は段に組む */}
@@ -290,7 +304,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                 )}
 
                 {colors.length > 0 && (
-                    <section aria-labelledby="discover-colors" className="mt-10 lg:order-2 lg:mt-0">
+                    <section aria-labelledby="discover-colors" className="order-6 lg:order-2">
                         <SectionHead id="discover-colors" eyebrow={isJa ? "色" : "Colors"} title={isJa ? "色から探す" : "Browse by color"} />
                         {/* 5 等分の位置に左から詰める（色が 3 つでも丸が左右に離れて浮かない・iOS #419 ③） */}
                         <ul className="grid grid-cols-5 gap-1 lg:gap-3 m-0 p-0" style={{ listStyle: "none" }} data-testid="discover-colors">
@@ -318,12 +332,15 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                         </ul>
                     </section>
                 )}
-                {openColor && shelf(isJa
-                    ? `${COLOR_TEXT[openColor.family].label.ja}（${COLOR_TEXT[openColor.family].note.ja}）の写真`
-                    : `${COLOR_TEXT[openColor.family].label.en} (${COLOR_TEXT[openColor.family].note.en})`, openColor.photos)}
+                {openColor && (
+                    <OpenShelf key={open} order="order-6" eyebrow={isJa ? "色" : "Colors"}
+                               title={isJa ? COLOR_TEXT[openColor.family].note.ja : COLOR_TEXT[openColor.family].note.en}
+                               note={isJa ? COLOR_TEXT[openColor.family].label.ja : COLOR_TEXT[openColor.family].label.en}
+                               photos={openColor.photos} isJa={isJa} categoryDisplayMap={categoryDisplayMap} onOpenPhoto={onOpenPhoto} />
+                )}
 
                 {gear.length > 0 && (
-                    <section aria-labelledby="discover-gear" className="mt-10 lg:order-3 lg:mt-0">
+                    <section aria-labelledby="discover-gear" className="order-7 lg:order-3">
                         {/* 機種名で探す（`/camera/*`）は索引へ（Web だけ・内部リンク） */}
                         <SectionHead id="discover-gear" eyebrow={isJa ? "機材" : "Gear"} title={isJa ? "機材から探す" : "Browse by gear"}
                                      href={collectionIndexPath("camera")} moreLabel={isJa ? "機種で見る" : "By camera"} />
@@ -348,7 +365,15 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                         </ul>
                     </section>
                 )}
-                {openGear && shelf(isJa ? GEAR_SHELF_JA[openGear.group] : GEAR_TEXT[openGear.group].label.en, openGear.photos)}
+                {openGear && (
+                    <OpenShelf key={open} order="order-7" eyebrow={isJa ? "機材" : "Gear"}
+                               title={isJa ? GEAR_TEXT[openGear.group].label.ja : GEAR_TEXT[openGear.group].label.en}
+                               note={isJa ? `焦点距離 ${GEAR_TEXT[openGear.group].range.ja}` : GEAR_TEXT[openGear.group].range.en}
+                               hint={isJa ? GEAR_HINT[openGear.group].ja : GEAR_HINT[openGear.group].en}
+                               photos={openGear.photos} isJa={isJa} categoryDisplayMap={categoryDisplayMap} onOpenPhoto={onOpenPhoto} />
+                )}
+            </div>
+            {composition && <div className="order-8 lg:order-4 min-w-0">{composition}</div>}
             </div>
         </div>
     );

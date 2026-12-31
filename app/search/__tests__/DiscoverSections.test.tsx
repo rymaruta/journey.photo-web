@@ -43,33 +43,34 @@ vi.mock("../../components/GalleryGrid", () => ({
 }));
 
 // 2026-10-31 束 1 S4・S5・S7・S8: iOS の発見の面（撮影地 → おすすめ → 色 → 機材）
-describe("季節の観光スポット導線", () => {
-    it("撮影地があるときは既存の季節SEOページ4件にリンクし、架空の写真件数を表示しない", () => {
-        render1([photo("a", { location: "東京都 千代田区" })]);
-        const section = screen.getByTestId("discover-seasons");
-        const links = [...section.querySelectorAll("a")];
-        expect(links.map((a) => a.getAttribute("href"))).toEqual([
-            "/spots/season/spring", "/spots/season/summer",
-            "/spots/season/autumn", "/spots/season/winter",
-        ]);
-        expect(links.map((a) => a.textContent)).toEqual(["春", "夏", "秋", "冬"]);
-        expect(section.textContent).not.toMatch(/\\d+枚/);
-        expect(links.every((a) => a.getAttribute("data-next-link") === "1")).toBe(true);
+describe("段の順と、段へ飛ぶチップ", () => {
+    const all = [
+        photo("a", { location: "東京", dominantColor: "#3a7bd5", category: "landscape", exif: { focalLength: "24mm" } } as Partial<Photo>),
+        photo("b", { location: "東京" }),
+    ];
+    const heading = (id: string, text: string) => <section aria-labelledby={id}><h2 id={id}>{text}</h2></section>;
+
+    it("場所、季節、色、機材、構図のチップが、その順で段の見出しを指す", () => {
+        render(<DiscoverSections photos={all} locale="ja" categoryDisplayMap={{}} places={heading("discover-places", "場所から探す")}
+                                 seasons={heading("discover-seasons", "季節で探す")} composition={heading("discover-composition", "構図のガイド")} />);
+        const links = [...screen.getByRole("navigation", { name: "探し方" }).querySelectorAll("a")];
+        expect(links.map((a) => a.textContent)).toEqual(["場所", "季節", "色", "機材", "構図"]);
+        for (const a of links) expect(document.getElementById(a.getAttribute("href")!.slice(1)), `${a.textContent} の行き先が無い`).toBeTruthy();
+        expect(links.some((a) => a.hasAttribute("aria-current")), "頭では、どのチップにも印を付けない").toBe(false);
+        // 押すと見出しへ焦点が移る
+        fireEvent.click(links[2]);
+        expect(document.activeElement?.id).toBe("discover-colors");
     });
-    it("英語表示でも既存の季節別URLとアクセシブルなリンク名を維持する", () => {
-        render(<DiscoverSections photos={[photo("a", { location: "Tokyo" })]} locale="en" categoryDisplayMap={{}} />);
-        const section = screen.getByTestId("discover-seasons");
-        expect(section.textContent).toContain("Browse by season");
-        expect([...section.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
-            "Spring", "Summer", "Autumn", "Winter",
-        ]);
-        expect([...section.querySelectorAll("a")].every((a) => a.className.includes("min-h-[56px]"))).toBe(true);
+
+    it("英語の名前", () => {
+        render(<DiscoverSections photos={all} locale="en" categoryDisplayMap={{}} places={heading("discover-places", "x")} />);
+        expect([...screen.getByRole("navigation", { name: "Browse by" }).querySelectorAll("a")].map((a) => a.textContent)).toEqual(["Places", "Colors", "Gear"]);
     });
-    // 観光スポットの季節の頁へのリンクなので、投稿の撮影地とは関わりなくいつも出す（2026-12-26 の板 Search_changes）
-    it("撮影地が無くても季節は出す（写真の節だけが消える）", () => {
-        const { container } = render1([]);
-        expect(screen.getByTestId("discover-seasons").querySelectorAll("a")).toHaveLength(4);
-        expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["季節から探す"]);
+
+    it("出す段が無いチップは出さない。段が1つなら、チップの列ごと出さない", () => {
+        const { container } = render(<DiscoverSections photos={[]} locale="ja" categoryDisplayMap={{}} places={heading("discover-places", "場所から探す")} />);
+        expect(screen.queryByTestId("search-jump")).toBeNull();
+        expect([...container.querySelectorAll("h2")].map((h) => h.textContent)).toEqual(["場所から探す"]);
     });
 });
 
@@ -148,8 +149,11 @@ describe("さがす: 発見の節", () => {
         expect(btns[1].getAttribute("aria-pressed")).toBe("true");
         expect(screen.getByTestId("open-grid").textContent, "料理の写真は夕日に入れない").toBe("b");
         const shelf = screen.getByTestId("discover-open-shelf");
-        expect(shelf.querySelector("h3")!.textContent).toBe("オレンジ（夕日）の写真");
-        expect(shelf.textContent).toContain("1枚");
+        // 棚の頭は iOS の形: 眉「色」→ 題「夕日」→ 枚数と色の名前
+        expect(shelf.querySelector(".eyebrow")!.textContent).toBe("色");
+        expect(shelf.querySelector("h3")!.textContent).toBe("夕日");
+        expect(shelf.querySelector("h3 + p")!.textContent).toMatch(/1枚.*オレンジ/);
+        expect(screen.queryByTestId("discover-shelf-sort"), "1枚の棚に並べ替えを出している").toBeNull();
         // 押した区画のすぐ下に開く（機材の下まで飛ばさない）
         expect(shelf.previousElementSibling!.contains(colors)).toBe(true);
         fireEvent.click(btns[1]);
@@ -168,8 +172,22 @@ describe("さがす: 発見の節", () => {
         expect(btns[0].className).toContain("min-h-[96px]");
         fireEvent.click(btns[2]);
         expect(screen.getByTestId("open-grid").textContent).toBe("c");
-        expect(screen.getByRole("heading", { name: "望遠で撮った写真" })).toBeTruthy();
+        const shelf = screen.getByTestId("discover-open-shelf");
+        expect(shelf.querySelector("h3")!.textContent).toBe("望遠で撮る");
+        expect(shelf.querySelector("h3 + p")!.textContent).toMatch(/1枚.*焦点距離 71mm〜/);
+        expect(shelf.textContent).toContain("遠くを引き寄せる");
         expect(screen.getByRole("link", { name: /機種で見る/ }).getAttribute("href")).toBe("/camera");
+    });
+
+    it("棚は並べ替えられる（人気で始まり、撮影日へ）", () => {
+        render1([
+            photo("old", { exif: { focalLength: "24mm" }, likes: 9, date: "2025-01-01" } as Partial<Photo>),
+            photo("new", { exif: { focalLength: "28mm" }, likes: 1, date: "2026-01-01" } as Partial<Photo>),
+        ]);
+        fireEvent.click(screen.getByRole("button", { name: "広角で撮る 〜35mm" }));
+        expect(screen.getByTestId("open-grid").textContent).toBe("old,new");
+        fireEvent.click(screen.getByRole("button", { name: "撮影日" }));
+        expect(screen.getByTestId("open-grid").textContent).toBe("new,old");
     });
 
     it("🔴 データが無い節は丸ごと出さない（空の枠を置かない）", () => {
@@ -214,7 +232,7 @@ describe("さがす: 節の見出しはアプリ v2 の形", () => {
                 expect(more.className).toContain("min-h-[44px]");
                 expect(more.getAttribute("href")).toBeTruthy();
             } else {
-                expect(["discover-seasons", "discover-colors"]).toContain(h.querySelector("h2")?.id);
+                expect(["discover-colors"]).toContain(h.querySelector("h2")?.id);
             }
         }
     });

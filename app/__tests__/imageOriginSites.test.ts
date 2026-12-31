@@ -135,12 +135,19 @@ const EXEMPT: Array<[string, string, string]> = [
     ["lib/map/mapkitLoader.ts", "MAPKIT_SCRIPT_URL",
      "画像ではなく、Apple の地図（MapKit JS）の読み込みの札（`<script>` の src・札 journey.photo-ios#798）。"
      + "Apple の決まった置き場（cdn.apple-mapkit.com）から読むもので、利用者が上げた写真ではない"],
+    ["app/components/map/mapPins.ts", "spotRowThumbPath(spot.slug)",
+     "地図の観光スポットのピンの写真（2026-12-31）。サイトに置いた小さい版（`/images/spots/thumb/…`）だけで、**利用者が上げた写真ではない**"],
+    ["app/saved-spots/map/SavedPinCard.tsx", "pick.src",
+     "行きたい場所の地図の下の札（2026-12-31）。渡すのは `SavedSpotsMapClient` で、観光スポットは `spotRowThumbPath`、写真は `publicImageUrl` を通した値だけ"],
     ["app/map/MapListRow.tsx", "src",
      "地図の一覧の行の写真。渡すのは `MapSpotList`（サイトに置いた小さい版 `spotRowThumbPath`）と `MapPhotoList`（`publicImageUrl` を通した値）だけ"],
     ["app/components/CountryFlag.tsx", "img.src", "サイトに同梱した国旗（`public/flags/`）が水和の前に読めなかったときの確かめ。いま描いている場所をもう1回読むだけ"],
     ["app/components/home/PlaceTiles.tsx", "c.src",
      "ホームの「場所から探す」の札（2026-12-02 札 journey.photo-ios#796）の写真。台帳 `lib/data/homePlaceTiles.ts` に書いた"
      + "サイトの中の縮小版（`/images/home-places/<県>.jpg`）。**利用者が上げた写真ではない**"],
+    ["app/search/SearchHubs.tsx", "c.src",
+     "「探す」の場所と季節の札の写真。台帳（`lib/data/homePlaceTiles.ts`・`lib/data/searchSeasons.ts`）に書いたサイトの中の縮小版"
+     + "（`/images/home-places/…`・`/images/search-seasons/…`）。**利用者が上げた写真ではない**"],
     ["app/components/home/HomeHero.tsx", "src",
      "ホームの最初の画面の季節の写真（2026-12-16・デザインの板 頁27）。`homeHero` が台帳の代表写真（`spotCoverImage` の"
      + "サイト内のパス `/images/spots/…`）を選び、ビルド時に props で渡す。足りない画面では同じ写真の Commons の版に替える（`useSharperPhoto`）。利用者が上げた写真ではない"],

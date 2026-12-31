@@ -211,6 +211,9 @@ export function sortByViewport<T>(items: readonly T[], at: (item: T) => { lat: n
     return keyed.map((x) => x.item);
 }
 
+/** 下の控えの鍵（`MapPageClient` の同じ名前の値と同じ。「探す」の0件から語を渡すのに使う） */
+export const MAP_FILTER_KEY = "photo-map:filter";
+
 /** 地図の画面で選んでいるもの（戻ったときに戻す控え・`useReturnState`）。地図の見ている所そのものは `mapView.ts` が控える */
 export type MapFilterState = {
     query: string;

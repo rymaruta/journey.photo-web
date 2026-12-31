@@ -26,23 +26,51 @@ function setup(over: Partial<React.ComponentProps<typeof FilterBar>> = {}) {
 }
 
 describe("FilterBar", () => {
-    it("チップは iOS の色: 未選択は白7%＋白8%の縁＋#D4D4D4、選択中は真鍮＋墨の600", () => {
+    it("チップは iOS の色: 未選択は白7%＋白8%の縁＋#D4D4D4、選択中は暗い真鍮の地＋真鍮の600", () => {
         setup({ values: { ...baseValues, category: "nature", selectedTags: ["swan"] } });
         const cls = (el: HTMLElement) => el.className.split(/\s+/);
-        for (const off of [screen.getByRole("button", { name: "すべて" }), screen.getByRole("switch", { name: /lake/ })]) {
+        for (const off of [screen.getByRole("switch", { name: /lake/ })]) {
             expect(cls(off)).toEqual(expect.arrayContaining(["bg-chip", "text-chip-text", "ring-1", "ring-inset", "ring-line"]));
             expect(off.className).not.toContain("bg-white/[0.07]");
             // キーボードの輪がある（以前は focus:ring-0 で、Tab で移ると縁まで消えていた）
             expect(cls(off)).toEqual(expect.arrayContaining(["focus-visible:ring-2", "focus-visible:ring-accent"]));
             expect(cls(off)).not.toContain("focus:ring-0");
         }
-        for (const on of [screen.getByRole("button", { name: "自然" }), screen.getByRole("switch", { name: /swan/ })]) {
-            expect(cls(on)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
+        for (const on of [screen.getByRole("switch", { name: /swan/ })]) {
+            expect(cls(on)).toEqual(expect.arrayContaining(["bg-accent-soft", "text-accent", "font-semibold", "ring-accent/55"]));
             expect(cls(on)).not.toContain("ring-line");
-            // 選択中の輪は内側の墨（真鍮の塗りの上で真鍮の輪は見えない・外側だと行で上下が切れる）
-            expect(cls(on)).toEqual(expect.arrayContaining(["ring-inset", "focus-visible:ring-2", "focus-visible:ring-ink"]));
-            expect(cls(on)).not.toContain("focus-visible:ring-accent");
+            // 輪は内側（外側だと行で上下が切れる）
+            expect(cls(on)).toEqual(expect.arrayContaining(["ring-inset", "focus-visible:ring-2", "focus-visible:ring-accent"]));
+            expect(on.querySelector('[data-testid="chip-check"]'), "選んだチップに印が無い").toBeTruthy();
         }
+    });
+
+    it("カテゴリは丸 56＋名前 12。写真はその分類の1枚、選ぶと白い輪", () => {
+        const cover = { id: "c1", src: "https://journey-photo.com/uploads/c1.jpg" } as never;
+        setup({ values: { ...baseValues, category: "nature" }, categoryCovers: { nature: cover } });
+        const on = screen.getByRole("button", { name: "自然" }), off = screen.getByRole("button", { name: "風景" });
+        const dot = (b: HTMLElement) => b.querySelector('[data-testid="category-circle"]')!;
+        expect(dot(on).className.split(/\s+/)).toEqual(expect.arrayContaining(["w-[56px]", "h-[56px]", "rounded-full", "ring-white"]));
+        expect(dot(off).className).not.toContain("ring-white");
+        expect(dot(on).childElementCount, "写真が無い").toBeGreaterThan(0);
+        expect(dot(off).childElementCount, "写真の無い分類に写真を出している").toBe(0);
+        expect(on.style.fontSize).toBe("12px");
+        expect(on.textContent).toBe("自然");
+    });
+
+    it("検索欄を押すと候補を開き、確定キーで待たずに語を送る。キャンセルは欄を空にする", () => {
+        const onOpenSearch = vi.fn(), onSubmitSearch = vi.fn(), onCancelSearch = vi.fn();
+        const { onChange } = setup({ onOpenSearch, onSubmitSearch, onCancelSearch });
+        const field = screen.getByRole("searchbox") as HTMLInputElement;
+        fireEvent.focus(field);
+        expect(onOpenSearch).toHaveBeenCalledTimes(1);
+        fireEvent.change(field, { target: { value: "京都" } });
+        fireEvent.keyDown(field, { key: "Enter" });
+        expect(onChange).toHaveBeenCalledWith({ query: "京都" });
+        expect(onSubmitSearch).toHaveBeenCalledWith("京都");
+        fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        expect(onCancelSearch).toHaveBeenCalledTimes(1);
+        expect(field.value).toBe("");
     });
 
     it("「すべて」と各カテゴリのチップが描画され、選択中に aria-pressed が付く", () => {

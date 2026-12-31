@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { ja } from "../i18n/labels";
 import { MOSAIC_HERO_SIZES } from "../components/gridSizes";
 import { PAGE_BOX } from "../components/spotListShape";
@@ -122,6 +122,7 @@ describe("PC の設計（指示書 4・11・17）", () => {
             expect(headRow.contains(screen.getByRole("searchbox"))).toBe(true);
             expect(headRow.contains(screen.getByTestId("search-results-head"))).toBe(false);
             const field = screen.getByRole("searchbox");
+            fireEvent.focus(field);
             const scope = screen.getByTestId("search-scope");
             const head = screen.getByTestId("search-results-head");
             expect(field.compareDocumentPosition(scope) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

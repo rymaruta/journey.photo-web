@@ -1,6 +1,8 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { MAP_FILTER_KEY } from "@/lib/utils/mapFilter";
+import { readReturnState, takeCameBack } from "@/lib/utils/returnState";
 
 // **「さがす」で観光スポットは見つかったのに、写真が0件だと大きな空の札と「フィルターをリセット」が出ていた。**
 // リセットは語も消すので、押すと見つかった観光スポットまで消えた（2026-12-21・最高の案「新しい案」8）。
@@ -71,7 +73,7 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await waitFor(() => expect(screen.getByTestId("gallery-no-photo-spot-hit")).toBeInTheDocument());
         expect(screen.getByTestId("gallery-no-photo-spot-hit").textContent).toContain("「銀山温泉」の写真は、まだ投稿がありません。");
-        expect(screen.queryByText("条件に合う写真がありません")).toBeNull();
+        expect(screen.queryByText("見つかりませんでした")).toBeNull();
         expect(screen.queryByRole("button", { name: "フィルターをリセット" })).toBeNull();
         // 語のほかに絞っていなければ「絞り込みを外す」も出さない
         expect(screen.queryByRole("button", { name: "絞り込みを外す" })).toBeNull();
@@ -86,18 +88,26 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("銀山温泉"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await waitFor(() => expect(screen.getByTestId("search-results-head")).toBeInTheDocument());
-        expect(screen.queryByText("条件に合う写真がありません")).toBeNull();
+        expect(screen.queryByText("見つかりませんでした")).toBeNull();
         expect(screen.queryByTestId("gallery-no-photo-spot-hit")).toBeNull();
     });
 
-    it("観光スポットにも当たらなければ、今までどおりの空の札", async () => {
+    it("観光スポットにも当たらなければ「見つかりませんでした」。次の一手は地図で、打った語を渡す", async () => {
         spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        await waitFor(() => expect(screen.getByText("条件に合う写真がありません")).toBeInTheDocument());
-        // 絞っていないので「絞り込み」とは言わない。押すと言葉だけ消える
-        fireEvent.click(screen.getByRole("button", { name: "検索を消す" }));
-        await waitFor(() => expect(new URLSearchParams(window.location.search).get("q")).toBeNull());
+        await waitFor(() => expect(screen.getByText("見つかりませんでした")).toBeInTheDocument());
+        // 絞っていないので「絞り込み」とは言わない
+        expect(screen.queryByRole("button", { name: "絞り込みを外す" })).toBeNull();
+        const map = screen.getByRole("link", { name: "地図で撮影地を探す" });
+        expect(map.getAttribute("href")).toBe("/map");
+        map.addEventListener("click", (e) => e.preventDefault());
+        // 新しいタブで開く押し方では、この画面の控えに印を付けない
+        fireEvent.click(map, { ctrlKey: true });
+        expect(takeCameBack("/map")).toBe(false);
+        fireEvent.click(map);
+        expect(readReturnState(MAP_FILTER_KEY)).toMatchObject({ query: "見つからない語", category: "all", view: "map" });
+        expect(takeCameBack("/map"), "地図が語を受け取れない").toBe(true);
     });
 
     it("カテゴリでも絞っているときは「絞り込みを外す」。言葉は残し、カテゴリだけ戻す", async () => {
@@ -110,12 +120,14 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         expect(new URLSearchParams(window.location.search).get("q")).toBe("銀山温泉");
     });
 
-    it("言葉も絞りもあって何も当たらなければ、押すと何が外れるかをボタンの字で言う", async () => {
+    it("言葉も絞りもあって何も当たらなければ、地図のほかに「絞り込みを外す」。言葉は残す", async () => {
         spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("見つからない語"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
-        fireEvent.click(await screen.findByRole("button", { name: "言葉と絞り込みを外す" }));
-        await waitFor(() => expect(window.location.search).toBe(""));
+        await screen.findByText("見つかりませんでした");
+        fireEvent.click(screen.getByRole("button", { name: "絞り込みを外す" }));
+        await waitFor(() => expect(new URLSearchParams(window.location.search).get("category")).toBeNull());
+        expect(new URLSearchParams(window.location.search).get("q")).toBe("見つからない語");
     });
 
     it("観光スポットを読めず写真も0件なら、写真は「まだ投稿がありません」とだけ言い、上の観光スポットへは送らない", async () => {

@@ -54,7 +54,7 @@ export function StateMessage({ children }: { children: React.ReactNode }) {
 export const STATE_LAYOUT = "flex flex-col items-center justify-center gap-3 text-center w-full max-w-[420px] mx-auto px-6 py-14";
 
 export type StateAction =
-    | { label: string; href: string; onClick?: () => void }
+    | { label: string; href: string; onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void }
     | { label: string; onClick: () => void; href?: undefined };
 
 /**
