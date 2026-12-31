@@ -4,6 +4,7 @@ import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { BAD_REQUEST_MESSAGE, getUserId, json, jsonError, NO_STORE, parseJsonObject } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { isPhotoId } from "./photoVisibility";
+import { isConditionFailed } from "./writeResult";
 
 const MAX_ITEMS = 100;
 const PARALLEL = 20;
@@ -49,7 +50,7 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
             }));
             return 1;
         } catch (e) {
-            if ((e as { name?: string }).name === "ConditionalCheckFailedException") return 0;
+            if (isConditionFailed(e)) return 0;
             throw e;
         }
     };
