@@ -1361,7 +1361,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                 作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる */}
             {(() => {
                 const storedCamera = dedupeCameraName(photo.exif?.camera);
-                const cameraHref = storedCamera ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined;
+                const cameraHref = storedCamera && !daily ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined;
                 return (
                     <ExifRow
                         cells={exifSettingsCells(mergedExif, locale === "en" ? "en" : "ja")}

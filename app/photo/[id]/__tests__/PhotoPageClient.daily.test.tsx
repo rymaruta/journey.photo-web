@@ -100,4 +100,14 @@ describe("旅と日常の入れ替え", () => {
         const daily = render(<PhotoPageClient photoId="p1" initialPhoto={{ ...trip, kind: "daily" }} />);
         expect(daily.container.querySelectorAll('script[type="application/ld+json"]')).toHaveLength(0);
     });
+
+    it("日常の写真のカメラ名は、そのカメラの一覧へのリンクにしない（一覧に日常は並ばず、頁が無いこともある）", () => {
+        const exif = { camera: "Sony ILCE-7M4" };
+        const { unmount } = render(<PhotoPageClient photoId="p1" initialPhoto={{ ...trip, exif } as unknown as Photo} single />);
+        expect(document.querySelector('a[href^="/camera/"]')).not.toBeNull();
+        unmount();
+        render(<PhotoPageClient photoId="p1" initialPhoto={{ ...trip, exif, kind: "daily" } as unknown as Photo} single />);
+        expect(screen.getByText("Sony ILCE-7M4")).toBeInTheDocument();
+        expect(document.querySelector('a[href^="/camera/"]')).toBeNull();
+    });
 });
