@@ -30,10 +30,12 @@ function condHolds(k: string, input: { ConditionExpression?: string; ExpressionA
 }
 
 async function send(cmd: { constructor: { name: string }; input: Record<string, unknown> }) {
-    const input = cmd.input as { TableName: string; Key?: Item; Item?: Item };
+    const input = cmd.input as { TableName: string; Key?: Item; Item?: Item; ProjectionExpression?: string; ExpressionAttributeNames?: Record<string, string> };
     if (cmd.constructor.name === "GetCommand") {
         const v = store.get(keyOf(input.TableName, input.Key!));
-        return { Item: v ? structuredClone(v) : undefined };
+        // 本物と同じく、頼んだ欄だけ返す（頼み忘れた欄で判定していても気づけるように）
+        const asked = input.ProjectionExpression?.split(",").map((f) => f.trim()).map((f) => input.ExpressionAttributeNames?.[f] ?? f);
+        return { Item: v ? structuredClone(asked ? Object.fromEntries(Object.entries(v).filter(([k]) => asked.includes(k))) : v) : undefined };
     }
     if (cmd.constructor.name === "TransactWriteCommand") {
         const items = (cmd.input as { TransactItems: { Put?: typeof input; ConditionCheck?: typeof input }[] }).TransactItems;
@@ -226,6 +228,9 @@ describe("人のトランク（GET /users/{uid}/trunk）", () => {
         setPhoto("photo-ticket", { userId: OWNER, audience: "followers" });
         expect(await ticketOf()).toBeNull();
         setPhoto("photo-ticket", { userId: VIEWER });
+        expect(await ticketOf()).toBeNull();
+        // 日常へ移した写真（行き先の字は場所。日常は場所を出さない）
+        setPhoto("photo-ticket", { userId: OWNER, kind: "daily" });
         expect(await ticketOf()).toBeNull();
         store.delete("photos-test|photo-ticket");
         expect(await ticketOf()).toBeNull();
