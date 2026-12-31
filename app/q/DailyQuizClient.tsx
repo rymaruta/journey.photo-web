@@ -248,16 +248,14 @@ export default function DailyQuizClient() {
                         {quiz.choices.map((c) => {
                             const isAnswer = c.spotId === quiz.answer;
                             const isChosen = c.spotId === chosen;
-                            // **白地は「自分が選んだもの」**（デザインの決まり: 白＝位置と選択・`globals.css`）。
-                            // 外したときは、正解の行に薄い真鍮の地と「正解」、選んだ行に赤い縁と「選んだ答え」。
-                            // 正解の行に真鍮の輪は付けない——フォーカスの印（`focus-visible:ring-accent`）と同じ見た目になる
+                            // **白地は正解**（iOS の `DailyQuizView`）。外したときは、選んだ行に赤い縁と「あなたの答え」。ほかは薄く
                             const look = !answered
                                 ? "bg-surface-2 text-white hover:bg-surface-4 ring-1 ring-inset ring-line-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
-                                : isAnswer && !isChosen
-                                    ? "bg-accent-soft text-white font-semibold"
-                                    : !isChosen
-                                        ? "bg-surface text-text-3"
-                                        : `bg-primary text-ink font-bold${isAnswer ? "" : " ring-2 ring-inset ring-danger"}`;
+                                : isAnswer
+                                    ? "bg-primary text-ink font-bold"
+                                    : isChosen
+                                        ? "bg-surface text-white font-semibold ring-2 ring-inset ring-danger"
+                                        : "bg-surface text-text-3";
                             const Mark = isAnswer ? CheckIcon : XMarkIcon;
                             return (
                                 <button
@@ -271,10 +269,10 @@ export default function DailyQuizClient() {
                                 >
                                     <span className="flex-1 min-w-0 wrap-anywhere">{c.name}</span>
                                     {answered && (isAnswer || isChosen) && (
-                                        <span className={`shrink-0 inline-flex items-center gap-1 font-semibold ${isChosen ? "" : "text-accent"}`}
+                                        <span className={`shrink-0 inline-flex items-center gap-1 font-semibold ${isAnswer ? "" : "text-danger"}`}
                                               style={{ fontSize: "12px", lineHeight: "16px" }}>
                                             <Mark aria-hidden="true" className="w-4 h-4" />
-                                            {isAnswer ? (en ? "Answer" : "正解") : (en ? "Your answer" : "選んだ答え")}
+                                            {isAnswer ? (en ? "Answer" : "正解") : (en ? "Your answer" : "あなたの答え")}
                                         </span>
                                     )}
                                 </button>
@@ -290,7 +288,7 @@ export default function DailyQuizClient() {
                     )}
 
                     {answered && (
-                        <section ref={sectionRef} className="mt-6" data-testid="quiz-result"
+                        <section ref={sectionRef} className="mt-6 rounded-2xl bg-surface p-4 ring-1 ring-inset ring-line" data-testid="quiz-result"
                                  style={{ scrollMarginTop: "80px", scrollMarginBottom: "calc(var(--bottom-bar-h, 0px) + var(--mini-player-h, 0px) + 16px)" }}>
                             {/* 本物の見出し（フォーカスが移った先として「見出し」と読まれる）。
                                 `focus:outline-hidden`＝ハイコントラスト表示では輪が残る。`focus:` を外すと常に枠が出る（`chipStyles.test.ts` の決まり） */}
@@ -311,19 +309,21 @@ export default function DailyQuizClient() {
                                     <MapPinIcon aria-hidden="true" className="w-4 h-4 shrink-0" />{region}
                                 </p>
                             )}
-                            <Link href={`/spots/${answer.slug}`} prefetch={false}
-                                  className={`mt-4 flex w-full items-center justify-center ${BTN_FILL} bg-primary text-ink hover:brightness-110 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}>
-                                {en ? "See photo spot" : "観光スポットを見る"}
-                            </Link>
+                            <div className="mt-4 flex gap-2">
+                                <Link href={`/spots/${answer.slug}`} prefetch={false}
+                                      className={`flex min-w-0 flex-1 items-center justify-center text-center ${BTN_FILL} bg-primary text-ink hover:brightness-110 transition focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg`}>
+                                    {en ? "See photo spot" : "観光スポットを見る"}
+                                </Link>
+                                <button type="button" onClick={share} aria-label={en ? "Share result" : "結果を共有する"}
+                                        className={`flex flex-none min-h-[50px]! items-center justify-center gap-2 ${BTN_LINE} hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
+                                        style={{ touchAction: "manipulation" }}>
+                                    <ArrowUpOnSquareIcon aria-hidden="true" className="w-5 h-5" />
+                                    {en ? "Share" : "共有"}
+                                </button>
+                            </div>
                             <div className="mt-2">
                                 <SaveSpotButton slug={answer.slug} name={answer.name} locale={en ? "en" : "ja"} kind="spot" variant="primary" tone="line" />
                             </div>
-                            <button type="button" onClick={share}
-                                    className={`mt-2 flex w-full items-center justify-center gap-2 ${BTN_LINE} hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
-                                    style={{ touchAction: "manipulation" }}>
-                                <ArrowUpOnSquareIcon aria-hidden="true" className="w-5 h-5" />
-                                {en ? "Share result" : "結果を共有する"}
-                            </button>
                             <p className="m-0 mt-4 text-center text-text-3" style={{ fontSize: "13px", lineHeight: "18px" }}>
                                 {en ? "A new photo tomorrow." : "明日また、新しい写真が出ます。"}
                             </p>

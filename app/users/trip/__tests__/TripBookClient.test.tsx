@@ -56,7 +56,8 @@ describe("旅の一冊", () => {
         expect(h1.textContent).toBe("金沢の旅");
         expect(h1.className).toContain("font-serif");
         const eyebrow = screen.getByTestId("trip-book-eyebrow");
-        expect(eyebrow.textContent).toContain("旅の一冊");
+        expect(eyebrow.querySelector(".sr-only")!.textContent).toBe("旅の一冊");
+        expect(eyebrow.textContent).not.toContain("自動");
         expect(eyebrow.textContent).not.toContain("TRIP BOOK");
         expect(eyebrow.className).toContain("text-accent");
         expect(book.textContent).toContain("2026.09.12〜09.143日間");
@@ -121,6 +122,76 @@ describe("旅の一冊", () => {
         const img = within(route).getByRole("img");
         expect(img.tagName).toBe("DIV");
         expect(route.querySelector("ol, li")).toBeNull();
+        expect(route.textContent).toMatch(/^移動（直線）6\d km12$/);
+        // 名前は図の下に1か所1行。押すとその日の段へ
+        const links = within(screen.getByTestId("trip-book-stops")).getAllByRole("link");
+        expect(links.map((a) => a.textContent)).toEqual(["11日目金沢", "23日目福井"]);
+        for (const a of links) expect(document.getElementById(a.getAttribute("href")!.slice(1))?.dataset.testid).toBe("trip-book-day");
+        expect(screen.getAllByTestId("trip-book-day").map((d) => d.textContent!.match(/\d+枚/)?.[0])).toEqual(["2枚", "1枚"]);
+    });
+
+    it("距離が数えられなければ、代わりに日数（「—」を見せない）", async () => {
+        const draw = async (rows: unknown[]) => {
+            mockPublicFetch.mockResolvedValue({ ok: true, json: async () => rows });
+            const { unmount } = render(<TripBookClient userId={OWNER} photoId="kz1" />);
+            const t = (await screen.findByTestId("trip-book-stats")).textContent;
+            unmount();
+            return t;
+        };
+        const bare = PHOTOS.map((p) => ({ ...p, coords: undefined }));
+        expect(await draw(bare)).toBe("枚3撮影地2日数3日間");
+        expect(await draw(bare.slice(0, 2))).toBe("枚2撮影地1日帰り1日");
+    });
+
+    it("旅の写真から上げた一冊で、説明が1枚だけなら、表紙の下のひとことに1回だけ出す", async () => {
+        const group = [
+            { ...base, id: "g1", src: "https://cdn/g1.jpg", date: "2026-05-01", location: "金沢", groupId: "trip-1", description: { ja: ["雨の金沢。", "傘を借りた。"] } },
+            { ...base, id: "g2", src: "https://cdn/g2.jpg", date: "2026-05-01", location: "金沢", groupId: "trip-1" },
+        ];
+        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => group });
+        const { unmount } = render(<TripBookClient userId={OWNER} photoId="g1" />);
+        expect((await screen.findByTestId("trip-book-word")).textContent).toBe("雨の金沢。\n傘を借りた。");
+        expect(screen.getByTestId("trip-book-day").textContent).not.toContain("雨の金沢");
+        unmount();
+        // 日付でまとまった一冊は、今までどおり写真の下
+        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => group.map((p) => ({ ...p, groupId: undefined })) });
+        render(<TripBookClient userId={OWNER} photoId="g1" />);
+        expect((await screen.findByTestId("trip-book-day")).textContent).toContain("雨の金沢");
+        expect(screen.queryByTestId("trip-book-word")).toBeNull();
+    });
+
+    it("写真の下に撮影時刻と設定。題も文も無い縦長は2枚並び、続けて1段まで", async () => {
+        const tall = (id: string) => ({ ...base, id, src: `https://cdn/${id}.jpg`, date: "2026-05-01", location: "金沢", width: 600, height: 900 });
+        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => [
+            { ...tall("t1"), title: "朝の橋", exif: { dateTimeOriginal: "2026-05-01T07:12:09", focalLength: "24mm", aperture: "8" } },
+            // EXIF の日が撮影日と違えば、時刻は出さない
+            { ...tall("t2"), title: "昼の橋", exif: { dateTimeOriginal: "2026-04-30T12:00:00", aperture: "f/2" } },
+            tall("t3"), tall("t4"), tall("t5"), tall("t6"),
+        ] });
+        render(<TripBookClient userId={OWNER} photoId="t1" />);
+        const pages = (await screen.findByTestId("trip-book-day")).querySelectorAll("article");
+        expect(pages).toHaveLength(6);
+        expect(pages[0].querySelector("p")!.textContent).toBe("07:1224mmf/8");
+        expect(pages[1].querySelector("p")!.textContent).toBe("f/2");
+        const pairs = screen.getAllByTestId("trip-book-pair");
+        expect(pairs.map((p) => within(p).getAllByRole("link").map((a) => a.getAttribute("href")!.includes("t3") || a.getAttribute("href")!.includes("t4")))).toEqual([[true, true]]);
+    });
+
+    it("終わりに、前と次の一冊（撮った順）と棚への道。無い側は出さない", async () => {
+        const older = ["o1", "o2"].map((id) => ({ ...base, id, src: `https://cdn/${id}.jpg`, date: "2025-01-02", location: "札幌" }));
+        const newer = ["n1", "n2"].map((id) => ({ ...base, id, src: `https://cdn/${id}.jpg`, date: "2027-01-02", location: "那覇" }));
+        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => [...PHOTOS, ...older, ...newer] });
+        const linksOf = async (photoId: string) => {
+            const { unmount } = render(<TripBookClient userId={OWNER} photoId={photoId} />);
+            const out = within(await screen.findByTestId("trip-book-end")).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
+            unmount();
+            return out;
+        };
+        const mid = await linksOf("kz1");
+        expect(mid.map((l) => l[0])).toEqual(["前の一冊札幌の旅", "次の一冊那覇の旅", "棚に戻る"]);
+        expect(mid[0][1]).toBe(`/users/trip?id=${OWNER}&p=o1`);
+        expect(mid[2][1]).toContain(OWNER);
+        expect((await linksOf("o1")).map((l) => l[0])).toEqual(["次の一冊金沢の旅", "棚に戻る"]);
     });
 
     it("一冊に入らない写真（下書き）を指したら「見つかりません」", async () => {
