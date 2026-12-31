@@ -16,13 +16,13 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ROUTES } from "../../../lib/routes";
-import { CheckIcon, MagnifyingGlassIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { StarIcon } from "@heroicons/react/24/solid";
 import { AUTH_REQUIRED_MESSAGE, userFetch, userPublicFetch } from "../../../lib/utils/api";
 import { usableUserRows, type UserRow } from "../../../lib/utils/userRows";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import UserAvatar from "../../components/UserAvatar";
-import { FORM_INPUT } from "../../components/formParts";
-import SectionHead from "../../components/SectionHead";
+import PeopleSearchField, { filterPeople } from "../../components/PeopleSearchField";
 import SendError from "../../components/SendError";
 import { useRelogin } from "../../../lib/hooks/useRelogin";
 import { useToast } from "../../../lib/hooks/useToast";
@@ -75,9 +75,6 @@ async function lookupNames(ids: string[], signal: AbortSignal): Promise<Map<stri
     await Promise.all(Array.from({ length: Math.min(LOOKUP_WIDTH, ids.length) }, worker));
     return out;
 }
-
-/** 「選んだ人」に顔を並べる数。残りは「ほか 3人」 */
-const FACES = 5;
 
 /** `userId` は、ログインを確かめ終わるまで無い */
 type Props = { locale: "ja" | "en"; userId: string | null };
@@ -153,12 +150,9 @@ export default function CloseFriends({ locale, userId }: Props) {
     }, [userId, attempt]);
 
     const followingIds = useMemo(() => new Set(following.map((r) => r.id)), [following]);
-    /** 選んであるのにフォロー中の一覧に出ない人（フォローを外した人など）。チェックを外しても、保存するまでは残す（付け直せる） */
+    /** 選んであるのにフォロー中の一覧に出ない人（フォローを外した人など）。星を外しても、保存するまでは残す（付け直せる） */
     const outside = useMemo(() => [...new Set([...saved, ...chosen])].filter((id) => !followingIds.has(id)), [saved, chosen, followingIds]);
-    const q = query.trim().toLowerCase();
-    const shown = q
-        ? following.filter((r) => `${r.name ?? ""} ${r.username ?? ""}`.toLowerCase().includes(q))
-        : following;
+    const shown = filterPeople(following, query);
 
     const dirty = chosen.size !== saved.size || [...chosen].some((id) => !saved.has(id));
     const overLimit = chosen.size > CLOSE_FRIENDS_MAX;
@@ -213,9 +207,6 @@ export default function CloseFriends({ locale, userId }: Props) {
         if (at) return { ...l, label: at, sub: undefined, quiet: false };
         return { ...l, label: isJa ? "旅人" : "User", sub: isJa ? `名前を確かめられない人（${id.slice(0, 6)}）` : `Couldn't check the name (${id.slice(0, 6)})`, quiet: false };
     };
-    const face = (id: string, p: Looked, size: string) => (
-        <UserAvatar userId={p.deleted ? "" : id} name={p.deleted ? null : p.name} username={p.deleted ? null : p.username} className={`${size} shrink-0`} iconClassName="w-6 h-6" />
-    );
     const row = (id: string) => {
         const p = personOf(id);
         const on = chosen.has(id);
@@ -225,10 +216,10 @@ export default function CloseFriends({ locale, userId }: Props) {
                         aria-label={[p.label, p.sub].filter(Boolean).join(" ")}
                         className="w-full flex items-center gap-3 min-h-[64px] py-2 rounded text-left transition disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                         style={{ touchAction: "manipulation" }}>
-                    {face(id, p, "w-11 h-11")}
+                    <UserAvatar userId={p.deleted ? "" : id} name={p.deleted ? null : p.name} username={p.deleted ? null : p.username} className="w-11 h-11 shrink-0" iconClassName="w-6 h-6" />
                     <PersonLines name={p.label} sub={p.sub} quiet={p.quiet} />
                     <span aria-hidden="true" className={`shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full ${on ? "bg-accent text-ink" : "ring-2 ring-inset ring-text-3"}`}>
-                        {on && <CheckIcon className="w-4 h-4" strokeWidth={2} />}
+                        {on && <StarIcon className="w-4 h-4" />}
                     </span>
                 </button>
             </li>
@@ -239,7 +230,7 @@ export default function CloseFriends({ locale, userId }: Props) {
     const over = chosen.size - CLOSE_FRIENDS_MAX;
     const again = isJa ? "\nもう一度「保存する」を押してください。" : "\nPress \"Save\" again.";
     const SESSION = isJa ? "ログインが切れました。\nログインし直してください。" : "You've been logged out.\nPlease log in again.";
-    /** 「選んだ人」の下に出す訳。`short` は送ったあとの帯に出す短い形 */
+    /** 探す欄の上に出す訳。`short` は送ったあとの帯に出す短い形 */
     const problem = over > 0
         ? { text: isJa ? `選べるのは${CLOSE_FRIENDS_MAX}人までです。${over}人減らすと保存できます。` : `You can pick up to ${CLOSE_FRIENDS_MAX} people. Remove ${over} to save.` }
         : error === "session"
@@ -249,10 +240,9 @@ export default function CloseFriends({ locale, userId }: Props) {
         : error ? { text: error.offline } : null;
     const unsaved = !dirty ? undefined : isJa ? `${changed}人の変更を、まだ保存していません` : `${changed} unsaved ${changed === 1 ? "change" : "changes"}`;
     const none = following.length === 0 && outside.length === 0 && saved.size === 0;
-    const picked = [...chosen];
     const shell = {
         title: isJa ? "親しい友達" : "Close friends",
-        lead: isJa ? "公開範囲を「親しい友達」にした写真は、選んだ人だけが見られます。選んだことは、相手に知らせません。" : "Photos shared with Close friends are visible only to the people you pick. They won't be notified.",
+        lead: isJa ? "「親しい友達」にした写真は、選んだ人だけが見られます。ストーリーは、選んだ人のうち、あなたをフォローしている人だけが見られます。相手には知らせません。" : "Photos shared with Close friends are visible only to people you pick. Stories are visible only to those of them who follow you. They aren't told.",
         guest: isJa ? "親しい友達は、ログインした人だけの画面です。" : "Close friends is for people who are logged in.",
         section: "audience" as const,
     };
@@ -294,37 +284,31 @@ export default function CloseFriends({ locale, userId }: Props) {
             note: problem ? problem.short ?? problem.text : unsaved,
             failed: !!problem,
         }}>
-            <section aria-labelledby="cf-picked">
-                <SectionHead id="cf-picked" eyebrow={isJa ? "写真を見られる人" : "Can see these photos"} title={isJa ? "選んだ人" : "Picked"} count={isJa ? `${chosen.size}人` : chosen.size}
-                             action={unsaved && !problem && <p className="hidden lg:block m-0 text-sm text-accent">{unsaved}</p>} />
-                {picked.length === 0
-                    ? <p className="m-0 text-sm text-text-2">{isJa ? "まだ誰も選んでいません。" : "No one yet."}</p>
-                    : (
-                        <ul className="m-0 p-0 list-none flex flex-wrap items-center gap-2 lg:gap-x-6" data-testid="cf-faces">
-                            {picked.slice(0, FACES).map((id) => {
-                                const p = personOf(id);
-                                return (
-                                    <li key={id} className="flex items-center gap-2">
-                                        {face(id, p, "w-10 h-10 lg:w-8 lg:h-8")}
-                                        <span className="sr-only lg:not-sr-only lg:max-w-[140px] lg:truncate text-sm text-white">{p.label}</span>
-                                    </li>
-                                );
-                            })}
-                            {picked.length > FACES && <li className="ml-1 lg:ml-0 text-sm text-text-3">{isJa ? `ほか ${picked.length - FACES}人` : `and ${picked.length - FACES} more`}</li>}
-                        </ul>
-                    )}
-                {problem
-                    ? <SendError message={problem.text} note={problem.note} className="mt-3" />
-                    : unsaved && <p className="lg:hidden m-0 mt-3 text-sm text-accent">{unsaved}</p>}
-            </section>
+            {problem
+                ? <SendError message={problem.text} note={problem.note} className="mb-4" />
+                : unsaved && <p className="m-0 mb-4 text-sm text-accent">{unsaved}</p>}
+
+            {following.length > 0 && <PeopleSearchField query={query} onQuery={setQuery} en={!isJa} />}
+
+            {/* 選んであるのに一覧に出ない人。**外せる場所がここしか無い**ので、探しても隠さない */}
+            {outside.length > 0 && (
+                <section aria-labelledby="cf-outside" className={following.length > 0 ? "mt-6" : ""}>
+                    <h2 id="cf-outside" className="m-0 eyebrow eyebrow-line normal-case! text-accent">{isJa ? "フォロー中の一覧に出ない人" : "Not in your following list"}</h2>
+                    <ul className={`${PEOPLE_LIST} mt-1`}>{outside.map(row)}</ul>
+                    {/* **「フォローを外した人」と決めつけない。** 一覧は新しい50人までなので、まだフォロー中の古い人もここに来る */}
+                    <p className="m-0 mt-2 text-sm text-text-2 [word-break:auto-phrase]">
+                        {isJa
+                            ? "フォローを外した人、退会した人、一覧に入りきらない人です。星を外して保存すると、写真とストーリーが見えなくなります。"
+                            : "People you unfollowed, deleted accounts, or people beyond the list. Remove the star and save to hide those photos and stories from them."}
+                    </p>
+                </section>
+            )}
 
             {following.length > 0 && (
-                <section aria-labelledby="cf-following" className="mt-10 lg:mt-14">
-                    <SectionHead id="cf-following" eyebrow={isJa ? "選べる人" : "Pick from"} title={isJa ? "フォロー中の人" : "People you follow"} count={isJa ? `${followingTotal}人` : followingTotal} />
-                    <div className="relative">
-                        <MagnifyingGlassIcon aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-text-3" />
-                        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={isJa ? "名前で探す" : "Search by name"}
-                               placeholder={isJa ? "名前で探す" : "Search by name"} className={`${FORM_INPUT} pl-[42px]!`} />
+                <section aria-labelledby="cf-following" className="mt-6">
+                    <div className="flex items-center gap-3">
+                        <h2 id="cf-following" className="m-0 flex-1 eyebrow eyebrow-line normal-case! text-accent">{isJa ? "フォロー中" : "Following"}</h2>
+                        <p role="status" className="m-0 shrink-0 text-sm text-text-2 tabular-nums">{isJa ? `${chosen.size}人を選択中` : `${chosen.size} selected`}</p>
                     </div>
                     {shown.length === 0
                         ? (
@@ -333,7 +317,7 @@ export default function CloseFriends({ locale, userId }: Props) {
                                 message={isJa ? "フォロー中の人の、名前とユーザー名から探しています。" : "Searching the names and usernames of people you follow."}
                                 action={{ label: isJa ? "探す文字を消す" : "Clear search", onClick: () => setQuery("") }} lineAction />
                         )
-                        : <ul className={`${PEOPLE_LIST} mt-2`}>{shown.map((r) => row(r.id))}</ul>}
+                        : <ul className={`${PEOPLE_LIST} mt-1`}>{shown.map((r) => row(r.id))}</ul>}
                     {listCut && followingTotal > following.length && (
                         <p className="m-0 mt-4 text-sm text-text-3">
                             {isJa
@@ -341,19 +325,6 @@ export default function CloseFriends({ locale, userId }: Props) {
                                 : `Showing the ${following.length} most recent of ${followingTotal} people you follow.`}
                         </p>
                     )}
-                </section>
-            )}
-
-            {outside.length > 0 && (
-                <section aria-labelledby="cf-outside" className="mt-10">
-                    <h2 id="cf-outside" className="m-0 font-serif font-bold text-lg text-white">{isJa ? "上の一覧に出ない人" : "Not in the list above"}</h2>
-                    {/* **「フォローを外した人」と決めつけない。** 一覧は新しい50人までなので、まだフォロー中の古い人もここに来る */}
-                    <p className="m-0 mt-1 text-sm text-text-2 [word-break:auto-phrase]">
-                        {isJa
-                            ? "フォローを外した人、退会した人、上の一覧に入りきらない人です。チェックを外して保存すると、「親しい友達」の写真が見えなくなります。"
-                            : "People you've unfollowed, deleted accounts, or people beyond the list above. Uncheck and save to stop sharing Close friends photos with them."}
-                    </p>
-                    <ul className={`${PEOPLE_LIST} mt-2`}>{outside.map(row)}</ul>
                 </section>
             )}
         </SettingsShell>

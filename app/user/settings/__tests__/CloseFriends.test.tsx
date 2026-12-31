@@ -54,13 +54,17 @@ beforeEach(() => {
 });
 
 describe("親しい友達", () => {
-    it("フォロー中の人を並べ、選んである人はチェックが付いている", async () => {
+    it("フォロー中の人を並べ、選んである人は選択済みにし、人数を見出しの右に出す", async () => {
         serve(["u1"], [{ id: "u1", name: "山田" }, { id: "u2", name: "佐藤" }]);
         view();
         expect(await pick("山田")).toHaveAttribute("aria-checked", "true");
         expect(await pick("佐藤")).toHaveAttribute("aria-checked", "false");
-        expect(screen.getByRole("heading", { name: "選んだ人" }).nextSibling).toHaveTextContent("1人");
-        expect(within(screen.getByTestId("cf-faces")).getByText("山田")).toBeInTheDocument();
+        const heading = screen.getByRole("heading", { name: "フォロー中" });
+        expect(heading.parentElement).toHaveTextContent("1人を選択中");
+        // 選んだ人は同じ一覧の印で分かる。顔だけの列をもう1つ作らない
+        expect(screen.getAllByText("山田")).toHaveLength(1);
+        await userEvent.click(await pick("佐藤"));
+        expect(heading.parentElement).toHaveTextContent("2人を選択中");
     });
 
     it("行を押しただけでは送らない。保存で差分だけを1人ずつ送る", async () => {
@@ -111,16 +115,20 @@ describe("親しい友達", () => {
      * 名前の無い人にも同じ 200 `{ userId }` を返すので、そちらでは分からない
      * （最初「404＝退会」と書いたが、本番では一度も当たらない判定だった）
      */
-    it("上の一覧に出ない人も外せる。名前は公開プロフィールから引き、退会はフォロー一覧の印で出す", async () => {
+    it("フォロー中の一覧に出ない人も外せる。名前は公開プロフィールから引き、退会はフォロー一覧の印で出す", async () => {
         serve(["gone", "dead"], [{ id: "u2", name: "佐藤" }, { id: "dead", deleted: true }]);
         mockPublicFetch.mockImplementation((url: string) => {
             if (String(url) === "/profile/gone") return ok({ displayName: "古い友達", username: "old" });
             return ok({ userId: "x" });   // 本番の「未設定・退会」の応答
         });
         view();
-        expect(await screen.findByText("上の一覧に出ない人")).toBeInTheDocument();
+        const outside = await screen.findByText("フォロー中の一覧に出ない人");
+        // 探す欄 → 一覧に出ない人 → フォロー中（50人の下に埋めない）
+        const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(before(screen.getByPlaceholderText("名前で探す"), outside)).toBe(true);
+        expect(before(outside, screen.getByRole("heading", { name: "フォロー中" }))).toBe(true);
         // **「フォローを外した人」と決めつけない**（まだフォロー中の古い人も来る）
-        expect(screen.getByText(/上の一覧に入りきらない人/)).toBeInTheDocument();
+        expect(screen.getByText(/一覧に入りきらない人/)).toBeInTheDocument();
         expect(await pick("退会したユーザー")).toHaveAttribute("aria-checked", "true");
         expect(mockPublicFetch.mock.calls.map((c) => String(c[0])), "退会と分かっている人まで引いた").toEqual(["/profile/gone"]);
         await userEvent.click(await pick("古い友達"));
@@ -198,7 +206,7 @@ describe("親しい友達", () => {
         expect(await screen.findByText(/まだフォローしている人がいません/)).toBeInTheDocument();
     });
 
-    it("上の一覧に出ない人のチェックを外しても、保存するまで行は残る（押し間違えたら付け直せる）", async () => {
+    it("フォロー中の一覧に出ない人のチェックを外しても、保存するまで行は残る（押し間違えたら付け直せる）", async () => {
         serve(["gone"], [{ id: "u2", name: "佐藤" }]);
         view();
         await userEvent.click(await pick("旅人"));
