@@ -41,10 +41,21 @@ const QUIZ = (date: string) => ({
 
 const fetchMock = vi.fn();
 
+/**
+ * アプリに戻ってきた合図。**画面が聞き始めてから送る**——文字が出た瞬間は、合図を聞く用意（effect）がまだのことがあり、
+ * 先に送ると消えて、いくら待っても読み直さない（重い時にだけ落ちた・2026-12-31）
+ */
+const listen = vi.spyOn(document, "addEventListener");
+async function comeBack() {
+    await waitFor(() => expect(listen).toHaveBeenCalledWith("visibilitychange", expect.any(Function)));
+    document.dispatchEvent(new Event("visibilitychange"));
+}
+
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     // 2026-09-30 15:30 UTC ＝ 日本時間 10/1 00:30
     vi.setSystemTime(new Date("2026-09-30T15:30:00Z"));
+    listen.mockClear();
     fetchMock.mockReset();
     fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-10-01") }));
     vi.stubGlobal("fetch", fetchMock);
@@ -209,8 +220,7 @@ describe("今日の一問", () => {
         await screen.findByRole("button", { name: "銀山温泉" });
         fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-10-02") }));
         vi.setSystemTime(new Date("2026-10-01T15:30:00Z"));
-        document.dispatchEvent(new Event("visibilitychange"));
-        // 待ちは 5 秒。既定の 1 秒だと、全部のテストを並べて流す重い時に読み直しが間に合わず落ちた（2026-10-11）
+        await comeBack();
         await waitFor(() => expect(fetchMock).toHaveBeenLastCalledWith("/app/data/quiz/2026-10-02.json"), { timeout: 5000 });
         expect(await screen.findByText("10月2日", undefined, { timeout: 5000 })).toBeTruthy();
     }, 15_000);
@@ -221,7 +231,7 @@ describe("今日の一問", () => {
         expect(screen.getByTestId("quiz-result")).toBeTruthy();
         fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: async () => QUIZ("2026-10-02") }));
         vi.setSystemTime(new Date("2026-10-01T15:30:00Z"));
-        document.dispatchEvent(new Event("visibilitychange"));
+        await comeBack();
         await screen.findByText("10月2日");
         expect(screen.queryByTestId("quiz-result")).toBeNull();
         expect((screen.getByRole("button", { name: "銀山温泉" }) as HTMLButtonElement).disabled).toBe(false);
@@ -230,7 +240,7 @@ describe("今日の一問", () => {
     it("同じ日のうちに戻ってきても読み直さない", async () => {
         render(<DailyQuizClient />);
         await screen.findByRole("button", { name: "銀山温泉" });
-        document.dispatchEvent(new Event("visibilitychange"));
+        await comeBack();
         await new Promise((r) => setTimeout(r, 20));
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
