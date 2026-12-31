@@ -1220,9 +1220,9 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     locale={locale}
                 />}
                 {/* **機種名からその機材の一覧へ**。リンクは「保存済みの値」から作る（表示は mergedExif のまま）——端末で抜いた値から
-                    作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる */}
+                    作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる。日常は一覧に入らないのでリンクにしない */}
                 <ExifCard exif={mergedExif} locale={lang}
-                          cameraHref={storedCamera ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined} />
+                          cameraHref={storedCamera && !daily ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined} />
             </div>
 
             {hasExtra && (

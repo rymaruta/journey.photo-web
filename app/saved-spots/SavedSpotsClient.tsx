@@ -268,7 +268,7 @@ function Shell({ locale, count, children, guest = false }: {
             <BackToMyPage />
             <div className="pt-2 lg:pt-0 lg:flex lg:items-end lg:justify-between lg:gap-8">
                 <ListPageHeader
-                    className="min-w-0"
+                    className="min-w-0 flex-1"
                     eyebrow={en ? "Kept for later" : "取っておいたもの"}
                     title={en ? "Saved" : "保存"}
                     tabs={<SavedTabs current="places" locale={locale} />}
