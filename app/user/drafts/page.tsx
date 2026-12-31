@@ -85,8 +85,11 @@ export default function DraftsPage() {
     const deleting = progress !== null;
     const deletingRef = useRef(false);
     const stopRef = useRef(false);
+    const startedRef = useRef(0);
     const [stopping, setStopping] = useState(false);
     const stop = () => { stopRef.current = true; setStopping(true); };
+    // 頁を離れたら、続きは送らない（進みも「やめる」も見えない所で消し続けない）
+    useEffect(() => () => { stopRef.current = true; }, []);
     const stopBtnRef = useRef<HTMLButtonElement>(null);
     /** この画面で消し終えた物。先に頼んだ一覧が後から届いても、戻さない */
     const goneRef = useRef(new Set<string>());
@@ -99,6 +102,7 @@ export default function DraftsPage() {
         if (deletingRef.current) return;
         deletingRef.current = true;
         stopRef.current = false;
+        startedRef.current = performance.now();
         setStopping(false);
         setDeleteError(null);
         setProgress({ done: 0, total: 0 });
@@ -410,7 +414,8 @@ export default function DraftsPage() {
                             ? (isJa ? "いまの下書きを確かめています" : "Checking your drafts")
                             : (isJa ? `${progress.total}件中${progress.done}件` : `${progress.done} of ${progress.total}`)}
                     </p>
-                    <button ref={stopBtnRef} type="button" onClick={stop} aria-disabled={stopping || undefined} style={{ touchAction: "manipulation" }}
+                    {/* 「削除する」の2度押しの2回目は、同じ場所に出たこのボタンに当たる。それは「やめる」に数えない */}
+                    <button ref={stopBtnRef} type="button" onClick={(e) => { if (e.detail === 0 || performance.now() - startedRef.current > 500) stop(); }} aria-disabled={stopping || undefined} style={{ touchAction: "manipulation" }}
                             className={`${BTN_LINE} mt-6 w-full transition hover:bg-white/5 aria-disabled:opacity-50 ${FOCUS}`}>
                         {stopping ? (isJa ? "いまの1件が終わったら止まります" : "Stopping after this one") : (isJa ? "やめる" : "Stop")}
                     </button>

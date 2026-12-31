@@ -56,12 +56,13 @@ describe("下書き: 格子とリスト", () => {
 
 describe("下書き: 選んで消す", () => {
     const pickAll = async () => {
-        render(<DraftsPage />);
+        const view = render(<DraftsPage />);
         fireEvent.click(await screen.findByRole("button", { name: "選ぶ" }));
         expect(screen.getByRole("button", { name: "キャンセル" })).toHaveFocus();
         expect(screen.getByRole("button", { name: "削除" })).toBeDisabled();
         fireEvent.click(screen.getByRole("button", { name: "すべて" }));
         fireEvent.click(screen.getByRole("button", { name: "3件を削除" }));
+        return view;
     };
 
     it("確かめるまでは1件も消さない。消したら件数を言って一覧から外す", async () => {
@@ -149,6 +150,25 @@ describe("下書き: 選んで消す", () => {
         expect(deletes()).toHaveLength(2);
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.getByText("1件を選択")).toBeInTheDocument();
+    });
+
+    it("「削除する」の2度押しの2回目は「やめる」に数えない。頁を離れたら続きは送らない", async () => {
+        serve();
+        const view = await pickAll();
+        let release = () => {};
+        mockUserFetch.mockImplementation(async (_path: string, init?: { method?: string }) => {
+            if (init?.method !== "DELETE") return { ok: true, json: async () => ROWS };
+            await new Promise<void>((r) => { release = r; });
+            return { ok: true, status: 200, json: async () => ({}) };
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }), { detail: 1 });
+        expect(screen.getByRole("dialog", { name: "下書きを削除しています" })).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "やめる" }), { detail: 2 });
+        await waitFor(() => expect(deletes()).toHaveLength(1));
+        view.unmount();
+        release();
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("1件を削除しました。残りの2件はそのままです", "success", expect.any(Number)));
+        expect(deletes()).toHaveLength(1);
     });
 
     it("個別の頁が残るときは、そのことも言う。断られた理由はそのまま出す", async () => {

@@ -111,6 +111,14 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         expect(document.activeElement).toBe(document.getElementById("site-title"));
     });
 
+    it("絞り込みを外してもまだ0件なら、焦点は0件の題へ移る", async () => {
+        spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
+        window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("見つからない語"));
+        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
+        fireEvent.click(await screen.findByRole("button", { name: "絞り込みを外す" }));
+        await waitFor(() => expect(document.activeElement?.textContent).toBe("見つかりませんでした"));
+    });
+
     it("観光スポットを探していない対象（写真）の0件では、打った語を地図へ渡す", async () => {
         window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("見つからない語"));
         spotIndex.current = { rows: null, pending: false, failed: false, retry: vi.fn() };

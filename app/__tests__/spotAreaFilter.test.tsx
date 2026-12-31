@@ -64,6 +64,7 @@ describe("県の一覧の道具", () => {
         expect(fetchMock).not.toHaveBeenCalled();
         fireEvent.change(field(), { target: { value: "つるが" } });
         expect(screen.getByTestId("spots-no-match").textContent).toBe("観光スポットを探しています");
+        expect(screen.getByTestId("spots-filter-line").textContent).not.toContain("0か所");
         await waitFor(() => expect(names()).toEqual(["鶴ヶ城"]));
         fireEvent.change(field(), { target: { value: "abukuma" } });
         expect(names()).toEqual(["あぶくま洞"]);

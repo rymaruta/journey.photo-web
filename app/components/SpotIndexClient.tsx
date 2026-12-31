@@ -266,7 +266,8 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food,
                     <div className="flex items-center justify-between gap-3 mt-2 min-h-[44px]" data-testid="spots-filter-line">
                         <p className="m-0" style={{ fontSize: "15px", lineHeight: "22px" }}>
                             <span className="font-semibold wrap-anywhere">{[theme, q && (isJa ? `「${query.trim()}」` : `"${query.trim()}"`)].filter(Boolean).join(" ")}</span>
-                            <span className="ml-2 text-text-2 tabular-nums">{isJa ? `${shown.length}か所` : `${shown.length} spots`}</span>
+                            {/* 読みを取りに行っている間は、まだ0か所と言い切らない */}
+                            {!(namesPending && shown.length === 0) && <span className="ml-2 text-text-2 tabular-nums">{isJa ? `${shown.length}か所` : `${shown.length} spots`}</span>}
                         </p>
                         <button type="button" onClick={() => { setTheme(null); setDraft(""); setQuery(""); (theme === null ? field : allChip).current?.focus(); }}
                                 className="inline-flex items-center min-h-[44px] font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"

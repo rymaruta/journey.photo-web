@@ -163,9 +163,11 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     // 押した物が残っていれば動かさない
     if (now && now !== document.body && now.id !== "filter-query") return;
     const discovering = underRef.current?.hasAttribute("data-discovering");
-    const to = discovering ? document.getElementById("site-title") : underRef.current?.querySelector<HTMLElement>("h2");
+    const to = discovering ? document.getElementById("site-title") : underRef.current?.querySelector<HTMLElement>('h2, [role="heading"]');
     if (!to) return;
     to.tabIndex = -1;
+    // 押せる物ではないので、枠は出さない
+    to.style.outline = "none";
     to.focus({ preventScroll: true });
   }, [landings]);
   // 候補の外（`data-search-panel` の外）へ焦点が出たら閉じる。指やマウスで押している間に閉じると、
