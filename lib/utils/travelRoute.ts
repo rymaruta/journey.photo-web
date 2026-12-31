@@ -257,21 +257,10 @@ export function countriesInOrder(photos: ReadonlyArray<Photo>): string[] {
  */
 export const TRAVEL_WORDS = {
     distance: { ja: "旅した距離", en: "Distance" },
-    /** 距離の名前のすぐ下の1行（押さなくても数え方が分かる） */
     distanceCaption: { ja: "撮影地を直線で結んだ合計", en: "Straight lines between photo locations" },
     /** 数え方の続き（読み上げと、触ったときの説明） */
     distanceNotTravelled: { ja: "実際に歩いた、乗った距離ではありません", en: "Not the distance actually travelled" },
-    countries: { ja: "国と地域", en: "Countries" },
 } as const;
-
-/**
- * 国の名前の並び（人の頁の旅の記録）。3つまで、あとは「ほかN」。台湾や香港などの地域も数えるので「か国」は付けない。
- * 画面は余白で分けて並べる（`SpacedParts`・2026-12-26 の板。以前は斜線でつないでいた）
- */
-export function countryParts(names: ReadonlyArray<string>, isJa = true, limit = 3): string[] {
-    const rest = names.length - limit;
-    return [...names.slice(0, limit), ...(rest > 0 ? [isJa ? `ほか${rest}` : `+${rest}`] : [])];
-}
 
 /** 国の名前を1文に（自分の頁の旅の記録）。2つまで、あとは「 ほか2の国と地域」 */
 export function countriesText(names: ReadonlyArray<string>, isJa = true, limit = 2): string {

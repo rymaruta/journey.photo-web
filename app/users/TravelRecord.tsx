@@ -2,12 +2,11 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { arcControls, countriesText, countryParts, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
-import { STAT_FIGURE_LARGE_PX } from "../components/statCellStyle";
+import { arcControls, countriesText, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
 import { MoreLink } from "../components/SectionHead";
 
 /**
- * 人の頁とマイページの、タブ「旅」のいちばん上に置く「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。
+ * マイページの札「本棚」の、棚の下に置く「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。本人にだけ出す。
  *
  * - 真鍮の眉ラベル「旅の記録」と、右へ消えていく真鍮の細線。右端に一番古い写真の年
  * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国と地域は右
@@ -20,12 +19,8 @@ import { MoreLink } from "../components/SectionHead";
  *
  * 真鍮は黒い地の上だけ（このページの本文は黒地）。数字は白（真鍮は合図と飾りの色）。
  *
- * **頭の下からタブ「旅」の中へ移した**（2026-12-27 owner。頭に残すのは1行だけ・`TripsSummaryLine`）。
- * 人のページにも出すこと（2026-10-21・iOS の `TravelRecordSection(isMine: false)`）は変わらない。数はその人の
- * 公開写真だけから作る（呼ぶ側の `profileTripPhotos`）。**押して撮影地マップへ行けるのは本人だけ**
- * ——地図は全員の写真なので、人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く。
- * マイページは数を2つ横に並べ、下の行に「移動の線を見る」と「撮影地マップで見る」を置く（板 Mypage_own・2026-12-26。
- * 以前は数字の塊がリンクで、押せるように見えなかった）
+ * 頭に残すのは1行だけ（`TravelLine`）。人のページには出さない（どこへ行ったかは見せない・2026-12-30 owner）。
+ * 数を2つ横に並べ、下の行に「移動の線を見る」と「撮影地マップで見る」を置く（板 Mypage_own・2026-12-26）
  */
 
 /** 線の高さ（iOS と同じ 100。上下 26 は弧のふくらみの分） */
@@ -176,7 +171,7 @@ function TravelRoute({ coordinates }: { coordinates: LatLng[] }) {
     );
 }
 
-export default function TravelRecord({ distanceKm, countries, coordinates, firstYear, href, isMine = true, locale }: {
+export default function TravelRecord({ distanceKm, countries, coordinates, firstYear, href, locale }: {
     /** 旅した距離（km・撮影地を直線で結んだ合計）。null なら距離と線を出さない */
     distanceKm: number | null;
     /** 訪れた国・地域（初めて訪れた順）。空なら国を出さない */
@@ -184,10 +179,8 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     /** 撮影地（距離と同じ写真・同じ順） */
     coordinates: LatLng[];
     firstYear: number | null;
-    /** 撮影地マップの行き先（本人のページだけ）。あれば自分の頁の形で描く */
-    href?: string;
-    /** 本人の記録か。人の記録は「公開写真の」と読み上げる */
-    isMine?: boolean;
+    /** 撮影地マップの行き先 */
+    href: string;
     locale: string;
 }) {
     const isJa = locale !== "en";
@@ -197,13 +190,6 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     const distanceNote = isJa
         ? `${w("distanceCaption")}で、${w("distanceNotTravelled")}`
         : `${w("distanceCaption")}. ${w("distanceNotTravelled")}`;
-    const label = [
-        isJa ? (isMine ? "旅の記録" : "旅の記録（公開写真から）") : (isMine ? "Travel log" : "Travel log (from public photos)"),
-        km !== null ? (isJa ? `${w("distance")} ${km} キロメートル、${distanceNote}` : `${w("distance")}, ${km} kilometers. ${distanceNote}`) : null,
-        countries.length > 0
-            ? (isJa ? `訪れた国と地域 ${countries.length}、${countries.join("、")}` : `Countries and regions visited, ${countries.length}: ${countries.join(", ")}`)
-            : null,
-    ].filter(Boolean).join(isJa ? "。" : ". ");
 
     // 束 1 U5（iOS の `TravelRecordSection.routeStartsFolded`）: **線の絵は畳んで始める**。眉の右の「線を見る ⌄」で開く。
     // 以前は開いたまま（高さ約 120）で、写真の格子が 2 画面目まで下がっていた
@@ -221,7 +207,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
             className="flex-shrink-0 inline-flex items-center gap-1 min-h-[44px] min-w-[44px] text-sm text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
             style={{ touchAction: "manipulation" }}
         >
-            {routeOpen ? (isJa ? "畳む" : "Hide") : href ? (isJa ? "移動の線を見る" : "Show route") : (isJa ? "線を見る" : "Show route")}
+            {routeOpen ? (isJa ? "畳む" : "Hide") : (isJa ? "移動の線を見る" : "Show route")}
             <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 ${routeOpen ? "rotate-180" : ""}`} />
         </button>
     );
@@ -231,7 +217,6 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
             {firstYear !== null && (
                 <span className="flex-shrink-0 text-xs text-text-3 tabular-nums">{isJa ? `${firstYear}年から` : `Since ${firstYear}`}</span>
             )}
-            {!href && toggle}
         </div>
     );
     const route = hasRoute && (
@@ -240,77 +225,38 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
         </div>
     );
 
-    if (href) {
-        const figure = "m-0 text-xl font-semibold tabular-nums text-white";
-        const unit = "ml-1 text-xs font-normal text-text-3";
-        return (
-            <section data-testid="travel-record">
-                {heading}
-                <div className="mt-2 flex items-start gap-4">
-                    {km !== null && (
-                        <div className="flex-shrink-0" data-testid="travel-distance" title={distanceNote}>
-                            <p className={figure}>{km}<span className={unit}>km</span></p>
-                            <p className="m-0 text-xs text-text-3">{isJa ? "旅した距離（直線の合計）" : "Distance (straight lines)"}</p>
-                            {/* 触れて読む説明（`title`）は画面を読み上げる人に届かないので、同じ文をここにも置く */}
-                            <span className="sr-only">{w("distanceNotTravelled")}</span>
-                        </div>
-                    )}
-                    {countries.length > 0 && (
-                        <div className="min-w-0 flex-1" data-testid="travel-countries">
-                            <p className={figure}>{countries.length}<span className={unit}>{isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries and regions"}</span></p>
-                            {/* 狭い画面でも、国の名前と「ほか…」の途中では折らない（「オーストリ／ア」になっていた） */}
-                            <p className="m-0 text-xs text-text-3">
-                                {(countriesText(countries, isJa).match(isJa ? / |[^、 ]+、?/g : / |\S+/g) ?? []).map((part, i) => (
-                                    // 空白は塊の外に置く（中に入れると、そこで折れずに横へはみ出す）
-                                    part === " " ? part : <span key={i} className="whitespace-nowrap">{part}</span>
-                                ))}
-                            </p>
-                        </div>
-                    )}
-                </div>
-                {route}
-                <div className="flex items-center justify-between gap-3">
-                    {toggle || <span />}
-                    <MoreLink href={href} label={isJa ? "撮影地マップで見る" : "Open the photo map"} />
-                </div>
-            </section>
-        );
-    }
-
-    const figures = (
-        <span className="mt-1 flex items-start justify-between gap-3 lg:justify-start lg:gap-16">
-            {km !== null ? (
-                <span className="min-w-0" data-testid="travel-distance" title={distanceNote}>
-                    <span className="block leading-none whitespace-nowrap">
-                        <span className="tabular-nums" style={{ fontSize: `${STAT_FIGURE_LARGE_PX}px`, fontWeight: 600, letterSpacing: "-0.02em" }}>{km}</span>
-                        <span className="text-text-2" style={{ fontSize: "13px", marginLeft: "3px" }}>km</span>
-                    </span>
-                    <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>{w("distance")}</span>
-                    <span className="block text-text-3 [word-break:auto-phrase]" style={{ fontSize: "12px" }} data-testid="travel-distance-caption">{w("distanceCaption")}</span>
-                </span>
-            ) : null}
-            {countries.length > 0 && (
-                <span className={`min-w-0 ${km !== null ? "text-right lg:text-left" : ""}`} data-testid="travel-countries">
-                    <span className="block leading-none tabular-nums" style={{ fontSize: "20px", fontWeight: 600, paddingTop: "8px" }}>{countries.length}</span>
-                    <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
-                        {w("countries")}
-                    </span>
-                    {/* 名前の途中では折らない。入らなければ次の行へ（省かない） */}
-                    <span className={`flex flex-wrap gap-x-2 text-xs text-text-3 ${km !== null ? "justify-end lg:justify-start" : ""}`} style={{ maxWidth: "12rem" }}>
-                        {countryParts(countries, isJa).map((name) => <span key={name} className="whitespace-nowrap">{name}</span>)}
-                    </span>
-                </span>
-            )}
-        </span>
-    );
-
+    const figure = "m-0 text-xl font-semibold tabular-nums text-white";
+    const unit = "ml-1 text-xs font-normal text-text-3";
     return (
         <section data-testid="travel-record">
             {heading}
-            {/* **読み上げは1回だけ**——まとめた1文を読ませ、見た目の字は読ませない（2026-10-21 判断） */}
-            <span className="sr-only">{label}</span>
-            <span aria-hidden="true" className="block">{figures}</span>
+            <div className="mt-2 flex items-start gap-4">
+                {km !== null && (
+                    <div className="flex-shrink-0" data-testid="travel-distance" title={distanceNote}>
+                        <p className={figure}>{km}<span className={unit}>km</span></p>
+                        <p className="m-0 text-xs text-text-3">{isJa ? "旅した距離（直線の合計）" : "Distance (straight lines)"}</p>
+                        {/* 触れて読む説明（`title`）は画面を読み上げる人に届かないので、同じ文をここにも置く */}
+                        <span className="sr-only">{w("distanceNotTravelled")}</span>
+                    </div>
+                )}
+                {countries.length > 0 && (
+                    <div className="min-w-0 flex-1" data-testid="travel-countries">
+                        <p className={figure}>{countries.length}<span className={unit}>{isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries and regions"}</span></p>
+                        {/* 狭い画面でも、国の名前と「ほか…」の途中では折らない（「オーストリ／ア」になっていた） */}
+                        <p className="m-0 text-xs text-text-3">
+                            {(countriesText(countries, isJa).match(isJa ? / |[^、 ]+、?/g : / |\S+/g) ?? []).map((part, i) => (
+                                // 空白は塊の外に置く（中に入れると、そこで折れずに横へはみ出す）
+                                part === " " ? part : <span key={i} className="whitespace-nowrap">{part}</span>
+                            ))}
+                        </p>
+                    </div>
+                )}
+            </div>
             {route}
+            <div className="flex items-center justify-between gap-3">
+                {toggle || <span />}
+                <MoreLink href={href} label={isJa ? "撮影地マップで見る" : "Open the photo map"} />
+            </div>
         </section>
     );
 }

@@ -32,7 +32,7 @@ type Props = {
 /**
  * 「写真を投稿／ストーリーを投稿」の2択。
  *
- * 開くのはマイページの「投稿する」（`UserProfileClient`）と下のタブの「投稿」（`BottomNav`・どの頁にも居る。PC では上の帯と ☰ から `openPostEntry` で開く）。owner:「写真を追加の
+ * 開くのは下のタブの「投稿」（`BottomNav`・どの頁にも居る。PC では上の帯と ☰ から `openPostEntry` で開く）。owner:「写真を追加の
  * とこで投稿かストーリーを選べるようにしたい」。
  * **一時期あった画面右下の「＋」は撤去した**——owner:「それがあれば、逆にさっき
  * 作ったプラスボタンで投稿かストーリーどっちか選べるというのはいらない」。
@@ -61,8 +61,8 @@ export default function PostSheet({ onClose, locale, restoreRef, storyBarHere }:
     const fileRef = useRef<HTMLInputElement | null>(null);
     /** 開いたとき最初に当てる先＝主の操作（× に当てると読み上げが「閉じる」から始まる） */
     const primaryRef = useRef<HTMLButtonElement | null>(null);
-    // **id は使い回さない。** 「＋」とマイページのボタンが同じページに居るので、
-    // 固定の id にすると（両方が描かれた瞬間に）重複しうる
+    // **id は使い回さない。** 開く側が増えて同じページに2つ描かれても、
+    // 固定の id で重複しないように
     const titleId = useId();
 
     /** 書きかけがあるので、移る前に聞いている（選んだ写真はここで持つ。**答えるまで預けない**） */

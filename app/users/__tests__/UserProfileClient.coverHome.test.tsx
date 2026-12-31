@@ -68,8 +68,8 @@ function profileResponse(body: unknown) {
 const coverImg = (c: HTMLElement) => c.querySelector<HTMLImageElement>("[data-testid=profile-cover] img");
 
 describe("プロフィールのカバー写真", () => {
-    // 2026-12-26（板 People_profile）: スマホは高さ 112、PC は 3:1。顔や名前は重ねず、帯の下に置く
-    it("profiles/<uid>/cover を読み、出せたら 112px（PC 3:1）の帯を広げる。名前は重ねない", async () => {
+    // スマホは高さ 200、PC は 3:1（iOS と同じ）。帯に重ねるのは顔の円だけで、名前は下に置く
+    it("profiles/<uid>/cover を読み、出せたら 200px（PC 3:1）の帯を広げる。名前は重ねない", async () => {
         profileResponse({ userId: ME, displayName: "旅人" });
         const { container } = render(<UserProfileClient userId={ME} />);
         await screen.findByRole("heading", { level: 1 });
@@ -80,7 +80,7 @@ describe("プロフィールのカバー写真", () => {
         const band = container.querySelector<HTMLElement>("[data-testid=profile-cover]")!;
         expect(band.className).toContain("h-0");
         fireEvent.load(img!);
-        await waitFor(() => expect(band.className).toContain("h-[112px]"));
+        await waitFor(() => expect(band.className).toContain("h-[200px]"));
         expect(band.className).toContain("lg:aspect-[3/1]");
         expect(band.contains(screen.getByRole("heading", { level: 1 })), "カバーの上に名前を載せている").toBe(false);
         expect(band.textContent).toBe("");
@@ -115,7 +115,7 @@ describe("カバーが無いときの額縁（#304・板 52）", () => {
         expect(screen.queryByTestId("cover-frame")).toBeNull();
     });
 
-    it("本人のページだけ、カバーと同じ高さの真鍮の額縁を出す。押すとカバーの候補へ", async () => {
+    it("本人のページだけ、112px の真鍮の額縁を出す。押すとカバーの候補へ", async () => {
         mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: ME } }) });
         profileResponse({ userId: ME, displayName: "旅人" });
         const { container } = render(<UserProfileClient userId={ME} />);
@@ -134,7 +134,7 @@ describe("カバーが無いときの額縁（#304・板 52）", () => {
         const { container } = render(<UserProfileClient userId={ME} />);
         await screen.findByRole("heading", { level: 1 });
         fireEvent.load(coverImg(container)!);
-        await waitFor(() => expect(container.querySelector<HTMLElement>("[data-testid=profile-cover]")?.className).toContain("h-[112px]"));
+        await waitFor(() => expect(container.querySelector<HTMLElement>("[data-testid=profile-cover]")?.className).toContain("h-[200px]"));
         expect(screen.queryByTestId("cover-frame")).toBeNull();
     });
 
@@ -161,7 +161,7 @@ describe("カバー写真: 付く前に読み終えていた画像（静的HTML�
         stubImage(true, 1200);
         const b = render(<UserProfileClient userId={ME} />);
         await screen.findByRole("heading", { level: 1 });
-        await waitFor(() => expect(b.container.querySelector<HTMLElement>("[data-testid=profile-cover]")?.className).toContain("h-[112px]"));
+        await waitFor(() => expect(b.container.querySelector<HTMLElement>("[data-testid=profile-cover]")?.className).toContain("h-[200px]"));
     });
 });
 

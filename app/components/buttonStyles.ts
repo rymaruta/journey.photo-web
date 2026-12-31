@@ -39,10 +39,10 @@ export const FOLLOW_LIST_MIN_W = "108px";
 
 /**
  * **人の頁のフォロー**（板 People_profile の4・2026-12-26）。その頁の主の操作なので白の塗り。
- * スマホは数の行の右に高さ 44・左右 20、PC は左の列の幅いっぱいに高さ 50。
+ * 幅いっぱい、高さ 50（iOS の主ボタンと同じ）。
  * フォロー中は透明の地に白14% の線、右に ▾
  */
-export const PROFILE_FOLLOW_BTN = "inline-flex items-center justify-center gap-[6px] rounded-full font-semibold whitespace-nowrap min-h-[44px] px-[20px] text-[15px] leading-5 lg:w-full lg:min-h-[50px] lg:text-[16px] transition active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+export const PROFILE_FOLLOW_BTN = "inline-flex items-center justify-center gap-[6px] rounded-full font-semibold whitespace-nowrap w-full min-h-[50px] px-[20px] text-[16px] leading-5 transition active:scale-[0.98] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 export const PROFILE_FOLLOW_OFF = "bg-primary text-ink hover:brightness-110";
 export const PROFILE_FOLLOW_ON = "bg-transparent text-white ring-1 ring-inset ring-line-strong hover:bg-white/5";
 

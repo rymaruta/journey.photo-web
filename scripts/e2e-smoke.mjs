@@ -439,7 +439,7 @@ async function runChecks(browser, eng) {
         await expectMenuWorks(page, `[${eng}] モーダル閉止後`);
     }
 
-    // プロフィールページ: タブが切り替わる
+    // プロフィールページ: 写真が並び、札があれば切り替わる
     const profiles = fs.existsSync(path.join(OUT, "users"))
         // "_none.html" はユーザー0人のビルドを通すための空枠
         // （lib/server/staticParams.ts の EMPTY_PARAM_PLACEHOLDER）。
@@ -458,7 +458,10 @@ async function runChecks(browser, eng) {
             inactive.click();
             return true;
         });
-        check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
+        // いいねの付いた写真が無い人の頁は札が1つだけで、行ごと出さない（コミット済みの photos.json がこの形）。
+        // その時も写真は並ぶ
+        const gridShown = await page.locator("[data-testid=profile-grid] a[href^='/photo/']").count() > 0;
+        check(`[${eng}] プロフィールに写真が並ぶ`, gridShown);
         if (clicked) {
             const switched = await page.waitForFunction(
                 () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-selected") === "true",

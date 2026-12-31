@@ -93,20 +93,6 @@ describe("旅の記録の線", () => {
         expect(parts[1].nextSibling?.nodeType).toBe(Node.TEXT_NODE);
     });
 
-    // 2026-12-02 札 journey.photo-ios#806: 呼び方をアプリ（`TravelRecordView`・`ProfileTravelRecord.distanceNote`）にそろえる
-    it("🔴 人の頁の言葉はアプリと同じ: 「旅した距離」と「撮影地を直線で結んだ合計」、国は「国と地域」。実際の移動距離ではないと言う", () => {
-        render(<TravelRecord distanceKm={12345.6} countries={["日本", "台湾", "フランス", "ペルー"]} coordinates={COORDS} firstYear={2023} isMine={false} locale="ja" />);
-        const record = screen.getByTestId("travel-record");
-        expect(record.textContent).not.toContain("写真をつないだ距離");
-        expect(screen.getByTestId("travel-distance-caption").textContent).toBe("撮影地を直線で結んだ合計");
-        expect(screen.getByTestId("travel-distance").getAttribute("title")).toBe("撮影地を直線で結んだ合計で、実際に歩いた、乗った距離ではありません");
-        expect(record.querySelector(".sr-only")!.textContent)
-            .toBe("旅の記録（公開写真から）。旅した距離 12,346 キロメートル、撮影地を直線で結んだ合計で、実際に歩いた、乗った距離ではありません。訪れた国と地域 4、日本、台湾、フランス、ペルー");
-        expect(record.querySelector("a")).toBeNull();
-        expect(screen.getByTestId("travel-countries").textContent).toBe("4国と地域日本台湾フランスほか1");
-        expect(record.textContent).not.toMatch(/[・·]/);
-    });
-
     it("英語の表示", () => {
         render(<TravelRecord distanceKm={10} countries={["France", "Spain"]} coordinates={COORDS} firstYear={2023} href="/map" locale="en" />);
         expect(screen.getByTestId("travel-distance").textContent).toContain("10kmDistance (straight lines)");

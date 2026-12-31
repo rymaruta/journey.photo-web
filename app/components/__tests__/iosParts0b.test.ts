@@ -27,9 +27,9 @@ describe("C4 切り替え（文字の札）", () => {
         expect(src).not.toContain('role="tablist"');
         expect(src).not.toContain("flex-1 pb-2.5");
     });
-    it("ホームと人のページの札も共通の字（TAB_BASE）を使う", () => {
+    it("ホームと保存の切り替えも共通の字（TAB_BASE）を使う", () => {
         expect(read("app/components/home/MemberHome.tsx")).toContain("${TAB_BASE} ${on ? TAB_ON : TAB_OFF}");
-        expect(read("app/users/UserProfileClient.tsx")).toMatch(/\$\{TAB_BASE\} [^`]*\$\{active \? TAB_ON : TAB_OFF\}/);
+        expect(read("app/components/SavedTabs.tsx")).toMatch(/\$\{TAB_BASE\} [^`]*\? TAB_ON : TAB_OFF\}/);
     });
 });
 
@@ -164,7 +164,7 @@ describe("C17 読み込み中・失敗", () => {
     });
 });
 
-import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS, STAT_FIGURE_LARGE_PX } from "../statCellStyle";
+import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS } from "../statCellStyle";
 
 describe("C10 節の見出し", () => {
     it("「すべて見る」は MoreLink（13・真鍮・›・当たり 44。色は 2026-12-26 に Web だけ真鍮にした）で、SectionHead もそれを使う", () => {
@@ -201,7 +201,6 @@ describe("C14 数", () => {
         expect(STAT_LABEL_CLASS).toContain("text-xs");
         expect(STAT_LABEL_CLASS).toContain("text-text-3");
         expect(STAT_CELL_CLASS).toContain("text-left");
-        expect(STAT_FIGURE_LARGE_PX).toBe(28);
         for (const f of ["app/users/UserProfileClient.tsx", "app/components/FollowButton.tsx"]) {
             expect(read(f), f).not.toContain("STAT_DIVIDER_PX");
         }
@@ -234,8 +233,8 @@ describe("C16 印の線", () => {
 import { PROFILE_FOLLOW_BTN, PROFILE_FOLLOW_ON, PROFILE_FOLLOW_OFF, FOLLOW_LIST_MIN_W } from "../buttonStyles";
 
 describe("束 0b の確かめの直し", () => {
-    it("C8 人のページのフォロー（板 People_profile: スマホ 44・左右 20、PC は幅いっぱいの 50。フォロー中は透明＋白14%の線と ▾）", () => {
-        expect(PROFILE_FOLLOW_BTN.split(/\s+/)).toEqual(expect.arrayContaining(["font-semibold", "min-h-[44px]", "px-[20px]", "lg:w-full", "lg:min-h-[50px]"]));
+    it("C8 人のページのフォロー（iOS と同じ幅いっぱいの 50。フォロー中は透明＋白14%の線と ▾）", () => {
+        expect(PROFILE_FOLLOW_BTN.split(/\s+/)).toEqual(expect.arrayContaining(["font-semibold", "w-full", "min-h-[50px]", "px-[20px]"]));
         expect(PROFILE_FOLLOW_OFF.split(/\s+/)).toEqual(expect.arrayContaining(["bg-primary", "text-ink"]));
         expect(PROFILE_FOLLOW_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-transparent", "ring-line-strong"]));
         const src = read("app/components/FollowButton.tsx");

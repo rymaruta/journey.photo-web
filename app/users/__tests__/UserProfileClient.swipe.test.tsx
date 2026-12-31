@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 
 // --- 重い依存をモックしてプロフィール本体だけを描画する ---
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="dynamic-stub" /> }));
@@ -20,7 +20,8 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
     const actual = await importActual<typeof import("../../../lib/utils/api")>();
     return {
         ...actual,
-        publicFetch: vi.fn().mockResolvedValue({ ok: false }),
+        // いいねの付いた写真が1枚あると、札が「投稿、人気」の2つになる
+        publicFetch: vi.fn().mockImplementation(async () => ({ ok: true, json: async () => [{ id: "p1", userId: "nobody", src: "https://cdn/p1.jpg", title: "p1", category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, likes: 3 }] })),
         userFetch: vi.fn().mockResolvedValue({ ok: false }),
         userPublicFetch: vi.fn().mockResolvedValue({ ok: false }),
     };
@@ -28,8 +29,10 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 
 import UserProfileClient from "../UserProfileClient";
 
-function tabButton(name: "Posts" | "Trips" | "Map" | "Timeline") {
-    return screen.getByRole("tab", { name: new RegExp(name) });
+async function open() {
+    const r = render(<UserProfileClient userId="nobody" />);
+    await screen.findByRole("tab", { name: "Popular" });
+    return r;
 }
 function activeTab(): string {
     // **`role="tab"` ＋ `aria-selected`**（2026-09-22 に `aria-pressed` から
@@ -52,81 +55,53 @@ beforeEach(() => {
 });
 
 describe("UserProfileClient - タブの横スワイプ（タッチ操作の保証）", () => {
-    it("初期は投稿タブがアクティブ", () => {
-        render(<UserProfileClient userId="nobody" />);
-        expect(activeTab()).toContain("Posts");
+    it("最初は投稿の札", async () => {
+        await open();
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Posts", "Popular"]);
+        expect(activeTab()).toBe("Posts");
     });
 
-    it("選んでいるタブだけが真鍮＋太字＋2px の下線（iOS v2・その人のテーマ色ではない）", () => {
-        render(<UserProfileClient userId="nobody" />);
-        const tabs = screen.getAllByRole("tab");
-        const on = tabs.filter((t) => t.getAttribute("aria-selected") === "true");
-        expect(on).toHaveLength(1);
-        expect(on[0].className.split(/\s+/)).toEqual(expect.arrayContaining(["text-accent", "font-semibold", "shadow-[inset_0_-2px_0_var(--color-accent)]"]));
-        for (const off of tabs.filter((t) => t !== on[0])) expect(off.className.split(/\s+/)).not.toContain("text-accent");
+    it("選んでいる札だけが真鍮の太字。下の真鍮の線が、選んだ札の下へ動く（その人のテーマ色ではない）", async () => {
+        await open();
+        const list = screen.getByRole("tablist");
+        const line = list.querySelector<HTMLElement>("[aria-hidden=true].absolute")!;
+        expect(line.style.width).toBe("50%");
+        expect(line.style.transform).toBe("translateX(0%)");
+        expect(line.firstElementChild!.className).toContain("bg-accent");
+        fireEvent.click(within(list).getByRole("tab", { name: "Popular" }));
+        expect(line.style.transform).toBe("translateX(100%)");
+        const on = screen.getByRole("tab", { selected: true });
+        expect(on.className.split(/\s+/)).toEqual(expect.arrayContaining(["text-accent", "font-semibold"]));
+        expect(screen.getByRole("tab", { selected: false }).className.split(/\s+/)).not.toContain("text-accent");
     });
 
-    it("アバターに回る輪や縁を付けない（写真に重ねないので黒い縁も要らない）", () => {
-        const { container } = render(<UserProfileClient userId="nobody" />);
+    it("カバーが無いとき、アバターに回る輪や縁を付けない", async () => {
+        const { container } = await open();
         const frame = container.querySelector("[data-avatar-frame]") as HTMLElement;
         expect(frame).not.toBeNull();
-        expect(frame.className).not.toMatch(/\bborder-/);
         expect(container.querySelector(".avatar-orbit")).toBeNull();
         const gradients = Array.from(container.querySelectorAll<HTMLElement>("[style]"))
             .filter((el) => /conic-gradient/.test(el.getAttribute("style") ?? ""));
         expect(gradients).toEqual([]);
     });
 
-    it("廃止したタブ（足あと）は存在しない", () => {
-        render(<UserProfileClient userId="nobody" />);
-        expect(screen.queryByRole("tab", { name: /Footprints|足あと/ })).toBeNull();
-    });
-
-    it("人のページは投稿・マップ・旅", () => {
-        render(<UserProfileClient userId="nobody" />);
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Posts", "Map", "Trips"]);
-    });
-
-    it("左スワイプで投稿 → マップ → 旅 と移り、右端では止まる", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("左へ払うと投稿 → 人気、右端では止まる。右へ払うと戻り、左端でも止まる", async () => {
+        await open();
         swipe("left");
-        expect(activeTab()).toContain("Map");
+        expect(activeTab()).toBe("Popular");
         swipe("left");
-        expect(activeTab()).toContain("Trips");
-        swipe("left");
-        expect(activeTab()).toContain("Trips");
-    });
-
-    it("左端で右スワイプしても投稿のまま", () => {
-        render(<UserProfileClient userId="nobody" />);
+        expect(activeTab()).toBe("Popular");
         swipe("right");
-        expect(activeTab()).toContain("Posts");
-    });
-
-    it("マップから右スワイプで投稿に戻る", () => {
-        render(<UserProfileClient userId="nobody" />);
-        fireEvent.click(tabButton("Map"));
+        expect(activeTab()).toBe("Posts");
         swipe("right");
-        expect(activeTab()).toContain("Posts");
+        expect(activeTab()).toBe("Posts");
     });
 
-    it("地図の中で始まる横の操作では札を替えない（地図を動かしている）", () => {
-        const { container } = render(<UserProfileClient userId="nobody" />);
-        const area = screen.getByTestId("tab-swipe-area");
-        const fake = document.createElement("div");
-        fake.className = "photo-map-shell";
-        area.appendChild(fake);
-        fireEvent.pointerDown(fake, { clientX: 240, clientY: 100 });
-        fireEvent.pointerUp(fake, { clientX: 60, clientY: 108 });
-        expect(activeTab()).toContain("Posts");
-        expect(container).toBeTruthy();
-    });
-
-    it("縦方向の動きではタブが変わらない（縦スクロールを奪わない）", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("縦方向の動きでは札が変わらない（縦スクロールを奪わない）", async () => {
+        await open();
         const area = screen.getByTestId("tab-swipe-area");
         fireEvent.pointerDown(area, { clientX: 100, clientY: 60 });
         fireEvent.pointerUp(area, { clientX: 108, clientY: 320 }); // 主に縦移動
-        expect(activeTab()).toContain("Posts");
+        expect(activeTab()).toBe("Posts");
     });
 });

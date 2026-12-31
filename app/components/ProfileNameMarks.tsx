@@ -16,7 +16,7 @@
 import { HIT_44 } from "./chipStyles";
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { XMarkIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import { XMarkIcon, ChevronRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
@@ -53,14 +53,14 @@ export function ProMark({ pro, style = "iris", size = 20, locale }: {
 }
 
 /**
- * その人のメダルの一覧（押したメダルから開く）。**持っているものだけ**（公開プロフィールの `badges`）。
+ * その人のメダルの一覧（押したメダルと、人の頁の「…」から開く）。**持っているものだけ**（公開プロフィールの `badges`）。
  *
  * 2026-10-11 判断: 中身は棚（板 `Shelf.dc.html` の「獲得したメダル」・`MedalShelf`）に**置き換えた**。
  * 縦の一覧と棚を並べると同じものが2つの形で出るだけになる。下の1行は中身の説明
  * （人の進み具合は公開されていない）と、取った日。
  * 自分のページで開いたときだけ、自分の棚（`/user/badges`・進み具合と名前の横の設定）への道を置く
  */
-function MedalListDialog({ badges, ownerName, locale, onClose, restoreRef, manageHref }: {
+export function MedalListDialog({ badges, ownerName, locale, onClose, restoreRef, manageHref }: {
     badges: BadgeMap | undefined;
     ownerName: string;
     locale: Locale;
@@ -143,7 +143,17 @@ export function NameBadge({ badges, displayBadge, ownerName, locale, manageHref 
     const chosen = displayBadge ? badges?.[displayBadge] : undefined;
     // 絵の無いメダル（季節の章で絵がまだ無い年）は名前の横に出さない
     const src = displayBadge && chosen ? badgeImage(displayBadge, chosen.tier, true) : null;
-    if (!displayBadge || !chosen || !src) return null;
+    if (!displayBadge || !chosen || !src) {
+        // 自分の頁で何も飾っていなければ、点線の丸（iOS と同じ）。押すとメダルを選ぶ頁へ。人の頁には何も出さない
+        return manageHref ? (
+            <Link href={manageHref} prefetch={false} data-testid="name-badge-empty"
+                  aria-label={locale === "en" ? "Choose a medal to show by your name" : "名前の横に飾るメダルを選ぶ"}
+                  className={`shrink-0 inline-flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-text-3 text-text-3 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${HIT_44}`}
+                  style={{ touchAction: "manipulation" }}>
+                <PlusIcon aria-hidden="true" className="h-3 w-3" />
+            </Link>
+        ) : null;
+    }
     const { size, margin } = nameBadgeBox(displayBadge);
     const label = badgeLabel(displayBadge, chosen.tier, locale);
     return (
@@ -174,50 +184,6 @@ export function NameBadge({ badges, displayBadge, ownerName, locale, manageHref 
                     onClose={() => setOpen(false)}
                     restoreRef={btnRef}
                     manageHref={manageHref}
-                />,
-                document.body,
-            )}
-        </>
-    );
-}
-
-/**
- * 人のページの「メダル」の入口（名前の横にメダルを選んでいない人にも、持っていれば一覧へ行ける）。
- * 持っていなければ何も描かない。開く一覧は名前の横のメダルと同じ（`MedalListDialog`）
- */
-export function MedalsButton({ badges, ownerName, locale }: {
-    badges?: BadgeMap;
-    ownerName: string;
-    locale: Locale;
-}) {
-    const [open, setOpen] = useState(false);
-    const btnRef = useRef<HTMLButtonElement | null>(null);
-    const n = ownedBadges(badges).length;
-    if (n === 0) return null;
-    return (
-        <>
-            <button
-                ref={btnRef}
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={open}
-                // 2026-10-31 束 1 U9: 人のページの切り替えの札の右端の字のボタン（13・text-3・右に ›・当たり 44）。
-                // 以前は名前の下の中央に「メダル N →」（14・白60%）
-                className="inline-flex items-center justify-end gap-1 text-text-3 hover:text-white transition-colors tabular-nums whitespace-nowrap"
-                style={{ minHeight: 44, minWidth: 44, fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
-                data-testid="medals-button"
-            >
-                {locale === "en" ? `Medals ${n}` : `メダル ${n}`}
-                <ChevronRightIcon aria-hidden="true" style={{ width: 12, height: 12, strokeWidth: 2 }} />
-            </button>
-            {open && typeof document !== "undefined" && createPortal(
-                <MedalListDialog
-                    badges={badges}
-                    ownerName={ownerName}
-                    locale={locale}
-                    onClose={() => setOpen(false)}
-                    restoreRef={btnRef}
                 />,
                 document.body,
             )}

@@ -21,12 +21,11 @@ import UserAvatar from "../../components/UserAvatar";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { toastFailed } from "../../../lib/utils/failedToast";
 import { BTN_FILL } from "../../components/buttonStyles";
-import { tripName } from "../TripShelf";
 import { shortPlace } from "../../../lib/utils/editorialLayout";
 import PHOTOS_JSON from "../../data/photos.json";
 import {
     coverOf, dateRange, daysLabel, daysOf, distanceText, findTrip, monthDay, placeCount, profileTripPhotos,
-    routeStops, sampledStops, shareText, shelfTrips, tripDays, tripDistanceKm, type RouteStop, type Trip, type TripPhoto,
+    routeStops, sampledStops, shareText, shelfTrips, tripDays, tripDistanceKm, tripTitle, type RouteStop, type Trip, type TripPhoto,
 } from "../../../lib/utils/tripBook";
 import SpacedParts from "@/app/components/SpacedParts";
 
@@ -170,7 +169,7 @@ function Book({ trip, isJa, userId, ownerName, profileHref, showToast, canShare,
     top: React.ReactNode;
 }) {
     const cover = coverOf(trip);
-    const title = tripName(trip, isJa);
+    const title = tripTitle(trip, isJa, display);
     const distance = tripDistanceKm(trip.photos);
     const stops = sampledStops(routeStops(trip));
     const days = daysOf(trip);
