@@ -10,6 +10,7 @@ import type { Photo } from "@/lib/data/photos";
 import { getLocalized } from "@/lib/data/photos";
 import { log } from "../../../lib/utils/log";
 import { ListRetry, ListSpinner, PageSpinner } from "../../components/MemberPageParts";
+import { isDaily } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "@/lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
@@ -39,7 +40,7 @@ export default function DraftsPage() {
         setLoadError(false);
         try {
             const { userFetch } = await import("../../../lib/utils/api");
-            const res = await userFetch("/user/photos");
+            const res = await userFetch("/user/photos?kind=all");
             if (res.ok) {
                 // 読めない行は落とす（1件の巻き添えで下書きが全部消えないように）
                 const all = usablePhotoRows<Photo>(await res.json(), "GET /user/photos");
@@ -161,7 +162,7 @@ export default function DraftsPage() {
                                     </div>
                                     <div className="p-2">
                                         <p className="text-xs text-white/80 truncate">
-                                            {title || (isJa ? "無題" : "Untitled")}
+                                            {title || (isDaily(p) ? (isJa ? "日常" : "Daily") : (isJa ? "無題" : "Untitled"))}
                                         </p>
                                         {(p.location || dateText) && (
                                             <p className="text-[12px] text-white/50 truncate">

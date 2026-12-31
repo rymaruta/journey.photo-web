@@ -77,7 +77,7 @@ beforeEach(() => {
             return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: "https://cdn/x.jpg", key: KEY }) });
         }
         if (url === "/upload/discard") return Promise.resolve({ ok: true, json: async () => ({}) });
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         return Promise.resolve({ ok: true, json: async () => ({ id: "p1" }) });
     });
     mockReadSharedPayload.mockResolvedValue({

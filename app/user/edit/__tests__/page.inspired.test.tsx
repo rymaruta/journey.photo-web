@@ -27,7 +27,7 @@ const base = { id: "p1", src: "https://cdn/p1.jpg", title: "夕焼け", publishe
 
 function mount(extra: Record<string, unknown>) {
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [{ ...base, ...extra }] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [{ ...base, ...extra }] });
         return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
     });
     render(<EditPage />);

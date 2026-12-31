@@ -38,7 +38,7 @@ const base = {
 
 function mount(description: unknown, title?: unknown) {
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [{ ...base, description, ...(title === undefined ? {} : { title }) }] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [{ ...base, description, ...(title === undefined ? {} : { title }) }] });
         return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
     });
     render(<EditPage />);
