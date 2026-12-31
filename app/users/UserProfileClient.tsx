@@ -7,6 +7,7 @@ import Thumb from "../components/Thumb";
 import { PhotoZoomSource } from "../components/PhotoZoom";
 import Link from "next/link";
 import { ChevronLeftIcon, EllipsisHorizontalIcon, GlobeAltIcon, EyeSlashIcon, LinkIcon, PencilSquareIcon, PlusIcon, PhotoIcon as PhotoStackIcon, ChatBubbleOvalLeftIcon, MusicalNoteIcon, ChevronDownIcon, QrCodeIcon, NoSymbolIcon, TrashIcon } from "@heroicons/react/24/outline";
+import { arrangedForProfile } from "../../lib/utils/photoOrder";
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
 import { swipeDirection, stepInList } from "../../lib/utils/swipe";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
@@ -851,15 +852,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         );
     }, [userProfile?.pinnedPhotoIds, saveProfilePatch, locale]);
 
-    // 投稿タブの表示順: ピン留めが先頭
-    const orderedPhotos = useMemo(() => {
-        if (pinnedPhotoIds.length === 0) return visiblePhotos;
-        const pinned = pinnedPhotoIds
-            .map((id) => visiblePhotos.find((p) => p.id === id))
-            .filter((p): p is Photo => !!p);
-        const rest = visiblePhotos.filter((p) => !pinnedPhotoIds.includes(p.id));
-        return [...pinned, ...rest];
-    }, [visiblePhotos, pinnedPhotoIds]);
+    // 投稿タブの表示順: ピン留めが先頭、続いて本人が並べた順
+    const orderedPhotos = useMemo(() => arrangedForProfile(visiblePhotos, pinnedPhotoIds), [visiblePhotos, pinnedPhotoIds]);
 
     // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
     // **距離と線は同じ写真・同じ順**（`routeCoordinates`・`compareOldest`）。日時を読めない写真は入れない。
