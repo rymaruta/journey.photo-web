@@ -1,9 +1,8 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { searchSeasonCards, searchSeasonOrder } from "../searchSeasons";
 import { HOME_PLACE_TILES } from "../homePlaceTiles";
-import { MAP_FILTER_KEY } from "../../utils/mapFilter";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
@@ -27,10 +26,5 @@ describe("「季節で探す」の札", () => {
             expect(c.credit.sourceUrl).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
             expect(HOME_PLACE_TILES.map((t) => t.spot)).not.toContain(c.spot);
         }
-    });
-
-    it("地図へ語を渡す鍵は、地図の頁の鍵と同じ", () => {
-        const map = readFileSync(path.join(ROOT, "app/map/MapPageClient.tsx"), "utf8");
-        expect(map.includes(`"${MAP_FILTER_KEY}"`) || /import \{[^}]*MAP_FILTER_KEY[^}]*\}/.test(map)).toBe(true);
     });
 });

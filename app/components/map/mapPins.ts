@@ -100,16 +100,24 @@ const SPOT_PHOTO_PX = 40;
 /**
  * 観光スポットのピンの中身（iOS の `SpotMapMarker`）。写真のある所は写真の丸 40 に真鍮の縁、無い所と読めなかった所は
  * 真鍮の丸 32 にカメラの印。みんなの写真のピン（白い縁の四角）とは、丸と縁の色で見分ける。
- * 画像は小さい版だけを、見えてから読む（ピンは束になっていない近くの分しか立てない）
+ * ここではカメラの印だけを作り、写真は `showSpotPhoto` が入れる
  */
-export function spotPinBody(spot: Pick<SpotPin, "slug" | "thumb">): HTMLElement {
+export function spotPinBody(): HTMLElement {
     const el = document.createElement("span");
     el.className = "spot-map-pin";
-    const camera = () => el.insertAdjacentHTML("beforeend", SPOT_CAMERA_SVG);
-    if (!spot.thumb) {
-        camera();
-        return el;
-    }
+    el.insertAdjacentHTML("beforeend", SPOT_CAMERA_SVG);
+    return el;
+}
+
+/**
+ * 観光スポットのピンに写真（小さい版）を入れる。**見えている範囲に入ったピンにだけ呼ぶ**——印は画面の外にも立てるので、
+ * 全部で読むと地図を止めるたびに見えていない写真まで取りに行く。`loading="lazy"` は画面の近くも読むので当てにしない。
+ * 1つのピンで1回だけ（読めなかった写真を、描き直すたびに取り直さない）
+ */
+export function showSpotPhoto(el: HTMLElement, spot: Pick<SpotPin, "slug" | "thumb">): void {
+    if (!spot.thumb || el.dataset.photo) return;
+    el.dataset.photo = "1";
+    el.replaceChildren();
     el.classList.add("has-photo");
     const img = document.createElement("img");
     img.className = "spot-map-pin__img";
@@ -119,10 +127,9 @@ export function spotPinBody(spot: Pick<SpotPin, "slug" | "thumb">): HTMLElement 
     img.width = SPOT_PHOTO_PX;
     img.height = SPOT_PHOTO_PX;
     img.draggable = false;
-    img.addEventListener("error", () => { img.remove(); el.classList.remove("has-photo"); camera(); }, { once: true });
+    img.addEventListener("error", () => { img.remove(); el.classList.remove("has-photo"); el.insertAdjacentHTML("beforeend", SPOT_CAMERA_SVG); }, { once: true });
     img.src = spotRowThumbPath(spot.slug);
     el.appendChild(img);
-    return el;
 }
 
 /** 観光スポットの束の中身（白地に真鍮の縁、墨の数字） */

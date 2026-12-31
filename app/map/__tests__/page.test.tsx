@@ -27,6 +27,8 @@ const mapProps = vi.hoisted(() => ({
     viewport: null as null | ((v: unknown) => void),
     areaActive: false,
     areaLabel: "",
+    /** 地図を作れなかったことにする口 */
+    failedChange: null as null | ((failed: boolean) => void),
     sheetOpen: false,
     spotSlugs: [] as string[],
     /** 地図に渡したスポットの配列そのもの（同じ配列か＝描き直さないかを見る） */
@@ -38,12 +40,12 @@ vi.mock("../../components/PhotoMap", async (importOriginal) => {
     const real = await importOriginal<typeof import("../../components/PhotoMap")>();
     return {
         ...real,
-        default: ({ photos, onSelect, onSearchArea, areaActive, sheetOpen, spots, onSelectSpot, selectedSpotSlug, onLocated, areaLabel, bottomAction, onViewportChange }: {
+        default: ({ photos, onSelect, onSearchArea, areaActive, sheetOpen, spots, onSelectSpot, selectedSpotSlug, onLocated, areaLabel, bottomAction, onViewportChange, onFailedChange }: {
             photos: readonly Photo[]; onSelect?: (s: unknown) => void;
             onSearchArea?: (b: unknown) => void; areaActive?: boolean; sheetOpen?: boolean;
             spots?: readonly { slug: string }[]; onSelectSpot?: (slug: string) => void;
             selectedSpotSlug?: string | null; onLocated?: () => void;
-            areaLabel?: string; bottomAction?: React.ReactNode; onViewportChange?: (v: unknown) => void;
+            areaLabel?: string; bottomAction?: React.ReactNode; onViewportChange?: (v: unknown) => void; onFailedChange?: (failed: boolean) => void;
         }) => {
             mapProps.last = { ids: photos.map((p) => p.id) };
             // ピンを押したことにする口（本物の地図は jsdom で描けない）
@@ -53,6 +55,7 @@ vi.mock("../../components/PhotoMap", async (importOriginal) => {
             mapProps.areaActive = !!areaActive;
             mapProps.areaLabel = areaLabel ?? "";
             mapProps.viewport = onViewportChange ?? null;
+            mapProps.failedChange = onFailedChange ?? null;
             mapProps.sheetOpen = !!sheetOpen;
             mapProps.spotSlugs = (spots ?? []).map((sp) => sp.slug);
             mapProps.spotsArray = spots;
@@ -375,6 +378,38 @@ describe("/map", () => {
             expect(screen.getByTestId("photo-map")).toBeInTheDocument();
         });
 
+        it("まだ届いていない物と読めなかった物の数は、カプセルでも言わない", async () => {
+            const TOKYO = { south: 35, west: 139, north: 36, east: 140 };
+            ledger.pins = [{ slug: "t", name: "東京の所", region: "", lat: 35.6, lng: 139.7 }, { slug: "o", name: "大阪の所", region: "", lat: 34.7, lng: 135.5 }];
+            photosState.current = spread;
+            pinsState.failed = true;
+            const { rerender } = render(<MapPage />);
+            act(() => { mapProps.searchArea?.(TOKYO); });
+            expect(mapProps.areaLabel).toBe("この範囲の写真1枚");
+            photosState.current = [];
+            photosState.loaded = false;
+            rerender(<MapPage />);
+            expect(mapProps.areaLabel).toBe("この範囲だけを表示");
+            pinsState.failed = false;
+            rerender(<MapPage />);
+            expect(mapProps.areaLabel).toBe("この範囲の観光スポット1か所");
+            photosState.current = spread;
+            photosState.loaded = true;
+            rerender(<MapPage />);
+            expect(mapProps.areaLabel).toBe("この範囲の写真1枚 1か所");
+        });
+
+        it("地図を作れなかったら、PC でも左の列で範囲を外せる（カプセルが出ないため）", () => {
+            photosState.current = spread;
+            render(<MapPage />);
+            act(() => { mapProps.searchArea?.({ south: 35, west: 139, north: 36, east: 140 }); });
+            expect(screen.queryByTestId("map-area-note")).toBeNull();
+            act(() => { mapProps.failedChange?.(true); });
+            expect(screen.getByTestId("map-area-note").className.split(" ")).not.toContain("lg:hidden");
+            fireEvent.click(screen.getByTestId("map-area-clear"));
+            expect(mapProps.last?.ids).toEqual(["near", "far"]);
+        });
+
         it("断りの「範囲を外す」で外す", () => {
             photosState.current = spread;
             render(<MapPage />);
@@ -620,6 +655,18 @@ describe("スマホの地図の形", () => {
         expect(screen.queryByTestId("map-pin-card")).toBeNull();
     });
 
+    it("リストの並びの字は、見えている範囲の外が近くても合う（範囲の中が先）", async () => {
+        ledger.pins = [
+            { slug: "side", name: "横に外れた所", region: "", lat: 35.0, lng: 135.06 },
+            { slug: "up", name: "上の端の所", region: "", lat: 35.08, lng: 135.0 },
+        ];
+        render(<MapPage />);
+        act(() => { mapProps.viewport?.({ center: { lat: 35, lng: 135 }, bounds: { south: 34.91, west: 134.95, north: 35.09, east: 135.05 } }); });
+        await act(async () => { fireEvent.click(screen.getByTestId("map-view-list")); });
+        expect(screen.getAllByTestId("map-spot-row").map((r) => r.getAttribute("href"))).toEqual(["/spots/up", "/spots/side"]);
+        expect(screen.getByTestId("map-spot-order").textContent).toContain("見えている範囲を先に");
+    });
+
     it("リストの観光スポットは、地図の中心からの距離と旗を出す。引くのはリストを開いてから1回だけ", async () => {
         photosState.current = [base("a", here)];
         ledger.pins = [
@@ -631,7 +678,7 @@ describe("スマホの地図の形", () => {
         expect(screen.getByTestId("map-spot-order").textContent).toBe("");
         act(() => { mapProps.viewport?.({ center: { lat: 35.42, lng: 138.88 }, bounds: { south: 35, west: 138, north: 36, east: 139 } }); });
         await act(async () => { fireEvent.click(screen.getByTestId("map-view-list")); });
-        expect(screen.getByTestId("map-spot-order").textContent).toBe("地図の中心から近い順");
+        expect(screen.getByTestId("map-spot-order").textContent).toBe("見えている範囲を先に、中心から近い順");
         const rows = screen.getAllByTestId("map-spot-row");
         expect(rows[0].textContent).toContain("近い所");
         expect(rows[0].textContent).toContain("約1.1km");

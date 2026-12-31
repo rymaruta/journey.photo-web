@@ -12,7 +12,7 @@ import MapControls from "./MapControls";
 import MapPhotoList from "./MapPhotoList";
 import { collectionPath, slugify } from "../../lib/utils/collections";
 import {
-    filterMapPhotos, filterMapSpots, mapCategories, parseMapFilterState, photosInBounds, sortByViewport,
+    MAP_FILTER_KEY, filterMapPhotos, filterMapSpots, mapCategories, parseMapFilterState, photosInBounds, sortByViewport,
     type MapBounds, type MapFilterState, type MapViewport,
 } from "../../lib/utils/mapFilter";
 import { useReturnState } from "../../lib/hooks/useReturnState";
@@ -32,9 +32,6 @@ import { ListBulletIcon, MagnifyingGlassIcon, MapIcon, PhotoIcon } from "@heroic
 
 // 地図の部品は、画面の用意を待たずに読み始める（この頁は必ず地図を出す。鍵は地図を作るときに取る＝表示の回数は増えない）
 if (typeof window !== "undefined") import("../../lib/map/createMapEngine").then((m) => m.engineDeps.warmUp()).catch(() => undefined);
-
-/** 選んでいるものの控えの鍵（同じタブの中だけ・`useReturnState`） */
-const MAP_FILTER_KEY = "photo-map:filter";
 
 /** 印が届くまで地図に渡す空の配列（毎回新しい配列を渡すと、描くたびに印を作り直す） */
 const NO_PINS: readonly SpotPin[] = [];
@@ -103,6 +100,9 @@ export default function MapPageClient({ firstSpots, total: totalAtBuild }: {
     const wide = useIsWide();
     const [mapReady, setMapReady] = useState(true);
     if (!mapReady && (view === "map" || wide)) setMapReady(true);
+
+    /** 地図を作れなかった（範囲を外すカプセルも出ないので、左の列の帯が代わる） */
+    const [mapFailed, setMapFailed] = useState(false);
 
     /** 地図とリストを替える（スマホだけ）。押したボタンは消えるので、替わりに出たボタンへフォーカスを移す */
     const switchRef = useRef<HTMLButtonElement>(null);
@@ -309,9 +309,14 @@ export default function MapPageClient({ firstSpots, total: totalAtBuild }: {
     /** 絞った結果が1つも無い（スマホの地図では、地図の上で言って1回で外せるようにする） */
     const noneLeft = filtering && !pinsPending && !spotIndexPending && !photosPending && shownSpots.length === 0 && filtered.length === 0;
     const trouble = photosFailed || pinsFailed;
-    const areaLabel = en
-        ? [`${num(filtered.length)} photo${filtered.length === 1 ? "" : "s"}`, hasSpots && `${num(shownSpots.length)} place${shownSpots.length === 1 ? "" : "s"}`].filter(Boolean).join(", ") + " here"
-        : `この範囲の写真${num(filtered.length)}枚${hasSpots ? ` ${num(shownSpots.length)}か所` : ""}`;
+    // 範囲のカプセルの字。まだ届いていない物と読めなかった物の数は言わない
+    const areaParts = [
+        !photosPending && (en ? `${num(filtered.length)} photo${filtered.length === 1 ? "" : "s"}` : `写真${num(filtered.length)}枚`),
+        hasSpots && !pinsPending && !spotIndexPending
+            && (en ? `${num(shownSpots.length)} place${shownSpots.length === 1 ? "" : "s"}` : `${photosPending ? "観光スポット" : ""}${num(shownSpots.length)}か所`),
+    ].filter(Boolean);
+    const areaLabel = areaParts.length === 0 ? (en ? "Showing this area" : "この範囲だけを表示")
+        : en ? `${areaParts.join(", ")} here` : `この範囲の${areaParts.join(" ")}`;
 
     // 地図にも一覧にも出せる物が無い（写真が読めなかった、位置の分かる写真がまだ無い）。地図は作らない
     if (nothing && (loaded || failed)) {
@@ -375,9 +380,9 @@ export default function MapPageClient({ firstSpots, total: totalAtBuild }: {
                                 </button>
                             )}
                     </div>
-                    {/* 範囲が効いているあいだは、地図の下のカプセルが数と × を出す。地図の見えないスマホのリストだけ、ここで言う */}
-                    {area && view === "list" && (
-                        <div className="mt-3 lg:hidden flex items-center justify-between gap-3 min-h-[44px] rounded-xl bg-surface-2 pl-3.5 pr-1.5 ring-1 ring-inset ring-line text-white"
+                    {/* 範囲が効いているあいだは、地図の下のカプセルが数と × を出す。地図の見えないスマホのリストと、地図を作れなかったときは、ここで言う */}
+                    {area && (view === "list" || mapFailed) && (
+                        <div className={`mt-3 ${mapFailed ? "lg:order-3" : "lg:hidden"} flex items-center justify-between gap-3 min-h-[44px] rounded-xl bg-surface-2 pl-3.5 pr-1.5 ring-1 ring-inset ring-line text-white`}
                              style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="map-area-note">
                             <span>{en ? "Showing only this area" : "この範囲だけを表示しています"}</span>
                             <button type="button" onClick={() => setArea(null)}
@@ -424,7 +429,7 @@ export default function MapPageClient({ firstSpots, total: totalAtBuild }: {
                                 <>
                                     {/* 並びの決まり（`sortByViewport`）。地図の見ている所が分かるまでは台帳の順なので言わず、場所だけ取る */}
                                     <p className="m-0 mt-2 min-h-[18px] text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }} data-testid="map-spot-order">
-                                        {viewport && (en ? "Nearest to the center of the map" : "地図の中心から近い順")}
+                                        {viewport && (en ? "Places in view first, nearest to the center" : "見えている範囲を先に、中心から近い順")}
                                     </p>
                                     <MapSpotList spots={listSpots} pageKey={shownSpots} locale={locale} from={viewport?.center} saved={listShown ? wishes : undefined} />
                                 </>
@@ -485,6 +490,7 @@ export default function MapPageClient({ firstSpots, total: totalAtBuild }: {
                         selectedSpotSlug={spotSheet?.slug ?? null}
                         onViewportChange={setViewport}
                         onLocated={onLocated}
+                        onFailedChange={setMapFailed}
                         bleed
                         className={MAP_HEIGHT}
                     />

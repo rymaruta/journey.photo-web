@@ -20,11 +20,12 @@ vi.mock("../../../../lib/hooks/useSavedSpots", () => ({ useSavedSpots: () => sav
 type MapProps = {
     spots: { slug: string }[]; photos: { id: string }[]; selectedSpotSlug: string | null;
     onSelectSpot: (slug: string) => void; onSelect: (s: unknown) => void; onLocated: (at: { lat: number; lng: number }) => void;
+    onFailedChange: (failed: boolean) => void; failedExtra?: React.ReactNode;
 };
 // 地図本体は jsdom で描けない。渡された値だけ見る
 const mapProps = vi.hoisted(() => ({ last: null as null | MapProps }));
 vi.mock("../../../components/PhotoMap", () => ({
-    default: (p: MapProps) => { mapProps.last = p; return <div data-testid="photo-map" />; },
+    default: (p: MapProps) => { mapProps.last = p; return <div data-testid="photo-map">{p.failedExtra}</div>; },
     photosWithCoords: (ps: Photo[]) => ps.filter((p) => (p as unknown as { lat?: number }).lat !== undefined).map((p) => ({ ...p, coords: { lat: 1, lng: 1 } })),
 }));
 vi.mock("../../../map/MapPhotoSheet", () => ({ default: () => null }));
@@ -113,6 +114,26 @@ describe("行きたい場所の地図", () => {
         expect(within(sheet).getByRole("link", { name: "名前どこか" })).toBeInTheDocument();
         fireEvent.click(within(sheet).getByRole("button", { name: "閉じる" }));
         expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("地図を作れなかったら札を出さない（「もう一度読み込む」を隠さない）。置けない場所は失敗の箱から開ける", () => {
+        saved.slugs = ["SPOT-a", "どこか"];
+        show([pin("a")]);
+        expect(screen.getByTestId("saved-pin-card")).toBeInTheDocument();
+        act(() => mapProps.last!.onFailedChange(true));
+        expect(screen.queryByTestId("saved-pin-card")).toBeNull();
+        expect(screen.queryByText("ピンを押すと、その場所を開けます")).toBeNull();
+        fireEvent.click(within(screen.getByTestId("photo-map")).getByTestId("saved-map-unplaced"));
+        expect(screen.getByRole("dialog", { name: "地図に置けない場所" })).toBeInTheDocument();
+        act(() => mapProps.last!.onFailedChange(false));
+        expect(screen.getByTestId("saved-pin-card")).toBeInTheDocument();
+    });
+
+    it("横向きの低い画面では、札は左上の小さい形（地図と操作のボタンを覆わない）", () => {
+        saved.slugs = ["SPOT-a"];
+        show([pin("a")]);
+        const low = "[@media(max-height:500px)_and_(orientation:landscape)]:";
+        expect(screen.getByTestId("saved-pin-card").className.split(" ")).toEqual(expect.arrayContaining([`${low}top-3`, `${low}bottom-auto`, `${low}w-[42%]`, `${low}right-auto`]));
     });
 
     it("1か所も入れていない人には、探す一手を出す", () => {

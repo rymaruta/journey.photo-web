@@ -124,6 +124,8 @@ export default function SavedSpotsMapClient() {
     /** 「現在地」を押した人にだけ、札で距離を言う。この画面の中だけで使い、どこにも控えない */
     const [here, setHere] = React.useState<{ lat: number; lng: number } | null>(null);
     const wide = useIsWide();
+    /** 地図を作れなかった。押すピンが無いので札は出さず、「もう一度読み込む」を隠さない */
+    const [mapFailed, setMapFailed] = React.useState(false);
 
     const [selection, setSelection] = React.useState<{ ids: string[]; index: number } | null>(null);
     const [spotSlug, setSpotSlug] = React.useState<string | null>(null);
@@ -245,6 +247,8 @@ export default function SavedSpotsMapClient() {
                         selectedId={photo?.id ?? null}
                         // スマホの札は低く、いつも出ているので、操作のボタンは動かさない
                         keepControls
+                        onFailedChange={setMapFailed}
+                        failedExtra={!wide && unplaced.length > 0 && <UnplacedButton n={unplaced.length} onClick={() => setListOpen(true)} en={en} />}
                         onLocated={setHere}
                         sheetOpen={!!photo || !!spotSheet}
                         spots={pins}
@@ -254,7 +258,7 @@ export default function SavedSpotsMapClient() {
                         bleed
                         className={MAP_HEIGHT}
                     />
-                    <SavedPinCard pick={pick} unplaced={unplaced.length} onShowUnplaced={() => setListOpen(true)} onClear={clear} en={en} />
+                    {!mapFailed && <SavedPinCard pick={pick} unplaced={unplaced.length} onShowUnplaced={() => setListOpen(true)} onClear={clear} en={en} />}
                 </div>
                 {listOpen && (
                     <SheetFrame labelledBy="saved-unplaced-title" onClose={() => setListOpen(false)} testId="saved-map-unplaced-sheet">

@@ -191,6 +191,19 @@ describe("予備の地図に戻る", () => {
         expect(state.created).toBe(2);
     });
 
+    it("失敗は親へ知らせ、直ったら取り消す。失敗の箱は下のタブを避け、頁の物を下に置く", async () => {
+        state.failNext = true;
+        const onFailedChange = vi.fn();
+        render(<PhotoMap photos={[photo("a")]} locale="ja" bleed onFailedChange={onFailedChange} failedExtra={<button type="button">置けない場所</button>} />);
+        const alert = await screen.findByTestId("map-failed");
+        expect(onFailedChange).toHaveBeenLastCalledWith(true);
+        expect(alert.contains(screen.getByRole("button", { name: "置けない場所" }))).toBe(true);
+        expect(alert.firstElementChild!.className).toContain("var(--bottom-bar-h");
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
+        await ready();
+        expect(onFailedChange).toHaveBeenLastCalledWith(false);
+    });
+
     it("作っている間は「地図を読み込んでいます」と言う（枠の大きさは変えない）", async () => {
         render(<PhotoMap photos={[photo("a")]} locale="ja" />);
         expect(screen.getByTestId("map-loading").textContent).toBe("地図を読み込んでいます");
@@ -359,7 +372,30 @@ describe("操作のボタン", () => {
         // 札が開くと横並び。下の札が低い頁（`keepControls`）では動かさない
         expect(screen.getByTestId("map-controls-stack").className).toContain("flex-row-reverse");
         rerender(<PhotoMap photos={[photo("a")]} locale="ja" {...props} sheetOpen keepControls />);
-        expect(screen.getByTestId("map-controls-stack").className).not.toContain("flex-row-reverse");
+        const stack = screen.getByTestId("map-controls-stack").className.split(" ");
+        expect(stack).not.toContain("flex-row-reverse");
+        // 横向きの低い画面だけは、この頁でも横並び（縦積みだと「−」が下のタブに入る）
+        expect(stack).toContain("max-lg:[@media(max-height:500px)_and_(orientation:landscape)]:flex-row-reverse");
+    });
+
+    it("いつも出ている札は、選ぶ前から大きさを見張り、伸びたら地図の下の余白を測り直す", async () => {
+        const watched: { el: Element; cb: () => void; box?: string }[] = [];
+        vi.stubGlobal("ResizeObserver", class {
+            constructor(private cb: () => void) {}
+            observe(el: Element, o?: { box?: string }) { watched.push({ el, cb: this.cb, box: o?.box }); }
+            unobserve() {} disconnect() {}
+        });
+        try {
+            render(<><PhotoMap photos={[photo("a")]} locale="ja" keepControls bleed /><div className="map-sheet" data-testid="card" /></>);
+            await ready();
+            const w = watched.find((x) => x.el === screen.getByTestId("card"));
+            expect(w, "札を見張っていない").toBeTruthy();
+            // 再生バーのぶんは余白だけが増える
+            expect(w!.box).toBe("border-box");
+            const set = vi.spyOn(engine(), "setBottomInset");
+            act(() => w!.cb());
+            expect(set).toHaveBeenCalled();
+        } finally { vi.unstubAllGlobals(); }
     });
 
     it("＋・− を押したのも「動かした」に数える", async () => {
@@ -459,7 +495,7 @@ describe("公式の観光スポットのピン", () => {
         expect(onSelectSpot).toHaveBeenCalledWith("takaya-jinja");
     });
 
-    it("写真のある所は写真の丸（小さい版を見えてから）。読めなければカメラへ。選んでも読み直さない", async () => {
+    it("写真のある所は写真の丸（小さい版）。読めなければカメラへ。選んでも読み直さない", async () => {
         const spots = [{ ...SPOT, thumb: true as const }];
         const { rerender } = await draw([], { spots });
         const pin = () => byLabel(label)!.el.querySelector(".spot-map-pin")!;
@@ -475,6 +511,33 @@ describe("公式の観光スポットのピン", () => {
         expect(pin().querySelector("img")).toBeNull();
         expect(pin().classList.contains("has-photo")).toBe(false);
         expect(pin().querySelector("svg.spot-map-pin__icon")).toBeTruthy();
+    });
+
+    it("写真を読むのは見えている範囲のピンだけ。外のピンは真鍮の丸で待ち、入ったら同じ要素に写真が入る", async () => {
+        const far = { ...SPOT, slug: "beside", name: "となりの場所", lng: 133.9, thumb: true as const };
+        await draw([], { spots: [{ ...SPOT, thumb: true as const }, far] });
+        // 新しく開いて寄った形にする（最初の広い見え方で読んだ分を持ち越さない）
+        const at = (west: number, east: number) => {
+            engine().view = { lat: 34.1, lng: (west + east) / 2, zoom: 12 };
+            state.bounds = { south: 34.0, west, north: 34.2, east };
+            act(() => engine().opts.events.onMoveEnd());
+        };
+        at(140, 140.4);
+        at(133.4, 133.8);
+        const beside = () => byLabel("となりの場所（観光スポット）")!.el;
+        expect(byLabel(label)!.el.querySelector("img")).toBeTruthy();
+        const waiting = beside();
+        expect(waiting.querySelector("img"), "見えていないピンの写真を読んでいる").toBeNull();
+        expect(waiting.querySelector("svg.spot-map-pin__icon")).toBeTruthy();
+        at(133.6, 134.0);
+        expect(beside()).toBe(waiting);
+        expect(waiting.querySelector("img")!.getAttribute("src")).toBe("/images/spots/thumb/beside.jpg");
+        expect(waiting.querySelector("svg")).toBeNull();
+        // 読めなかった写真は、描き直すたびに取り直さない
+        fireEvent.error(waiting.querySelector("img")!);
+        at(133.61, 134.01);
+        expect(beside().querySelector("img")).toBeNull();
+        expect(beside().querySelector("svg.spot-map-pin__icon")).toBeTruthy();
     });
 
     it("写真の無い所は、真鍮の丸にカメラの印だけ", async () => {
