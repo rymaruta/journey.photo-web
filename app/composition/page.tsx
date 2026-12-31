@@ -9,7 +9,7 @@ import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_ROW, CHIP_SIZE } from "../components/
 import { CollectionCrumbs } from "../components/CollectionHead";
 import SectionHead from "../components/SectionHead";
 import { SPOT_H1, SPOT_MAIN } from "../components/spotListShape";
-import { BASIC_COUNT, GUIDES, GuideLines, VARIANTS, type GuideId } from "./guides";
+import { BASIC_COUNT, GUIDES, GuideLines, GuideThumb, VARIANTS, type GuideId } from "./guides";
 
 const HOME = [{ href: ROUTES.HOME, name: "ホーム", nameEn: "Home" }];
 const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
@@ -174,40 +174,36 @@ export default function CompositionGuidePage() {
                     <section aria-labelledby="composition-basic">
                         <SectionHead id="composition-basic" eyebrow={en ? "CHOOSE A COMPOSITION" : "構図を選ぶ"} title={<Counted title={en ? "Basic compositions" : "基本の構図"} count={BASIC_COUNT} en={en} />} />
                         <p className="m-0 -mt-1 mb-2 text-sm text-text-2 lg:hidden">{kinds}{en ? " Tap one to change the lines on the preview above." : "選ぶと、上の見本のガイド線が替わります。"}</p>
-                        <ul className="m-0 list-none border-t border-line p-0 lg:grid lg:grid-cols-2 lg:gap-x-10">
-                            {GUIDES.slice(0, BASIC_COUNT).map((g) => (
-                                <li key={g.id} className="border-b border-line">
-                                    <button type="button" onClick={() => choose(g.id)} aria-pressed={active === g.id} className={`flex min-h-14 w-full items-center gap-3 py-2 text-left ${FOCUS}`}>
-                                        <span className="min-w-0 flex-1">
-                                            <strong className={`block text-base font-semibold ${active === g.id ? "text-accent" : "text-white"}`}>{en ? g.en : g.ja}</strong>
-                                            <span className="mt-0.5 block text-xs text-text-3">{en ? g.sceneEn : g.sceneJa}</span>
-                                        </span>
-                                        {active === g.id && <CheckIcon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-accent" />}
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <GuideRows guides={GUIDES.slice(0, BASIC_COUNT)} active={active} onChoose={choose} en={en} />
                     </section>
 
                     <section aria-labelledby="composition-more" className="mt-12 lg:mt-16">
                         <SectionHead id="composition-more" eyebrow={en ? "SHAPES AND RATIOS" : "形と比率"} title={<Counted title={en ? "More guide lines" : "そのほかのガイド線"} count={GUIDES.length - BASIC_COUNT} en={en} />} />
-                        <ul className="m-0 grid list-none grid-cols-2 gap-2 p-0 lg:grid-cols-3">
-                            {GUIDES.slice(BASIC_COUNT).map((g) => (
-                                <li key={g.id} className="flex">
-                                    <button type="button" onClick={() => choose(g.id)} aria-pressed={active === g.id}
-                                            className={`flex min-h-12 w-full min-w-0 flex-col justify-center rounded-xl bg-surface px-3.5 py-2 text-left ring-1 ring-inset transition-colors ${active === g.id ? "ring-accent" : "ring-line hover:bg-surface-2"} ${FOCUS}`}>
-                                        <span className="block w-full">
-                                            <strong className={`block text-sm font-semibold wrap-anywhere [word-break:keep-all] ${active === g.id ? "text-accent" : "text-white"}`}>{en ? g.en : g.id === "dynamicSymmetry" ? <>ダイナミック<wbr />シンメトリー</> : g.ja}</strong>
-                                            <span className="mt-0.5 block text-xs text-text-3 wrap-anywhere [word-break:keep-all]">{en ? g.sceneEn : g.sceneJa}</span>
-                                        </span>
-                                    </button>
-                                </li>
-                            ))}
-                        </ul>
+                        <GuideRows guides={GUIDES.slice(BASIC_COUNT)} active={active} onChoose={choose} en={en} />
                     </section>
                 </div>
             </div>
         </main>
+    );
+}
+
+/** 構図の一覧（iOS と同じ行: 左に小さな図、右に名前と向いている場面。高さ 64 以上・下に線） */
+function GuideRows({ guides, active, onChoose, en }: { guides: ReadonlyArray<(typeof GUIDES)[number]>; active: GuideId; onChoose: (id: GuideId) => void; en: boolean }) {
+    return (
+        <ul className="m-0 list-none border-t border-line p-0 lg:grid lg:grid-cols-2 lg:gap-x-10">
+            {guides.map((g) => (
+                <li key={g.id} className="border-b border-line">
+                    <button type="button" onClick={() => onChoose(g.id)} aria-pressed={active === g.id} className={`flex min-h-16 w-full items-center gap-3.5 py-2 text-left ${FOCUS}`}>
+                        <GuideThumb id={g.id} />
+                        <span className="min-w-0 flex-1">
+                            <strong className={`block text-base font-semibold ${active === g.id ? "text-accent" : "text-white"}`}>{en ? g.en : g.ja}</strong>
+                            <span className="mt-0.5 block text-sm text-text-2">{en ? g.sceneEn : g.sceneJa}</span>
+                        </span>
+                        {active === g.id && <CheckIcon aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-accent" />}
+                    </button>
+                </li>
+            ))}
+        </ul>
     );
 }
 
