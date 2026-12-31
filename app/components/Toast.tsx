@@ -8,7 +8,10 @@ import { XMarkIcon, CheckCircleIcon, ExclamationCircleIcon, InformationCircleIco
 import Link from "next/link";
 import { SIGN_IN_ASK_SIGNUP } from "../../lib/auth/signupBenefits";
 import { BTN_LINE } from "./buttonStyles";
-import { useToast, type Toast as ToastType } from "../../lib/hooks/useToast";
+import { useToast, type Toast as ToastType, type ToastUndo } from "../../lib/hooks/useToast";
+
+/** 知らせの一手。当たりは 44pt、色は黒い地の上の真鍮（`text-link`） */
+const ACTION_CLASS = "inline-flex items-center justify-center min-h-[44px] px-2 -my-2 text-sm font-semibold text-link whitespace-nowrap rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 flex-shrink-0";
 
 function ToastItem({ toast }: { toast: ToastType }) {
     const { removeToast } = useToast();
@@ -51,7 +54,7 @@ function ToastItem({ toast }: { toast: ToastType }) {
 
     // ログインの案内（2つの行き先を持つ知らせ・板 Common_login_prompt）。スマホは文の下にボタン2つ、PC は丸い1行。
     // 塗りは頁の主の操作だけに残すので、案内のボタンは線にする
-    if (toast.action && toast.secondaryAction && !toast.detail) {
+    if (toast.action && "href" in toast.action && toast.secondaryAction && !toast.detail) {
         const link = "inline-flex items-center justify-center whitespace-nowrap no-underline transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
         const close = (cls: string) => (
             <button type="button" onClick={handleClose} aria-label={toast.action?.label === SIGN_IN_ASK_SIGNUP.en ? "Close" : "案内を閉じる"}
@@ -84,19 +87,24 @@ function ToastItem({ toast }: { toast: ToastType }) {
 
     const actions = (
         <>
-            {/* 次の一手（未ログインの案内の「ログイン」など）。当たりは 44pt、色は黒い地の上の真鍮（`text-link`） */}
-            {toast.action && (
+            {/* 次の一手（未ログインの案内の「ログイン」、「元に戻す」など） */}
+            {toast.action && ("onSelect" in toast.action ? (
+                <button type="button" onClick={() => { removeToast(toast.id); (toast.action as ToastUndo).onSelect(); }}
+                        data-testid="toast-undo" className={ACTION_CLASS} style={{ touchAction: "manipulation" }}>
+                    {toast.action.label}
+                </button>
+            ) : (
                 <Link
                     href={toast.action.href}
                     prefetch={false}
                     onClick={() => removeToast(toast.id)}
                     data-testid="toast-action"
-                    className="inline-flex items-center justify-center min-h-[44px] px-2 -my-2 text-sm font-semibold text-link whitespace-nowrap rounded-full hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 flex-shrink-0"
+                    className={ACTION_CLASS}
                     style={{ touchAction: "manipulation" }}
                 >
                     {toast.action.label}
                 </Link>
-            )}
+            ))}
             {/* 2つ目の一手（未ログインの案内の「ログイン」）。主の「新規登録」より控えめに text-2 の字。当たりは 44pt */}
             {toast.secondaryAction && (
                 <Link

@@ -33,6 +33,10 @@ export type PhotoImage = {
 
 export type Photo = {
     id: string;
+    /** 日常の写真だけが持つ印。無ければ旅（`lib/utils/photoKind.ts`） */
+    kind?: "daily";
+    /** 1つの投稿に束ねた写真の印（アプリの複数枚の投稿） */
+    groupId?: string;
     src: string;
     thumbSrc?: string; // 一覧グリッド用の軽量サムネイル（512px WebP）。ない写真は src を使う
     slug?: string;

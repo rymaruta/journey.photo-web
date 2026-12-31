@@ -6,7 +6,7 @@ import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useLocalFavoritesShown } from "../../lib/hooks/useLocalFavoritesShown";
 import { PhotoIcon } from "@heroicons/react/24/outline";
 import { useGrowingCount } from "../../lib/hooks/useGrowingCount";
-import { ROUTES } from "../../lib/routes";
+import { photoHref } from "../../lib/utils/photoKind";
 import PhotoCaptionTile from "./PhotoCaptionTile";
 import { photoAltText } from "../../lib/utils/photoAlt";
 import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
@@ -166,7 +166,7 @@ const GalleryItem = React.memo(function GalleryItem({
     const isPriority = index < (priorityCount ?? 8);
     // 分類の表示名
     const categoryLabel = categoryDisplayMap?.[photo.category ?? ""] ?? "";
-    const href = ROUTES.PHOTO(photo.id);
+    const href = photoHref(photo);
     // **その場で開く条件は2つ。** (1) 静的ページが無い写真（`/?photo=<id>` は今いる URL なので、遷移しても何も起きない）。
     // (2) 呼ぶ側が `openInPlace` を立てた画面。どちらでも `<Link href>` は残る
     const opensHere = !!onOpenPhoto && (openInPlace || href.startsWith("/?photo="));
