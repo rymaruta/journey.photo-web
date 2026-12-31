@@ -115,3 +115,6 @@ serverless deploy --stage prod \
 ## 管理者がほかの人の写真に触れる範囲（2026-12-21）
 
 `PUT /photos/{id}` で管理者がほかの人の写真に送れるのは `published` と `featured` だけ。題・説明・撮影地・カテゴリ・撮影日・タグ・カメラの情報を送ると 403（`OWNER_ONLY_KEYS`、`api/src/photosMutate.ts`）。自分の写真なら今までどおり直せる。削除は今までどおり。Web の管理画面（`/admin`）を消したときに狭めた（ほかの人の写真はその人のもの）。
+
+
+管理者が `published: false` を送ると、写真に「運営が非公開にした」印（`hiddenByAdmin`）が付き、投稿した人は公開に戻せない。`published: true` で消える（`docs/api-reference.md` の「運営が非公開にした写真」）。

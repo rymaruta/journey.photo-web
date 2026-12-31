@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
 import rawLedger from "../../../content/spots.json";
-import { placeParts, placeLine, areaKind, COUNTRIES, OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT, PREFECTURES } from "../placeName";
+import { placeParts, placeLine, areaKind, COUNTRIES, PREFECTURES, installPlaceTable } from "../placeParts";
+import { OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT } from "../placeName";
+
+// ここで見るのは表の答え（サーバーと同じ形）。ブラウザの控えとの突き合わせは `placeIndex.test.ts`
+installPlaceTable(OVERSEAS_AREAS, OVERSEAS_AREAS_IN_CONTEXT);
 
 /**
  * 撮影地の文字列を「見出し／どこの／地域か」に分ける（表示専用・データは変えない）。
@@ -68,7 +72,7 @@ describe("placeParts", () => {
                 for (const v of [g.prefecture, g.city]) if (v && !COUNTRIES.includes(v) && !OVERSEAS_AREAS.includes(v) && !OVERSEAS_AREAS_IN_CONTEXT.includes(v)) missing.add(v);
             }
         }
-        expect([...missing], "placeName.ts の表に足すこと").toEqual([]);
+        expect([...missing], "placeName.ts（国は placeParts.ts）の表に足すこと").toEqual([]);
     });
     /// 短い名前・一般的な名前は「並んでいるときだけ」地域（1語の撮影地を地域と誤読しない・2026-10-11）
     it("OVERSEAS_AREAS_IN_CONTEXT の名前は、1語なら場所のまま・国と並べば地域", () => {

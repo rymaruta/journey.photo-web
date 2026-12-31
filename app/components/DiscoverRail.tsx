@@ -10,7 +10,8 @@ import { resolveNotFoundRedirect } from "@/lib/utils/notFoundRedirect";
 import { dedupeCameraName } from "@/lib/utils/cameraName";
 import Thumb from "./Thumb";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
-import { placeParts, placeLine } from "../../lib/utils/placeName";
+import { placeParts, placeLine } from "../../lib/utils/placeParts";
+import { usePlaceTable } from "../../lib/hooks/usePlaceTable";
 
 /**
  * ホームの PC の右の柱＝**写真で見つける発見エリア**。
@@ -140,6 +141,7 @@ function RailHead({ id, title, href, more }: { id: string; title: string; href?:
 }
 
 export default function DiscoverRail({ photos, locale, categoryDisplayMap }: Props) {
+    usePlaceTable();
     const isJa = locale !== "en";
     const more = isJa ? "すべて見る" : "See all";
 

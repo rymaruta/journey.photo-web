@@ -99,7 +99,7 @@ npm run dev
 
 ## 環境変数
 
-`.env.local` に以下を設定する。本番では AWS Secrets Manager で管理することも可能。
+`.env.local` に以下を設定する。
 
 ```env
 # --- Cognito 認証 ---
@@ -112,10 +112,6 @@ NEXT_PUBLIC_AWS_REGION=ap-northeast-1
 # --- S3 / アップロード ---
 AWS_S3_BUCKET_NAME=your-bucket-name
 AWS_REGION=ap-northeast-1
-UPLOAD_API_KEY=your-api-key           # Lambda側のAPIキー
-
-# ローカル開発時のアップロードAPIキー（本番では設定しない）
-NEXT_PUBLIC_UPLOAD_API_KEY=your-dev-api-key
 
 # --- CloudFront（任意）---
 CLOUDFRONT_URL=https://xxxxxxxx.cloudfront.net
@@ -126,9 +122,6 @@ NEXT_PUBLIC_API_BASE_URL=https://xxxxxxxxxx.execute-api.ap-northeast-1.amazonaws
 
 # ローカル API Routes を強制使用したい場合
 NEXT_PUBLIC_USE_LOCAL_API=true
-
-# --- AWS Secrets Manager（本番Lambda環境）---
-AWS_SECRET_NAME=photo-gallery/prod
 ```
 
 ### 環境別の動作

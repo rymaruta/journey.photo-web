@@ -1,5 +1,6 @@
 import { PutCommand, QueryCommand, GetCommand, BatchGetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
+import { NOT_HIDDEN_BY_ADMIN } from "./hiddenByAdmin";
 import type { Photo } from "./types";
 
 /**
@@ -84,7 +85,9 @@ export async function overwriteOwnPhoto(photo: Photo, expectUpdatedAt: string): 
             TableName: PHOTOS_TABLE,
             Item: photo,
             ConditionExpression:
-                "attribute_exists(id) AND src = :src AND updatedAt = :ua AND (userId = :u OR uploadedBy = :u)",
+                "attribute_exists(id) AND src = :src AND updatedAt = :ua AND (userId = :u OR uploadedBy = :u)"
+                // 全部を置き換えるので、引き継がないまま運営の印を消さない
+                + (photo.hiddenByAdmin ? "" : ` AND ${NOT_HIDDEN_BY_ADMIN}`),
             ExpressionAttributeValues: {
                 ":src": photo.src, ":ua": expectUpdatedAt, ":u": photo.userId,
             },

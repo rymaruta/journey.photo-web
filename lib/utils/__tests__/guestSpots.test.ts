@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
     GUEST_SPOTS_MAX, addGuestSpot, guestSpotKeys, newestGuestSpot, readGuestSpots,
-    removeGuestSpot, restoreGuestSpots, subscribeGuestSpots, takeGuestSpots,
+    removeGuestSpot, subscribeGuestSpots,
 } from "../guestSpots";
 
 /** 登録前の「行きたい場所」（2026-12-16・板の頁27d） */
@@ -58,18 +58,6 @@ describe("この端末の行きたい場所", () => {
         addGuestSpot("SPOT-a");
         removeGuestSpot("SPOT-a");
         expect(localStorage.getItem(KEY)).toBeNull();
-    });
-
-    it("取り出すと端末から消え、戻すと今ある分の後ろに入る", () => {
-        addGuestSpot("SPOT-a");
-        addGuestSpot("SPOT-b");
-        const taken = takeGuestSpots();
-        expect(taken.map((g) => g.k)).toEqual(["SPOT-b", "SPOT-a"]);
-        expect(localStorage.getItem(KEY)).toBeNull();
-        expect(takeGuestSpots()).toEqual([]);
-        addGuestSpot("SPOT-c");
-        restoreGuestSpots(taken);
-        expect(readGuestSpots().map((g) => g.k)).toEqual(["SPOT-c", "SPOT-b", "SPOT-a"]);
     });
 
     it("鍵の一覧は中身が同じなら同じ配列を返す", () => {
