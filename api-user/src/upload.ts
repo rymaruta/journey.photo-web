@@ -18,7 +18,7 @@ import { dropUnusedKeys } from "./dropUnused";
 import { requestSiteRebuild } from "./rebuild";
 import { photoLimitError } from "./photoLimit";
 import { reserveUpload } from "./dayUse";
-import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
+import { DAILY_KIND, dropTripFields, feedKeyOf, hideTripFields, isDaily, parseKind } from "./dailyKind";
 import { isAlbumMember, addPhotoToAlbum } from "./albums";
 import { refreshBadgesQuietly } from "./badgeStore";
 import { grantLabelQuietly, refreshLabelPlaceQuietly } from "./trunk";
@@ -182,10 +182,10 @@ function sameUpload(a: unknown, b: unknown): boolean {
 
 /**
  * **静的サイトに載る行か。** 公開中（`published` 未指定は公開）で、公開範囲を
- * 絞っていないもの——`scripts/sync-photos-from-ddb.js` の選別と同じ線。
+ * 絞っておらず、日常でもないもの——`scripts/sync-photos-from-ddb.js` の選別と同じ線。
  */
-function onStaticSite(p: { published?: unknown; audience?: unknown }): boolean {
-    return p.published !== false && !p.audience;
+function onStaticSite(p: { published?: unknown; audience?: unknown; kind?: unknown }): boolean {
+    return p.published !== false && !p.audience && !isDaily(p);
 }
 
 /**
@@ -309,9 +309,16 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
          * 候補の撮影スポットを本人が外したとき。書かないと、あとで静的な生成が同じ決まりで結び直す
          */
         spotAuto?: unknown;
+        /** `"daily"` は日常の写真（`dailyKind.ts`）。無ければ旅 */
+        kind?: unknown;
     }>(event);
     if (!parsed.ok) return parsed.response;
     const body = parsed.body;
+    const kind = parseKind(body.kind);
+    if (!kind) return jsonError(400, "旅か日常かの指定が正しくありません");
+    const daily = kind === "daily";
+    // 日常は場所も題も受け取らない
+    if (daily) dropTripFields(body);
 
     const { key, publicUrl, title, description, location, category, tags, exif, coords, dominantColor, thumbUrl, blurDataURL } = body;
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）。下書きも見る（あとで公開に切り替えられる）
@@ -464,6 +471,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         userId,
         uploadedBy: userId,
         published: isPublished,
+        ...(daily ? { kind: DAILY_KIND } : {}),
         ...(albumId ? { albumId } : {}),
         // 公開範囲。**絞った写真は静的サイトに出さない**
         // （`scripts/sync-photos-from-ddb.js` が落とす）。
@@ -477,7 +485,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // 仕切りを分けるだけなので、索引を足さずに
         // 「`GET /photos` には出ない・絞ったぶんだけ引ける」が両立する
         ...(isPublished
-            ? { publicFeed: sanitizeAudience(body.audience) ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY }
+            ? { publicFeed: feedKeyOf(!!sanitizeAudience(body.audience), daily) }
             : {}),
         createdAt: savedAt,
         updatedAt: savedAt,
@@ -563,10 +571,12 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
         // 応答に `label`（配った1枚 or null）と、配らなかった理由 `labelSkipped` を足す
         // 本人の写真の一覧は**1回だけ読み、両方に渡す**（どちらも同じ一覧を数える）。
         // 読めなかったときはそれぞれが握る（ここで投げない・未処理の reject にしない）
-        const mine = isPublished ? listMyPhotos(userId) : undefined;
+        // 日常はメダルにも硬貨にも数えないので、読まない（ラベルの方は `isCountablePhoto` が断る）
+        const counted = isPublished && !daily;
+        const mine = counted ? listMyPhotos(userId) : undefined;
         mine?.catch(() => undefined);
         const [, dealt] = await Promise.all([
-            isPublished ? refreshBadgesQuietly(userId, `savePhoto(${photo.id})`, mine) : Promise.resolve(),
+            counted ? refreshBadgesQuietly(userId, `savePhoto(${photo.id})`, mine) : Promise.resolve(),
             grantLabelQuietly(userId, photo, `savePhoto(${photo.id})`, { photos: mine }),
         ]);
         // **元の作者へ知らせる**（公開で見られる写真のときだけ・1枚につき1回・投げない）
@@ -610,7 +620,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
                 console.log(`savePhoto: 再送を受け取りましたが、あとから直されているので書き直しません（${photo.id}）`);
                 // ラベルは写真の id で1枚だけ（`trunk.ts`）。配り済みならその1枚を返す
                 const dealt = await grantLabelQuietly(userId, existing, `savePhoto(${photo.id})`, { requireNew: true });
-                return json(200, { success: true, photo: existing, ...dealt });
+                return json(200, { success: true, photo: hideTripFields(existing), ...dealt });
             }
             // **サーバー側で書かれた項目は引き継ぐ。**
             //
@@ -682,7 +692,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // ——`photoUpdate.ts:223` が「地名が変わったら座標ごと捨てる」で
             // 塞いでいる形を、こちらに作り直すことになる。
             const sameLocation = (photo.location ?? "") === (existing.location ?? "");
-            if (photo.coords === undefined && sameLocation
+            if (!daily && photo.coords === undefined && sameLocation
                 && existing.geoApprox === true && existing.coords !== undefined) {
                 serverOwned.coords = existing.coords;
                 serverOwned.geoApprox = true;
@@ -789,7 +799,7 @@ export const savePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event
             // その直前の書き込みを見落としうる。消すと割れうるので、孤児が残る側に倒す
             console.log(`savePhoto: 同じ写真の再送を受け取りました（${photo.id}）`);
             const dealt = await grantLabelQuietly(userId, existing, `savePhoto(${photo.id})`, { requireNew: true });
-            return json(200, { success: true, photo: existing, ...dealt });
+            return json(200, { success: true, photo: hideTripFields(existing), ...dealt });
         }
         console.error("savePhoto error:", e);
         // **上で作ったコピーは片づけない。** 同じ写真の本送信が同時に走っていれば、

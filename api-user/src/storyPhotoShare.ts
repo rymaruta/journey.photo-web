@@ -1,6 +1,7 @@
 import { getRow } from "./getRow";
 import { deletedAmong, withUnreadAsDeleted } from "./notify";
 import { isRestrictedRow } from "./sanitize";
+import { hideTripFields } from "./dailyKind";
 
 /**
  * **写真をストーリーで紹介する**（2026-11-11 owner 承認・journey.photo-ios#541 の ①）。
@@ -79,7 +80,8 @@ function ownerOf(photo: PhotoRow): string | undefined {
 }
 
 async function readPhoto(photoId: string): Promise<PhotoRow | undefined> {
-    return getRow<PhotoRow>(photoId);
+    const row = await getRow<PhotoRow>(photoId);
+    return row && hideTripFields(row);
 }
 
 export type SharedPhoto = { photoId: string; ownerId: string; thumb: string; location?: string };
