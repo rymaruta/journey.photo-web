@@ -1,7 +1,8 @@
 import { createPrivateKey, sign } from "node:crypto";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 
 /**
  * Apple の天気（WeatherKit の REST API）を読む口。
@@ -277,8 +278,7 @@ export function resetWeatherMemo(): void {
 
 async function readCache(key: string, now: number): Promise<WxForecast | null> {
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: key } }));
-        const item = res.Item as { hours?: unknown; fetchedAt?: unknown } | undefined;
+        const item = await getRow<{ hours?: unknown; fetchedAt?: unknown }>(key);
         const at = Number(item?.fetchedAt);
         if (!item || !Number.isFinite(at) || now - at >= CACHE_TTL_MS || !Array.isArray(item.hours)) return null;
         return { hours: item.hours as WxHour[], fetchedAt: at };

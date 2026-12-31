@@ -44,18 +44,6 @@ const TERMS_LAST_MODIFIED = "2026-11-26";
 export const SITEMAP_KINDS = ["spots", "areas", "hubs", "today", "learn", "collections", "photos", "pages"] as const;
 export type SitemapKind = (typeof SITEMAP_KINDS)[number];
 
-/** 種類の説明（索引・テスト・運用メモ用） */
-export const SITEMAP_KIND_LABEL: Record<SitemapKind, string> = {
-    spots: "スポット詳細（/spots/<slug>）",
-    areas: "県別・エリア・市・国の一覧（/spots と /spots/area・/spots/city）と県の郷土料理（/food）",
-    hubs: "テーマ・季節・紅葉/桜/雪景色のハブ（/spots/theme・season・momiji・sakura・snow）",
-    today: "今日の日の出・日の入り（/today と47県）",
-    learn: "写真とカメラの教科書・構図ガイド",
-    collections: "写真の集約（タグ・撮影地・カテゴリ・カメラとその索引）",
-    photos: "写真の個別ページ（/photo/<id>）",
-    pages: "トップ・地図・規約・使い方・プロフィールなど",
-};
-
 /** `lastModified` は日付が取れたときだけ付ける（取れなければ書かない） */
 const lm = (v: string | Date | null | undefined): { lastModified?: string | Date } =>
     v ? { lastModified: v } : {};

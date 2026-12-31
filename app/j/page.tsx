@@ -3,12 +3,11 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { usePrivateLinkToken } from "../../lib/hooks/usePrivateLinkToken";
-import { userPublicFetch, userFetch, readApiError, sessionErrorMessage } from "../../lib/utils/api";
+import { useInvite } from "../components/useInvite";
 import { useAuth } from "../auth/context";
-import { useToast } from "../../lib/hooks/useToast";
 import { ROUTES } from "../../lib/routes";
 import { rememberJoinedAlbum } from "../../lib/utils/joinedAlbums";
-import { LoadingState } from "../components/StateViews";
+import { InviteFallback, InviteStatus } from "../components/InviteStatus";
 import { publicImageUrl } from "@/lib/utils/seo";
 
 /**
@@ -26,110 +25,27 @@ import { publicImageUrl } from "@/lib/utils/seo";
 type InviteAlbum = { id: string; title: string; memberCount: number };
 type InvitePhoto = { id: string; src: string; thumbSrc?: string; blurDataURL?: string };
 
+const HEADING = "アルバムへの招待";
+
+function readInvite(data: unknown): { album: InviteAlbum; photos: InvitePhoto[] } | null {
+    const { album, photos } = data as { album?: InviteAlbum; photos?: InvitePhoto[] };
+    return album?.id ? { album, photos: Array.isArray(photos) ? photos : [] } : null;
+}
+
 function InviteView() {
     // 合図は state に持ち、URL からはすぐ外す（GA4・履歴に残さない・`usePrivateLinkToken`）
     const token = usePrivateLinkToken();
     const { isAuthenticated, loading: authLoading, userId } = useAuth();
-    const { showToast } = useToast();
+    const { invite, error, joined, joining, join } = useInvite({
+        path: "invites", token, read: readInvite,
+        joinedMessage: "このアルバムに参加しました", alreadyMessage: "すでにこのアルバムに参加しています",
+        // 参加したアルバムをこの端末に覚える。サーバーの一覧は自分が作った分しか返さないので、
+        // 覚えないとアルバムの頁から入口が消える（iOS `JoinedAlbumsStore`）
+        onJoined: ({ album }) => rememberJoinedAlbum(userId, { id: album.id, title: album.title, token }),
+    });
 
-    const [state, setState] = React.useState<"loading" | "ok" | "error">("loading");
-    const [error, setError] = React.useState("");
-    const [album, setAlbum] = React.useState<InviteAlbum | null>(null);
-    const [photos, setPhotos] = React.useState<InvitePhoto[]>([]);
-    const [joined, setJoined] = React.useState(false);
-    const [joining, setJoining] = React.useState(false);
-
-    React.useEffect(() => {
-        if (!token) {
-            setState("error");
-            setError("招待リンクが正しくありません");
-            return;
-        }
-        let alive = true;
-        (async () => {
-            try {
-                const res = await userPublicFetch(`/invites/${encodeURIComponent(token)}`);
-                if (!alive) return;
-                if (!res.ok) {
-                    // **理由をそのまま出す。** サーバーは「期限が切れた」
-                    // 「取り消された」「見つからない」を書き分けている
-                    setError(await readApiError(res, "この招待リンクは開けませんでした"));
-                    setState("error");
-                    return;
-                }
-                const data = await res.json() as { album?: InviteAlbum; photos?: InvitePhoto[] };
-                if (!alive) return;
-                if (!data.album?.id) {
-                    setError("この招待リンクは開けませんでした");
-                    setState("error");
-                    return;
-                }
-                setAlbum(data.album);
-                setPhotos(Array.isArray(data.photos) ? data.photos : []);
-                setState("ok");
-            } catch (e) {
-                if (!alive) return;
-                // 圏外とセッション切れを混ぜない（`sessionErrorMessage` に寄せる。
-                // 見分けが付かないときは null が返るので、その場合の文言を持つ）
-                setError(sessionErrorMessage(e) ?? "この招待リンクを開けませんでした");
-                setState("error");
-            }
-        })();
-        return () => { alive = false; };
-    }, [token]);
-
-    const join = React.useCallback(async () => {
-        if (joining) return;
-        setJoining(true);
-        try {
-            const res = await userFetch(`/invites/${encodeURIComponent(token)}/join`, { method: "POST" });
-            if (!res.ok) {
-                showToast(await readApiError(res, "参加できませんでした"), "error");
-                return;
-            }
-            setJoined(true);
-            // 参加したアルバムをこの端末に覚える（アルバムの頁の「参加しているアルバム」。
-            // サーバーの一覧は自分が作った分しか返さないので、覚えないと入口が消える・iOS `JoinedAlbumsStore`）
-            if (album) rememberJoinedAlbum(userId, { id: album.id, title: album.title, token });
-            // 招待リンクは共有されるので、同じ人が二度開くのは普通に起きる。
-            // サーバーは `already` で区別を返すので、文言も分ける
-            const data = await res.json().catch(() => ({})) as { already?: boolean };
-            showToast(data.already ? "すでにこのアルバムに参加しています" : "このアルバムに参加しました", "success");
-        } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "参加できませんでした", "error");
-        } finally {
-            setJoining(false);
-        }
-    }, [token, joining, showToast, album, userId]);
-
-    if (state === "loading") {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                {/* **見出しを1つ置く。** 読み上げは見出しでページを渡り歩くので、
-                    h1 が無いとこの画面には入口が無い。見た目は変えない
-                    （ホームの `sr-only sm:hidden` と同じ形） */}
-                <h1 className="sr-only">アルバムへの招待</h1>
-                {/* 読み込み中は行の形の灰の骨格（0.3 秒より早ければ出さない） */}
-                <div className="w-full max-w-sm"><LoadingState kind="rows" /></div>
-            </main>
-        );
-    }
-
-    if (state === "error" || !album) {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <div className="text-center max-w-sm">
-                    {/* **失敗の画面こそ見出しが要る。** 招待リンクは30日で
-                        失効するので、ここは実際に人が着地する */}
-                    <h1 className="sr-only">アルバムへの招待</h1>
-                    <p className="text-sm text-white/85" role="alert">{error}</p>
-                    <Link href={ROUTES.HOME} prefetch={false} className="inline-block mt-4 text-sm underline decoration-white/40 underline-offset-2">
-                        トップへ
-                    </Link>
-                </div>
-            </main>
-        );
-    }
+    if (!invite) return <InviteStatus heading={HEADING} error={error} />;
+    const { album, photos } = invite;
 
     return (
         <main className="min-h-screen bg-bg text-white px-4 py-8">
@@ -211,19 +127,9 @@ function InviteView() {
 }
 
 export default function InvitePage() {
-    // `useSearchParams` は Suspense の中で使う（静的書き出しの前提。
-    // `/users` も同じ形）
+    // `useSearchParams` は Suspense の中で使う（静的書き出しの前提。`/users` も同じ形）
     return (
-        <Suspense fallback={
-            // **事前描画で焼かれるのはこの fallback。** 内側の
-            // `state === "loading"` ではない——`useSearchParams` のために
-            // 全体を包んでいるので、**JS が走る前に見えるのはここ**。
-            // 内側にだけ見出しを足しても静的HTMLは h1=0 のままだった（実測）
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <h1 className="sr-only">アルバムへの招待</h1>
-                <p className="text-sm text-white/60">読み込み中…</p>
-            </main>
-        }>
+        <Suspense fallback={<InviteFallback heading={HEADING} />}>
             <InviteView />
         </Suspense>
     );

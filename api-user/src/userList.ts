@@ -1,5 +1,7 @@
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
 
 /**
  * 「利用者ごとの、新しい順のリストを1行で持つ」書き込み口。
@@ -76,8 +78,7 @@ export async function updateUserRow(
     mutate: (item: Record<string, unknown> | undefined) => Record<string, unknown> | null,
 ): Promise<void> {
     for (let attempt = 0; attempt <= WRITE_RETRIES; attempt++) {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: rowId } }));
-        const item = res.Item as Record<string, unknown> | undefined;
+        const item = await getRow(rowId);
         const rev = typeof item?.rev === "number" ? item.rev : 0;
 
         const next = mutate(item);
@@ -106,7 +107,7 @@ export async function updateUserRow(
             }));
             return;
         } catch (e) {
-            if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
             // 競合。読み直してやり直す。
             //
             // **間を置く。** `following#<自分>` / `likes#<自分>` は書き手が
@@ -137,8 +138,7 @@ export async function readUserRows<T>(
     label: string,
     consistent = false,
 ): Promise<T[]> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: rowId }, ...(consistent ? { ConsistentRead: true } : {}) }));
-    const list = res.Item?.list;
+    const list = (await getRow(rowId, { strong: consistent }))?.list;
     if (!Array.isArray(list)) return [];
     const out = (list as unknown[]).filter(valid);
     if (out.length !== list.length) {

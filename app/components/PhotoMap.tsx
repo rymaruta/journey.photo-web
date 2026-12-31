@@ -68,6 +68,21 @@ const words = (en: boolean) => ({
     retry: en ? "Try again" : "もう一度",
 });
 
+/** 地図の ＋ と − */
+function ZoomButton({ label, path, onClick, disabled }: { label: string; path: string; onClick: () => void; disabled: boolean }) {
+    return (
+        <button
+            type="button" onClick={onClick} disabled={disabled} aria-label={label}
+            className="flex items-center justify-center text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 disabled:opacity-50"
+            style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
+        >
+            <svg viewBox="0 0 20 20" aria-hidden="true" style={{ width: "20px", height: "20px" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d={path} />
+            </svg>
+        </button>
+    );
+}
+
 /**
  * 撮影地の地図（札 journey.photo-ios#798・2026-12-02 から Apple の地図）。
  *
@@ -635,27 +650,9 @@ export default function PhotoMap({
                 <div className={`flex overflow-hidden rounded-full bg-surface-2/90 backdrop-blur-sm ring-1 ring-white/15 shadow-lg shadow-black/40 ${
                     sheetOpen ? "flex-row-reverse lg:flex-col" : "flex-col"
                 }`}>
-                    <button
-                        type="button" onClick={() => zoomBy(1)} disabled={!ready}
-                        aria-label={en ? "Zoom in" : "拡大"}
-                        className="flex items-center justify-center text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 disabled:opacity-50"
-                        style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                    >
-                        <svg viewBox="0 0 20 20" aria-hidden="true" style={{ width: "20px", height: "20px" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <path d="M10 4v12M4 10h12" />
-                        </svg>
-                    </button>
+                    <ZoomButton label={en ? "Zoom in" : "拡大"} path="M10 4v12M4 10h12" onClick={() => zoomBy(1)} disabled={!ready} />
                     <span className={sheetOpen ? "w-px self-stretch bg-white/15 lg:w-auto lg:h-px" : "h-px bg-white/15"} aria-hidden="true" />
-                    <button
-                        type="button" onClick={() => zoomBy(-1)} disabled={!ready}
-                        aria-label={en ? "Zoom out" : "縮小"}
-                        className="flex items-center justify-center text-white hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70 disabled:opacity-50"
-                        style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
-                    >
-                        <svg viewBox="0 0 20 20" aria-hidden="true" style={{ width: "20px", height: "20px" }} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <path d="M4 10h12" />
-                        </svg>
-                    </button>
+                    <ZoomButton label={en ? "Zoom out" : "縮小"} path="M4 10h12" onClick={() => zoomBy(-1)} disabled={!ready} />
                 </div>
 
                 <button

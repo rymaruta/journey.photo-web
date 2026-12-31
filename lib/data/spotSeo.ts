@@ -142,7 +142,7 @@ export function spotStructuredData(
  *
  * 台帳の代表写真・場所を確かめた作例のどちらも無いスポットで、検索・共有のカードに出す1枚。
  * 拾うのは `spotId` がこのスポットの写真だけ（運営が確かめた紐付けか、撮った本人がスポットから選んだもの。
- * `SpotGuidePage` の `photosForSpot` と同じ線）。撮影地の文字列の一致では拾わない。
+ * `SpotGuidePage` と同じ線）。撮影地の文字列の一致では拾わない。
  *
  * 🔴 **非公開・公開範囲を絞った写真は出さない。** ビルドの `photos.json` が既に落としているが
  * （`scripts/sync-photos-from-ddb.js`）、ここでも `published === false` と `audience` を落とす（二重の守り）

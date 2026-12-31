@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { AI_LIMITS, GLOBAL_MONTH_COST_CAP, USER_MONTH_COST_CAP, type AiKind, type AiLimit, type TripAiTier } from "./tripAiConfig";
 
 /**
@@ -138,8 +137,7 @@ let loadedAt = 0;
 export async function loadAiConfig(now: number = Date.now(), force = false): Promise<AiConfig> {
     if (!force && loadedAt > 0 && now - loadedAt < CACHE_MS) return current;
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: AI_CONFIG_ID } }));
-        current = readStoredConfig(res?.Item as Record<string, unknown> | undefined);
+        current = readStoredConfig(await getRow(AI_CONFIG_ID));
         loadedAt = now;
     } catch (e) {
         if (force) throw e;

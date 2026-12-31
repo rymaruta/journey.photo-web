@@ -1,4 +1,5 @@
 import { spotIndexFeedJson } from "@/lib/data/spotFeed";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **アプリが読む撮影スポットの索引**（`/app/data/spots.json`）。
@@ -15,11 +16,5 @@ import { spotIndexFeedJson } from "@/lib/data/spotFeed";
 export const dynamic = "force-static";
 
 export function GET(): Response {
-    return new Response(spotIndexFeedJson(), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            // 静的配信なので実際は CDN の設定が効く。意図の記録
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(spotIndexFeedJson());
 }

@@ -2,6 +2,7 @@
 
 import React from "react";
 import { useSearchParams } from "next/navigation";
+import { dropUrlParam } from "../utils/urlParam";
 
 /**
  * 私的なリンクの合図（`/j?t=`・`/qr?t=`）を受け取り、**開いたらすぐ URL から外す**
@@ -17,11 +18,7 @@ export function usePrivateLinkToken(param = "t"): string {
     const [token] = React.useState(first);
 
     React.useEffect(() => {
-        if (typeof window === "undefined") return;
-        const url = new URL(window.location.href);
-        if (!url.searchParams.has(param)) return;
-        url.searchParams.delete(param);
-        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+        if (new URLSearchParams(window.location.search).has(param)) dropUrlParam(param);
     }, [param]);
 
     return token;

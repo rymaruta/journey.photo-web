@@ -116,13 +116,8 @@ type UserProfile = {
 // 地図は window 依存のため SSG では読み込まない
 
 /**
- * ストーリーの一覧（24時間で消える投稿）。owner:「ストーリー見れる場所も
- * マイページに移設したいな」——以前はトップに置いていた。
- *
- * **遅延読み込みにする。** `StoryViewer`・曲・動画まで引き連れる重い部品で、
- * 訪問者のプロフィール（本人でなければ描かない）の初回に載せる理由が無い。
- * 読み込みが済む前にシートからファイルを選んでも、`storyHandoff` が預かって
- * マウント時に受け取るので取りこぼさない。
+ * ストーリーの一覧。**遅延読み込みにする**（重い部品で、訪問者には描かない）。
+ * 読み込みが済む前に選んだファイルは `storyHandoff` が預かる
  */
 const StoriesBar = dynamic(() => import("../components/stories/StoriesBar"), { ssr: false });
 // 本人だけの棚。公開のプロフィールを開くたびに、保存データの画面を読み込まない（札を開いたときだけ）。
@@ -139,15 +134,9 @@ const PROFILE_TAB_KEY = "profile:tab";
 const PROFILE_PRIORITY_THUMBS = 3;
 
 /**
- * 写真タイルの読み上げ用の名前。**純関数**（画面を建てずに固定できる）。
- *
- * 🔴 **`alt` 任せにしない。** タイルの中身は `Thumb` だけなので、
- * サムネの読み込みが落ちると `<img>` ごと絵の受け皿に差し替わり、
- * **リンクの名前が消える**（実測で30本とも）。題を持たない写真でも同じ
- * （`alt=""` は「装飾画像」の意味）。
- *
- * **いいねの数も名前に入れる。** ホバーの帯は `aria-hidden` にしたので、
- * ここに入れないと読み上げから消える（`aria-label` は中身を上書きする）。
+ * 写真タイルの読み上げ用の名前。
+ * 🔴 **`alt` 任せにしない**——サムネの読み込みが落ちると `<img>` ごと差し替わり、リンクの名前が消える。
+ * いいねの数も名前に入れる（ホバーの帯は `aria-hidden`）
  */
 export function photoCardLabel(title: string, likeCount: number, locale: string): string {
     const en = locale === "en";
@@ -167,13 +156,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
     coverSelected?: boolean;
     onSetCover?: (id: string) => void;
     priority?: boolean;
-    /**
-     * **消す本人にだけ渡す。** 一覧から消せなかったので、写真を1枚ずつ
-     * 開いて `/user/edit` まで行く必要があった（サーバーの
-     * `DELETE /photos/{id}` も確認シートも前からある）。
-     * 取り消せない操作なので、**押しても消えない**——共有の
-     * `DeleteConfirmModal` を必ず挟む。
-     */
+    /** **消す本人にだけ渡す。** 取り消せない操作なので、共有の `DeleteConfirmModal` を必ず挟む */
     onDelete?: (photo: Photo) => void;
 }) {
     usePlaceTable();
@@ -207,20 +190,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
             <Link
                 href={ROUTES.PHOTO(photo.id)}
                 prefetch={false}
-                /**
-                 * 🔴 **名前を `alt` 任せにしない。**
-                 *
-                 * このタイルの中身は `Thumb` だけで、`alt` は題。だから
-                 * **サムネの読み込みが落ちた瞬間にリンクの名前が消える**
-                 * ——`Thumb` は失敗すると `<img>` ごと絵の受け皿に差し替える
-                 * ので、残るのは `aria-hidden` の svg だけ。実測（Chromium・
-                 * 画像を落とせない状態）で、このページの**30本すべてが
-                 * 名前の無いリンク**になった。題を持たない写真でも同じ
-                 * （`alt=""` ＝装飾画像の意味になる）。
-                 *
-                 * `GalleryGrid` は同じ状況でも名前が残る（あちらは
-                 * `aria-label` を持っている）。揃える。
-                 */
+                /** 🔴 名前を `alt` 任せにしない（`photoCardLabel`） */
                 aria-label={`${photoCardLabel(title, likeCount, locale)}${audienceLabel ? (locale === "en" ? ` (${audienceLabel})` : `（${audienceLabel}）`) : ""}`}
                 className={`absolute inset-0 overflow-hidden bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${isHidden ? "opacity-40" : ""}`}
                 style={photo.dominantColor ? { backgroundColor: photo.dominantColor } : undefined}
@@ -244,13 +214,8 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                         1/{extraCount + 1}
                     </span>
                 )}
-                {/* **絵だけの小さな丸で、削除ボタンの上に積む。** 四隅は持ち主のボタン
-                    （左下の削除・右下の編集・左上のピン・右上の枚数と公開の切り替え）で
-                    埋まっていて、文字つきの印は削除ボタンの下に隠れていた。
-                    **星は使わない**——ピン留めしていないときのピンボタンが「暗い丸に輪郭の星」で、
-                    同じ見た目になり、押せるボタンと押せない印が見分けられなかった。
-                    親しい友達は鍵（選んだ人だけに限る）、フォロワーのみは人。意味は名前が伝える。
-                    高さはタイルの縦の中央（幅 320px の端末で上のピンボタンと重なっていた） */}
+                {/* **絵だけの小さな丸で、削除ボタンの上に積む**（四隅は持ち主のボタンで埋まっている）。
+                    星は使わない——ピン留めのボタンと見分けられない。親しい友達は鍵、フォロワーのみは人 */}
                 {audienceLabel && (
                     <span className="absolute left-1.5 inline-flex items-center justify-center rounded-full bg-black/60 backdrop-blur-sm text-white pointer-events-none"
                           style={{ top: "50%", marginTop: -11, width: 22, height: 22 }}
@@ -337,20 +302,9 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 </button>
             )}
 
-            {/* 編集（オーナーのみ・右下）。
-                **削除だけ足して編集を置いてきていた。** 一覧から消せるようにした
-                ときの理由（「写真を1枚ずつ開いて `/user/edit` まで行く必要が
-                あった」）は編集にそのまま当てはまるのに、導線は削除にしか
-                無かった——台帳がいちばん多く記録している「入口が2つあるのに
-                片方だけ」の型。
-
-                **`isOwner` だけで出す**（呼び出し側の旗を増やさない）。投稿と
-                年表の2つのグリッドがどちらも `isOwner` を渡すので、片方だけに
-                付く形にそもそもならない。
-
-                カバー選択中（`onSetCover`）は右下が埋まっているので出さない。
-                置き場所を削除の隣にしないのは、**取り消せない操作の隣に
-                取り消せる操作を並べない**ため（誤タップの行き先が変わる）。 */}
+            {/* 編集（オーナーのみ・右下）。`isOwner` だけで出す（投稿と年表のどちらの格子にも付く）。
+                カバー選択中は右下が埋まっているので出さない。
+                **削除の隣に置かない**——取り消せない操作の隣だと、誤タップの行き先が変わる */}
             {isOwner && !onSetCover && (
                 <Link
                     href={ROUTES.EDIT(photo.id)}
@@ -388,14 +342,8 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
 }
 
 /**
- * オーナー専用の小さなボタン（ピン留め・非公開・カバー）の未選択時の見た目。
- *
- * **`hover:` だけだとタッチ端末では永久に透明。** Tailwind の `hover:` は
- * `@media (hover: hover)` 付きで出力されるので、スマホではタップしても
- * 現れない——**見えないボタンが写真の上（`z-10`）に乗っている**状態で、
- * セルの隅を触ると気づかないまま非公開になる／ピンが外れる。
- * ポインタで指せる端末では今までどおり hover で出し、そうでない端末
- * （＝タッチ）では最初から薄く見せる。
+ * オーナー専用の小さなボタンの未選択時の見た目。**`hover:` だけだとタッチ端末では永久に透明**
+ * （見えないボタンが写真の上に乗る）ので、指で触る端末では最初から薄く見せる
  */
 const OWNER_CHIP_IDLE =
     "bg-black/0 text-white/0 hover:bg-black/60 hover:text-white/80"
@@ -406,16 +354,8 @@ const OWNER_CHIP_IDLE =
 // /users/<id>（静的生成・OGP付き）と /users?id=<id>（新規ユーザー向けフォールバック）の
 // 両方から使われる。
 /**
- * @param initialBio ビルド時に分かっている自己紹介（`/users/<id>` の静的生成だけが渡す）。
- *   **JS が走る前の本文に出すため**——実測でこのページの静的本文は**131文字**
- *   （見出しと `…` だけ）で、自己紹介は `<head>` の `description` と JSON-LD には
- *   出ているのに**本文には1文字も無かった**。索引に載るページで、しかも
- *   本人が書いた唯一の自己記述なので、ここに出す価値がいちばん高い。
- *   **`/users?id=` のクエリ版は渡さない**（あちらはビルド時に相手が決まらない）。
- * @param initialUsername ビルド時に分かっているユーザー名（`@` 無し。`/users/<id>` だけが渡す）。
- *   2026-11-11 判断（journey.photo-ios#525）: 「<ユーザー名> journey photo」で探されたときに
- *   当たるよう、**JS が走る前の本文に `@ユーザー名` を出す**。それまでは API を読んだあとにしか
- *   出ず、本番の最初の HTML に1回も無かった。扱いは `initialBio` と同じ「届くまでの控え」。
+ * @param initialBio ビルド時に分かっている自己紹介（`/users/<id>` の静的生成だけが渡す）。JS が走る前の本文に出す
+ * @param initialUsername 同じくユーザー名（`@` 無し）。「<ユーザー名> journey photo」で探されたときに当たるように
  */
 export default function UserProfileClient({ userId, initialBio, initialUsername }: { userId: string; initialBio?: string; initialUsername?: string }) {
     const { locale } = useLocale();
@@ -434,50 +374,21 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 一覧が黙って公開分だけになると、非公開が消えたと誤解して目の
     // アイコンを押し直し**本当に再公開してしまう**（下のコメント参照）。
     const [loadError, setLoadError] = useState<"profile" | "ownPhotos" | "photos" | null>(null);
-    // **「まだ来ていない」と「0枚」を分ける。**
-    //
-    // `photos` の初期値はビルド時 JSON の絞り込みなので、ビルド後に登録した人・
-    // 新しい環境（photos.json が空）では必ず `[]` から始まる。`postCount === 0`
-    // だけで空表示に落とすと、**写真があるのに「まだ写真がありません。」が
-    // 一瞬出る**（本人には「最初の写真を投稿」の誘導まで出て消える）。
-    // 同じリポジトリの `usePhotos` の `loaded`・`followingLoaded`・
-    // `countsKnown` はどれもこの区別を持っていて、この画面だけ抜けていた。
+    // **「まだ来ていない」と「0枚」を分ける**——ビルド後に登録した人は必ず `[]` から始まるので、
+    // 写真があるのに「まだ写真がありません。」が一瞬出る
     const [photosResolved, setPhotosResolved] = useState(false);
     const [reloadKey, setReloadKey] = useState(0);
 
     // ピン留めの保存に付ける通し番号（応答の追い越しを捨てる）。
-    // **ピン専用のつもりで使っている。** 進めるのは `saveProfilePatch` の
-    // 入口なので、この関数がピン以外の保存にも使われ始めたら
-    // （旅の名前・カバー・BGM の枠がこのファイルに残っている）、
-    // 「名前を1文字直したらピンの後追いが捨てられる」が生まれる。
-    // そのときは番号を分けること——**巻き戻し（失敗時の `setUserProfile(prev)`）も
-    // この番号に乗せた**ので、分けないまま他の項目を保存すると
-    // 「星が古い」で済まず、**保存できていない値が画面に残る**方に化ける。
-    // 先回りして分岐を足さないのは、呼び出し側が1つしか無い今は
-    // 「守っているつもりの死にコード」にしかならないため（このファイルは
-    // 同じ理由で一度そういう分岐を消している）。
+    // **ピン専用。** 他の項目の保存にも使うなら番号を分けること——分けないと、保存できていない値が画面に残る
     const pinSeqRef = useRef(0);
 
     /**
      * 本人の行（`GET /user/profile`）からピンを採る。オーナーのときだけ呼ぶ。
+     * 公開プロフィールは見えない写真の ID を落として返すので、そのまま使うと、星が消えたのに枠は埋まったままになる。
      *
-     * 公開プロフィール（`getPublicProfile`）は「今は見えない写真」の ID を
-     * 落として返す。本人がそれをそのまま使うと、非公開にした写真の星が
-     * 消えるのに**サーバーの枠は埋まったまま**——4枚目を留めようとすると
-     * 409「ピン留めは3枚までです」が出続け、解除ボタンは星の付いた写真に
-     * しか無いので画面から直せない。落とすのは訪問者に見せるときだけ。
-     *
-     * **保存が挟まったら捨てる。** ここが運ぶのは「投げた時点の姿」なので、
-     * 待っている間に星を押されると、押したあとの一覧を押す前の一覧で
-     * 上書きしてしまう。PUT の応答と同じ `pinSeqRef` で見分ける。
-     *
-     * **捨てたら取り直す。** 番号は保存の入口で進むので、その保存が
-     * 失敗して巻き戻ると「捨てたまま二度と当たらない」——公開ぶんの
-     * ピンで固定され、まさに直したかった状態に戻る。だから
-     * `saveProfilePatch` の失敗経路からここを呼び直す。
-     *
-     * 引けなかったときは公開ぶんのまま（星が少なく出る）。ここで一覧を
-     * 空にすると、写真一覧と同じ「消えたように見えて押し直す」を作る。
+     * **保存が挟まったら捨てて（`pinSeqRef`）、取り直す**（`saveProfilePatch` の失敗経路から呼び直す）。
+     * 引けなかったときは公開ぶんのまま
      */
     const loadOwnPins = useCallback((signal?: AbortSignal, authoritative = false) => {
         const pinSeq = pinSeqRef.current;
@@ -487,19 +398,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 if (signal?.aborted || pinSeq !== pinSeqRef.current) return;
                 const raw = mineProfile?.pinnedPhotoIds;
                 if (!Array.isArray(raw)) {
-                    // **キーが無い＝サーバーは0枚**（保存側は空になると
-                    // 項目ごと落とす）。ここの扱いは呼び出し元で変わる:
-                    //
-                    // - 読み込み時（`authoritative` でない）は触らない。
-                    //   公開ぶんは必ず保存ぶんの部分集合なので消しても得が無く、
-                    //   応答の形が想定外だったときに星を全部消す方が痛い。
-                    // - 失敗の後始末では**下ろす**。画面には見込みで付けた星が
-                    //   乗っていて、追い越された保存はもう巻き戻さないので、
-                    //   ここで下ろさないと**誰も下ろさない**（サーバーには
-                    //   無い星が残り、リロードするまで直らない）。
-                    //
-                    // ただし「読めた」ことは確かめる——`getMyProfile` は必ず
-                    // `userId` を返すので、それが無い 200 は profile ではない。
+                    // **キーが無い＝サーバーは0枚。** 読み込み時は触らない（応答が想定外だったときに星を全部消す方が痛い）。
+                    // 失敗の後始末（`authoritative`）では下ろす——見込みで付けた星を、ほかに下ろす人がいない。
+                    // `userId` が無い 200 は profile ではない
                     if (!authoritative || typeof mineProfile?.userId !== "string") return;
                 }
                 const ownPins = (Array.isArray(raw) ? raw : []).filter((x): x is string => typeof x === "string");
@@ -516,18 +417,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         let profileLoaded = false;
         const load = async () => {
             try {
-                // **ここだけ生の環境変数で URL を組み立てていた。**
-                // lib/utils/api.ts の getUserApiBaseUrl は、まさにこの問題
-                // （NEXT_PUBLIC_USE_LOCAL_API=true でも .env.local に残った
-                // 本番のユーザーAPIを叩く）を直すために作られている。
-                // 未設定なら `/profile/<id>` になり、静的サイトでは 404 →
-                // 下の `if (profileRes.ok)` が握り潰して、名前・自己紹介・
-                // BGM・ピン留めが**黙って全部出ない**。
-                // **セッションの判定をプロフィール取得と運命共同体にしない。**
-                // `userPublicFetch` は打ち切り・通信断で投げるので、`Promise.all`
-                // だと catch に落ちて `setViewerAuthed(true)` に到達しない
-                // ——ログイン済みなのに未ログイン扱いになり、フォローボタンも
-                // ブロックの項目も消える（**安全のための項目だけが出ない**）。
+                // **セッションの判定をプロフィール取得と運命共同体にしない。** `Promise.all` だと、プロフィールの失敗で
+                // 未ログイン扱いになり、フォローとブロックが消える
                 const [profileSettled, sessionSettled] = await Promise.allSettled([
                     userPublicFetch(`/profile/${encodeURIComponent(userId)}`, { signal: controller.signal }),
                     getCurrentSession(),
@@ -542,17 +433,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 if (sessionResult && (sessionResult.getIdToken().payload["sub"] as string | undefined) === userId) {
                     setIsOwner(true);
                 }
-                // **プロフィールが取れなくても、写真の一覧は取りに行く。**
-                //
-                // 以前はここで `throw` していた。`Promise.all` の頃は
-                // `setIsOwner` にも届かなかったので訪問者の見え方に退避して
-                // いたが、セッションを先に反映するようにしたぶん、
-                // **オーナーの操作（目のアイコン・ピン・カバー）が有効なまま
-                // 一覧はビルド時 JSON（`photos.json` は全件 published:true）**
-                // という組み合わせが新しくできていた——このファイルが3か所で
-                // 戒めている「古い公開状態にオーナー操作を載せて誤再公開を
-                // 誘う」形そのもの。プロフィールの失敗は `loadError` に
-                // 落とすだけにして、下の一覧の取得へ進む
+                // **プロフィールが取れなくても、写真の一覧は取りに行く**——ビルド時の一覧（全件公開の姿）に
+                // オーナーの操作が載り、誤って再公開させる
                 if (profileSettled.status === "rejected") {
                     log.error("user profile fetch error:", profileSettled.reason);
                 }
@@ -571,20 +453,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 const isCurrentUserOwner = !!sessionResult &&
                     (sessionResult.getIdToken().payload["sub"] as string | undefined) === userId;
 
-                // 自分のプロフィールは認証済みの一覧を「正」にする。
-                //
-                // 以前は公開一覧（published = true だけ）に、ビルド時JSONの
-                // 残りをマージしていた。photos.json の写真は全部 published: true
-                // なので、非公開にした写真も削除した写真も「公開中」の姿で
-                // 復活していた。非公開バッジも出ないので本人には見分けが付かず、
-                // もう一度目のアイコンを押すと今度は本当に再公開してしまう。
+                // 自分のプロフィールは認証済みの一覧を「正」にする。ビルド時の一覧を混ぜない
+                // （非公開・削除した写真が「公開中」の姿で復活する）
                 if (isCurrentUserOwner) {
-                    // **自分のピンは自分の行から採る**（詳しくは loadOwnPins）。
-                    // **一覧をこれに待たせない。** `Promise.all` で束ねると、
-                    // 星のためだけの取得が写真一覧の描画を人質に取る
-                    // ——その間ビルド時 JSON（全件 published:true）のままなので、
-                    // 非公開バッジが出ず、本人が目のアイコンを押して**本当に
-                    // 再公開する**窓が開く。星は後から当てれば足りる。
+                    // 自分のピンは自分の行から採る（`loadOwnPins`）。**一覧をこれに待たせない**
                     loadOwnPins(controller.signal);
                     const mineRes = await userFetch("/user/photos", { signal: controller.signal });
                     if (mineRes.ok) {
@@ -597,16 +469,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             return; // 公開一覧は見ない（下書き・非公開まで含む正）
                         }
                     }
-                    // **公開一覧で代用しない。** 代用すると非公開・下書きが
-                    // 黙って消えて見え、「消えた」と誤解した本人が目のアイコンを
-                    // 押し直して**本当に再公開する**誘導になる（この画面の
-                    // マージ事故コメントと同じ轍）。失敗は失敗と伝える
-                    // **一覧そのものを出さない。** 以前は公開一覧で代用して
-                    // いたが、非公開が消えたように見えて誤再公開を誘った。
-                    // かといって何もしないと、初期値のビルド時データ
-                    // （photos.json は全件 published:true）が「公開中の姿」で
-                    // 残り、目のアイコンから**本当に再公開できてしまう**
-                    // ——代用先を変えただけで同じ穴だった（レビュー指摘）。
+                    // **公開一覧で代用しない・一覧そのものを出さない。** 非公開の写真が消えたように、または公開中のように見えて、
+                    // 目のアイコンから本当に再公開させてしまう。失敗は失敗と伝える
                     log.warn("自分の写真一覧を取得できませんでした");
                     setPhotos([]);
                     setLoadError("ownPhotos");
@@ -624,37 +488,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 if (photosRes.ok) {
                     const data = usablePhotoRows<Photo>(await photosRes.json(), "GET /photos?userId=");
                     if (data) {
-                        // **空配列もそのまま採る。**
-                        //
-                        // 以前は「空で静的データを潰さない」ようにしていたが、
-                        // `GET /photos?userId=` は**公開ぶんだけ**を返すので、
-                        // その人が全部非公開にした／全部消したときの**正解が
-                        // 空**。捨てると、隠したはずの写真がビルド時の
-                        // スナップショットのまま訪問者に出続ける
-                        // （画像・タイトル・`/photo/<id>` へのリンクごと）。
-                        //
-                        // 「空だと写真が消えて見える」を心配していたが、
-                        // **静的側と API 側は同じ集合**なので取り違えない:
-                        // 静的の絞り込みは `p.userId === userId` で、
-                        // API は `userId` の GSI を引く。`userId` を持たない
-                        // 古い行はどちらからも外れる（静的JSONを作る
-                        // `sync-photos-from-ddb.js` は `uploadedBy` を
-                        // `userId` に写さない）。
-                        //
-                        // 取得に失敗したときは `photosRes.ok` が false なので
-                        // ここに来ない＝静的のまま。潰すのは「聞けて、
-                        // 答えが空だった」ときだけ。
+                        // **空配列もそのまま採る**——全部非公開にした・全部消したときの正解が空。捨てると、隠した写真が
+                        // ビルド時のまま訪問者に出続ける。取得に失敗したときはここに来ない
                         setPhotos(data);
                     }
                     setPhotosResolved(true);
                 } else {
-                    // **`else` が無かった。** 上のコメントは「失敗したときは
-                    // ここに来ない＝静的のまま」と書いているが、ビルド時の
-                    // スナップショットを持たない人（ビルド後に登録した人・
-                    // 新しい環境）にとって「静的のまま」は**空**。500 や 403 が
-                    // 返っても警告バーも再読込も出ず、「まだ写真がありません。」
-                    // のままになる。`loadError` は3つの文言を用意してあるのに、
-                    // `photos` を立てる経路が catch（＝回線断）にしか無かった。
+                    // ビルド時の一覧を持たない人には「静的のまま」は空なので、読めなかったことを言う
                     log.warn("公開の写真一覧を取得できませんでした", { status: photosRes.status });
                     setLoadError((prev) => prev ?? "photos");
                     setPhotosResolved(true);
@@ -749,18 +589,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // オーバーレイ**しか無く、QR だけ直して隣を直していなかった。
     useEscapeKey(shareOpen, () => setShareOpen(false));
 
-    /**
-     * この人からの反応を受け取らない。
-     *
-     * **押せる場所がストーリーの返信一覧しか無かった。** そこから足したが、
-     * 相手がストーリーに返信していなければ辿り着けない——**コメントを
-     * 付けられても止められない**（`getComments` はブロックを見ないので、
-     * 既に付いたものは残る。止まるのは以後の投稿と通知）。
-     * サーバー側は前から揃っていて、足りないのは押す場所だけだった。
-     *
-     * **効いたときだけ画面を変える**（`StoryViewer` と同じ）。失敗を成功に
-     * 見せると「押したのにまた届く」で二度目の落胆になる。
-     */
+    /** この人からの反応を受け取らない。**効いたときだけ画面を変える** */
     // **以前ブロックした相手を開き直しても、フォローを出さない。**
     // `blocked` をこの画面で押した分だけにしていたので、開き直すと
     // ボタンが戻り、押すとサーバーが必ず 400 を返していた。
@@ -793,24 +622,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             });
             if (res.ok) {
                 setBlocked(next);
-                // **同じ画面のフォローの状態も直す。** ブロックは
-                // `unfollowQuietly` を両向きに撃つのに、共有ストアは
-                // ログイン・ログアウトでしか捨てないので、トーストが
-                // フォローも外れたと言った直後に**すぐ下のボタンは
-                // 「フォロー中」のまま**だった。
-                //
-                // **ここで `resetFollowingCache()` を撃つのは誤り**（一度
-                // そう書いて回帰にした）。あれはログアウト用で、`counts` を
-                // 空にするぶん数のピルが消えたまま戻らず、しかも
-                // `isFollowing` はコンポーネントの state なので「フォロー中」
-                // は直らない——**数字だけ消える**という、より悪い状態になる。
-                // ボタン自体はすぐ下で `blocked` のとき出さないので、
-                // ここで直すのは**共有している一覧と数**。一覧をコピーして
-                // 持っている画面（ギャラリーのフォロー中フィード）は
-                // `subscribeFollowingSet` で取り直す。
-                //
-                // 解除（`next === false`）では撃たない。ブロックを外しても
-                // フォローは戻らないので、直すものが無い。
+                // 共有しているフォロー中の一覧と数も直す（ブロックは両向きのフォローを切る）。
+                // **`resetFollowingCache()` は撃たない**——ログアウト用で、数のピルが消えたまま戻らない。
+                // 解除では撃たない（フォローは戻らない）
                 if (next) noteFollowSevered(userId);
                 // **状態を断定しない。** `blocked` はこの画面で押した結果しか
                 // 持たない（開き直すと戻る）ので、既にブロック済みの相手に
@@ -820,12 +634,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 showToast(next
                     ? (locale === "en"
                         ? "This user is blocked. They can't reply, comment, or follow you, and follows in both directions are removed. You can unblock from Settings."
-                        // **解除の場所まで言う。** 言っているのは
-                        // `StoryViewer` の注意書きだけで、**プロフィールから
-                        // ブロックした人はどこで戻せるか受け取っていなかった**
-                        // ——コミットに「他の2か所は場所まで言っている」と
-                        // 書いたが、1か所だけだった（レビューの指摘）
-                        // 行き先は**設定**（2026-09-21 に移設）
+                        // 解除の場所まで言う（行き先は設定）
                         : "この人をブロック中です。返信、コメント、フォローができなくなり、お互いのフォローは外れます。解除は設定の「ブロックした人」からできます。")
                     : (locale === "en" ? "Unblocked." : "ブロックを解除しました。"), "success");
             } else {
@@ -856,14 +665,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const [mvOpen, setMvOpen] = useState(false);
 
 
-    /**
-     * タブのキーボード操作（WAI-ARIA のタブの作法）。
-     *
-     * `role="tab"` を名乗った以上、**矢印で移動できないと壊れて見える**
-     * ——支援技術は「1/2」と読み上げるのに動かない。タブストップは
-     * tablist 全体で1つにする（roving tabindex）。
-     * 計算は `lib/utils/tabKeys.ts`（写真ページ・通知ベルと共有）。
-     */
+    /** タブのキーボード操作（WAI-ARIA）。タブストップは tablist 全体で1つ。計算は `lib/utils/tabKeys.ts` */
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         const to = nextTabIndex(e.key, tabOrder.indexOf(tab), tabOrder.length);
         if (to === null) return;
@@ -882,21 +684,11 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const swallowClickRef = useRef(false);
     const onTabPointerDown = useCallback((e: React.PointerEvent) => {
         swipeStartRef.current = { x: e.clientX, y: e.clientY };
-        // **新しい指が触れたら、前回の「食う札」は捨てる。**
-        // 札を下ろす経路が click と pointercancel しか無かったので、
-        // click が来なかった場合に立ちっぱなしになる——左スワイプで
-        // タブが切り替わると、押していた写真のセルが DOM から消えて
-        // click が飛ばない（＝札が残り、次の正当なタップが1回丸ごと
-        // 飲まれる。「1回目が効かない、2回目で開く」）
+        // **新しい指が触れたら、前回の「食う札」は捨てる**——タブが切り替わると押していたセルが消えて click が来ず、
+        // 札が残って次の正当なタップが飲まれる
         swallowClickRef.current = false;
     }, []);
-    // **スワイプの直後に来る click を1回だけ食う。**
-    //
-    // 写真のセルは全面が `<Link>` なので、グリッドの上で横スワイプすると
-    // **タブが切り替わると同時に写真ページへ飛ぶ**（1セル約126px に対して
-    // 判定は45pxなので、セル1つの中で成立する）。`click` は指を離せば必ず
-    // 発火する——`StoryViewer` が同じ現象を観測して `wasTap()` で塞いだのと
-    // 同じ話で、こちらには歯止めが無かった。
+    // **スワイプの直後に来る click を1回だけ食う**（格子の上で横スワイプすると、写真ページへ飛んでしまう）
     const onTabPointerUp = useCallback((e: React.PointerEvent) => {
         const s = swipeStartRef.current;
         swipeStartRef.current = null;
@@ -943,14 +735,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         // 上書きする**（p1→p2 と押して p1 の応答が遅れると p2 の星が消える。
         // サーバーには2枚あるのに画面は1枚）。最後に投げた分だけを採る。
         const seq = ++pinSeqRef.current;
-        /**
-         * この保存が**まだ最後の1本か**。
-         *
-         * 追い越された保存は、巻き戻しも取り直しもしてはいけない
-         * ——どちらも「この保存を投げる前の姿」に戻す操作で、あとから
-         * 押した分（画面に出ている星）を消すことになる。後始末は、
-         * 最後に投げた分が自分の応答でやる。
-         */
+        /** この保存が**まだ最後の1本か**。追い越された保存は、巻き戻しも取り直しもしない（あとから押した分を消す） */
         const isLatest = () => seq === pinSeqRef.current;
         const adoptPins = (list: unknown) => {
             if (seq !== pinSeqRef.current) return;
@@ -970,12 +755,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 body: JSON.stringify(wire ?? patch),
             });
             if (!res.ok) {
-                // サーバーの理由をそのまま出す。以前は全部「保存に失敗しました」
-                // だったので、上限（409「ピン留めは3枚までです」）を踏んでも
-                // 障害と区別が付かず、同じ操作を繰り返すことになっていた。
-                //
-                // throw で catch に流さないのは、通信そのものが落ちた場合の
-                // Error（"Failed to fetch" など英語の生文言）と混ざるため。
+                // サーバーの理由をそのまま出す（409「ピン留めは3枚までです」など）。
+                // throw しないのは、通信断の Error（英語の生文言）と混ざるため
                 if (isLatest()) setUserProfile(prev ?? null);
                 // **断られた回こそ同期する。** 上限で断るとき、サーバーは
                 // 今の一覧を添えてくる。取り込まないと、手元が古いタブは
@@ -1029,17 +810,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
 
     // ピン留め（投稿タブ先頭に固定・最大3枚・全員に見える）
-    /**
-     * 画面に出す自己紹介。
-     *
-     * **届いたら控えは使わない。** `userProfile?.bio ?? initialBio` にすると、
-     * 自己紹介を**消した**人の画面にビルド時の古い自己紹介が次のビルドまで
-     * 残る（消す操作が効かなく見える）。「まだ届いていない間だけ控え」。
-     *
-     * **1つの式にしておく。** 出すかどうかと何を出すかを別々に書いていたら、
-     * **片方だけ `??` に戻す変異がどちらも素通りした**——一方は「空の `<p>` が
-     * 出るだけ」、他方は「条件が偽で出ない」で、どちらも文字として現れない。
-     */
+    /** 画面に出す自己紹介。**届いたら控えは使わない**——`??` で繋ぐと、消した自己紹介が次のビルドまで残る */
     const shownBio = userProfile ? userProfile.bio : initialBio;
     /** 画面に出すユーザー名。自己紹介と同じく「届くまでの間だけ控え」（消した人に古い名前を残さない） */
     const shownUsername = userProfile ? userProfile.username : initialUsername;
@@ -1078,15 +849,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     }, [visiblePhotos, pinnedPhotoIds]);
 
     // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
+    // **距離と線は同じ写真・同じ順**（`routeCoordinates`・`compareOldest`）。日時を読めない写真は入れない。
     //
-    // **距離と線は同じ写真・同じ順**（`routeCoordinates`）。並べ方は年表と同じ規則
-    // （`compareOldest`）——`Date.parse` で並べていた頃は、ゾーン無しの `T` 形式
-    // （EXIF 由来の撮影日）がローカル時刻として読まれ、見えている距離が閲覧者の
-    // タイムゾーンで変わりえた。**日時を読めない写真は入れない**（つなぐ順が決まらない
-    // 写真を、いちばん古い場所として数えると1脚ぶん距離が増える）。
-    //
-    // 本人は自分の写真すべて。人のページは数だけで、**その人の公開写真だけ**から作り（`profileTripPhotos`）、
-    // **ブロックの関係なら何も作らない**。
+    // 本人は自分の写真すべて。人のページは数だけで、**その人の公開写真だけ**から作り、**ブロックの関係なら何も作らない**
     const tripPhotos = useMemo(
         () => profileTripPhotos(publishedPhotos, !isOwner && blocked),
         [publishedPhotos, isOwner, blocked],
@@ -1340,14 +1105,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                                     : (locale === "en" ? "Block this user" : "この人をブロック")}
                                             </button>
                                         )}
-                                        {/* **押す前に、戻せないことを言う。**
-                                            ブロックは両向きのフォローを切り、
-                                            解除しても**戻らない**（`BlockedUsers` が
-                                            そう書いている）。それを、無害な4項目
-                                            （リンク・X・LINE・QR）の隣に確認なしで
-                                            置いていた。`StoryViewer` 側は押す前に
-                                            出しているのに、こちらは押したあとの
-                                            トーストで初めて言っていた */}
+                                        {/* **押す前に、戻せないことを言う**（ブロックは両向きのフォローを切り、解除しても戻らない） */}
                                         {!isOwner && viewerAuthed && !blocked && (
                                             <p className="px-4 pb-3 text-[12px] text-white/60 leading-relaxed border-t border-white/5 pt-2">
                                                 {locale === "en"
@@ -1375,13 +1133,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         {/* 束 1 U2: 顔（88・黒 4 の縁）を左、フォロー（C8）を右に、下でそろえる（iOS の `header`）。
                             以前はフォローが名前の右にあった */}
                         <div className="flex items-end justify-between gap-3">
-                        {/* アバター（黒 4px の縁・2026-10-15 iOS v2）。以前は回るオーロラの輪
-                            （その人のテーマ色のグラデーション）だったが、輪は「未見のストーリー」の
-                            合図の形なので、ここで回すと合図と紛れる。縁はカバーの写真の上で顔を切り出す。
-                            2026-11-29 判断: その人が選んだプロフィールの色を、写真の縁に直に 2px の一色の線で出す
-                            （回さない・すき間なし＝ストーリーの輪と形が違う。iOS の `ProfileColorRing` と同じ・`profileColorRing`）。
-                            なし・黒い地で見えにくい色は出さない。
-                            本人には右下に「＋」（投稿する）——モックと同じ */}
+                        {/* アバター（黒 4px の縁）。その人が選んだ色を、写真の縁に直に 2px の一色の線で出す
+                            （回さない・すき間なし＝「未見のストーリー」の輪と形を変える。`profileColorRing`）。本人には右下に「＋」 */}
                         <div className="relative w-fit rounded-full lg:flex-shrink-0">
                             <div className="rounded-full border-4 border-bg bg-bg" data-avatar-frame>
                                 <div className="relative rounded-full">
@@ -1485,25 +1238,14 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             )}
                         </div>
 
-                        {/* 自己紹介: 名前のすぐ下（従来ステータスがあった位置）に置く。
-                            **`break-words` を落とさない**——URL は `/` で折り返さないので
-                            1語として扱われ、**ページ全体が横に流れる**（実測: 幅375pxで
-                            55文字、320pxで50文字の URL から `scrollWidth` が超える。
-                            自己紹介は300文字まで入る）。ストーリーのキャプションと
-                            コメント本文には最初から付いていた */}
+                        {/* 自己紹介: 名前のすぐ下。**`break-words` を落とさない**——長い URL でページ全体が横に流れる */}
                         {shownBio && (
                             // 束 1 U3: 本文 15・text-2・行送り 1.7（iOS の `about` の行・`lineSpacing(6)`）。以前は 14・白85%
                             <p className="text-text-2 whitespace-pre-wrap break-words mt-2 mb-1" style={{ fontSize: "15px", lineHeight: 1.7 }}>{shownBio}</p>
                         )}
 
-                    {/* 数字の行（最終版モック）: 投稿 ／ フォロワー ／ フォロー中。
-                        縦線で区切り、数字が上・ラベルが下。
-                        **いいねの合計はモックに無いので出さない**（本人以外に見せる
-                        意味が薄く、実データも 0）。「うち非公開」は本人だけの情報なので
-                        投稿の数字の下に小さく残す。
-                        **届く前に「0投稿」と言い切らない**——実測で応答を保持すると
-                        5秒・20秒・45秒のいずれでも「0投稿」だった。ビルド後に登録した
-                        人（定期ビルドは週1なので最大7日）のプロフィールが該当する */}
+                    {/* 数字の行（モック）: 投稿 ／ フォロワー ／ フォロー中。いいねの合計は出さない。「うち非公開」は本人だけ。
+                        **届く前に「0投稿」と言い切らない** */}
                     {!isOwner && (
                     <div className="flex items-end gap-2 py-4 border-b border-line" data-testid="profile-stats">
                         <div className={`${STAT_CELL_CLASS} min-w-0 min-h-11`}>
@@ -1525,11 +1267,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     </div>
                     )}
 
-                    {/* 旅の記録（v2 の板 MyPage・案 H1「星図」。iOS の `TravelRecordView` と同じ形）。
-                        人のページには**その人の公開写真だけの数**を出す（ブロックの関係なら出さない・写真が届いてから）。
-                        国の名前・道すじの線・撮影地マップへのリンクは本人だけ（`TravelRecord`）。
-                        距離は2枚以上・1km 以上のときだけ（同じ町の中だけの数字は出さない）。
-                        国・地域は撮影地に国名が書かれた写真だけを数える（`visitedCountries.ts`）。 */}
+                    {/* 旅の記録（iOS の `TravelRecordView` と同じ形）。
+                        人のページには公開写真だけの**数**を出し、国の名前、道すじの線、地図へのリンクは本人だけ（`TravelRecord`）。
+                        距離は2枚以上・1km 以上のときだけ。国・地域は撮影地に国名が書かれた写真だけを数える */}
                     {(isOwner || photosResolved) && (() => {
                         const showDistance = travel.geoCount >= 2 && travel.distanceKm >= 1;
                         if (!showDistance && travel.countries.length === 0) return null;
@@ -1707,21 +1447,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
             {/* コンテンツ（黒背景）: 投稿・本人だけの札。束 1 W6: 写真の格子は中央 1200 */}
             <div className="max-w-[1200px] mx-auto px-4 sm:px-6 md:px-8">
-                {/* タブバー。
-                    🔴 **`aria-pressed` のボタンではなく、本物のタブにする。**
-                    `aria-pressed` は「押して入り切りする」という意味なので、
-                    **押し直しても外れない**この2つに付けると嘘になる
-                    （読み上げは「押されています」と言うのに、もう一度押しても
-                    何も起きない）。写真ページと通知ベルは既に
-                    `role="tab"` ＋ `aria-selected` ＋ 矢印キーで、
-                    計算は `lib/utils/tabKeys.ts` に1つ。**3つ目を別の形にしない。**
-                    見た目は変えていない（属性とキー操作だけ）。 */}
-                {/* v2 の板（MyPage・UserProfile）の下線の札: 左寄せの字だけ・間 22・選んでいる札は
-                    真鍮の字と真鍮の下線 2px（黒地の上なので真鍮・owner の好み）・下に髪線。
-                    **本人は投稿 / 旅の記録 / 行きたい場所 / 保存の4タブ**。
-                    保存系は実際の tabpanel として切り替え、既存ページと同じサーバー保存データを読む。
-                    3つ目の「旅」は**旅の一冊の棚**（板の「旅の記録」のタブ・iOS の `TripShelfList`・2026-10-21）。
-                    公開写真から、3日空くまでを1つの旅・2枚から一冊にまとめる（`lib/utils/tripBook.ts`）。
+                {/* タブバー。🔴 **`aria-pressed` ではなく本物のタブ**（`role="tab"` ＋ `aria-selected` ＋ 矢印キー）
+                    ——押し直しても外れないので、`aria-pressed` だと嘘になる */}
+                {/* 下線の札（v2 の板）: 選んでいる札は真鍮の字と下線 2px・下に髪線。
+                    本人は投稿 / 旅の記録 / 行きたい場所 / 保存の4タブ。「旅」は旅の一冊の棚（`lib/utils/tripBook.ts`）。
                     札が1つだけの間（人のページ）は並びごと出さない */}
                 <div className={`flex items-end gap-[22px] mb-[2px] overflow-x-auto ${hasTabs ? "border-b border-line" : ""}`} style={{ scrollbarWidth: "none" }}>
                 {hasTabs && <div

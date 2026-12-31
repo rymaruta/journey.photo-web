@@ -9,6 +9,7 @@ import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
 import { useToast } from "../../../lib/hooks/useToast";
 import { log } from "../../../lib/utils/log";
+import { ListRetry, ListSpinner, PageSpinner } from "../../components/MemberPageParts";
 import { ROUTES, loginWithNext } from "../../../lib/routes";
 import { useStoryArchive } from "../../../lib/hooks/useStoryArchive";
 import { groupStories, storyDayLabel, type Story } from "@/lib/stories";
@@ -178,12 +179,7 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
     }, [userId, editingId, deleting, isJa, showToast, router]);
 
     if (loading || !isAuthenticated || !userId) {
-        return (
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                <h1 className="sr-only">{isJa ? "ハイライト" : "Highlight"}</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        );
+        return <PageSpinner heading={isJa ? "ハイライト" : "Highlight"} />;
     }
 
     const dayLabel = (s: Story) => storyDayLabel(s.createdAt, isJa ? "ja" : "en");
@@ -275,20 +271,13 @@ function HighlightEditor({ editingId }: { editingId: string | null }) {
                 </div>
 
                 {archive === null && !loadError ? (
-                    <div className="py-16 flex justify-center">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
+                    <ListSpinner />
                 ) : loadError ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm mb-4">{isJa ? "アーカイブを読み込めませんでした" : "Could not load your archive"}</p>
-                        <button
-                            onClick={() => void loadArchive()}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </div>
+                    <ListRetry
+                        title={isJa ? "アーカイブを読み込めませんでした" : "Could not load your archive"}
+                        onRetry={() => void loadArchive()}
+                        isJa={isJa}
+                    />
                 ) : stories.length === 0 ? (
                     <div className="py-16 text-center text-white/50">
                         <p className="text-sm">{isJa ? "アーカイブはまだありません" : "Nothing archived yet"}</p>
@@ -422,13 +411,7 @@ function KeyedEditor() {
 
 export default function HighlightEditorPage() {
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* 事前描画で焼かれるのはこの fallback。見出しを持たせる */}
-                <h1 className="sr-only">ハイライト</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        }>
+        <Suspense fallback={<PageSpinner heading="ハイライト" />}>
             <KeyedEditor />
         </Suspense>
     );

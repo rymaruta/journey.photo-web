@@ -1,6 +1,7 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, isAdmin, json, jsonError, NO_STORE, decodeBody, parseJsonObject, BAD_REQUEST_MESSAGE } from "./http";
 import { listMyPhotos } from "./ddb-photos";
 import { requestSiteRebuild } from "./rebuild";
@@ -84,15 +85,15 @@ export function choiceOf(p: HeroRow & { id: string }) {
 }
 
 async function readRow(): Promise<{ setting: SiteHeroSetting; updatedAt: string | null }> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: SITE_HERO_ID }, ConsistentRead: true }));
-    const setting = readSetting(res.Item);
-    return { setting: setting ?? DEFAULT_SITE_HERO, updatedAt: setting && typeof res.Item?.updatedAt === "string" ? res.Item.updatedAt : null };
+    const row = await getRow(SITE_HERO_ID, { strong: true });
+    const setting = readSetting(row);
+    return { setting: setting ?? DEFAULT_SITE_HERO, updatedAt: setting && typeof row?.updatedAt === "string" ? row.updatedAt : null };
 }
 
 async function readPhoto(id: string): Promise<(HeroRow & { id: string }) | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
+    const row = await getRow(id);
     // 写真でない行（`src` を持たない）を写真として扱わない
-    return res.Item && typeof res.Item.src === "string" ? (res.Item as HeroRow & { id: string }) : null;
+    return row && typeof row.src === "string" ? (row as HeroRow & { id: string }) : null;
 }
 
 export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {

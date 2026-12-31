@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-    GALACTIC_CENTER, appendSkySummary, culminationAltitude, directionSummary, greenwichSiderealDegrees, milkyWay, milkyWaySummary,
+    GALACTIC_CENTER, culminationAltitude, directionSummary, greenwichSiderealDegrees, milkyWay, milkyWaySummary,
     MILKY_WAY_MIN_MINUTES, monthRanges, newMoonJDE, newMoonLabels, newMoonsBetween, skyDescription, skyLead, spotSky, spotSkyDescription, starAltitude,
 } from "../spotSky";
 import { sunTimes } from "../sunTimes";
@@ -243,10 +243,7 @@ describe("要約の文（作り話を入れない＝計算の値だけ）", () =
         expect(skyDescription(sval)).toBe("6月21日ごろは白夜で日が沈まない、12月21日ごろは極夜で日が昇らない。");
     });
 
-    it("説明の後半に足す（句点で区切る・空なら元のまま）・座標の無い行は足さない", () => {
-        expect(appendSkySummary("岬の灯台。", "日の入りは…。")).toBe("岬の灯台。日の入りは…。");
-        expect(appendSkySummary("岬の灯台", "日の入りは…。")).toBe("岬の灯台。日の入りは…。");
-        expect(appendSkySummary("岬の灯台。", "")).toBe("岬の灯台。");
+    it("座標の無い行は説明に足さない", () => {
         expect(spotSkyDescription({ coords: null })).toBe("");
         expect(spotSkyDescription({ coords: TOKYO, region: { country: "アメリカ" } })).toBe("");
     });

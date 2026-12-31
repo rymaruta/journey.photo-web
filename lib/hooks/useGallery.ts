@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { Photo, LocalizedText, LocalizedParagraphs } from "../data/photos";
+import type { Photo } from "../data/photos";
 import { getLocalized, getLocalizedParagraphs } from "../data/photos";
 import type { GalleryFilters } from "../types/gallery";
 import { slugify, normalizeForSearch, tagKey, categoryDisplayName } from "../utils/collections";
@@ -13,66 +13,20 @@ import { runPhotoZoom } from "../utils/photoZoom";
 // URL のクエリを読む部品（`subscribeToUrl` の注記はあちらにある）
 import { subscribeToUrl, readSearch, readSearchOnServer } from "./useUrlSearch";
 
-/**
- * タグ比較用の正規化。
- *
- * **`slugify` を借りる。同じ規則を二度書かない。** 以前はここに
- * 「trim + 小文字化 + 空白→ハイフン」だけを書いて「slugify と同じ規則」と
- * コメントしていたが、**同じではなかった**——あちらは `/ \ ? # %` を
- * ハイフンに潰し、連続ハイフンをまとめ、前後のハイフンを落とす。
- * 集約ページ（`/tag/<スラッグ>`）が404のとき `?tags=<スラッグ>` に
- * 振り替える救済があるので、規則がずれていると**一覧に写真があるのに
- * 「条件に一致する写真がありません」**になる。`#旅` や `白/黒` のような
- * 値は自由入力で普通に入る（`slugify` のコメントが挙げているとおり）。
- */
-// タグの比較キーは lib/utils/collections.ts に1本化した
-// （フィルタバーのチップも同じ物差しで突き合わせる）
-const tagSlug = tagKey;
+/** カテゴリの正規化。**表記ゆれや表示名を増やすときは `CATEGORY_ALIASES` に足すこと**（`slugify` が解決する） */
+const normalizeKey = (s?: string) => slugify((s ?? "").toString(), "category");
 
-/**
- * カテゴリの正規化。別名（風景→landscape）の解決も `slugify` 側にある。
- *
- * 以前ここには表示名→キーの逆引き表（`DISPLAY_TO_KEY`）もあったが、
- * `slugify(_, "category")` が先に `CATEGORY_ALIASES` を当てるので、
- * 表の中身は**全部「既に正規キーになった値の恒等写像」**になっていた
- * （ja の表示名7つは全部 `CATEGORY_ALIASES` にあり、en は小文字化すると
- * キーそのもの）。効いているように見えて誰も確かめられない残骸なので
- * 落とした。**表示名を増やすときは `CATEGORY_ALIASES` に足すこと。**
- */
-const normalizeKey = (s?: string) => {
-    const base = slugify((s ?? "").toString(), "category");
-    // 別名表は lib/utils/collections.ts を正とする。i18n のラベルから作る表だけを
-    // 見ていた頃は、そこに無い表記ゆれ（「建物」）が抜けていた——トップの絞り込みでは
-    // 「建築」と「建物」が別のチップとして並ぶのに、/category/architecture は
-    // 同じページにまとまる。同じ写真の集合が、見る場所で違って見えていた。
-    return base;
-};
-
-/**
- * 「いまサーバー（＝静的HTML を焼いている側）か、水和が済んだクライアントか」を
- * 見分けるための空の購読。`Thumb` / `HomeMosaic` / `PhotoPageClient` が
- * 同じ形で持っている（**4つ目の言い方を作らない**）。
- */
+/** 「いまサーバー（＝静的HTML を焼いている側）か、水和が済んだクライアントか」を見分けるための空の購読 */
 const subscribeNoop = () => () => {};
 
 
-/**
- * クエリ文字列から絞り込みを読む。**読む文字列は呼ぶ側が渡す**——
- * `window.location` をここで読み直すと、`useSyncExternalStore` で撮った
- * 断面とずれうるし、依存に入れた値を使っていないと lint も警告する。
- */
+/** クエリ文字列から絞り込みを読む。**読む文字列は呼ぶ側が渡す**（`useSyncExternalStore` で撮った断面とずらさない） */
 function readFiltersFromUrl(search: string): Partial<GalleryFilters> {
     const params = new URLSearchParams(search);
     const out: Partial<GalleryFilters> = {};
     const cat = params.get("category");
-    // **URL の値も同じ正規化を通す。** 写真側は normalizeKey を通した姿で
-    // 持っているので、生のまま比べると `/category/白-黒` の救済（404 →
-    // `?category=白-黒`）が0件になる。表示名（「風景」）で来ても解決する。
-    //
-    // 正規化で空になる値（`?category=-`）は**フィルタ無しに倒す**。
-    // `""` を入れると `!== "all"` なので絞り込みは効いたまま、
-    // 「カテゴリ未設定の写真だけ」という理由の見えない部分集合になり、
-    // しかも書き戻しでは落ちるので URL からもチップからも消える。
+    // **URL の値も同じ正規化を通す**（写真側は正規化した姿で持っている）。
+    // 正規化で空になる値（`?category=-`）はフィルタ無しに倒す——`""` だと理由の見えない部分集合になる
     if (cat) {
         const key = normalizeKey(cat);
         if (key) out.category = key;
@@ -99,20 +53,12 @@ export default function useGallery(
     raw: Photo[],
     ownUserId?: string | null,
     /**
-     * `recommendOnFeatured` … `scope=featured` のとき「おすすめ」の並びにするか（既定 true）。
-     * **ホームだけ**が使う。「さがす」に `?scope=featured` が残ると、並べ替え（古い順など）を
-     * 選んでも効かず、外す手段も無かった（タブはホームにしか無い）
+     * `recommendOnFeatured` … `scope=featured` のとき「おすすめ」の並びにするか。**ホームだけ**が使う
+     * （「さがす」では並べ替えが効かなくなる）
      */
     /**
-     * `postedOrderOnNew` … ホームの「新着」タブ（`scope=all`・`sort=new`）を
-     * **投稿日の新しい順**（`comparePosted`）で並べるか（既定 false）。**ホームだけ**が使う。
-     *
-     * 2026-10-30・owner の質問「iOS から投稿したら Web 側に反映されないの？」。
-     * 反映はされていたが、新着が撮影日（`date`）優先の `compareNewest` で並んでいて、
-     * 古い写真を今日投稿すると下に沈んでいた（本番の最新投稿が48枚中38位）。
-     * iOS の新着・api-user の `GET /feed`・Web のタイムラインはどれも投稿日順なので、
-     * ホームの新着もそれに揃える。「さがす」の「新しい順」・集約ページ・写真ページの
-     * 前後は「いつ撮ったか」が主役のまま（撮影日順）なので変えない。
+     * `postedOrderOnNew` … 「新着」タブを**投稿日の新しい順**で並べるか。**ホームだけ**が使う（iOS の新着と同じ。
+     * 撮影日順だと、古い写真を今日投稿しても沈む）。「さがす」・集約ページ・前後送りは撮影日順のまま
      */
     { recommendOnFeatured = true, postedOrderOnNew = false }: { recommendOnFeatured?: boolean; postedOrderOnNew?: boolean } = {},
 ) {
@@ -122,11 +68,7 @@ export default function useGallery(
             raw.map((p) => {
                 const category = normalizeKey(p.category);
                 const tags = (p.tags ?? []).map((t) => (t ?? "").toString().trim()).filter(Boolean);
-                // 並びの比較キーは lib/utils/photoOrder.ts に1本化した
-                // （ここで `new Date()` を通していた頃は、ゾーン無しの
-                // `T` 形式がローカル時刻・日付だけが UTC と解釈され、
-                // **並びが閲覧者のタイムゾーンで変わって**いた）。
-                // キーは比較のたびに写真から作るので、ここには持たせない。
+                // 並びの比較キーは lib/utils/photoOrder.ts が写真から作る（`new Date()` を通すと、並びが閲覧者のゾーンで変わる）
                 const date = p.date || p.createdAt || "";
 
                 return { ...p, category, tags, date };
@@ -135,57 +77,15 @@ export default function useGallery(
     );
 
     /**
-     * 🔴 **描画の最中に URL を読まない。**
-     *
-     * 以前はここが `useState(() => ({ ...readFiltersFromUrl() }))` で、
-     * **最初の描画で `window.location.search` を読んでいた**。静的書き出し
-     * なのでサーバー側の HTML は必ず「絞り込み無し」で焼かれる。ところが
-     * クライアントの最初の描画は URL を読んで**絞り込み後**を描くので、
-     * 食い違う＝**React が水和に失敗する**（`#418`）。
-     *
-     * 実測（2026-09-22・本番と同じ環境変数のビルドを実ブラウザで開く）:
-     *
-     *     /search                        水和エラー 0
-     *     /search?q=山中湖                水和エラー 1  ← #418
-     *     /search?category=landscape     水和エラー 1
-     *     /search?tags=lake              水和エラー 1
-     *     /search?category=…&q=…         水和エラー 1
-     *
-     * 失敗すると React は**焼いた HTML を捨てて全部描き直す**ので、
-     * 検索から着地した人・404 の救済で飛ばされた人・柱から来た人が
-     * 毎回その作り直しを踏む。**例外は握られて画面に出ない**ので、
-     * 台帳の言う「落ちないバグ」そのもの。
-     *
-     * ## 直し方
-     *
-     * **水和が終わるまではサーバーと同じ姿で描く。** 見分けには
-     * `useSyncExternalStore` を使う——`Thumb` / `HomeMosaic` /
-     * `PhotoPageClient` が既に同じ形で持っている（**4つ目の言い方を作らない**）。
-     *
-     *   - サーバーと**水和中**  … `clientRender === false` → URL を読まない
-     *   - 水和が済んだ直後      … `true` になって描き直し、URL が効く
-     *
-     * ⚠️ **`useEffect` で `setFilters` する形にはしない。** この
-     * リポジトリは `react-hooks/set-state-in-effect` を error にしている
-     * （`useMyPhotoIdList` の注記が同じ理由を書いている）。**描画で
-     * 混ぜる**方なら state が増えない。
+     * 🔴 **描画の最中に URL を読まない。** 静的な HTML は必ず「絞り込み無し」で焼かれるので、最初の描画で URL を読むと
+     * 水和に失敗し（`#418`）、React が全部描き直す（例外は握られて画面に出ない）。水和が終わるまでサーバーと同じ姿で描く
      */
     const clientRender = useSyncExternalStore(subscribeNoop, () => true, () => false);
-    /**
-     * いまのクエリ文字列。
-     * ——これを `readFiltersFromUrl` に渡す。`subscribeToUrl` の注記が、
-     * これが無いと何が落ちるかを書いている。
-     */
+    /** いまのクエリ文字列（クライアント遷移のあとも読み直す・`subscribeToUrl`） */
     const urlSearch = useSyncExternalStore(subscribeToUrl, readSearch, readSearchOnServer);
     /**
-     * URL から来る絞り込み。**水和が済むまでは空**（サーバーと同じ姿）で、
-     * **URL が変わったら読み直す**。
-     *
-     * ⚠️ **人が触ったぶん（`ownFilters`）は据え置き。** 同じルートへ
-     * クエリだけ変えて飛ぶリンクがあると、そちらが勝って URL の方が無視される。
-     * 実ビルドの全ページを走査した時点では**そういうリンクは1本も無い**
-     * （`useGallery` が読むクエリを載せた内部リンクは、トップの柱から
-     * `/search` への2種類だけ）。増えたらここを見直すこと。
+     * URL から来る絞り込み。**水和が済むまでは空**で、URL が変わったら読み直す。
+     * ⚠️ 人が触ったぶん（`ownFilters`）が勝つ。同じルートへクエリだけ変えて飛ぶリンクを足すなら、ここを見直すこと
      */
     const urlFilters = useMemo<Partial<GalleryFilters>>(
         () => (clientRender ? readFiltersFromUrl(urlSearch) : {}),
@@ -208,115 +108,40 @@ export default function useGallery(
     const filteredPhotos = useMemo(() => {
         let arr = PHOTOS.slice();
 
-        // **おすすめ**（トップの「おすすめ」タブ）は**絞らない**。並びだけ変える（下の末尾）。
-        // iOS の `HomeFeed`（2026-09-29 に揃えた）: 運営が選んだ写真（`featured`）を先に、
-        // 残りはいいねの多い順＝**空にならない**。以前は選ばれた写真だけに絞っていて、
-        // 本番（featured 0枚）では「まだおすすめは選ばれていません」だけの画面だった。
-        // 選ぶのは管理APIだけ（`featured` は `/user/edit` からは触れない）。
-        // 「フォロー中」はグリッドではなく `TimelineFeed` が描くので、この一覧は
-        // **空にする**。空にしないと `?photo=` が来たとき `openById` が通って
-        // **フィードの上にモーダルが重なる**（前後の送りは全写真を回る）。空なら
-        // 画面側の救済が「すべて」へ外してから開く。本人の id が無ければ絞らない
+        // **おすすめ**（トップのタブ）は絞らず、並びだけ変える（下の末尾・iOS の `HomeFeed` と同じ）。
+        // 「フォロー中」は `TimelineFeed` が描くので、この一覧は**空にする**——空にしないと `?photo=` が来たとき
+        // フィードの上にモーダルが重なる
         if (filters.scope === "following" && ownUserId) arr = [];
 
         if (filters.category !== "all") arr = arr.filter((p) => p.category === filters.category);
         if (filters.selectedTags.length) {
-            // タグは slug に正規化してから比べる。
-            //
-            // 写真ページのタグリンクは slugify した形（"Mount Fuji" → "mount-fuji"）
-            // を指す。まだ /tag/mount-fuji が生成されていない新着写真では
-            // 404 → /?tags=mount-fuji に振り替わるが、ここが生のタグとの
-            // 完全一致だったため、一覧に写真が読み込まれているのに
-            // 「条件に一致する写真がありません」になっていた。
-            const wanted = filters.selectedTags.map((t) => tagSlug(t));
+            // タグは slug に正規化してから比べる（404 の救済が `?tags=mount-fuji` の形で来る）
+            const wanted = filters.selectedTags.map((t) => tagKey(t));
             arr = arr.filter((p) => {
-                const have = new Set((p.tags || []).map((t) => tagSlug(t)));
+                const have = new Set((p.tags || []).map((t) => tagKey(t)));
                 return wanted.every((t) => have.has(t));
             });
         }
         if (filters.query.trim()) {
             const q = filters.query.toLowerCase();
             arr = arr.filter((p) => {
-                const titleJa = typeof p.title === "string" ? p.title : getLocalized(p.title as LocalizedText, "ja");
-                const titleEn = typeof p.title === "string" ? p.title : getLocalized(p.title as LocalizedText, "en");
-
-                let descJa = "";
-                let descEn = "";
-                if (typeof p.description === "string") {
-                    descJa = p.description;
-                    descEn = p.description;
-                } else {
-                    descJa = getLocalizedParagraphs(p.description as LocalizedParagraphs, "ja").join(" ");
-                    descEn = getLocalizedParagraphs(p.description as LocalizedParagraphs, "en").join(" ");
-                }
-
-                // location も検索対象に含める
-                const loc = p.location ?? "";
-                // **カメラ名も。** `/camera/<スラッグ>` の404救済が `/?q=` に
-                // 振り替えるので、ここに無いと**必ず0件**になる（撮影地で
-                // 一度踏んだ形）。機材名で探す人が居ることが案Dの前提でもある。
-                // **畳んだ名前も入れる。** 404救済が振り替える `?q=` の値は
-                // `dedupeCameraName` を通したスラッグ（集約ページの鍵と同じ）
-                // なのに、ここは保存された生の値だけを見ていた。いま当たって
-                // いるのは「先頭の語がすぐ繰り返される」形だから
-                // ——`"hasselblad-hasselblad-x2d-ii-100c"` が
-                // `"hasselblad-x2d-ii-100c"` を含む、という偶然に乗っている。
-                // 畳み方が末尾や中間に広がった瞬間に 0件になる。
-                // 両方入れる（生の値でも探せるようにする）。
-                const camRaw = p.exif?.camera ?? "";
-                const camFolded = dedupeCameraName(camRaw) ?? "";
-                const cam = camFolded && camFolded !== camRaw ? `${camRaw} ${camFolded}` : camRaw;
-
-                // **タグとカテゴリも。** 入っていなかったので、owner 自身が
-                // 書いた語を打っても0件になっていた。実データ（公開30枚）で:
-                //
-                //     タグ59種のうち **12種が0件**（nature 3枚・architecture 2枚・
-                //       yamanaka 2枚・loyly 2枚・白鳥の写真の「動物」…）
-                //     当たっていた43種も**偶然**（題か説明に同じ語がある回だけ）
-                //     カテゴリは `landscape` 12枚 → **0件**・`nature` 3枚 → 0件
-                //
-                // しかも**ホームのタグチップは上位10種だけ**（`POPULAR_TAG_LIMIT`）
-                // なので、残り49種はチップからも選べない——打つしかないのに
-                // 打っても出ない、という形だった。
-                //
-                // 撮影地とカメラは既に入っている（欄の文言だけが「タイトルや説明」の
-                // まま古かった）。**材料を足すのであって、規則は変えない**。
-                // **ここに来る `p` は正規化済み**（上の `PHOTOS`）——`tags` は
-                // 生のまま配列で、`category` は **`normalizeKey` でスラッグ**に
-                // なっている。なので `?? []` / `?? ""` は要らない（書くと
-                // 二重の守りになり、片方ずつの変異がどちらも観測できなくなる）。
-                const tags = p.tags.map(String).join(" ");
-                // **スラッグだけでは日本語で探せない。** カテゴリは保存された
-                // 「建築」が `architecture` に畳まれるので、スラッグだけ入れると
-                // 日本語で打った人に当たらない。表示に使っている日本語名も足す
-                // （カメラ名で先にやった「生の値でも探せるようにする」と同じ判断）。
-                //
-                // ⚠️ **当たるのは「代表の日本語名」1つだけ。** `categoryDisplayName` は
-                // 別名表の**先頭**しか返さない（`建築`/`建物` → どちらも `建築`）ので、
-                // 「建物」と打つとカテゴリとしては当たらない。**別名表に載っていない
-                // からではない**（`建物` は載っている）——次に読む人が表を足しに
-                // 行かないよう、理由を書いておく。
-                const category = `${p.category} ${categoryDisplayName(p.category) ?? ""}`;
-                const haystack = `${titleJa} ${titleEn} ${descJa} ${descEn} ${loc} ${cam} ${tags} ${category}`.toLowerCase();
-                // **スラッグ経由の検索も通す。** 集約ページの404救済
-                // （lib/utils/notFoundRedirect.ts）は /location/<スラッグ> を
-                // `/?q=<スラッグ>` に振り替えるが、スラッグは空白をハイフンに
-                // 潰してある。生の includes だけだと
-                //   "フランス ヴェルサイユ".includes("フランス-ヴェルサイユ") → false
-                // で、**多語の撮影地が必ず「該当なし」に落ちていた**。
-                // タグ側は tagSlug を両側にかけて解決済み（上の分岐）。ここも
-                // 両側に同じ正規化（空白→ハイフン）をかけて比べる。
-                // 両側に同じ規則をかける。空白だけを潰していた頃は、
-                // `/` や `#` を含む撮影地（「東京 / 渋谷」）が必ず0件だった
-                // **空に落ちる検索語はスラッグ比較に使わない。**
-                // `-` `#` `/` `%` `...` は slugify が空を返し、
-                // `includes("")` は常に真——**全件が一致して絞り込みが
-                // 効かなくなる**（`slugify` に寄せたときに作った穴）。
-                // **`slugify` は使わない。** あちらはファイル名の上限に
-                // 合わせて 200 バイトで切るので、タイトル＋説明＋撮影地を
-                // つないだこの `haystack` に掛けると後ろが落ちる——実データ
-                // 30件のうち16件が 200 バイト超で、**8件は撮影地がその外側**
-                // （＝この救済が必ず0件になる）。比べるだけなので切らない。
+                // カメラ名も入れる（`/camera/<スラッグ>` の 404 の救済が `/?q=` に振り替える）。振り替えた値は
+                // `dedupeCameraName` を通した名前なので、生の値と両方入れる
+                const camera = p.exif?.camera ?? "";
+                // タグとカテゴリも入れる（ホームのタグチップは上位だけなので、残りは打つしかない）
+                // カテゴリはスラッグに畳まれているので、日本語の表示名も足す。
+                // ⚠️ 当たるのは代表の日本語名1つだけ（「建物」では当たらない。別名表に載っていないからではない）
+                const haystack = [
+                    getLocalized(p.title, "ja"), getLocalized(p.title, "en"),
+                    ...getLocalizedParagraphs(p.description, "ja"), ...getLocalizedParagraphs(p.description, "en"),
+                    p.location,
+                    camera, dedupeCameraName(camera),
+                    ...p.tags,
+                    p.category, categoryDisplayName(p.category),
+                ].filter(Boolean).join(" ").toLowerCase();
+                // **スラッグ経由の検索も通す**（404 の救済は空白をハイフンに潰した値で来る）。両側に同じ正規化をかけて比べる。
+                // **空に落ちる検索語（`-` `#`）はスラッグ比較に使わない**——`includes("")` は常に真で、全件が一致する。
+                // **`slugify` は使わない**——200 バイトで切るので、つないだ文の後ろ（撮影地）が落ちる
                 const qSlug = normalizeForSearch(q);
                 if (haystack.includes(q)) return true;
                 return qSlug ? normalizeForSearch(haystack).includes(qSlug) : false;
@@ -348,41 +173,17 @@ export default function useGallery(
     /** モーダルで開いている写真のID（閉じているときは undefined） */
     const openPhotoId = currentIndex === null ? undefined : filteredPhotos[currentIndex]?.id;
 
-    // フィルターが変わるたびに URL を更新（pushせず replaceState で履歴を汚さない）。
-    //
-    // 以前はここで URL を filters だけから作り直していたため、
-    // /?photo=<id> で開いた共有リンクの ?photo= がマウント直後に消えていた。
-    // 見えている写真とアドレスバーが食い違い、再読込・ブックマーク・
-    // アドレスバーのコピーのどれでも写真に戻れなかった。
-    // 開いている写真も URL に残す。
+    // フィルターが変わるたびに URL を更新する（履歴は積まない）。開いている写真も URL に残す
     /**
-     * **まだ開けていない `?photo=`。**
-     *
-     * 下の同期は「開いている写真」しか書かないので、マウント直後
-     * （まだ開いていない）に走ると URL から `?photo=` を落とす。すぐ
-     * 開ければ書き戻るが、**一覧がその場に無いと落ちたまま**になる:
-     *   - 新着写真は API の一覧が届くまで見つからない
-     *   - 絞り込みで外れているだけの写真は、絞りを外すまで見つからない
-     * どちらも待てば開けることが多いのに、その前に id を失うと二度と開けない
-     * （**待ちに上限は無い**。API が落ちていればセッション中ずっと残る）。
-     * 開けるか「無い」と分かるまで、最初に載っていた id を持っておく。
+     * **まだ開けていない `?photo=`。** 新着写真は API の一覧が届くまで、絞り込みで外れた写真は絞りを外すまで見つからない。
+     * 待てば開けるので、開けるか「無い」と分かるまで id を持っておく（同期が URL から落とさないように）
      */
     const pendingPhotoRef = useRef<string | null>(
         typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("photo"),
     );
     /**
-     * 待ち id を立てる／捨てる。
-     *
-     * **立てる方も要る。** マウント時に URL から種を入れるだけでは足りない
-     * ——`?photo=` が来る主経路（通知の `<Link>`）は**同じルートへの遷移**で、
-     * 画面は再マウントされない。種は null のままなので、そのあと絞り込みを
-     * 触った瞬間に同期が `?photo=` を落とし、id が失われる。
-     * （この「再マウントされない」は GalleryPageClient のコメントが
-     * 同じ理由で先に書いていたのに、隣で同じ間違いをしていた。）
-     *
-     * 捨てるときは **URL からもその場で外す**。覚えを消すだけだと、下の同期が
-     * 次に走る（フィルターを触る・写真を開く）まで死んだ `?photo=` が残り、
-     * 再読込のたびに同じ「見つかりません」が出る。
+     * 待ち id を立てる／捨てる。**立てる方も要る**——通知の `<Link>` は同じルートへの遷移で、画面は再マウントされない。
+     * 捨てるときは **URL からもその場で外す**（残すと、再読込のたびに同じ「見つかりません」が出る）
      */
     const setPendingPhoto = useCallback((id: string | null) => {
         pendingPhotoRef.current = id;
@@ -397,16 +198,8 @@ export default function useGallery(
     }, []);
 
     /**
-     * モーダルのために自分で履歴を1件積んだか（HIST-1）。
-     *
-     * **開くときに履歴を積んでいなかった。** URL の同期は全部
-     * `replaceState` なので、グリッドから開いた写真（静的ページがまだ無い
-     * 新着写真は、遷移せずその場でモーダルが開く）は**戻るで閉じずに
-     * ページごと戻る**——スマホの主要導線でこれをやると、一覧のスクロール
-     * 位置も絞り込みもまとめて失う。
-     *
-     * 積むのは**開いた1回だけ**。前後に送るたびに積むと、閉じるのに
-     * 送った回数ぶん戻るを押すことになる。
+     * モーダルのために自分で履歴を1件積んだか（HIST-1）。積まないと、戻るで閉じずにページごと戻る。
+     * 積むのは**開いた1回だけ**（送るたびに積むと、閉じるのに送った回数ぶん戻るを押すことになる）
      */
     const modalEntryRef = useRef<"ours" | "url" | null>(null);
     /** 同期が最後に読んだ URL（外から URL が変わった直後かを見分ける） */
@@ -417,17 +210,9 @@ export default function useGallery(
         // **URL を読み終えるまで書かない。** 水和中に走ると、まだ読んでいない
         // 空の絞り込みで `?category=` を消してしまう（上の注記）
         if (!clientRender) return;
-        // 🔴 **読んだ URL が古いなら、今回は書かない。**
-        //
-        // `<Link>` の遷移は **行き先を描いたあとに `pushState`** する（実測した
-        // 順: 描画 → `pushState` → この効果）。つまりこの描画が見ている
-        // `search` は**前のページの URL**で、そのまま書くと行き先のクエリを
-        // 消す（`/search?category=landscape` → `/search`・16枚が30枚に）。
-        //
-        // 消さずに黙って帰れば、`subscribeToUrl` の知らせで描き直しが来て、
-        // そのときは一致しているので書ける。**知らせは必ず来る**——
-        // URL を動かす道は `pushState` / `replaceState` / 戻る・進む の
-        // 3つだけで、3つとも購読している。
+        // 🔴 **読んだ URL が古いなら、今回は書かない。** `<Link>` の遷移は行き先を描いたあとに `pushState` するので、
+        // この描画が見ているのは前のページの URL。そのまま書くと行き先のクエリを消す。
+        // 帰っても `subscribeToUrl` の知らせで描き直しが必ず来る
         if (window.location.search !== urlSearch) return;
         const arrived = urlSearch !== seenSearchRef.current;
         seenSearchRef.current = urlSearch;
@@ -444,23 +229,11 @@ export default function useGallery(
         } else if (pendingPhotoRef.current) {
             params.set("photo", pendingPhotoRef.current);
         } else if (arrived && modalEntryRef.current === null) {
-            // 🔴 **外から届いたばかりの `?photo=` は、まだ誰も読んでいない。**
+            // 🔴 **外から届いたばかりの `?photo=` は、まだ誰も読んでいない。** この同期が読み取り（`setPendingPhoto`）より
+            // 先に走ることがあり、そのまま書くと通知で名指しした写真が開かない。届いた直後の1回だけは残して、読む側に決めさせる。
             //
-            // 通知から `/?scope=following&photo=<id>` へ移ると、この同期と
-            // `?photo=` の読み取り（`SearchParamWatcher` → 画面の効果 →
-            // `setPendingPhoto`）が同じ描画の後に並ぶ。こちらが先に走ると、
-            // 開いても待ってもいないので `?photo=` を書かずに URL を上書きし、
-            // **通知で名指しした写真が開かない**（CI の run 474 で落ちた・
-            // 手元でも約15回に1回）。届いた直後の1回だけは残して、読む側に
-            // 決めさせる（開けなければ読む側が `setPendingPhoto(null)` で外す）。
-            // 閉じたときは URL が変わっていないので、ここへは来ない。
-            //
-            // ⚠️ **分かっていて残している形**: 閉じた写真へ「進む」で戻る・同じ通知を
-            // もう一度押すと、読む側は開かない（閉じた覚え）のに `?photo=` が URL に残る
-            // （再読込するとその写真が開く）。「片付いた写真を覚えて落とす」見張りを
-            // 一度足したが、グリッドで開いて閉じた写真の通知が後から届くと**読む前に
-            // 消す**新しい穴を作った（a40fa30 のレビュー）。見た目だけのずれより
-            // 開かない穴の方が重いので、継ぎ足さずにこの形で止めている（2026-09-30）
+            // ⚠️ **分かっていて残している形**: 閉じた写真へ「進む」で戻ると、開かないのに `?photo=` が URL に残る。
+            // 「片付いた写真を覚えて落とす」見張りは、後から届いた通知を読む前に消す穴を作ったので足さない
             const incoming = new URLSearchParams(urlSearch).get("photo");
             if (incoming) params.set("photo", incoming);
         }
@@ -471,16 +244,9 @@ export default function useGallery(
         const url = (search ? `?${search}` : window.location.pathname) + window.location.hash;
 
         if (openPhotoId) {
-            // **「モーダルの履歴エントリ」は開いている間ずっと1つ。**
-            // 誰のものかまで覚える——`"ours"`（自分で積んだ）と
-            // `"url"`（共有リンク・通知で来た＝そのエントリが既に
-            // 開いている状態を指す）で、閉じ方が変わる。
-            //
-            // 前の版は「**いま**の URL にその id が載っているか」だけで
-            // 決めていたので、共有リンクで開いて**次へ送った瞬間に条件が
-            // 揃って積んで**しまい、閉じると `back()` が1枚目のエントリへ
-            // 戻して**モーダルが開き直っていた**（1回目の「閉じる」が
-            // 効かない）。実ブラウザで再現済み。
+            // **「モーダルの履歴エントリ」は開いている間ずっと1つ。** `"ours"`（自分で積んだ）と `"url"`（共有リンク・通知で来た）で
+            // 閉じ方が変わる。「いまの URL に id が載っているか」だけで決めない——次へ送った瞬間に積んでしまい、
+            // 閉じると1枚目が開き直る
             if (modalEntryRef.current === null) {
                 const alreadyInUrl = new URLSearchParams(window.location.search).get("photo") === openPhotoId;
                 if (alreadyInUrl) {
@@ -540,17 +306,13 @@ export default function useGallery(
         runPhotoZoom(id, "close", () => setCurrentIndex(null));
     }, []);
 
-    const next = useCallback(() =>
-        setCurrentIndex((i) => {
-            const len = filteredPhotosRef.current.length;
-            return i === null ? null : len ? (i + 1) % len : null;
-        }), []);
-
-    const prev = useCallback(() =>
-        setCurrentIndex((i) => {
-            const len = filteredPhotosRef.current.length;
-            return i === null ? null : len ? (i - 1 + len) % len : null;
-        }), []);
+    /** 前後へ送る（端では折り返す） */
+    const step = useCallback((delta: number) => setCurrentIndex((i) => {
+        const len = filteredPhotosRef.current.length;
+        return i === null || !len ? null : (i + delta + len) % len;
+    }), []);
+    const next = useCallback(() => step(1), [step]);
+    const prev = useCallback(() => step(-1), [step]);
 
     const updateFilters = useCallback((next: Partial<GalleryFilters>) => {
         setOwnFilters((s) => ({ ...s, ...next }));

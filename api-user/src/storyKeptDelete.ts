@@ -1,5 +1,7 @@
-import { GetCommand, UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { wrote } from "./writeResult";
+import { getRow } from "./getRow";
 import { s3DeleteMany } from "./s3Delete";
 import { sweepStoryVotes } from "./storyVotes";
 import { isStoryExpired } from "./storyExpiry";
@@ -31,8 +33,7 @@ export function parseWithStory(raw: unknown): WithStory {
 
 /** ストーリーの行を読む（ストーリーでなければ undefined） */
 export async function readStoryRow(storyId: string): Promise<Record<string, unknown> | undefined> {
-    const r = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: storyId } }));
-    const item = r.Item as Record<string, unknown> | undefined;
+    const item = await getRow(storyId);
     return item && item.story === true ? item : undefined;
 }
 
@@ -51,19 +52,13 @@ export function canHandOver(story: Record<string, unknown> | undefined, photoId:
  * 返り値: true＝外した／false＝行が無い・別の写真を指している（条件が外れた）
  */
 export async function unmarkKept(storyId: string, photoId: string): Promise<boolean> {
-    try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: storyId },
-            UpdateExpression: "REMOVE keptAs, keptCopy",
-            ConditionExpression: "keptAs = :p",
-            ExpressionAttributeValues: { ":p": photoId },
-        }));
-        return true;
-    } catch (e) {
-        if ((e as { name?: string }).name === "ConditionalCheckFailedException") return false;
-        throw e;
-    }
+    return wrote(ddb.send(new UpdateCommand({
+        TableName: PHOTOS_TABLE,
+        Key: { id: storyId },
+        UpdateExpression: "REMOVE keptAs, keptCopy",
+        ConditionExpression: "keptAs = :p",
+        ExpressionAttributeValues: { ":p": photoId },
+    })));
 }
 
 /**

@@ -3,11 +3,10 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { userPublicFetch, userFetch, readApiError, sessionErrorMessage } from "../../lib/utils/api";
+import { useInvite } from "../components/useInvite";
 import { useAuth } from "../auth/context";
-import { useToast } from "../../lib/hooks/useToast";
 import { ROUTES } from "../../lib/routes";
-import { LoadingState } from "../components/StateViews";
+import { InviteFallback, InviteStatus } from "../components/InviteStatus";
 import { tripInviteParts, type InviteTrip } from "../../lib/utils/tripInvite";
 
 /**
@@ -19,92 +18,22 @@ import { tripInviteParts, type InviteTrip } from "../../lib/utils/tripInvite";
  * 参加すると、そのプランは旅行プランの頁（Web）とアプリの旅行プランの一覧に並ぶ。
  */
 
+const HEADING = "旅行プランへのお誘い";
+
+function readInvite(data: unknown): InviteTrip | null {
+    const { trip } = data as { trip?: InviteTrip };
+    return typeof trip?.title === "string" ? trip : null;
+}
+
 function TripInviteView() {
     const token = useSearchParams().get("t") ?? "";
     const { isAuthenticated, loading: authLoading } = useAuth();
-    const { showToast } = useToast();
-    const [state, setState] = React.useState<"loading" | "ok" | "error">("loading");
-    const [error, setError] = React.useState("");
-    const [trip, setTrip] = React.useState<InviteTrip | null>(null);
-    const [joined, setJoined] = React.useState(false);
-    const [joining, setJoining] = React.useState(false);
+    const { invite: trip, error, joined, joining, join } = useInvite({
+        path: "trip-invites", token, read: readInvite,
+        joinedMessage: "旅行プランに参加しました", alreadyMessage: "すでにこの旅行プランの仲間です",
+    });
 
-    React.useEffect(() => {
-        if (!token) {
-            setState("error");
-            setError("招待リンクが正しくありません");
-            return;
-        }
-        let alive = true;
-        (async () => {
-            try {
-                const res = await userPublicFetch(`/trip-invites/${encodeURIComponent(token)}`);
-                if (!alive) return;
-                if (!res.ok) {
-                    // 理由をそのまま出す（期限が切れた・取り消された・見つからない）
-                    setError(await readApiError(res, "この招待リンクは開けませんでした"));
-                    setState("error");
-                    return;
-                }
-                const data = await res.json() as { trip?: InviteTrip };
-                if (!alive) return;
-                if (!data.trip || typeof data.trip.title !== "string") {
-                    setError("この招待リンクは開けませんでした");
-                    setState("error");
-                    return;
-                }
-                setTrip(data.trip);
-                setState("ok");
-            } catch (e) {
-                if (!alive) return;
-                setError(sessionErrorMessage(e) ?? "この招待リンクを開けませんでした");
-                setState("error");
-            }
-        })();
-        return () => { alive = false; };
-    }, [token]);
-
-    const join = React.useCallback(async () => {
-        if (joining) return;
-        setJoining(true);
-        try {
-            const res = await userFetch(`/trip-invites/${encodeURIComponent(token)}/join`, { method: "POST" });
-            if (!res.ok) {
-                showToast(await readApiError(res, "参加できませんでした"), "error");
-                return;
-            }
-            setJoined(true);
-            const data = await res.json().catch(() => ({})) as { already?: boolean };
-            showToast(data.already ? "すでにこの旅行プランの仲間です" : "旅行プランに参加しました", "success");
-        } catch (e) {
-            showToast(sessionErrorMessage(e) ?? "参加できませんでした", "error");
-        } finally {
-            setJoining(false);
-        }
-    }, [token, joining, showToast]);
-
-    if (state === "loading") {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <h1 className="sr-only">旅行プランへのお誘い</h1>
-                <div className="w-full max-w-sm"><LoadingState kind="rows" /></div>
-            </main>
-        );
-    }
-
-    if (state === "error" || !trip) {
-        return (
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <div className="text-center max-w-sm">
-                    <h1 className="sr-only">旅行プランへのお誘い</h1>
-                    <p className="text-sm text-white/85" role="alert">{error}</p>
-                    <Link href={ROUTES.HOME} prefetch={false} className="inline-block mt-4 text-sm underline decoration-white/40 underline-offset-2">
-                        トップへ
-                    </Link>
-                </div>
-            </main>
-        );
-    }
+    if (!trip) return <InviteStatus heading={HEADING} error={error} />;
 
     const next = `/t?t=${token}`;
     return (
@@ -173,12 +102,7 @@ function TripInviteView() {
 
 export default function TripInvitePage() {
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg text-white flex items-center justify-center px-4">
-                <h1 className="sr-only">旅行プランへのお誘い</h1>
-                <p className="text-sm text-white/60">読み込み中…</p>
-            </main>
-        }>
+        <Suspense fallback={<InviteFallback heading={HEADING} />}>
             <TripInviteView />
         </Suspense>
     );

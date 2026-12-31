@@ -15,7 +15,7 @@
  *   - **既に `spotId` を持つ行は触らない**（`attribute_not_exists(spotId)`）
  *   - 公開・非公開の状態は一切変えない
  *
- * 判定そのものは `lib/utils/spots.ts` の `suggestSpotLinks` に一本化してある
+ * 判定そのものは `lib/utils/spots.ts` の `linkStates` に一本化してある
  * （ここに写経しない。画面・アプリ・この道具が同じ規則で動く）。
  */
 

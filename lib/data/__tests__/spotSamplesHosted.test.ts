@@ -169,9 +169,9 @@ describe("確定ファイルのサイトに置いた作例", () => {
     });
 
     it("同じ撮影地で出る枚数は6枚まで（足した分で溢れていない）", () => {
-        const ledger = rawLedger as unknown as Spot[];
+        const bySlug = new Map((rawLedger as unknown as Spot[]).map((s) => [s.slug, s]));
         for (const { entry } of hosted) {
-            const spot = ledger.find((s) => s.slug === entry.slug)!;
+            const spot = bySlug.get(entry.slug)!;
             const shown = spotSamples(spot);
             const hostedShown = shown.filter((s) => isHostedSourceName(s.source?.name));
             expect(hostedShown.length, entry.slug).toBe(entry.samples.filter((r) => isHostedSourceName(r.source?.name)).length);

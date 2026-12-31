@@ -312,11 +312,6 @@ export function spotShardFeed(): SpotShardFeed {
     return memo;
 }
 
-/** 試験用: 組み立てた結果を捨てる（台帳を差し替えた試験のあと） */
-export function resetSpotShardFeedMemo(): void {
-    memo = undefined;
-}
-
 /** 配るファイルの名前（`index.json` と `<区分>.json`） */
 export function spotFeedFiles(): string[] {
     return ["index.json", ...[...spotShardFeed().shardJson.keys()].map((k) => `${k}.json`)];

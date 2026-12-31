@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import type { CognitoUserSession } from "amazon-cognito-identity-js";
 // **認証 SDK は「使うとき」に読み込む。** `AuthProvider` はルートレイアウトに
 // あるので、ここが静的に `auth/cognito` を掴んでいると
 // `amazon-cognito-identity-js`（SRP の BigInteger と SHA-256。実測で
@@ -53,12 +54,26 @@ function clearAccountLocalState(): void {
     setOwnName(null);
 }
 
-type AuthContextType = {
+type AuthState = {
     isAuthenticated: boolean;
     isAdminUser: boolean;
     isGeneralUser: boolean;
     userId: string | null;
     loading: boolean;
+};
+
+const SIGNED_OUT: AuthState = { isAuthenticated: false, isAdminUser: false, isGeneralUser: false, userId: null, loading: false };
+
+/** 権限の groups から出す。**管理者は一般には数えない** */
+const signedInState = (userId: string | null, groups: readonly string[]): AuthState => ({
+    isAuthenticated: true,
+    isAdminUser: groups.includes("admin"),
+    isGeneralUser: !groups.includes("admin") && groups.includes("user"),
+    userId,
+    loading: false,
+});
+
+type AuthContextType = AuthState & {
     login: (username: string, password: string) => Promise<{ success: boolean; error?: string; needsVerification?: boolean; userId?: string }>;
     /** Apple・Google のサーバーが返した券で入る（札 journey.photo-ios#730）。成功のあとの片付けはメールのログインと同じ */
     loginWithTicket: (username: string, challengeAnswer: string) => Promise<{ success: boolean; error?: string; userId?: string }>;
@@ -69,19 +84,7 @@ type AuthContextType = {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-    const [authState, setAuthState] = useState<{
-        isAuthenticated: boolean;
-        isAdminUser: boolean;
-        isGeneralUser: boolean;
-        userId: string | null;
-        loading: boolean;
-    }>({
-        isAuthenticated: false,
-        isAdminUser: false,
-        isGeneralUser: false,
-        userId: null,
-        loading: true,
-    });
+    const [authState, setAuthState] = useState<AuthState>({ ...SIGNED_OUT, loading: true });
     const router = useRouter();
     const pathname = usePathname();
 
@@ -112,7 +115,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resolvedRef.current = { authenticated, admin };
     }, []);
 
-    // 認証状態をチェック
+    /**
+     * 画面の状態と、端末に人ごとに持つ記録（いいね・既読）の向きを一緒に替える。
+     * **記録の向きが先**——loading が false になった瞬間に `usePhotoLikes` が読む鍵を確定させておく
+     */
+    const applyAuth = useCallback((next: AuthState) => {
+        setFavoritesUser(next.userId);
+        setSeenStoriesUser(next.userId);
+        setAuthState(next);
+    }, []);
+
     /**
      * 認証状態を確かめ直す。
      *
@@ -129,15 +141,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const hasCognitoConfig = cognitoConfig.userPoolId && cognitoConfig.clientId;
 
             if (!hasCognitoConfig) {
-                setFavoritesUser(null);
-                setSeenStoriesUser(null);
-                setAuthState({
-                    isAuthenticated: false,
-                    isAdminUser: false,
-                    isGeneralUser: false,
-                    userId: null,
-                    loading: false,
-                });
+                applyAuth(SIGNED_OUT);
                 return { authenticated: false, admin: false };
             }
 
@@ -161,61 +165,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     return null;   // 確かめられていない（前の状態を保った）
                 }
             }
-            const authenticated = session !== null;
-            const payload = authenticated ? session!.getIdToken().payload : {};
-            const groups: string[] = Array.isArray(payload["cognito:groups"])
-                ? payload["cognito:groups"] as string[]
-                : [];
-            const admin = groups.includes("admin");
-            const general = !admin && groups.includes("user");
+            const payload = session?.getIdToken().payload ?? {};
+            const groups = Array.isArray(payload["cognito:groups"]) ? payload["cognito:groups"] as string[] : [];
             const sub = typeof payload["sub"] === "string" ? payload["sub"] : null;
-
-            // お気に入りをこのアカウントのキーに向ける（未ログインなら共有キー）。
-            // **setAuthState より先に呼ぶ。** loading が false になった瞬間に
-            // usePhotoLikes のフォールバック（serverLiked ?? isFavorite）が
-            // 読むキーを確定させておくため（順序に意味がある）。
-            // **確かめられた回だけ記録する。** 圏外で保てず未ログインとして
-            // 始めた回にこれを書くと、「確かめた答え」として扱われて
-            // 旗が下り、電波が戻っても確かめ直さない
+            const next = session ? signedInState(sub, groups) : SIGNED_OUT;
+            const resolved = { authenticated: next.isAuthenticated, admin: next.isAdminUser };
+            // **確かめられた回だけ記録する。** 圏外で未ログインとして始めた回に書くと、
+            // 「確かめた答え」として扱われて、電波が戻っても確かめ直さない
             if (!unreachable) {
                 unresolvedRef.current = false;
-                resolvedRef.current = { authenticated, admin };
+                resolvedRef.current = resolved;
             }
-            setFavoritesUser(authenticated ? sub : null);
-            setSeenStoriesUser(authenticated ? sub : null);
-            setAuthState({
-                isAuthenticated: authenticated,
-                isAdminUser: admin,
-                isGeneralUser: general,
-                userId: sub,
-                loading: false,
-            });
-
-            return { authenticated, admin };
+            applyAuth(next);
+            return resolved;
         } catch (error) {
             log.warn("Auth check error (non-blocking):", error);
-            // 成功経路（setFavoritesUser(authenticated ? sub : null)）と対称に、
-            // 判定できなかったときも前のユーザーのキーを向いたままにしない
-            setFavoritesUser(null);
-            setSeenStoriesUser(null);
-            setAuthState({
-                isAuthenticated: false,
-                isAdminUser: false,
-                isGeneralUser: false,
-                userId: null,
-                loading: false,
-            });
+            // 判定できなかったときも、前の人の記録を向いたままにしない
+            applyAuth(SIGNED_OUT);
             return { authenticated: false, admin: false };
         }
-    }, []);
+    }, [applyAuth]);
 
     // 初回ロードおよびパス変更時に認証状態をチェック
-    //
-    // **`eslint-disable react-hooks/set-state-in-effect` を外した。**
-    // セッションを引く口を `lib/auth/session.ts`（動的 import）に替えたら、
-    // 規則が「この effect は state を同期に触らない」と読めるようになり、
-    // 抑制が**未使用の指示**として警告に出た（eslint が数える）。
-    // 振る舞いは変わっていない——前から `checkAuth` は非同期だった。
     useEffect(() => {
         void checkAuth();
     }, [pathname, checkAuth]);
@@ -311,85 +282,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
     }, [checkAuth]);
 
+    /** ログインできたあとの片付け（メール・Apple・Google で同じ） */
+    const finishLogin = useCallback((session: CognitoUserSession, groups: string[] = []) => {
+        const sub = session.getIdToken().payload["sub"] as string | undefined;
+        const next = signedInState(sub ?? null, groups);
+        // 前の人のフォロー一覧を持ち越さない。明示ログアウトを通らずに切れた場合もあるので、
+        // **新しいログインは白紙から始める**
+        resetFollowingCache();
+        markResolved(true, next.isAdminUser);
+        applyAuth(next);
+        return { success: true, userId: sub };
+    }, [markResolved, applyAuth]);
+
     // ログイン
     const login = useCallback(async (username: string, password: string) => {
         setAuthState((prev) => ({ ...prev, loading: true }));
-
         try {
-            log.info("AuthContext: ログイン開始", { usernameLength: username.length });
             const { signIn } = await import("../../lib/auth/cognito");
             const result = await signIn(username, password);
-            log.info("AuthContext: ログイン結果", { 
-                success: result.success, 
-                hasSession: !!result.session,
-                groups: result.groups,
-                error: result.error 
-            });
-
-            if (result.success && result.session) {
-                const admin = result.groups?.includes("admin") || false;
-                const general = !admin && (result.groups?.includes("user") || false);
-                const sub = result.session.getIdToken().payload["sub"] as string | undefined;
-                log.info("AuthContext: 認証成功", { admin, general, groups: result.groups });
-
-                // 前の人のフォロー一覧を持ち越さない。ログアウト・退会側でも
-                // 捨てているが、セッション失効など「明示ログアウトを通らずに
-                // 切れた」場合はそちらが走らない。どの経路で切れていても、
-                // **新しいログインは白紙から始める**のが確実。
-                resetFollowingCache();
-                setFavoritesUser(sub ?? null);
-                setSeenStoriesUser(sub ?? null);
-                // **ここも「確かめた」。** `checkAuth` を通らない経路なので、
-                // 揃えないと旗が立ちっぱなしになり、復帰のたびに余計に
-                // 確かめ直す（`resolvedRef` の方は古い答えが残る）
-                markResolved(true, admin);
-                setAuthState({
-                    isAuthenticated: true,
-                    isAdminUser: admin,
-                    isGeneralUser: general,
-                    userId: sub ?? null,
-                    loading: false,
-                });
-
-                return { success: true, userId: sub };
-            } else {
-                log.error("AuthContext: ログイン失敗", result.error);
-                setAuthState((prev) => ({ ...prev, loading: false }));
-                return { success: false, error: result.error || "ログインに失敗しました", needsVerification: result.needsVerification };
-            }
+            if (result.success && result.session) return finishLogin(result.session, result.groups);
+            log.error("AuthContext: ログイン失敗", result.error);
+            setAuthState((prev) => ({ ...prev, loading: false }));
+            return { success: false, error: result.error || "ログインに失敗しました", needsVerification: result.needsVerification };
         } catch (error: unknown) {
             log.error("AuthContext: ログイン例外", error);
             setAuthState((prev) => ({ ...prev, loading: false }));
-            const errorMessage = error instanceof Error ? error.message : "ログインに失敗しました";
-            return { success: false, error: errorMessage };
+            return { success: false, error: error instanceof Error ? error.message : "ログインに失敗しました" };
         }
-    }, [markResolved]);
+    }, [finishLogin]);
 
-    // Apple・Google の券で入る（札 journey.photo-ios#730）。成功したあとの片付けは `login` と同じ
+    // Apple・Google の券で入る（札 journey.photo-ios#730）
     const loginWithTicket = useCallback(async (username: string, challengeAnswer: string) => {
+        const fail = "ログインできませんでした。もう一度お試しください";
         setAuthState((prev) => ({ ...prev, loading: true }));
         try {
             const { signInWithTicket } = await import("../../lib/auth/cognito");
             const result = await signInWithTicket(username, challengeAnswer);
-            if (result.success && result.session) {
-                const admin = result.groups?.includes("admin") || false;
-                const general = !admin && (result.groups?.includes("user") || false);
-                const sub = result.session.getIdToken().payload["sub"] as string | undefined;
-                resetFollowingCache();
-                setFavoritesUser(sub ?? null);
-                setSeenStoriesUser(sub ?? null);
-                markResolved(true, admin);
-                setAuthState({ isAuthenticated: true, isAdminUser: admin, isGeneralUser: general, userId: sub ?? null, loading: false });
-                return { success: true, userId: sub };
-            }
+            if (result.success && result.session) return finishLogin(result.session, result.groups);
             setAuthState((prev) => ({ ...prev, loading: false }));
-            return { success: false, error: result.error || "ログインできませんでした。もう一度お試しください" };
+            return { success: false, error: result.error || fail };
         } catch (error: unknown) {
             log.error("AuthContext: 券でのログインの例外", error);
             setAuthState((prev) => ({ ...prev, loading: false }));
-            return { success: false, error: "ログインできませんでした。もう一度お試しください" };
+            return { success: false, error: fail };
         }
-    }, [markResolved]);
+    }, [finishLogin]);
+
+    /**
+     * ログアウト・退会のあとの片付け（トークンを捨てる → 手元の掃除 → 画面 → トップへ）。
+     * フォロー中の一覧はモジュール変数で、クライアント遷移では残るので明示的に捨てる
+     */
+    const leaveAccount = useCallback((signOut: () => void) => {
+        signOut();
+        resetFollowingCache();
+        clearAccountLocalState();
+        markResolved(false, false);
+        applyAuth(SIGNED_OUT);
+        router.push("/");
+    }, [router, markResolved, applyAuth]);
 
     // ログアウト
     //
@@ -414,24 +364,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .then((m) => m.unregisterPushToken())
             .catch((e) => log.warn("logout: プッシュの宛先を外せませんでした", e));
         const { signOut } = await import("../../lib/auth/cognito");
-        signOut();
-        // フォロー中の一覧はモジュール変数に持っている。ログアウトは
-        // クライアント遷移でモジュール状態が残るため、明示的に捨てないと
-        // 同じタブで別の人がログインしたときに前の人の一覧が使われる。
-        resetFollowingCache();
-        clearAccountLocalState();
-        setFavoritesUser(null);
-        setSeenStoriesUser(null);
-        markResolved(false, false);
-        setAuthState({
-            isAuthenticated: false,
-            isAdminUser: false,
-            isGeneralUser: false,
-            userId: null,
-            loading: false,
-        });
-        router.push("/");
-    }, [router, markResolved]);
+        leaveAccount(signOut);
+    }, [leaveAccount]);
 
     // 退会（アカウント削除）。順序:
     //   0. **先に Cognito のセッションが使えるかを確かめる**
@@ -499,44 +433,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // stale closure になる）。userId は手元の session から取る
             const subClaim = (session.getIdToken() as { payload?: Record<string, unknown> } | undefined)?.payload?.["sub"];
             const deletedUserId = typeof subClaim === "string" ? subClaim : null;
-            signOut();
-            // ログアウトと同じ掃除（useFollow.ts の doc「ログアウト時に必ず
-            // 呼ぶこと」）。退会経路だけ抜けていて、同じタブで次に登録した
-            // 人に前の人のフォロー一覧が使われる形が残っていた。
-            resetFollowingCache();
-            clearAccountLocalState();
-            setFavoritesUser(null);
-            setSeenStoriesUser(null);
-            // 同じ userId では二度とログインできない。読めない鍵付きの
-            // ハート一覧を端末に残さない
-            if (deletedUserId) removeFavoritesUserData(deletedUserId);
-            if (deletedUserId) removeSeenStoriesUserData(deletedUserId);
-            // ストーリーの「アーカイブに自動保存」の覚え（2026-11-11）
-            if (deletedUserId) removeStoryArchiveUserData(deletedUserId);
-            markResolved(false, false);
-            setAuthState({
-                isAuthenticated: false,
-                isAdminUser: false,
-                isGeneralUser: false,
-                userId: null,
-                loading: false,
-            });
-            router.push("/");
+            leaveAccount(signOut);
+            // 同じ userId では二度とログインできない。読めない鍵付きの記録を端末に残さない
+            if (deletedUserId) {
+                removeFavoritesUserData(deletedUserId);
+                removeSeenStoriesUserData(deletedUserId);
+                removeStoryArchiveUserData(deletedUserId);
+            }
             return { success: true };
         } catch (error) {
             log.error("AuthContext: 退会処理例外", error);
             return { success: false, error: error instanceof Error ? error.message : "退会処理中にエラーが発生しました" };
         }
-    }, [router, markResolved]);
+    }, [leaveAccount]);
 
     return (
         <AuthContext.Provider
             value={{
-                isAuthenticated: authState.isAuthenticated,
-                isAdminUser: authState.isAdminUser,
-                isGeneralUser: authState.isGeneralUser,
-                userId: authState.userId,
-                loading: authState.loading,
+                ...authState,
                 login,
                 loginWithTicket,
                 logout,

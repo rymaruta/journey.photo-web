@@ -30,19 +30,19 @@ import { useMediaBox } from "@/lib/hooks/useMediaBox";
 import { fetchImageBytes } from "@/lib/utils/imageBytes";
 import { songStartSec } from "@/lib/utils/songStart";
 
+/** 使うときに読む（最初の JS に入れない） */
+const loadApi = () => import("../../../lib/utils/api");
+
 /** 返信の本文の上限。**サーバーの `TEXT_MAX` と対**（api-user/src/storyReplies.ts）。
  *  画面だけ緩いと、打てるのに保存で黙って切られる */
 const STORY_REPLY_MAX = 200;
-/**
- * 「残す」ときに一緒に送る、一覧用のサムネ・代表色・ぼかし。
- *
- * 写真のアップロード画面と**同じ道具**（`lib/utils/image.ts`）を使う
- * ——同じものを二度作らない。作れなかったら空を返す（残す方は進める）。
- */
-async function buildKeepThumb(src: string): Promise<{ fields: Record<string, string>; thumbKey?: string }> {
-    const [{ createThumbnail, extractDominantColor, createBlurPlaceholder }, { userFetch }] = await Promise.all([
+type KeepThumb = { fields: Record<string, string>; thumbKey?: string };
+
+/** 「残す」ときに一緒に送る、一覧用のサムネ・代表色・ぼかし。作れなかったら空を返す（残す方は進める） */
+async function buildKeepThumb(src: string): Promise<KeepThumb> {
+    const [{ createThumbnail, extractDominantColor, createBlurPlaceholder }, { presignAndPut }] = await Promise.all([
         import("../../../lib/utils/image"),
-        import("../../../lib/utils/api"),
+        import("../../../lib/utils/uploadToS3"),
     ]);
     // **控えからは返らない。** 同一オリジンのパスに変えた＝別のキャッシュキーで、
     // しかも `<img>` が別オリジンから取った応答は tainted なので cors の
@@ -58,27 +58,15 @@ async function buildKeepThumb(src: string): Promise<{ fields: Record<string, str
 
     const thumb = await createThumbnail(file).catch(() => null);
     if (!thumb) return { fields };
-    const presign = await userFetch("/upload/presigned-url", {
-        method: "POST",
-        body: JSON.stringify({ fileName: thumb.name, fileType: thumb.type, fileSize: thumb.size }),
-    });
-    if (!presign.ok) return { fields };
-    const t = await presign.json() as { presignedUrl: string; publicUrl: string; key?: string; contentType?: string };
-    const put = await fetch(t.presignedUrl, {
-        method: "PUT",
-        body: thumb,
-        // 署名した種別で送る（違うと S3 が 403）。`max-age` は写真と揃える
-        headers: { "Content-Type": t.contentType ?? thumb.type, "Cache-Control": "max-age=31536000" },
-    });
-    // **上げ切れなかったら URL を送らない。** 送ると、一覧が存在しない
-    // ファイルを指して**割れた画像**が並ぶ（サムネ無しより悪い）
-    if (!put.ok) return { fields };
-    fields.thumbUrl = t.publicUrl;
-    // **キーを控える。** `/keep` が通らなかったら S3 の孤児になる
-    // （上げた実体を指す行がどこにも無い＝どの削除経路からも辿れない）。
-    // 同じことをする既存の2経路——`app/user/upload` の `reservedThumbKey` と
-    // `StoriesBar` の `uploadedKey`——は両方とも後始末を持っている。
-    return { fields, thumbKey: typeof t.key === "string" ? t.key : undefined };
+    try {
+        const put = await presignAndPut(thumb, { startFailed: "thumbnail presign failed", putFailed: "thumbnail PUT failed" });
+        fields.thumbUrl = put.publicUrl;
+        // **キーを控える。** `/keep` が通らなかったら、呼ぶ側が捨てる（S3 の孤児にしない）
+        return { fields, thumbKey: put.key };
+    } catch {
+        // **上げ切れなかったら URL を送らない**——一覧が存在しないファイルを指して、割れた画像が並ぶ
+        return { fields };
+    }
 }
 
 const STORY_DEFAULT_DURATION_SEC = 5; // 画像の表示時間（投稿時に未指定だったとき）
@@ -92,14 +80,19 @@ export function storyDurationMs(durationSec: unknown): number {
     return Math.min(STORY_MAX_DURATION_SEC, Math.max(STORY_MIN_DURATION_SEC, Math.round(n))) * 1000;
 }
 
+/** 写真の上に出す失敗の1行（読める濃さの地つき） */
+function AlertPill({ text }: { text: string }) {
+    return (
+        <span className="inline-flex items-start gap-1 rounded-xl bg-black/55 px-3 py-1">
+            <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />{text}
+        </span>
+    );
+}
+
 type Props = {
     groups: StoryGroup[];
     initialGroupIndex: number;
-    /**
-     * 最初に出す1枚（その束の中の添字）。省略時は先頭。アーカイブの
-     * グリッドで押した1枚から始めるために要る——先頭からしか始められないと、
-     * 30枚目を見るのに29回送ることになる
-     */
+    /** 最初に出す1枚（その束の中の添字）。省略時は先頭。アーカイブのグリッドで押した1枚から始めるため */
     initialItemIndex?: number;
     locale: "ja" | "en";
     ownUserId?: string | null;
@@ -111,22 +104,8 @@ type Props = {
      */
     onDelete?: (storyId: string, withPhotoId?: string) => Promise<boolean>;
     /**
-     * 返信一覧からブロックした。**親はストーリーの一覧を取り直すこと。**
-     *
-     * サーバーは `GET /stories` でブロック両向きを除外する
-     * （`api-user/src/stories.ts` の `hiddenUserIds`）が、`StoriesBar` が
-     * 取り直すのは**マウント時と `isAuthenticated` の変化時だけ**。
-     * 伝えないと、ブロックした相手のリングがバーに残り、開いて再生できる。
-     *
-     * **プロフィール経由のブロックでは起きない**——あちらはギャラリーへ
-     * 戻る時点で `StoriesBar` が再マウントされて取り直すので、直さなくても
-     * 症状が出ない。**症状が出る唯一の経路がこちら**、という非対称は
-     * フォローの一覧でまったく同じ形を踏んだばかり。
-     *
-     * （再マウントの根拠は**配置**——`StoriesBar` を描くのは
-     *   `GalleryPageClient` だけ、それを描くのは `app/page.tsx`（`/`）だけ。
-     *   プロフィールは `/users/<id>` か `/users?id=` で別ルート。
-     *   **実ブラウザでは測っていない**）
+     * 返信一覧からブロックした。**親はストーリーの一覧を取り直すこと**——伝えないと、ブロックした相手のリングが
+     * バーに残り、開いて再生できる（`StoriesBar` はこの画面の下に居続けるので、再マウントでは直らない）
      */
     onBlocked?: (userId: string) => void;
     onClose: () => void;
@@ -135,11 +114,8 @@ type Props = {
 export default function StoryViewer({ groups, initialGroupIndex, initialItemIndex = 0, locale, ownUserId, isAuthenticated, onSeen, onDelete, onBlocked, onClose }: Props) {
     const [g, setG] = useState(initialGroupIndex);
     const [i, setI] = useState(initialItemIndex);
-    // 動画の進捗は **DOM に直接書く**（下の rAF ループ）。
-    // state 経由にしていた頃は timeupdate（仕様上ブラウザ任せ・実測 250ms
-    // 間隔）でしか動かず、120ms の transition で補間しても線が
-    // 「進んでは止まり」を繰り返して見えた。しかも更新のたびにビューア全体が
-    // 再描画されていた。
+    // 動画の進捗は **DOM に直接書く**（下の rAF ループ）。state 経由だと線が「進んでは止まり」を繰り返し、
+    // 更新のたびにビューア全体が再描画される
     const progressBarRef = useRef<HTMLDivElement | null>(null);
     const [muted, setMuted] = useState(true);
     const mutedRef = useRef(muted);
@@ -156,15 +132,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 取得の失敗を「閲覧者0人」と混ぜない（SW-b8）
     const [viewersError, setViewersError] = useState(false);
     /**
-     * 反応の一覧（モック09 の状態例「リアクション・閲覧者リスト」）。
-     * **シートは1枚で、タブで切り替える**——以前は「閲覧者」と「届いた返信」で
-     * 別々のシートが2枚在り、同じ形の入れ物を2回書いていた。
-     * `null` は閉じている。
-     *
-     * **「リアクション」と「返信」は分ける**（iOS と同じ・journey.photo-ios#780）。サーバーは1つの文書に
-     * 両方を入れて返すので、画面で分ける（`splitStoryReplies`）。
-     * ⚠️ 種類ごとの数（`reactionCount`）が無い応答のときだけ、合計の `replyCount` で
-     * 「リアクションと返信」を1つに出す（`repliesSplit`）。`"reactions"` の中身はそのとき両方
+     * 反応の一覧（モック09）。**シートは1枚で、タブで切り替える**（null は閉じている）。
+     * **「リアクション」と「返信」は分ける**（iOS と同じ・#780）。サーバーは1つの文書で返すので画面で分ける（`splitStoryReplies`）。
+     * ⚠️ 種類ごとの数（`reactionCount`）が無い応答のときだけ「リアクションと返信」を1つに出す（`repliesSplit`）
      */
     const [insights, setInsights] = useState<null | "viewers" | "reactions" | "replies">(null);
     const viewersOpen = insights !== null;
@@ -176,11 +146,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
      */
     const [menuOpen, setMenuOpen] = useState(false);
     const [reportOpen, setReportOpen] = useState(false);
-    /**
-     * 写真の上の文字を伏せる（モック⑦「テキストを非表示」。画面の名前は iOS と同じ「文字を隠す」）。**写真そのものを
-     * 見たいとき**のための表示設定なので、ストーリーを送っても保ったままにする
-     * （1枚ごとに戻すと、押し直しが要る）。端末には覚えさせない
-     */
+    /** 写真の上の文字を伏せる（モック⑦）。ストーリーを送っても保ったままにする。端末には覚えさせない */
     const [textsHidden, setTextsHidden] = useState(false);
     const menuBtnRef = useRef<HTMLButtonElement | null>(null);
     // 返信（見た人 → 投稿者）。**ストーリーごとに必ずリセットする**
@@ -198,11 +164,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const [blockError, setBlockError] = useState<string | null>(null);
     /** 入力中は進めない（打っている間に次のストーリーへ送られない） */
     const [replyFocused, setReplyFocused] = useState(false);
-    /**
-     * 絵文字の列を出しているか（モック⑥: 帯は入力と ♡ と ➤ の1段で、
-     * 絵文字は出ていない）。**フォーカスが外れても畳まない**——触れた瞬間に
-     * 消えると、その絵文字を押せない
-     */
+    /** 絵文字の列を出しているか（モック⑥）。**フォーカスが外れても畳まない**——触れた瞬間に消えて押せなくなる */
     const [replyOpen, setReplyOpen] = useState(false);
     // 届いたリアクション・返信（投稿者だけ）
     const [replies, setReplies] = useState<StoryReply[] | null>(null);
@@ -242,19 +204,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const itemIdRef = useRef<string | undefined>(item?.id);
     itemIdRef.current = item?.id;
     /**
-     * 返信の帯を出すか。**キャプションの位置がこれで決まる**ので1か所で持つ。
-     *
-     * **投稿者が「返信を許可」を切っていたら出さない**（`allowReplies`。
-     * 無い＝受ける＝この列が生まれる前の投稿）。押しても 403 が返るだけの
-     * 欄を置かないため——断るのはサーバー（`postStoryReply`）で、
-     * ここは入口を出さないだけ。**画面側だけの防御にしない。**
+     * 返信の帯を出すか（キャプションの位置もこれで決まる）。
+     * 投稿者が「返信を許可」を切っていたら出さない（`allowReplies`。無い＝受ける）。**画面側だけの防御にしない**——断るのはサーバー
      */
     const showReplyBar = !isOwnStory && isAuthenticated && item?.allowReplies !== false;
     /**
-     * 左右のタップ領域の下端。**下に何か在るぶんだけ空ける。**
-     * 返信の帯（`showReplyBar`）か、自分のストーリーの段（閲覧者・返信・
-     * 残す）が出るときだけ。どちらも無ければ 0——空けたままだと
-     * **画面の下 88px が何も受けない帯**になる。
+     * 左右のタップ領域の下端。返信の帯か、自分のストーリーの段が出るときだけ空ける
+     * （いつも空けると、画面の下 88px が何も受けない帯になる）
      */
     const zoneBottom = showReplyBar || isOwnStory ? 88 : 0;
 
@@ -269,12 +225,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     /** いま表示しているストーリーの票の状態（この画面で入れたぶんが優先） */
     const voteState = item ? (votes[item.id] ?? item.vote) : undefined;
 
-    /**
-     * 2択に票を入れる。**サーバーが断る条件（自分のもの・ブロック・
-     * 追っていない相手・投票済み）は画面で繰り返さない**——入口を出すかどうか
-     * だけをここで決め（`onVote` を渡すのは他人のストーリー・ログイン済み）、
-     * 断るのは `voteStory`。
-     */
+    /** 2択に票を入れる。サーバーが断る条件（ブロック・追っていない相手・投票済み）は画面で繰り返さない */
     const handleVote = useCallback(async (_index: number, choice: StoryVoteChoice) => {
         // **アーカイブ（`archivedAt` あり＝ハイライトから開いた）には入れない。**
         // サーバーは期限切れに 404 を返すので、口を出すと押しても効かない的になる
@@ -284,7 +235,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setVoteError(null);
         const fallback = locale === "en" ? "Could not send your vote" : "投票を送れませんでした";
         try {
-            const { userFetch, readApiError } = await import("../../../lib/utils/api");
+            const { userFetch, readApiError } = await loadApi();
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/vote`, {
                 method: "POST",
                 body: JSON.stringify({ choice }),
@@ -321,7 +272,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         reportedRef.current.add(item.id);
         void (async () => {
             try {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 await userFetch(`/stories/${encodeURIComponent(item.id)}/view`, {
                     method: "POST",
                     body: JSON.stringify({}),
@@ -334,11 +285,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     // 自分のストーリー表示中は閲覧者リストを取得
     /**
-     * 開き直したときに引き直すための世代。
-     *
-     * **前回が失敗していたときだけ**進める。閲覧者の数はシートを開く前の
-     * ボタンに出るので取得は先に走る＝毎回引き直すと成功した回まで
-     * 往復が増える（Lambda の同時実行はアカウント全体で10）。
+     * 開き直したときに引き直すための世代。**前回が失敗していたときだけ**進める
+     * （毎回引き直すと、成功した回まで往復が増える）
      */
     const [viewersRetry, setViewersRetry] = useState(0);
 
@@ -351,12 +299,6 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setInsights(null);
     }, [item?.id]);
 
-    // **失敗した回は、開き直したときに引き直す。**
-    // 入れていなかったので、閉じて開き直しても取り直さず（再試行ボタンも
-    // 無い）、抜けるには別のストーリーへ移って戻るしかなかった
-    // ——その手順は画面から読み取れない。**すぐ下の返信一覧は
-    // `repliesOpen` を deps に入れていて開き直せば取り直す**＝
-    // 同じファイル内で扱いが割れていた
     useEffect(() => {
         if (viewersOpen && viewersError) setViewersRetry((n) => n + 1);
     }, [viewersOpen, viewersError]);
@@ -366,15 +308,11 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         // 必ず 0 人を返す（他人の名前は期限とともに消える側）ので、往復が
         // 1枚ごとに1本増えるだけ（同時実行はアカウント全体で10）
         if (!item || !isOwnStory || item.archivedAt) return;
-        // 中断ガード。ストーリーは左右で次々に切り替わるので、前のストーリーの
-        // 応答が後から届く。無かった頃は**別のストーリーの閲覧者数と名前**が
-        // 出ていた（「誰が見たか」は見せ方として敏感な情報なので、
-        // 取り違えたまま出すのは特に良くない）。
-        // 同じファイルの閲覧報告の effect には既にこの形が入っている。
+        // 中断ガード。前のストーリーの応答が後から届いて、**別のストーリーの閲覧者の名前**を出さない
         let aborted = false;
         void (async () => {
             try {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 const res = await userFetch(`/stories/${encodeURIComponent(item.id)}/viewers`);
                 if (aborted) return;
                 if (res.ok) {
@@ -382,14 +320,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     if (aborted) return;
                     const rows = usableRows<ViewerEntry>(data.viewers, "GET /stories/{id}/viewers");
                     if (!rows) {
-                        // **配列でない応答を「まだ見た人はいません」にしない**
-                        // （下の else と同じ SW-b8）。`?? []` にしていたので
-                        // 0人と同じ見た目になっていた。`viewers` は `null` の
-                        // まま。**「取得中（…）」との区別は `viewersError` に持たせた**
-                        // （数字を出す2か所が読む。記号には差し替えない——下を見よ）
-                        // ——一度「`viewersError` が持つ」と書いたが、その時点では
-                        // 数字を出す2か所が `viewersError` を読んでおらず、
-                        // 失敗しても "…" のままだった（コメントだけが嘘をついていた）
+                        // **配列でない応答を「まだ見た人はいません」にしない**（SW-b8）。`viewers` は null のまま、
+                        // 「取得中」との区別は `viewersError` が持つ
                         setViewersError(true);
                         return;
                     }
@@ -411,18 +343,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     // 再生し直し用のカウンタ。進捗アニメーション/動画/BGM を最初から流し直す
     const [replay, setReplay] = useState(0);
-    // 写真そのものが取れなかったストーリー（削除・期限切れの掃除の直後、
-    // `uploads/` の 403 など）。**理由を出す**——`alt=""` の `<img>` は
-    // 失敗すると 0x0 に潰れるので、以前は真っ黒のまま表示秒数
-    // （最大15秒）待たされていた。
-    //
-    // **動画と扱いが違うのは、時間切れが来るかどうかが違うから。**
-    // 動画の進捗バーは `v.duration` が有限のときだけ書く（上の rAF）ので、
-    // 読み込めなかった動画は NaN のままバーが1ミリも進まず `onEnded` も
-    // 来ない——`onError={goNext}` を外すと**永久に固まる**。画像の進捗は
-    // 画像と無関係な CSS アニメーション（`onAnimationEnd={goNext}`）なので、
-    // 理由を出して待たせても必ず次へ進む。だから画像は飛ばさない
-    // （飛ばすと、1枚しか無い人のリングが「押しても無反応」に見える）。
+    // 写真が取れなかったストーリー（削除・期限切れの掃除の直後など）。理由を出し、表示時間が過ぎたら次へ進む
+    // （画像の進捗は画像と無関係な CSS アニメーションなので必ず進む。飛ばすと、1枚しか無い人のリングが無反応に見える）。
+    // **動画は `onError={goNext}` を外さない**——読み込めないと進捗も `onEnded` も来ず、永久に固まる
     const [mediaError, setMediaError] = useState(false);
     // BGM の頭出し判定用（「再生し直しで値が変わったか」を見る）
     const lastReplayRef = useRef(0);
@@ -433,9 +356,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const frozenRef = useRef(false);
 
     /**
-     * 音の入り切り。**要素の muted はタップの中で直接書く。**
-     * 状態だけ変えて effect に任せると、書き換えがタップの処理の外に出る
-     * ——iOS は操作の外で消音を外した再生中のメディアを止める。
+     * 音の入り切り。**要素の muted はタップの中で直接書く**——effect に任せるとタップの処理の外になり、
+     * iOS は操作の外で消音を外した再生中のメディアを止める
      */
     const toggleMuted = useCallback(() => {
         const next = !mutedRef.current;
@@ -455,13 +377,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // 「今のストーリーが始まってからの経過」。左タップの挙動を切り替えるのに使う
     const startedAtRef = useRef(Date.now());
     useEffect(() => { startedAtRef.current = Date.now(); }, [item, replay]);
-    // **入るたびに下ろす。** 「止める印」を足したら「入るたびに下ろす」も
-    // 一緒に書く（台帳の型0の派生）——下ろさないと、1枚失敗しただけで
-    // 以降のストーリーが全部「読み込めません」になる。
-    // `replay` も見るのは、左タップ（`restart`）で同じ1枚を読み直せるように。
-    // deps は `item?.id`——同じファイルの確認シートのリセット（`[item?.id]`）と
-    // 揃える。`groups` を作り直す実装が入ったとき、オブジェクト同一性で
-    // 見ていると失敗表示が毎回リトライで点滅する
+    // **入るたびに下ろす**（下ろさないと、1枚失敗しただけで以降が全部「読み込めません」になる）。
+    // `replay` も見るのは、左タップで同じ1枚を読み直せるように
     useEffect(() => { setMediaError(false); }, [item?.id, replay]);
 
     /** 進捗バーを 0 に戻す（DOM 直書きなので state のリセットは無い） */
@@ -470,12 +387,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         if (bar) bar.style.transform = "translateX(-100%)";
     }, []);
 
-    // 動画の進捗を毎フレーム書く。
-    //
-    // currentTime を毎フレーム読んで transform を直接書けば、画面の
-    // リフレッシュレートで滑らかに動く。React の state を経由しないので、
-    // ビューア全体の再描画も起きない。
-    // 一時停止（長押し）中は currentTime が進まないので、バーも自然に止まる。
+    // 動画の進捗を毎フレーム書く。React の state を経由しない
     useEffect(() => {
         if (!isVideo) return;
         let raf = 0;
@@ -545,14 +457,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const pressPausedRef = useRef(false);
 
     /**
-     * 直前の操作を「払った」として処理したか。
-     *
-     * **`pressRef` を捨てるだけでは止まらない。** `wasShortTap` は
-     * 押し始めの点が無いとき **`true`（従来どおり動かす）** を返す仕様なので、
-     * 払ったあとに必ず来る `click` が素通りする——実測では、左へ払って
-     * 次へ進んだ直後に**左のタップ領域の `click` が前へ戻し**、その場に
-     * 留まって見えた（上へ払ったときは、戻った先でストーリーが変わり
-     * 操作シートが閉じた）。押し始めで毎回 false に戻す。
+     * 直前の操作を「払った」として処理したか。**`pressRef` を捨てるだけでは止まらない**——`wasShortTap` は
+     * 押し始めの点が無いとき true を返すので、払ったあとに必ず来る `click` が素通りする
      */
     const swipedRef = useRef(false);
 
@@ -562,19 +468,19 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setPaused((prev) => { pressPausedRef.current = !prev; return true; });
     }, []);
 
+    /** 長押しで止めたときだけ再開する */
+    const resumeIfHeld = useCallback(() => {
+        if (!pressPausedRef.current) return;
+        pressPausedRef.current = false;
+        setPaused(false);
+    }, []);
+
     /**
-     * 指を離した。長押しで止めたときだけ再開する。
-     *
-     * **払った向きで振り分ける**（モック⑤「ジェスチャー操作」）:
-     * 左右で前後のストーリー、下で閉じる、上で操作シート。
-     * 払ったと決めたら `pressRef` を捨てる——残すと、このあと必ず来る
-     * `click` が「短いタップ」と読んで**送りが二重に効く**。
+     * 指を離した。**払った向きで振り分ける**（モック⑤）: 左右で前後のストーリー、下で閉じる、上で操作シート。
+     * 払ったと決めたら `pressRef` を捨てる
      */
     const onZonePointerUp = useCallback((e: React.PointerEvent) => {
-        if (pressPausedRef.current) {
-            pressPausedRef.current = false;
-            setPaused(false);
-        }
+        resumeIfHeld();
         const p = pressRef.current;
         if (!p) return;
         const dx = e.clientX - p.x;
@@ -586,19 +492,16 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         const horizontal = swipeDirection(dx, dy);
         if (horizontal === 1) { swiped(); goNext(); return; }
         if (horizontal === -1) { swiped(); goPrev(); }
-    }, [onClose, goNext, goPrev]);
+    }, [onClose, goNext, goPrev, resumeIfHeld]);
 
     /**
      * ブラウザが指の動きを取った（`pointercancel`）。長押しで止めていたなら
      * 再開し、押し始めを捨てる（この後の `pointerleave` で払いと読ませない）。
      */
     const onZonePointerCancel = useCallback(() => {
-        if (pressPausedRef.current) {
-            pressPausedRef.current = false;
-            setPaused(false);
-        }
+        resumeIfHeld();
         pressRef.current = null;
-    }, []);
+    }, [resumeIfHeld]);
 
     /** 直前の操作が短いタップだったか（長押し・指の移動があれば false） */
     const wasTap = useCallback((e: React.MouseEvent): boolean => {
@@ -611,52 +514,22 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
 
     // ダイアログ表示中は自動送りを止める
     /**
-     * **「動きを減らす」設定なら、最初から止めて出す。**
-     * 自動送りは「勝手に進む動き」そのもので、読む速さも人によって違う。
-     * ただし **`animation: none` にはしない**——画像の送りはこの CSS
-     * アニメーションの `onAnimationEnd` が駆動しているので、消すと
-     * **二度と進まなくなる**。止めるのは再生状態だけにして、進む手段
-     * （タップ・→・停止ボタン）は残す。
-     * 設定を切り替えても地図と同じく開き直すまでは追随しない（初期値のみ）。
+     * **「動きを減らす」設定なら、最初から止めて出す。** **`animation: none` にはしない**——画像の送りは
+     * この CSS アニメーションの `onAnimationEnd` が駆動しているので、二度と進まなくなる
      */
     const [paused, setPaused] = useState(() =>
         typeof window !== "undefined" && typeof window.matchMedia === "function"
         && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    // **入力中・送信中・シートを開いている間は進めない。** 打っている途中で
-    // 次へ送られると、書いた相手と違う人に届く（Instagram も入力中は止まる）。
-    // **`replySending` を入れ忘れていた**——絵文字を押した時点で入力欄に
-    // フォーカスは無いので `replyFocused` は効かず、応答が返るまでの間に
-    // 表示が次へ移ると「送りました」が**次の人の画面**に出ていた。
+    // **入力中・送信中・シートを開いている間は進めない**——次へ送られると、書いた相手と違う人に届く・
+    // 「送りました」が次の人の画面に出る
     /**
-     * 🔴 **絵が出るまで、時間を進めない。**
-     *
-     * owner の報告:「ストーリーが3秒目くらいまで、真っ黒になる」。
-     *
-     * 原因は2つ重なっている:
-     *
-     *   1. **ストーリーは `src` しか持たない**（`api-user/src/stories.ts`）。
-     *      写真はサムネ・下地色・ぼかしを持つのに、ストーリーは原寸1枚だけ
-     *      ——落とし終わるまで**出せるものが何も無い**ので黒くなる
-     *   2. 進捗の CSS アニメーションは**マウントで走り出す**ので、
-     *      落としている間も 5秒のうちの時間が減る
-     *
-     * 2 の方を直す。**読み込みが済むまで凍らせる**ので、絵が出てから
-     * まるまる表示時間が使える（`frozen` は一時停止と同じ道具で、
-     * 動画の `pause()` にもそのまま効く）。
-     *
-     * `mediaError` のときは**待たない**——出る絵が無いので、待つと
-     * 進まないまま固まる（`onError` は `goNext` へ繋がっている動画と違い、
-     * 画像は理由を出して止まる作りなので、そこで凍ると押すまで動かない）。
+     * 🔴 **絵が出るまで、時間を進めない**（owner「3秒目くらいまで真っ黒」）。ストーリーは原寸1枚だけで、
+     * 落とし終わるまで出せる絵が無い。読み込みが済むまで凍らせる。
+     * `mediaError` のときは**待たない**——出る絵が無いので固まる
      */
     /**
-     * 🔴 **「まだ」へ戻すのに effect を使わない。**
-     *
-     * 一度 `useEffect(() => setMediaReady(false), [item?.id])` で書いたが、
-     * **ref のコールバックは effect より先に走る**ので、控えにある画像を
-     * ref が「読み終わっている」と拾った直後に effect が false へ戻し、
-     * **永久に止まった**（テストが捕まえた）。
-     *
-     * 「どれが読み終わったか」を持てば、リセットそのものが要らない。
+     * 🔴 **「まだ」へ戻すのに effect を使わない。** ref のコールバックは effect より先に走るので、控えにある画像を
+     * 「読み終わっている」と拾った直後に戻してしまい、永久に止まる。「どれが読み終わったか」を持てば戻す必要が無い
      */
     const [readyKey, setReadyKey] = useState<string | null>(null);
     const mediaKey = `${item?.id ?? ""}-${replay}`;
@@ -664,19 +537,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const setMediaReady = useCallback((on: boolean) => { setReadyKey(on ? mediaKey : null); }, [mediaKey]);
 
     /**
-     * 🔴 **`onLoad` だけでは足りない。**
-     *
-     * 控えにある画像（2枚目以降は `goNext` の手前で先読みしている）は
-     * **React がハンドラを付ける前に読み終わっている**ことがある。
-     * そのとき `onLoad` は飛ばないので、**待つようにしたぶん永久に止まる**
-     * ——「3秒黒い」を直して「進まない」を作ることになる。
-     *
-     * このリポジトリは同じ形を2度踏んでいる（`fa640312`・`24f9df2c`）。
-     * 答えも同じで、**ref が付いた時点の `complete` を見る**。
-     *
-     * `naturalWidth === 0` は「読み終わったが絵が無い」＝失敗。
-     * ストーリーの `<img>` は `srcset` を持たないので、
-     * `24f9df2c`（密度で割って 0 に丸まる）の罠には当たらない。
+     * 🔴 **`onLoad` だけでは足りない。** 控えにある画像は、React がハンドラを付ける前に読み終わっていて `onLoad` が
+     * 飛ばないことがある。ref が付いた時点の `complete` を見る。`naturalWidth === 0` は「読み終わったが絵が無い」＝失敗
      */
     // 文字を**絵の上**の同じ場所に載せるために、絵が実際に描かれている
     // 矩形を測る（`object-contain` なので端末の縦横比で余白が変わる）
@@ -718,12 +580,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         if (!v) return;
         if (frozen) v.pause();
         else void v.play()?.catch?.((err: unknown) => {
-            // **iOS が音ありの自動再生を断ったら、消音で鳴らし直す。**
-            // 断られたまま握りつぶすと、動画は最初のコマで止まり、`onEnded` が
-            // 来ないので先へ進まない（進行バーも止まる）。消音にすると
-            // スピーカーの表示も「消音」に揃う（音が出ていないのに「オン」の
-            // 見た目を残さない）。消音でも断られたら（低電力モード）一時停止
-            // にして「再生」ボタンを出す——押せばその操作の中で鳴らせる。
+            // **iOS が音ありの自動再生を断ったら、消音で鳴らし直す**（握りつぶすと最初のコマで止まり、先へ進まない）。
+            // スピーカーの表示も消音に揃う。消音でも断られたら（低電力モード）一時停止にして「再生」ボタンを出す
             const notAllowed = (e: unknown) => (e as { name?: string } | null)?.name === "NotAllowedError";
             if (!notAllowed(err)) return;
             // 一時停止は「断られた」ときだけ。鳴らし直しの途中でシートを開いた・
@@ -818,16 +676,11 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         setReplySending(true);
         setReplyError(null);
         setReplyRetry(null);
-        // **送り先を先に控える。** 送っている間に次へ送られても、
-        // 応答を書き戻す相手を間違えない。
-        // **書き戻す側も見る**（下の `stillHere`）——`frozen` は自動送りしか
-        // 止めないので、手で矢印を押されれば表示は変わる。そのときに
-        // 「送りました」を出すと、**送っていない人の画面に手応えが出る**
+        // **送り先を先に控える。** 送っている間に手で次へ送られても、「送りました」を別の人の画面に出さない
         const target = item.id;
         const stillHere = () => itemIdRef.current === target;
         try {
-            const { userFetch } = await import("../../../lib/utils/api");
-            const { readApiError } = await import("../../../lib/utils/api");
+            const { userFetch, readApiError } = await loadApi();
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/replies`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -844,7 +697,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             // 送り終えたら絵文字の列は畳む（帯はモック⑥ の1段に戻る）
             setReplyOpen(false);
         } catch (e) {
-            const { sessionErrorMessage } = await import("../../../lib/utils/api");
+            const { sessionErrorMessage } = await loadApi();
             if (stillHere()) { setReplyError(sessionErrorMessage(e) ?? replyFailedMessage(locale)); setReplyRetry(payload); }
         } finally {
             setReplySending(false);
@@ -860,7 +713,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         let aborted = false;
         void (async () => {
             try {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 const res = await userFetch(`/stories/${encodeURIComponent(item.id)}/replies`);
                 if (aborted) return;
                 if (!res.ok) { setRepliesError(true); return; }
@@ -879,49 +732,30 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         return () => { aborted = true; };
     }, [repliesOpen, item, isOwnStory]);
 
-    /**
-     * このストーリーをギャラリーに残す。
-     *
-     * **できるのは下書きの写真**なので、そのまま検索に出ることはない。
-     * 残したあとは編集画面（撮影地・題を入れて公開する）へ誘う。
-     */
+    /** このストーリーをギャラリーに残す。**できるのは下書きの写真**なので、そのまま検索に出ることはない */
     const keepToGallery = useCallback(async () => {
         if (!item || keeping) return;
         setKeeping(true);
         setKeepError(null);
         const target = item.id;
+        const failed = locale === "en" ? "Couldn't keep it." : "残せませんでした";
         // 送信中に手で次へ進められても、手応えを別の1枚に出さない（返信と同じ）
         const stillHere = () => itemIdRef.current === target;
-        // **`/keep` が通らなかったら、上げたサムネを捨てる。**
-        // 残すと S3 の孤児になる（指す行がどこにも無い＝どの削除経路からも
-        // 辿れない）。しかも枚数上限・期限切れ・通信断はどれも押し直せる
-        // 失敗なので、**押すたびに1個ずつ増える**。同じことをする
-        // `app/user/upload`（`reservedThumbKey`）と `StoriesBar`
-        // （`uploadedKey`）は両方とも後始末を持っている——ここだけ無かった。
-        // **`finally` に置く。** 応答を読む前に投げる経路（通信断・
-        // セッション切れ）が `catch` に飛ぶので、`!res.ok` の枝だけでは足りない。
+        // **`/keep` が通らなかったら、上げたサムネを捨てる**（S3 の孤児にしない）。応答を読む前に投げる経路もあるので `finally` で
         let thumbKey: string | undefined;
         let thumbUsed = false;
         try {
-            const { userFetch, readApiError } = await import("../../../lib/utils/api");
-            // **一覧用のサムネを作って一緒に送る。**
-            // 送らないと、公開したときホームの一覧が**1440px の原寸**を読む
-            // （普通のアップロードは端末側で 512px の WebP を作って送る）。
-            // 補う `generate-thumbnails.js` はビルド時にしか走らないので、
-            // `REBUILD_DISPATCH_TOKEN` が未設定の本番では**最大7日**
-            // ——訪問者全員が毎回その差を払う。
-            // **失敗しても残す方は進める**（サムネは無くても写真は作れる。
-            // 次のビルドが補う）。画像はいま画面に出ているのでブラウザの
-            // 控えから取れる
-            const extra = await buildKeepThumb(item.src).catch(() => ({ fields: {} as Record<string, string> }));
-            thumbKey = (extra as { thumbKey?: string }).thumbKey;
+            const { userFetch, readApiError } = await loadApi();
+            // 一覧用のサムネを作って一緒に送る（送らないと、一覧が原寸を読む）。**失敗しても残す方は進める**——次のビルドが補う
+            const extra: KeepThumb = await buildKeepThumb(item.src).catch(() => ({ fields: {} }));
+            thumbKey = extra.thumbKey;
             const res = await userFetch(`/stories/${encodeURIComponent(target)}/keep`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(extra.fields),
             });
             if (!res.ok) {
-                const msg = await readApiError(res, locale === "en" ? "Couldn't keep it." : "残せませんでした");
+                const msg = await readApiError(res, failed);
                 if (stillHere()) setKeepError(msg);
                 return;
             }
@@ -931,13 +765,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             thumbUsed = data.already !== true;
             if (!stillHere()) return;
             if (typeof data.photoId === "string" && data.photoId) setKeptPhotoId(data.photoId);
-            else setKeepError(locale === "en" ? "Couldn't keep it." : "残せませんでした");
+            else setKeepError(failed);
         } catch (e) {
-            const { sessionErrorMessage } = await import("../../../lib/utils/api");
-            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't keep it." : "残せませんでした"));
+            const { sessionErrorMessage } = await loadApi();
+            if (stillHere()) setKeepError(sessionErrorMessage(e) ?? failed);
         } finally {
             if (thumbKey && !thumbUsed) {
-                const { userFetch } = await import("../../../lib/utils/api");
+                const { userFetch } = await loadApi();
                 await userFetch("/upload/discard", { method: "DELETE", body: JSON.stringify({ key: thumbKey }) })
                     .catch(() => { /* 消せなくても、残す操作の結果は伝える */ });
             }
@@ -945,46 +779,28 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         }
     }, [item, keeping, locale]);
 
-    /**
-     * この人からの反応を受け取らない。
-     *
-     * **押せる場所を返信の一覧に置く。** サーバー側は前から入っていたが、
-     * 呼ぶ画面がどこにも無く、**迷惑な返信を受けた人にできることが
-     * 退会しかなかった**（`block.ts` が「やり取りの口を持つ以上の最低限」と
-     * 書いている当のもの）。困っているのは返信を読んでいる人なので、
-     * その場に置くのがいちばん短い。
-     */
+    /** この人からの反応を受け取らない。困っているのは返信を読んでいる人なので、押せる場所を返信の一覧に置く */
     const blockSender = useCallback(async (uid: string): Promise<boolean> => {
         if (!uid || blocking) return false;
         setBlocking(uid);
         setBlockError(null);
         try {
-            const { userFetch } = await import("../../../lib/utils/api");
+            const { userFetch } = await loadApi();
             const res = await userFetch(`/users/${encodeURIComponent(uid)}/block`, { method: "POST" });
             // **効いたときだけ画面を変える。** 失敗を成功に見せると、
             // 「押したのにまた届く」で二度目の落胆になる
             if (res.ok) {
                 setBlockedIds((prev) => new Set(prev).add(uid));
-                // **サーバーは両向きのフォローを切る**（`block.ts`）。
-                // ここを呼ばないと、共有しているフォロー中の一覧が古いまま
-                // ——**ギャラリーのフォロー中フィードにブロックした相手の
-                // 写真が出続ける**（この画面はギャラリーの上に重なって
-                // 開くので、閉じても再マウントされない＝取り直す契機が無い）。
-                // プロフィール経由のブロックだけ直して、こちらを忘れていた
+                // サーバーは両向きのフォローを切る（`block.ts`）ので、共有しているフォロー中の一覧にも伝える
+                // （この画面はギャラリーの上に重なって開くので、閉じても取り直されない）
                 const { noteFollowSevered } = await import("../../../lib/hooks/useFollow");
                 noteFollowSevered(uid);
                 // ストーリーのバーも取り直させる（doc を見よ）
                 onBlocked?.(uid);
                 return true;
             } else {
-                // **失敗を無言にしない。** プロフィール側は理由を出すのに、
-                // ここだけ押しても何も起きないように見えていた。
-                //
-                // **トーストは使わない。** `useToast` は Provider が無いと
-                // 投げるので、この部品に持たせると**単体で描けなくなる**
-                // （実際 7ファイル・68件が落ちた）。同じファイルの
-                // `replyError` と同じ形——押したボタンの近くに1行出す
-                const { readApiError } = await import("../../../lib/utils/api");
+                // **失敗を無言にしない。** トーストは使わない——`useToast` は Provider が無いと投げ、この部品が単体で描けなくなる
+                const { readApiError } = await loadApi();
                 setBlockError(await readApiError(res, locale === "en" ? "Couldn't block" : "ブロックできませんでした"));
             }
         } catch {
@@ -995,11 +811,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         return false;
     }, [blocking, onBlocked, locale]);
 
-    /**
-     * 「〇〇 をブロック」（モック⑧。2026-11-30 に「このユーザーを非表示」から iOS の名前へ）。ブロックする操作で、
-     * **効いたらこの画面を閉じる**——閉じないと、いま非表示にした相手の
-     * ストーリーがそのまま目の前に残る（バーの取り直しは親がやる）。
-     */
+    /** 「〇〇 をブロック」（モック⑧）。**効いたらこの画面を閉じる**——いまブロックした相手のストーリーが目の前に残る */
     const hideAuthor = useCallback(async () => {
         if (!group?.userId) return;
         if (await blockSender(group.userId)) onClose();
@@ -1015,7 +827,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         let alive = true;
         void (async () => {
             try {
-                const { publicFetch } = await import("../../../lib/utils/api");
+                const { publicFetch } = await loadApi();
                 const res = await publicFetch(`/photos/${encodeURIComponent(keptId)}`);
                 if (!res.ok) return;   // 下書き（公開していない）は読めない＝数も無い
                 const p = await res.json() as { likes?: unknown; commentCount?: unknown };
@@ -1044,14 +856,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         }
     }, [group, groups, g, i]);
 
-    // Escで閉じる / 矢印キーで移動。
-    //
-    // シートが開いているときは矢印で送らない。以前は送れてしまい、
-    // 「削除しますか」を出したまま → を押すと、背後のストーリーだけが
-    // 次に進んで、そのまま「削除」を押すと**別のストーリーが消えた**
-    // （しかも成功トーストが出る。元に戻せない）。
-    // Esc も同じで、シートを閉じずにビューア全体を閉じていた
-    // （他の確認ダイアログと逆の挙動）。
+    // Escで閉じる / 矢印キーで移動。**シートが開いているときは矢印で送らない**——「削除しますか」を出したまま
+    // 背後のストーリーだけが進み、別のストーリーが消える
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             // **返信を打っている間は横取りしない。** スペースは一時停止、
@@ -1083,16 +889,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         return () => document.removeEventListener("keydown", onKey);
     }, [onClose, goNext, goPrev, confirmDelete, viewersOpen, repliesOpen, menuOpen, reportOpen]);
 
-    // **Tab を中に閉じ込める。** `aria-modal="true"` を付けた8つのうち、
-    // ここと StoriesBar の投稿プレビューだけ管理が無かった。全画面
-    // （`fixed inset-0 z-[90]`）の裏にはギャラリーの写真リンクが全部あるので、
-    // Tab を押すと見えないところへフォーカスが出ていく。
-    //
-    // 最初に当てるのは**閉じるボタン**。DOM 順の先頭は音量やゴミ箱で、
-    // ゴミ箱は確認シートが挟まるとはいえ破壊的な操作なので先頭にしない。
-    //
-    // 戻り先は既定（開いた瞬間の要素＝押したリングのボタン）。リングは
-    // ビューアを開いても消えないので、そのままで戻る。
+    // **Tab を中に閉じ込める**（全画面の裏にギャラリーのリンクが全部ある）。
+    // 最初に当てるのは**閉じるボタン**——DOM 順の先頭は破壊的な操作を含むので先頭にしない
     const rootRef = useRef<HTMLDivElement | null>(null);
     const closeBtnRef = useRef<HTMLButtonElement | null>(null);
     useFocusTrap(true, rootRef, undefined, closeBtnRef);
@@ -1102,18 +900,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     // （「報告」も同じ理由。別のストーリーを報告してしまう）。
     useEffect(() => { setConfirmDelete(false); setMenuOpen(false); setReportOpen(false); }, [item?.id]);
 
-    // 背景スクロールロック。**共通の実装に寄せた**（`lib/utils/scrollLock.ts`）。
-    // ここは `overflow: hidden` だけの自前実装で、あちらのコメントが
-    // 「それでは iOS Safari や内蔵ブラウザで止まらない」と書いている方式
-    // そのものだった。位置の控え・復元も無かったので、閉じたときに別の
-    // 場所にいることがある。
-    // **早期 return より前に置くが、掛けるのは中身がある間だけ。**
-    // 無条件で掛けていたので、`groups` が入れ替わって表示対象が消えた
-    // ときに「何も描かないのに `position: fixed` のまま」になる
-    // ——`overflow: hidden` だけだった頃は「スクロールできない」で
-    // 済んでいたが、共通実装に寄せて位置を控えるようになったぶん、
-    // ページ先頭へ飛んだまま固まる方に悪化していた（スマホには
-    // Escape が無い）
+    // 背景スクロールロック（共通の実装）。**掛けるのは中身がある間だけ**——`groups` が入れ替わって表示対象が消えたとき、
+    // 何も描かないのにページ先頭へ飛んだまま固まる
     const showing = !!group && !!item;
     useEffect(() => {
         if (!showing) return;
@@ -1124,11 +912,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     if (!group || !item) return null;
 
     /**
-     * 「…」の操作シートの中身（モック⑦⑧）。**押しても何も起きない項目は
-     * 出さない**——音の無いストーリーに「ミュート」、文字の無い写真に
-     * 「テキストを非表示」を置かない（このリポジトリの決まり）。
-     * 自分のストーリーには「このユーザーを非表示」「報告」を出さず、
-     * 代わりに削除を出す。
+     * 「…」の操作シートの中身（モック⑦⑧）。**押しても何も起きない項目は出さない**。
+     * 自分のストーリーにはブロックと通報を出さず、代わりに削除を出す
      */
     const hasAudio = isVideo || !!item.song;
     /** 左下に出すチップ（撮影地・BGM）が1つでも在るか */
@@ -1136,10 +921,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
     const hasBottomChips = (!!item.location && item.locationOnPhoto !== true) || !!item.song || !!item.sharedPhotoId;
     const hasTexts = !!item.texts?.length || !!item.caption;
     /**
-     * 下のひとことの欄を出すか。**文字の項目が在るときだけ隠す**——そのとき
-     * `caption` は置いた文字を繋いだもので、写真の上に描かれている。
-     * 投票・スタンプだけのときの `caption` は送られたひとことで、ここにしか
-     * 出ない。判定はサーバー（`createStory`）と同じ1本
+     * 下のひとことの欄を出すか。**文字の項目が在るときだけ隠す**（そのとき `caption` は置いた文字を繋いだもの）。
+     * 投票・スタンプだけのときの `caption` は、ここにしか出ない
      */
     const showCaption = !!item.caption && !hasStoryTextItem(item.texts) && !textsHidden;
     const sheetItems: StorySheetItem[] = [
@@ -1191,6 +974,19 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
         }] : []),
     ];
 
+    /** 左右のタップ領域で同じところ */
+    const tapZone: React.ComponentProps<"div"> = {
+        // **`touch-action: pinch-zoom`（1本指の払いは自前で読む）。** `manipulation` だと、iOS が縦の動きを
+        // スクロールとして取って `pointercancel` になり、上下の払い（閉じる・メニュー）が効かない（#5）。
+        // `none` にもしない——弱視の人が拡大できなくなる
+        style: { top: 80, bottom: zoneBottom, touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" },
+        onPointerDown: onZonePointerDown,
+        onPointerUp: onZonePointerUp,
+        onPointerLeave: onZonePointerUp,
+        onPointerCancel: onZonePointerCancel,
+        "aria-hidden": "true",
+    };
+
     return (
         <div
             ref={rootRef}
@@ -1212,12 +1008,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 />
             )}
 
-            {/* **PC は別に設計する**（指示書 4・11・17）。スマホは今までどおり
-                画面いっぱい。1024px 以上では**縦長の1枚に収める**——
-                ヘッダーも返信の帯も `absolute` でこの入れ物に付くので、
-                幅いっぱいに引き伸ばすと、名前が左端・閉じるが右端で 1,200px
-                離れる（実測 1280px 幅）。まわりはぼかした写真のまま
-                （上の背景はこの外側に置いてある）。 */}
+            {/* **PC は別に設計する**: 1024px 以上では縦長の1枚に収める（幅いっぱいだと名前と閉じるが 1,200px 離れる） */}
             <div className="relative w-full h-full flex flex-col lg:w-[430px] lg:h-[min(90vh,820px)] lg:rounded-2xl lg:overflow-hidden lg:shadow-2xl lg:shadow-black/60 lg:ring-1 lg:ring-line">
 
             {/* メディア。写真そのものには何も重ねない（構図を隠さないため） */}
@@ -1279,11 +1070,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     />
                 ) : null}
 
-                {/* **読み込み中だと分かるようにする。** ストーリーは `src` しか
-                    持たない（写真と違ってサムネも下地色もぼかしも無い）ので、
-                    落とし終わるまで出せる絵が無い。せめて「止まっている」のか
-                    「読んでいる」のかは見えるようにする。
-                    **絵の上には重ねない**——出たあとは消える */}
+                {/* 読み込み中だと分かるようにする（ストーリーには下地色もぼかしも無い）。**絵の上には重ねない** */}
                 {!mediaReady && !mediaError && (
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
                         <div className="w-7 h-7 rounded-full border-2 border-white/25 border-t-white/80 animate-spin" />
@@ -1292,20 +1079,12 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             </div>
 
             {/* ストーリーBGM音源（表示中のストーリーに追従） */}
-            {/* **ストーリーごとに作り直さない（`key` を付けない）。** iOS は
-                「タップで音を出してよいと許した」ことを**要素ごと**に覚える。
-                作り直すと自動で次へ進んだ2本目から許可が引き継がれず、
-                音をオンにしていても BGM が鳴らなかった（#3）。曲の無い
-                ストーリーでは src を外して止める（下の effect が pause する）。 */}
+            {/* **ストーリーごとに作り直さない（`key` を付けない）。** iOS は「音を出してよい」を要素ごとに覚えるので、
+                作り直すと自動で進んだ2本目から BGM が鳴らない（#3）。曲の無いストーリーでは src を外して止める */}
             <audio
                     ref={audioRef}
-                    // **出すときにも確かめる。** サーバーの許可リストは
-                    // これから保存する値にしか効かず、許可リスト以前の行は
-                    // 任意のホストのまま残りうる。しかもここは
-                    // `preload="auto"`＝**開いた瞬間に取りに行く**うえ、
-                    // ストーリーはログイン中の全員のトレイに出る
-                    // ——`mediaHosts.ts` のコメントが最悪ケースとして
-                    // 名指ししているのがこの経路
+                    // **出すときにも確かめる。** サーバーの許可リストは、それ以前に保存された行には効かない。
+                    // しかもここは開いた瞬間に取りに行き、ログイン中の全員のトレイに出る（`mediaHosts.ts`）
                     src={item.song ? safeSongPreviewUrl(item.song.previewUrl) : undefined}
                     muted
                     preload="auto"
@@ -1322,12 +1101,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             {/* z-20: 下のタップ領域(z-10)より前面。ノッチ端末では safe-area の分だけ
                 ヘッダーが下がり、曲チップがタップ領域に潜って押せなくなるため。 */}
             <div className="absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/70 to-transparent pt-2 pb-8 px-2 pointer-events-none">
-                {/* 寸法はアーティファクトの板（StoryViewer.dc.html）に合わせる:
-                    高さ3px・角丸2px・間隔4px・左右10px。**px で書く**——以前は 640px 未満の
-                    root が 14px で `gap-1` は 3.5px、`px-2` は 7px に縮んでいた（実測・2026-10-30 束 0a で外した）。
-                    外側が 7px なので、ここで +3px して 10px にする。
-                    `role="group"` を付けるのは、**素の div の `aria-label` は読み上げに
-                    渡らない**ため（板は div のままだが、それでは名前が届かない）。 */}
+                {/* 寸法はアーティファクトの板（StoryViewer.dc.html）: 高さ3px・角丸2px・間隔4px・左右10px（外側の 7px に +3px） */}
                 <div className="flex gap-[4px] mb-3 px-[3px]" role="progressbar"
                      aria-label={locale === "en"
                          ? `${i + 1} of ${group.items.length}${frozen ? ", paused" : ""}`
@@ -1372,17 +1146,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     {/* 板（StoryViewer.dc.html）は 34px。`w-8` は 640px 未満で 28px に縮むので px で書く */}
                     <UserAvatar userId={group.userId} name={group.displayName} className="w-[34px] h-[34px]" iconClassName="w-[22px] h-[22px]" />
                     <div className="min-w-0">
-                        {/* モック② のヘッダー: 1段目が名前、2段目が細い字の1行。
-                            時刻を名前の隣から2段目へ移した——モックの並びで、
-                            名前に使える幅も広がる（長い表示名が先に潰れていた）。
-
-                            🔴 **撮影地はここには出さない。** モックはヘッダー（②）と
-                            左下のチップ（④）の両方に場所を描いているが、あちらは
-                            「イタリア・アマルフィ」と「アマルフィ, イタリア」で
-                            粒度が違う。**こちらが持っている `location` は1つの
-                            文字列**なので、両方に出すと**同じ文字が画面に2度**
-                            並ぶ（実測: 「横浜 みなとみらい」が上下に重なる）。
-                            押せる方（④・チップ）に寄せる。 */}
+                        {/* モック② のヘッダー: 1段目が名前、2段目が時刻。
+                            🔴 **撮影地はここには出さない**——持っている `location` は1つの文字列なので、左下のチップと同じ文字が2度並ぶ */}
                         <div className="text-[14px] font-semibold text-white drop-shadow truncate">{group.displayName}</div>
                         <p className="text-[12px] text-white/[0.82] drop-shadow truncate max-w-full">
                             {timeSince(item.createdAt, locale)}
@@ -1423,48 +1188,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             </div>
 
             {/* タップ領域: 左1/3で戻る、右2/3で進む。長押しで一時停止。
-                長押し・スワイプでは移動しない（キャプションを読むために止めたのに
-                指を離した瞬間に話が進んでしまうのを防ぐ）。
-
-                **下を空けるのは、下に何か在るときだけ。**
-                88px は返信の帯（高さ約124px）と、自分のストーリーの
-                閲覧者・返信・残すの段のためのもの。**返信を切った他人の
-                ストーリー**ではどちらも出ないので、空けたままだと
-                **画面の下 88px が何も受けない帯**になる——同じ画面なのに、
-                返信を許した人のストーリーとだけ挙動が割れる。
-                自分のストーリー側は今までどおり（あちらは段が出る）。 */}
-            <div
-                className="absolute left-0 w-1/3 z-10"
-                // **`touch-action: pinch-zoom`（1本指の払いは自前で読む）。** `manipulation` だと
-                // 縦の指の動きをブラウザがスクロールとして取り、iOS はゴムのように
-                // 弾ませる——動き出した時点で `pointercancel` が来て `pointerup` が
-                // 来ず、上下の払い（閉じる・メニュー）が効かなかった（#5）。
-                // 画面は全画面の固定表示で、ここにスクロールするものは無い。
-                // ピンチでの拡大は残す（`none` にすると弱視の人が拡大できない）
-                style={{ top: 80, bottom: zoneBottom, touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" }}
-                onClick={(e) => { if (wasTap(e)) goPrev(); }}
-                onPointerDown={onZonePointerDown}
-                onPointerUp={onZonePointerUp}
-                onPointerLeave={onZonePointerUp}
-                onPointerCancel={onZonePointerCancel}
-                aria-hidden="true"
-            />
-            <div
-                className="absolute right-0 w-2/3 z-10"
-                // **`touch-action: pinch-zoom`（1本指の払いは自前で読む）。** `manipulation` だと
-                // 縦の指の動きをブラウザがスクロールとして取り、iOS はゴムのように
-                // 弾ませる——動き出した時点で `pointercancel` が来て `pointerup` が
-                // 来ず、上下の払い（閉じる・メニュー）が効かなかった（#5）。
-                // 画面は全画面の固定表示で、ここにスクロールするものは無い。
-                // ピンチでの拡大は残す（`none` にすると弱視の人が拡大できない）
-                style={{ top: 80, bottom: zoneBottom, touchAction: "pinch-zoom", WebkitTapHighlightColor: "transparent" }}
-                onClick={(e) => { if (wasTap(e)) goNext(); }}
-                onPointerDown={onZonePointerDown}
-                onPointerUp={onZonePointerUp}
-                onPointerLeave={onZonePointerUp}
-                onPointerCancel={onZonePointerCancel}
-                aria-hidden="true"
-            />
+                長押し・スワイプでは移動しない（止めて読んでいたのに、指を離した瞬間に進んでしまう） */}
+            <div {...tapZone} className="absolute left-0 w-1/3 z-10" onClick={(e) => { if (wasTap(e)) goPrev(); }} />
+            <div {...tapZone} className="absolute right-0 w-2/3 z-10" onClick={(e) => { if (wasTap(e)) goNext(); }} />
             {/* **読み上げ（VoiceOver）から前後に送る手段。** 上の2つのタップ領域は
                 指で押す・払う面で、読み上げでは触れない（iPhone には矢印キーも
                 無い）。無いと「前へ」は手段が0で、「次へ」は自動で進むのを待つ
@@ -1478,12 +1204,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 </button>
             </div>
 
-            {/* 一時停止の印（モック09 の状態例「一時停止状態」）。**止まっている
-                ことが画面で分かる**——これまでは進行バーが止まるだけで、
-                長押しで止めたのか読み込みで止まっているのか見分けが付かなかった。
-                押すと再開する（読み上げは「再開」。操作シートと iOS に揃える。絵はモックのとおり⏸）。
-                出すのは**本当に一時停止しているときだけ**——読み込み中や
-                シートを開いている間（どちらも `frozen`）には出さない */}
+            {/* 一時停止の印（モック09）。押すと再開する。出すのは**本当に一時停止しているときだけ**
+                ——読み込み中やシートを開いている間（どちらも `frozen`）には出さない */}
             {paused && !menuOpen && !confirmDelete && !viewersOpen && !repliesOpen && !reportOpen && (
                 <div className="absolute inset-0 z-[24] flex items-center justify-center pointer-events-none">
                     <button
@@ -1509,22 +1231,13 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 ときは出す——`caption` は送られたひとことの全文（`showCaption`） */}
             {(hasBottomChips || isOwnStory || showCaption) && (
                 <div
-                    /* モック④: **撮影地と BGM のチップは写真の左下**（返信欄のすぐ上）。
-                       以前はどちらもヘッダーの中に在り、名前の下に3段が積み上がって
-                       いた。チップの列と、既存の段（閲覧者・返信・残す・キャプション）を
-                       **1つの入れ物**に縦に積む——位置を決める式（下の `marginBottom`）が
-                       2か所に分かれると、返信の帯が出たときにどちらかが帯に潜る。
-
-                       **空いている所はタップを通す**（`pointer-events-none`）。
-                       この段は左右のタップ領域（z-10）より前面なので、囲いに
-                       当たり判定を持たせると**送りが効かない帯**ができる */
+                    /*
+                     * モック④: **撮影地と BGM のチップは写真の左下**。チップの列と、閲覧者・返信・残す・キャプションの段を
+                     * 1つの入れ物に積む（位置の式を2か所に分けない）。
+                     * **空いている所はタップを通す**（`pointer-events-none`）——この段は左右のタップ領域より前面にある
+                     */
                     className="absolute bottom-4 left-4 right-4 z-20 flex flex-col items-start gap-2 pointer-events-none"
-                    /* **返信の帯（高さ約124px）に完全に隠れていた。**
-                       実測（390x844）でキャプションの高さの100%が帯と重なり、
-                       36px は入力欄そのものの下に沈んでいた（`bg-black/55` +
-                       `backdrop-blur` なので判読不能）。帯が出る条件のときだけ
-                       その分持ち上げる。**位置を上げるだけ**——キャプションを
-                       帯の中へ移すのは見た目の作り直しになる */
+                    /* 返信の帯（高さ約124px）が出るときは、そのぶん持ち上げる（持ち上げないと帯に完全に隠れる） */
                     style={{
                         marginBottom: showReplyBar
                             ? "calc(7.5rem + env(safe-area-inset-bottom, 0px))"
@@ -1595,14 +1308,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             style={{ touchAction: "manipulation" }}
                         >
                             <EyeIcon className="w-4 h-4" />
-                            {/* **失敗したら数字を出さない。** `viewers === null` だけを
-                                見ていたので、読み込めなかったときも "..." のまま
-                                永久に止まっていた（再取得は無い）。シートの本文は
-                                「読み込めませんでした」と出るのに、同じ画面の
-                                ここだけ「取得中」に見える。
-                                **記号（`—` など）に差し替えない**——このリポジトリの
-                                前例は `FollowButton` の「まだ分からない間は出さない」で、
-                                新しい記号を勝手に足さない。押せばシートが理由を出す */}
+                            {/* **失敗したら数字を出さない**（"..." のままだと「取得中」に見える）。押せばシートが理由を出す */}
                             {viewersError
                                 ? null
                                 : viewers === null
@@ -1667,12 +1373,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                         )
                     )}
                     {showCaption && (
-                        /* **潰れるならキャプションは次の段へ。** ピルは全部
-                           `flex-shrink-0` なので、縮むのはここだけ——3つ並ぶと
-                           実測（390px）で幅 35px、320px では**ピルが画面の外**へ
-                           出ていた。最小幅（8rem）を持たせると、収まらないときだけ
-                           折り返る。ピルが1つのときは今までどおり横に並ぶ
-                           （実測 390px で 251px）＝**見た目は変えていない** */
+                        /* **潰れるならキャプションは次の段へ。** ピルは縮まないので、最小幅を持たせて収まらないときだけ折り返す */
                         <p className="min-w-32 basis-32 flex-1 text-white text-sm leading-snug whitespace-pre-wrap break-words line-clamp-3 drop-shadow pointer-events-none">
                             {item.caption}
                         </p>
@@ -1686,18 +1387,14 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     // **z は投票カード（25）と閉じる段（26）より上、返信の帯（30）より下。**
                     // z-20 だと、下寄りに置かれた白い投票カード自体が文言を覆う
                     className="absolute inset-x-4 z-[27] text-center text-[12px] text-white"
-                    // **返信の帯（bottom-0・z-30・高さ約 7.5rem）の上に出す。**
-                    // `keepError` と同じ位置（bottom-16）に置くと帯の裏に隠れる
-                    // ——あちらは自分のストーリー（帯が出ない）限定の文言。
-                    // 票を入れられる条件は帯が出る条件とほぼ同じなので、
-                    // キャプションと同じぶん持ち上げる
+                    // **返信の帯（bottom-0・z-30・高さ約 7.5rem）の上に出す**——帯の裏に隠れる
                     style={{
                         bottom: showReplyBar
                             ? "calc(7.5rem + 8px + env(safe-area-inset-bottom, 0px))"
                             : "calc(4rem + env(safe-area-inset-bottom, 0px))",
                     }}
                     role="alert"
-                ><span className="inline-flex items-start gap-1 rounded-xl bg-black/55 px-3 py-1"><ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />{voteError}</span></p>
+                ><AlertPill text={voteError} /></p>
             )}
 
             {keepError && isOwnStory && (
@@ -1705,7 +1402,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                     className="absolute inset-x-4 bottom-16 z-20 text-center text-[12px] text-white"
                     style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
                     role="alert"
-                ><span className="inline-flex items-start gap-1 rounded-xl bg-black/55 px-3 py-1"><ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />{keepError}</span></p>
+                ><AlertPill text={keepError} /></p>
             )}
 
             {/* **見た人が反応する道。** 自分のストーリーには出さない
@@ -1716,12 +1413,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                 <div
                     className="absolute inset-x-0 bottom-0 z-30 px-3 pt-8 pb-3 bg-gradient-to-t from-black/80 to-transparent"
                     style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom, 0px))" }}
-                    /* **`stopPropagation` は要らない**（一度書いて外した）。
-                       左右のタップ領域は**兄弟**の要素で、しかもこの帯は
-                       その前面（z-30 対 z-10）。React のイベントは親へ上がる
-                       だけなので、兄弟の送り操作には最初から届かない。
-                       共通の親にも click は付いていない＝**死にコードだった**
-                       （外しても挙動は変わらないことを変異で確認） */
+                    /* 左右のタップ領域は兄弟の要素なので、`stopPropagation` は要らない */
                 >
                     {replySent ? (
                         <p className="text-center text-white/80 text-xs py-2.5" role="status">
@@ -1729,12 +1421,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                         </p>
                     ) : (
                         <>
-                            {/* 絵文字の列。**入力に触れてから出す**——モック⑥ の帯は
-                                「返信する」と ♡ と ➤ の1段で、絵文字は
-                                出ていない。触れたら閉じないのは、**閉じる側に
-                                倒すと押せない**から（触った瞬間にフォーカスが
-                                外れて列ごと消える）。次のストーリーへ移るか、
-                                送り終えたら畳む */}
+                            {/* 絵文字の列。**入力に触れてから出す**（モック⑥）。次のストーリーへ移るか、送り終えたら畳む */}
                             {replyOpen && (
                                 <div className="flex items-center justify-center gap-1 pb-2">
                                     {STORY_REACTIONS.map((emoji) => (
@@ -1791,12 +1478,8 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     aria-label={replyLabel(locale, group.displayName)}
                                     className="min-w-0 flex-1 px-4 py-2.5 rounded-full bg-black/55 backdrop-blur-sm ring-1 ring-white/20 text-white text-[16px] placeholder:text-white/50 focus:outline-none focus:ring-white/40"
                                 />
-                                {/* ♡: いちばん多い反応をひと押しで送る（モック⑥
-                                    「いいね（♡）で気持ちを伝えられます」）。
-                                    送る中身は絵文字の列の先頭と同じもので、
-                                    一覧（`STORY_REACTIONS`）から採る——**絵文字を
-                                    ここに書き写さない**（サーバーと突き合わせている
-                                    のはあの一覧の方） */}
+                                {/* ♡: いちばん多い反応をひと押しで送る（モック⑥）。中身は `STORY_REACTIONS` の先頭
+                                    ——**絵文字をここに書き写さない**（サーバーと突き合わせているのはあの一覧） */}
                                 <button
                                     onClick={() => void sendReply({ emoji: STORY_REACTIONS[0] })}
                                     disabled={replySending}
@@ -1825,11 +1508,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
             )}
 
             {/* 閲覧者リスト（ボトムシート） */}
-            {/* 反応の一覧（モック09 の状態例「リアクション・閲覧者リスト」）。
-                **シートは1枚。タブで「見た人」「リアクション」「返信」を
-                切り替える**——以前は同じ形のボトムシートが2枚在り、見出しも
-                閉じるも2か所に書いてあった。数はどちらも実データ
-                （作り物は出さない）。 */}
+            {/* 反応の一覧。**シートは1枚で、タブで「見た人」「リアクション」「返信」を切り替える** */}
             {insights !== null && isOwnStory && (
                 <div className="absolute inset-0 z-30 bg-black/40 backdrop-blur-sm" onClick={() => setInsights(null)}>
                     <div
@@ -1951,11 +1630,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     </div>
                                 ))
                             )}
-                            {/* **何が起きるかと、戻し方を先に言う。** ブロックは
-                                相手とのフォローを**両向きに切る**（`block.ts`）。
-                                黙って切ると「フォロワーが1人減った」だけが残る。
-                                押してから出しても遅い（確認ダイアログを増やす
-                                かわりに、ボタンと同じ画面に1行置く）。
+                            {/* **何が起きるかと、戻し方を先に言う**（ブロックはフォローを両向きに切る）。
                                 出すのはボタンが1つでも出ているときだけ */}
                             {replyRows.some((r) => !r.deleted && !blockedIds.has(r.uid)) && (
                                 <p className="pt-1 text-[12px] text-white/60 leading-relaxed">

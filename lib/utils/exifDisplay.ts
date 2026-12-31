@@ -87,19 +87,6 @@ export function exifSettingsParts(exif: ExifLineSource): string[] | undefined {
 }
 
 /**
- * 機材の1行の項目（機種、レンズ。描く側が余白で並べる）。何も無ければ `undefined`。
- *
- * **機種の二重のメーカー名は呼ぶ側で畳んで渡す**（`dedupeCameraName`）。このファイルは
- * 何も import しない決まり（`exifr` を写真ページの初期バンドルに戻さないための見張りが
- * `__tests__/exifDisplay.test.ts` にある）
- */
-export function exifGearParts(exif: ExifLineSource): string[] | undefined {
-    if (!exif) return undefined;
-    const items = [trimmed(exif.camera), trimmed(exif.lens)].filter((s): s is string => !!s);
-    return items.length > 0 ? items : undefined;
-}
-
-/**
  * **撮影設定の4つの升**（iOS の `PhotoMetaLine.settingsCells`・写真の詳細の撮影情報を開いたとき）。
  * 焦点距離・絞り・シャッター・ISO の順で、**値の無い升は出さない**。ISO の升は数だけ（名前が「ISO」）。
  * 2026-10-31 判断（束 1 P8）: 以前の Web は札の中に 2 列の名前と値を並べていた

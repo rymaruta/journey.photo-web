@@ -1,6 +1,5 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject, BAD_REQUEST_MESSAGE } from "./http";
 import { updateUserRow, UserListError } from "./userList";
 import { assertLiveCaller } from "./liveCaller";
@@ -110,9 +109,9 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
 
     if (event.routeKey === "GET /user/day-words") {
         try {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: dayWordsId(uid) } }));
+            const row = await getRow(dayWordsId(uid));
             // 本人だけの答え。共有キャッシュには載せない
-            return json(200, { words: readWords(res.Item as Record<string, unknown> | undefined) }, NO_STORE);
+            return json(200, { words: readWords(row) }, NO_STORE);
         } catch (e) {
             console.error("getDayWords error:", e);
             return jsonError(500, "取得に失敗しました");

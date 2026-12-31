@@ -76,14 +76,6 @@ export function fullLengthEmbedSrc(id: string, start?: number, { autoplay = true
     return `https://www.youtube.com/embed/${safe}?${params.toString()}`;
 }
 
-/** YouTube で開く URL（流し始めつき） */
-export function youtubeWatchUrl(id: string, start?: number): string | null {
-    const safe = safeYoutubeId(id);
-    if (!safe) return null;
-    const s = safeYoutubeStart(start);
-    return `https://www.youtube.com/watch?v=${safe}${s ? `&t=${s}s` : ""}`;
-}
-
 /** 曲名と歌手名で YouTube を探す URL */
 export function youtubeSearchUrl(title: string, artist?: string): string {
     const q = [title, artist ?? ""].map((x) => x.trim()).filter(Boolean).join(" ");

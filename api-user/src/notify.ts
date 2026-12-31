@@ -1,5 +1,8 @@
-import { GetCommand, UpdateCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand, BatchGetCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { isDeletedProfile } from "./types";
 import { isBlocked, hiddenUserIds } from "./blockCheck";
@@ -13,42 +16,18 @@ import { dmUnreadConvCount } from "./dmInbox";
 // （同時書き込みでも失われない）。件数上限の切り詰めは取得時に行う。
 
 export type Notif = {
-    // 作られるのは like / comment / follow / storyreply / badge / inspired の6種類。
+    // 通知の種類。行き先と、だれに作るか:
+    // - `like` / `comment` / `follow` / `storyreply`
+    // - `badge`: メダル（`badgeStore.ts`）。`byId` も写真も持たず、`byName` にメダルの名前、`key` / `tier` に鍵と段
+    // - `inspired`: 「あなたの写真を見て撮影しました」（`inspired.ts`）。`photoId` / `photoSrc` は**付けた側の新しい写真**、
+    //   `sourcePhotoId` は元になった**自分の写真**。1枚の写真につき1回だけ
+    // - `storymention`: ストーリーでのメンション。`photoId` はストーリーの id。**見られる人にしか作らない**（`storyMentions.ts`）
+    // - `storyshare`: 写真をストーリーで紹介された（2026-11-12 から作らない）
+    // - `commentreply`: コメントへの返信。`commentId` は**返信のコメント**。相手が写真の持ち主なら `comment` の代わりにこれ1つ
+    // - `commentmention`: コメントでのメンション。`commentId` は呼んだコメント。写真の持ち主と返信の相手には送らない
     //
-    // `inspired` は「あなたの写真を見て撮影しました」（`inspired.ts` の
-    // `notifyInspiredOnce`）。`photoId` / `photoSrc` は**付けた側の新しい写真**
-    // （押すとその写真へ）、`sourcePhotoId` は元になった**自分の写真**。
-    // 1枚の写真につき1回だけ（印の文書 `inspiredNotif#<写真の id>`。写真の行には控え）。
-    //
-    // **種類を足したら `NotificationsBell` にも足すこと。** あちらは
-    // 知らない種類を**何も出さない**（既定の文言に落とさない）ので、
-    // 片方だけだと**届いているのに画面には何も出ない**通知になる。
-    //
-    // `badge` はメダル（`badgeStore.ts`）。誰かが起こしたものではないので `byId` を持たず、
-    // `byName` にメダルの名前（「朝の光（銀）」）、`key` / `tier` に鍵と段が入る。
-    // 写真も持たない（`photoId` / `photoSrc` は空）。
-    //
-    // `storymention`（2026-11-09・札 #505）は「ストーリーであなたをメンションしました」。
-    // `photoId` はそのストーリーの id、`byId` / `byName` は投稿者。**見られる人にしか
-    // 作らない**（`storyMentions.ts`）。古いアプリは知らない `type` を `kind: nil` で
-    // 読む（一覧は壊れない）。**端末へは鍵を持つアプリにだけ送る**（下の `PUSH_MIN_KEYS`。
-    // 鍵が無い古いアプリが `NOTIF_STORY_MENTION` の文字をそのまま出すため）。
-    //
-    // `storyshare`（2026-11-11・journey.photo-ios#541 の ①）は「あなたの写真をストーリーで紹介しました」。
-    // `photoId` / `photoSrc` は**紹介された自分の写真**（持ち主は紹介した人のストーリーを見られない
-    // ことがあるので、行き先は写真）。`byId` / `byName` は紹介した人（`stories.ts` の `createStory`）。
-    //
-    // `commentreply`（2026-11-11・同 ②）は「あなたのコメントに返信しました」。`photoId` はコメントの
-    // 付いた写真、`commentId` は**返信のコメント**（押すとそのコメントへ）。`comments.ts` の `postComment`。
-    // 返信の相手が写真の持ち主なら、持ち主には `comment` ではなくこちら1つだけを送る（二重にしない）。
-    //
-    // どちらも古いアプリは `kind: nil` で読む（一覧は壊れない）。端末へは、鍵を持つアプリにだけ送る
-    // （`commentreply`・`storymention`、2026-11-15 札 #618・下の `PUSH_MIN_KEYS`）
-    //
-    // `commentmention`（2026-12-14・journey.photo-ios#901）は「コメントであなたをメンションしました」。`photoId` は
-    // コメントの付いた写真、`commentId` は呼んだコメント（押すとそのコメントへ）。`comments.ts` の `postComment`。
-    // 写真の持ち主と返信の相手には送らない（同じコメントで2つ届けない）。本文の抜粋は持たない。
-    // 端末へは段 4 の鍵を持つアプリにだけ送る（下の `PUSH_MIN_KEYS`）
+    // **種類を足したら `NotificationsBell` にも足すこと**（知らない種類は何も出さない）。
+    // 端末へは、文面の鍵を持つアプリにだけ送る（下の `PUSH_MIN_KEYS`）。持たないアプリは鍵の文字をそのまま出す
     type: "like" | "comment" | "follow" | "storyreply" | "badge" | "inspired" | "storymention"
         | "storyshare" | "commentreply" | "commentmention";
     photoId: string;
@@ -73,14 +52,11 @@ export type Notif = {
      */
     replyKind?: "text" | "reaction";
     /**
-     * `storyreply` だけ（2026-11-10 判断）: 文字の返信が DM に写り、**受け取った人のふつうの受信箱に
-     * 入った**ときの会話 ID。DM の画面を持つアプリは、この行をベルに出さない（受信箱と二重になる）。
+     * `storyreply` だけ: 文字の返信が DM に写り、**受け取った人のふつうの受信箱に入った**ときの会話 ID。
+     * DM の画面を持つアプリは、この行をベルに出さない（受信箱と二重になる）。端末のバッジも DM の側で1回だけ数える。
      *
-     * **ベルには今までどおり積む**（積むのをやめない）。DM の画面を持たない Web（`NotificationsBell`）と
-     * 古いアプリには、この行が返信を知る唯一の入口なので、消すと返信が届いたことが分からなくなる。
-     * リクエストの棚に入った回（受け取った人が返信した人をフォローしていない）は付けない
-     * ——リクエストはバッジに出ないので、ベルの行を隠すと知らせが1つも無くなる。
-     * 端末のバッジ（`sendToDevices`）は、この行をベルの側で数えない（DM の未読で1回だけ数える）
+     * **ベルには積み続ける**（Web と古いアプリには、この行が返信を知る唯一の入口）。
+     * リクエストの棚に入った回は付けない（リクエストはバッジに出ないので、知らせが1つも無くなる）
      */
     dmConvId?: string;
     /**
@@ -109,42 +85,17 @@ export const DEFAULT_NAME = "名前未設定さん";
 export const DELETED_USER_NAME = "退会したユーザー";
 
 /**
- * 渡した userId のうち、退会した人（墓石が立っている行）の集合。
+ * 渡した userId のうち、退会した人（墓石の行）の集合。**表示に出てくる ID だけを引く**（表の全体を読まない）。
+ * 100 件ずつ引いて `isDeletedProfile` で見る。行が無い人は退会扱いにしない（登録の取りこぼしで行の無い人がいる）。
+ * 結果は `DELETED_LOOKUP_CACHE_MS` だけ控える（退会が効くまで最大 60 秒）。
  *
- * **表示に出てくる ID だけを引く**（2026-10-18）。以前は users テーブルを丸ごと
- * Scan して墓石の集合を作っていたが（`deletedUserIds`）、1ページ 500 件 × 10 ページで
- * 打ち切っていた。`Limit` は絞り込み（`attribute_exists(deletedAt)`）の**前**に数える
- * ので、打ち切りは「墓石 5000 件」ではなく「行 5000 件」で効く——**行が 5000 を
- * 超えると、打ち切った先の退会者が伏せられず、未認証のコメント一覧に実名が出た**。
- * 新しい GSI は作らない（承認制）ので、件数に左右されない形に変えた:
+ * 🔴 **読めなかった ID は `deleted` に混ぜず `unread` で別に返す。** どちらに倒すかは呼ぶ側が決める:
+ *   - **名前を写して持っている口**（コメント・通知・ストーリーの返信・閲覧者）は `withUnreadAsDeleted` で**伏せる側**へ。
+ *     退会した人の実名が未認証の口に出るのは取り消せない
+ *   - **名前を `lookupListIdentity` で引き直す口**（フォロー・ブロックの一覧）は `deleted` だけを見る。
+ *     墓石からは名前が返らないので漏れない。伏せると、生きている人を本人が誤って外してしまう
  *
- *   - 呼ぶ側が**一覧に出る ID だけ**を渡す（重複は落とす）。`BatchGetItem` で
- *     100 件ずつ引き、`isDeletedProfile`（`deletedAt` が文字列）で判定する。
- *     行が無い人は退会扱いにしない（PostConfirmation の取りこぼしで行の無い
- *     生きた人がいる。前の Scan も同じ判定）
- *   - 引いた結果はコンテナ内で `DELETED_LOOKUP_CACHE_MS`（60 秒・前と同じ）控える。
- *     退会が伏せに効くまでの遅れは前と同じ最大 60 秒
- *
- * 🔴 **読めなかった ID は `deleted` に混ぜず `unread` で別に返す。** どちらに倒すかは
- * 呼ぶ側が決める——漏れ方が口によって違うため:
- *   - **名前を写して持っている口**（コメント・通知の `byName`・ストーリーの返信・
- *     閲覧者）は `withUnreadAsDeleted` で**伏せる側**に倒す。前は空集合＝伏せない側
- *     だったが、「生きている人が一瞬『退会したユーザー』に見える」は次の読み込みで
- *     戻る見た目の傷、「退会した人の実名が未認証の口に出る」は取り消せない漏れ
- *     （コメント一覧は `s-maxage=15` で共有キャッシュにも載る）
- *   - **名前を `lookupListIdentity` で引き直す口**（フォロー・フォロワー・ブロックの
- *     一覧）は `deleted` だけを見る（**生きている扱い**）。墓石からは名前が返らない
- *     （`{}`）ので、そもそも実名は漏れない。伏せる側に倒すと害だけが出る——生きている
- *     人が「退会した」と並び、親しい友達の画面などで本人が誤って外してしまう
- * どちらでも、読めた ID の判定はそのまま使う。読めなかった ID は控えない（次の呼び出しで
- * 引き直す）。見張りとして `console.error` に件数を出す（CloudWatch で
- * `deletedAmong: 読めなかった` を数えれば分かる）。
- *
- * 費用（eventually consistent の読み取り）: `BatchGetItem` は1件ごとに 4KB 単位で
- * 切り上げて 0.5 読み取り単位。1回の呼び出しは**出てくる ID の数**で頭打ち
- * （コメント 200・通知 50・フォロー 50・返信 200・ブロック 500）で、控えに
- * 当たった ID は0。前の Scan は控えが切れるたびに**表の行を最大 5000 件**
- * 読んでいた（`ProjectionExpression` は消費を減らさない）。
+ * 読めなかった ID は控えず、件数を `console.error` に出す（`deletedAmong: 読めなかった` で数えられる）。
  */
 const DELETED_LOOKUP_CACHE_MS = 60 * 1000;
 /** 控えの上限。超えたら古い順に捨てる（Map は入れた順を保つ） */
@@ -251,20 +202,12 @@ export async function deletedAmong(ids: Iterable<unknown>): Promise<DeletedLooku
 
 /**
  * 設定されている表示名だけを引く（未設定・読めない場合は undefined）。
- *
- * 写真の `displayName` はこちらを使う。既定名を入れてしまうと、
- * 名前を設定していない人の写真ページに
- * 「名前未設定さんの他の写真」という導線が新しく出てしまう
- * （今は displayName が無ければ出ない）。表示を勝手に変えない。
+ * 既定名を入れてはいけない所で使う（写真の `displayName` に入れると、
+ * 「名前未設定さんの他の写真」という導線が出てしまう）。
  */
 export async function lookupDisplayNameIfSet(uid: string): Promise<string | undefined> {
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: uid },
-            ProjectionExpression: "displayName",
-        }));
-        return displayNameOf(res.Item);
+        return displayNameOf(await getUser(uid, { fields: "displayName" }));
     } catch {
         return undefined;
     }
@@ -277,33 +220,21 @@ export function displayNameOf(row: Record<string, unknown> | undefined): string 
 }
 
 /**
- * 一覧の1行に出す「表示名と @ユーザー名」を1回の読みで引く。
+ * 一覧の1行に出す「表示名と @ユーザー名」を1回の読みで引く。設定されているときだけ返し、投げない。
  *
- * ブロックした人・フォロー／フォロワーの一覧（アプリの板 45・34）は
- * 名前の下に `@username` を出す。名前だけ引く `lookupDisplayNameIfSet` を
- * 呼んだあとにもう1回引くと、人数ぶんの往復が倍になる。
- *
- * **どちらも「設定されているときだけ」返す**（空文字・型違いは入れない）。
- * 読めなければ空のオブジェクト——`lookupDisplayNameIfSet` と同じく投げない。
- *
- * 🔴 **墓石（退会した人の行）からは何も返さない。** 墓石には予約をやり直せる
- * ように旧ハンドルが残る（`account.ts`）。一覧は `deletedAmong()` で先に伏せるが、
- * 60秒の控えのあいだに退会した人は**漏れることがある**。
- * 漏れた退会者に解放済みのハンドル（別人が取り直せる）を付けて出さない。
- * 公開プロフィール（`userProfile.ts`）と検索（`userSearch.ts`）と同じ防御
+ * 🔴 **墓石（退会した人の行）からは何も返さない。** 墓石には旧ハンドルが残り、別の人が取り直せる。
+ * 一覧は `deletedAmong()` で先に伏せるが、控えの 60 秒のあいだは漏れることがある
  */
 export async function lookupListIdentity(uid: string): Promise<{ name?: string; username?: string }> {
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: uid },
+        const row = await getUser(uid, {
             // 予約語かどうかに左右されないよう名前は置き換えて書く
-            ProjectionExpression: "#n, #u, #d",
-            ExpressionAttributeNames: { "#n": "displayName", "#u": "username", "#d": "deletedAt" },
-        }));
-        if (isDeletedProfile(res.Item)) return {};
-        const name = typeof res.Item?.displayName === "string" ? res.Item.displayName.trim() : "";
-        const username = typeof res.Item?.username === "string" ? res.Item.username.trim() : "";
+            fields: "#n, #u, #d",
+            names: { "#n": "displayName", "#u": "username", "#d": "deletedAt" },
+        });
+        if (isDeletedProfile(row)) return {};
+        const name = typeof row?.displayName === "string" ? row.displayName.trim() : "";
+        const username = typeof row?.username === "string" ? row.username.trim() : "";
         return { ...(name ? { name } : {}), ...(username ? { username } : {}) };
     } catch {
         return {};
@@ -329,13 +260,7 @@ export const NOTIFS_MAX = 50;
 async function alreadyLikedInBell(ownerId: string, notif: Notif): Promise<boolean> {
     if (notif.type !== "like" || !notif.byId || !notif.photoId) return false;
     try {
-        const res = await ddb.send(new GetCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: notifsId(ownerId) },
-            ProjectionExpression: "#items",
-            ExpressionAttributeNames: { "#items": "items" },
-        }));
-        const items = res.Item?.items;
+        const items = (await getRow(notifsId(ownerId), { fields: "#items", names: { "#items": "items" } }))?.items;
         return Array.isArray(items) && items.some((n: Partial<Notif> | null) =>
             n?.type === "like" && n.byId === notif.byId && n.photoId === notif.photoId);
     } catch (e) {
@@ -345,28 +270,14 @@ async function alreadyLikedInBell(ownerId: string, notif: Notif): Promise<boolea
 }
 
 /**
- * 通知を積む。通知は本流の操作（いいね等）を失敗させないよう、
- * エラーはログに残して握りつぶす。
- *
- * 追記は list_append の1回で済ませたいが、それだと際限なく伸びる。
- * 溢れそうなときだけ読み直して切り詰める（通常は追記1回のまま）。
+ * 通知を積む。本流の操作（いいね等）を失敗させないよう、エラーは記録だけして握りつぶす。
+ * ふだんは list_append の1回。溢れたときだけ切り詰める。
  */
 export async function pushNotification(ownerId: string, notif: Notif): Promise<void> {
     try {
-        // **ブロックした相手からの通知は積まない。**
-        //
-        // 塞ぐのは**ここ1か所**。通知を作るのは like / comment / follow /
-        // storyreply の4経路で、どれも `byId`（起こした本人）を入れている。
-        // 口ごとに配線すると、次に経路が増えたときに必ず1つ漏れる
-        // ——実際、ブロックを入れた回はストーリーの返信しか塞いでおらず、
-        // **より強い口（公開・500字のコメント）が開いたままだった**。
-        // 表示名は本人が自由に変えられるので、通知の輪（50件）を自分の名前で
-        // 押し流すこともできた。GetItem 1回で4経路とも閉じる。
-        //
-        // **落ちたら通知は積まない**（下の catch へ落ちる）。ブロックを
-        // 確かめられないまま届けるより、届かない方に倒す
-        // ——`pushNotification` は元から「失敗しても本体は成功」の作りで、
-        // 呼び出し側はどこも戻り値を見ていない。
+        // **ブロックした相手からの通知は積まない。** 通知を作る口は全部 `byId` を入れてここを通るので、
+        // 塞ぐのは**ここ1か所**（口ごとに配線すると、経路が増えたときに漏れる）。
+        // **確かめられなければ積まない**（下の catch へ落ちる）
         if (notif.byId && await isBlocked(ownerId, notif.byId)) return;
 
         // **同じ人から同じ写真への2回目のいいねは、積まず鳴らさない**（2026-12-22）。いいねを外すと印
@@ -394,40 +305,15 @@ export async function pushNotification(ownerId: string, notif: Notif): Promise<v
 
         // 上限を超えたら新しい方から NOTIFS_MAX 件だけ残す。
         //
-        // 「読んだときと同じ長さのままなら書く」条件を必ず付ける。
-        // 無条件に書いていた頃は、ほぼ同時に2件届くと**片方が消えていた**——
-        // 表示されないのではなく DynamoDB から無くなる。
-        //   50件のオーナーに A のいいねと B のコメントが同時に届く
-        //   → A が51件のスナップショットを持つ
-        //   → B が52件を正しく書く
-        //   → A の切り詰めが「B を含まない50件」で上書きする
-        // comments.ts の切り詰めが同じ理由で `size(#items) = :len` を
-        // 付けている（対の実装。片方を直したらもう片方も見ること）。
-        // **ただし配列の向きは逆**——こちらは list_append(:new, existing) で
-        // 先頭が新しい（切り詰めは slice(0, N)）、comments.ts は
-        // list_append(existing, :new) で末尾が新しい（slice(-N)）。
-        // 切り詰め処理をそのまま横に移すと**新しい方を捨てる**。
-        // 外れたら諦めてよい——次の通知がまた切り詰める。
-        // **切り詰めが触るのは `items` だけ。`unread` には手を出さない。**
+        // 「読んだときと同じ長さのままなら書く」条件を必ず付ける（無いと、同時に届いた通知を上書きして消す）。
+        // comments.ts の切り詰めと対で、片方を直したらもう片方も見る。**ただし配列の向きは逆**——
+        // こちらは先頭が新しい（slice(0, N)）、あちらは末尾が新しい（slice(-N)）。
+        // 外れたら諦めてよい（次の通知がまた切り詰める）。
         //
-        // ⚠️ **「生の値を読むのは getNotifications だけ」ではなくなった**
-        // ——プッシュのバッジ（`deliverPush`）が2人目の読み手。だから丸めは
-        // `visibleUnread` に切り出して**両方が同じ数を出す**ようにしてある。
-        // 一度ここで `unread` も NOTIFS_MAX に丸めていたが、それが
-        // 「消したはずのバッジが復活する」の原因だった。この書き込みは
-        // 「読む → 書き戻す」なので、その隙に通知欄を開かれると
-        // （notifications.ts の `SET unread = :z`）既読化を追い越して
-        // `unread = 50` を書き戻す。
+        // **触るのは `items` だけ。`unread` には手を出さない**——読んで書き戻すあいだに通知欄を開かれると、
+        // 消したバッジが復活する。丸めるのは読む側の `visibleUnread`。
         //
-        // 条件を足して守るのではなく、書き込みごと消した。`unread` の生の値を
-        // 読むのは getNotifications だけで、そこが保存件数で丸めるため、
-        // ここで丸めても**利用者に見える結果は変わらない**。競合する書き込みは
-        // 守るより無くす方が確実で、しかも安い——通知が上限に達した人は
-        // 毎回ここを通るので、丸めを残すと書き込みが常時3本になっていた。
-        // **端末にも届ける。** ここが通知を作る唯一の場所なので、
-        // 送信もここ1か所に置く（口ごとに配線すると、次に経路が増えたときに
-        // 必ず1つ漏れる——ブロックの判定が同じ理由でここに在る）。
-        // **落ちても通知は積まれたまま**（アプリを開けば読める）
+        // **端末への送信もここ1か所**（通知を作る唯一の場所）。落ちても通知は積まれたまま
         await deliverPush(ownerId, notif, res.Attributes?.unread, res.Attributes?.items);
 
         const items = res.Attributes?.items;
@@ -440,7 +326,7 @@ export async function pushNotification(ownerId: string, notif: Notif): Promise<v
                 ExpressionAttributeNames: { "#items": "items" },
                 ExpressionAttributeValues: { ":trimmed": items.slice(0, NOTIFS_MAX), ":len": items.length },
             })).catch((e: { name?: string }) => {
-                if (e?.name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 競合。次の通知が切り詰める
             });
         }
@@ -450,20 +336,17 @@ export async function pushNotification(ownerId: string, notif: Notif): Promise<v
 }
 
 /**
- * 消されたコメントの抜粋を、写真の持ち主のベルの行から消す（2026-11-18・案 B4）。
+ * 消されたコメントの抜粋を、写真の持ち主のベルの行から消す。
+ * **行そのものは残す**（未読は「先頭 n 件」の位置の数なので、抜くとずれる）。
  *
- * 書いた人が消した本文が、持ち主のベルにだけ残らないようにする。**行そのものは残す**
- * （未読は「先頭 n 件」の位置の数なので、行を抜くと未読の数がずれる）。行は「がコメントしました」に戻り、
- * 押すと写真を開く（コメントが無いので、その位置へは送らない）。
- *
- * 添字で消し、「その添字が今もそのコメントの行であること」を条件に付ける（新しい知らせが先頭に
- * 積まれると添字がずれる）。ずれたら読み直す。**best-effort**——落ちてもコメントの削除は成功のまま
+ * 添字で消し、「その添字が今もそのコメントの行であること」を条件に付ける。ずれたら読み直す。
+ * **best-effort**——落ちてもコメントの削除は成功のまま
  */
 export async function scrubCommentNotifText(ownerId: string, commentId: string): Promise<void> {
     try {
         for (let attempt = 0; attempt < 3; attempt++) {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(ownerId) } }));
-            const items: unknown[] = Array.isArray(res.Item?.items) ? res.Item.items : [];
+            const res = await getRow(notifsId(ownerId));
+            const items: unknown[] = Array.isArray(res?.items) ? res.items : [];
             const index = items.findIndex((n) => {
                 const row = n as { commentId?: unknown; text?: unknown } | null;
                 return row?.commentId === commentId && typeof row?.text === "string";
@@ -480,7 +363,7 @@ export async function scrubCommentNotifText(ownerId: string, commentId: string):
                 }));
                 return;
             } catch (e) {
-                if ((e as { name?: string }).name !== "ConditionalCheckFailedException") throw e;
+                if (!isConditionFailed(e)) throw e;
                 // 添字がずれた（新しい知らせが積まれた・切り詰めた）。読み直す
             }
         }
@@ -519,15 +402,8 @@ const LOC_KEYS: Record<Notif["type"] | "dm", string> = {
 };
 
 /**
- * 端末へ送ってよい種類。
- *
- * 文面は端末の `Localizable.strings` の鍵で出す（上）。**鍵を持たない古い
- * アプリは、鍵の文字列そのもの（`NOTIF_STORY_MENTION`）を通知に出す**。
- *
- * 2026-11-15（札 #618）: **`commentreply`・`storymention` を足した。** ただし `PUSH_MIN_KEYS` に入れ、
- * 鍵を持つと名乗ったアプリの端末（`devices.ts` の `PUSH_KEYS_LATEST`）にだけ送る。App Store の
- * 1.0.87 は鍵を持たないので、その端末には今までどおり送らない（一覧には積むので、開けば見える）。
- * `storyshare` は作られなくなった（2026-11-12・`stories.ts`）ので足さない。
+ * 端末へ送ってよい種類。**鍵を持たない古いアプリは、鍵の文字列そのものを通知に出す**ので、
+ * あとから足した種類は `PUSH_MIN_KEYS` にも入れ、鍵を持つと名乗った端末（`devices.ts` の `PUSH_KEYS_LATEST`）にだけ送る。
  */
 const PUSH_READY_TYPES: ReadonlySet<Notif["type"]> = new Set<Notif["type"]>([
     "like", "comment", "follow", "storyreply", "badge", "inspired", "commentreply", "storymention", "commentmention",
@@ -550,20 +426,10 @@ export const PUSH_MIN_KEYS: Partial<Record<Notif["type"], number>> = {
  * ——積まない相手には、ここまで来ない。
  */
 /**
- * 画面に出る未読数。**`getNotifications` とプッシュのバッジで同じ数を出す**
- * ための1か所。
+ * 画面に出る未読数。**`getNotifications` とプッシュのバッジで同じ数を出す**ための1か所。
  *
- * 素のカウンタ（DynamoDB の `unread`）はそのままでは使えない:
- *
- *   - **保存件数を超えて伸びる**（開かずに溜めると 53 になるが中身は50件）
- *   - **ブロックした相手のぶんを含む**。人がブロックを押すのは「その人から
- *     立て続けに通知が来た直後」なので、**未読がまるごとブロック相手のもの**が
- *     いちばん起きる形
- *
- * 未読は「先頭 `stored` 件」＝**位置の意味を持つ数**なので、全体の長さで
- * 丸めるだけでは足りない（落ちたのが先頭側だったことを見ていない）。
- * `min(stored, items.length)` だと `[B,B,B,X,Y] / unread=3` で**2**が残り、
- * 「バッジ2 → 開くと『まだ届いていません』」に戻る。
+ * 素のカウンタ（`unread`）は、保存件数を超えて伸び、ブロックした相手のぶんも含む。
+ * 未読は「先頭 `stored` 件」＝**位置の意味を持つ数**なので、全体の長さで丸めるだけでは足りない。
  */
 export function visibleUnread(
     storedUnread: unknown, items: unknown, hidden: ReadonlySet<string>,
@@ -754,10 +620,10 @@ async function sendToDevices(
         let bellUnread = bell?.unread;
         let bellItems = bell?.items;
         if (!bell) {
-            const row = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(ownerId) } }))
+            const row = await getRow(notifsId(ownerId))
                 .catch((e) => { console.error(`deliverPush: ベルを読めませんでした（${ownerId}）:`, e); return undefined; });
-            bellUnread = row?.Item?.unread;
-            bellItems = row?.Item?.items;
+            bellUnread = row?.unread;
+            bellItems = row?.items;
         }
         const badge = visibleUnread(bellUnread, bellItems, hidden, { skipDmMirrored: true }) + await dmUnreadConvCount(ownerId, hidden);
         const result = await sendPush(tokens, {

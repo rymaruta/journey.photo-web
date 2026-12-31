@@ -91,7 +91,7 @@ export function buildExifSpecs(exif: ExifLike, locale: string, cameraHref?: stri
 /**
  * @param summary v2 の板（`PhotoDetail.dc.html`）の要約。畳んだ見出しの右に撮影設定の1行
  *   （「24mm f/8 1/125 s ISO 100」を余白で並べる・`exifSettingsParts`）、見出しの下に機材の1行
- *   （機種とレンズ・`exifGearParts`）。**機材の行は畳んでいる間だけ**——開くと下の升目が
+ *   （機種とレンズ）。**機材の行は畳んでいる間だけ**——開くと下の升目が
  *   同じ機種・レンズを出すので、二度言わない。渡さなければ今までどおり（モーダル）
  */
 export default function ExifSpecs({ specs, locale, className = "", collapsible = false, summary }: {

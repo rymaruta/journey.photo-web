@@ -1,7 +1,8 @@
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { json, jsonError } from "./http";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 
 // 撮影地の位置さがし。OpenStreetMap の Nominatim（無料・キー不要）を
 // **サーバー側で**叩いて、候補だけ返す。
@@ -117,8 +118,7 @@ const cacheKey = (q: string) => `geocache#${q.replace(/[\s　]+/g, " ").trim()}`
 
 async function readCache(q: string): Promise<PlaceResult[] | null> {
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: cacheKey(q) } }));
-        const item = res.Item as { results?: unknown; cachedAt?: unknown } | undefined;
+        const item = await getRow<{ results?: unknown; cachedAt?: unknown }>(cacheKey(q));
         if (!item || !Array.isArray(item.results)) return null;
         const at = Number(item.cachedAt);
         if (!Number.isFinite(at) || Date.now() - at > CACHE_TTL_MS || Date.now() < at) return null;
@@ -222,8 +222,7 @@ export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
     const key = `rev:${locale}:${rlat},${rlng}`;
     // 控え（地名の検索と同じ表・同じ期限）
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: cacheKey(key) } }));
-        const item = res.Item as { place?: unknown; cachedAt?: unknown } | undefined;
+        const item = await getRow<{ place?: unknown; cachedAt?: unknown }>(cacheKey(key));
         const at = Number(item?.cachedAt);
         if (item && (typeof item.place === "string" || item.place === null) && Number.isFinite(at) && Date.now() - at <= CACHE_TTL_MS && Date.now() >= at) {
             return json(200, { place: item.place }, { "Cache-Control": "public, max-age=600" });

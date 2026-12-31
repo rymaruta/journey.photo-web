@@ -20,6 +20,7 @@ import { createPrivateKey } from "node:crypto";
 import { defaultFetch, KeyStore, PROVIDER_TIMEOUT_MS, truthy, verifyRs256IdToken, type FetchLike } from "./oidcToken";
 import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { signEs256Jwt } from "./es256Jwt";
+import { errName } from "./writeResult";
 
 export const APPLE_ISSUER = "https://appleid.apple.com";
 export const APPLE_KEYS_URL = "https://appleid.apple.com/auth/keys";
@@ -194,7 +195,7 @@ export async function loadSigningKeyPem(env: Env = process.env, now: number = Da
         try {
             pem = pemOf(await appleKeyDeps.getParameter(param));
         } catch (e) {
-            console.warn("apple signin: 鍵（SSM）を読めませんでした:", (e as { name?: string })?.name);
+            console.warn("apple signin: 鍵（SSM）を読めませんでした:", errName(e));
         }
         ssmCache = { at: now, pem };
     }
