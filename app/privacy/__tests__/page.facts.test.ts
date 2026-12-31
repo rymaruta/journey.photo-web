@@ -40,6 +40,11 @@ describe("プライバシーポリシーの数が実装と合っている", () =
         expect(hours.filter((x) => x !== h), "実装と違う時間が本文にある").toEqual([]);
     });
 
+    it("撮影地の候補: iPhone アプリが入力した語と丸めた位置を Apple に渡すことを、第3節と第9節に書く", () => {
+        expect(sectionOf(3)).toContain("入力した語を Apple の地図サービスにも渡します。写真に位置情報があるときは、約1kmに丸めた位置も一緒に渡します。");
+        expect(sectionOf(9)).toContain("撮影地の候補を探すときは、入力した語も渡します。");
+    });
+
     it("プッシュ通知: 宛先は1人10台まで", () => {
         const n = constOf("api-user/src/devices.ts", "DEVICES_MAX");
         expect(page, "本文の台数が実装と違う").toContain(`${n}台分まで`);
