@@ -46,10 +46,12 @@ import { appItunes, siteConfig, openGraphOf } from "@/lib/utils/seo";
 // （2026-12-26・owner 承認: 写真から撮影地を探す。`api-user/src/photoPlace.ts`。送るのは付帯情報を落とした写真1枚だけで、残すのは枚数と額だけ。
 //   Amazon の側の扱いは Bedrock の公開文書（FAQ のセキュリティ、Abuse detection、Data retention）で確かめた文。
 //   アカウントで「呼び出しの記録」を入れるとこの文と食い違う（既定は切。`scripts/check-ai-logging.sh` が見る））
+// （2027-01-01・owner 承認: 撮影地の候補を Apple の地図でも探す。iPhone アプリの `NearbyPlaceFinder`。渡すのは入力した語と、
+//   写真に位置があって「撮影地の位置を付ける」がオンのときだけ約1kmに丸めた位置）
 //
 // 節の見出しには `id="section-<番号>"` が付く（`Section` が題の番号から作る）。iPhone アプリの「くわしく ›」が
 // `/privacy#section-5` のように直接飛ぶので、**節の番号を変えたらアプリの飛び先も直すこと**（`page.anchors.test.tsx`）
-const LAST_UPDATED = "2026年12月26日";
+const LAST_UPDATED = "2027年1月1日";
 
 export const metadata: Metadata = {
     // サイト名は `app/layout.tsx` の `template` が付ける。ここでも足すと
@@ -159,6 +161,7 @@ export default function PrivacyPage() {
                         撮影地名を自動で入れるときは、写真の座標を当サイトのサーバーへ送り、サーバーで約1kmに丸めてから
                         OpenStreetMap（Nominatim）に問い合わせます。このとき送られた座標そのものは保存しません。
                         撮影地の候補を探すときは、入力した語をサーバーから OpenStreetMap（Nominatim）に送ります。
+                        iPhone アプリでは、入力した語を Apple の地図サービスにも渡します。写真に位置情報があるときは、約1kmに丸めた位置も一緒に渡します。
                     </p>
                     <p>
                         座標の無い公開写真について、運営が撮影地名からおおよその座標を補うことがあります（その座標は撮影地名から引いた目安です）。
@@ -555,7 +558,7 @@ export default function PrivacyPage() {
                         <li><strong className="text-white/90">Google</strong> — Google でログイン</li>
                         <li><strong className="text-white/90">Google アナリティクス</strong> — アクセス解析（ウェブサイトのみ）</li>
                         <li><strong className="text-white/90">OpenStreetMap（Nominatim）</strong> — 撮影地名の解決と撮影地の候補の検索（座標は約1kmに丸めた値、または入力した語のみ送信）</li>
-                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します。観光スポットまでの経路では、時間と道順を調べるため、丸めていない現在地を渡します</li>
+                        <li><strong className="text-white/90">Apple</strong> — Apple でサインイン、App Store（Pro の購入と取引の確認）、プッシュ通知（APNs）、天気予報（WeatherKit。観光スポットの座標のみ送信）、曲の検索（検索した語のみ送信）。アプリでは、旅やすれちがいの場所の名前と、投稿の撮影地の候補（近くの場所）を調べるために、約1kmに丸めた位置を Apple の地図サービスに渡します。撮影地の候補を探すときは、入力した語も渡します。観光スポットまでの経路では、時間と道順を調べるため、丸めていない現在地を渡します</li>
                     </ul>
                     <p>次のものは、当サイトのサーバーを通さず、閲覧している方のブラウザやアプリが直接つなぎます。そのため、閲覧している方の IP アドレスなどが各社に届きます。</p>
                     <ul className="list-disc pl-5 space-y-1">
