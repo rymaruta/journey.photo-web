@@ -8,6 +8,7 @@ import { appItunes, fitTitle, siteConfig, publicImageUrl } from "@/lib/utils/seo
 import { getLocalizedParagraphs } from "@/lib/data/photos";
 import { loadAllPhotos } from "@/lib/server/photos";
 import { initialRelatedFor } from "@/lib/utils/related";
+import { authorShelf } from "@/lib/utils/authorPhotos";
 import { withPlaceholderParam } from "../../../lib/server/staticParams";
 import { photoAltText } from "../../../lib/utils/photoAlt";
 import { metaText } from "@/lib/utils/metaText";
@@ -258,6 +259,7 @@ export default async function PhotoPage({ params }: PageProps) {
             photoId={id}
             initialPhoto={photo ?? undefined}
             initialRelated={initialRelated}
+            initialAuthorShelf={photo ? authorShelf(photo, photos) : null}
             // **台帳はここで解く。** 画面へ渡すのは表示に要る項目だけ
             // （`"use client"` から台帳を読むと全文がチャンクに載る）
             spotLink={spotLinkForPhoto(spotId)}

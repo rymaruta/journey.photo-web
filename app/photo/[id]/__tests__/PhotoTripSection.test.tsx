@@ -5,15 +5,8 @@ import type { SpotLink } from "@/lib/data/spotLink";
 
 /**
  * 写真の頁の「撮影地」の節（板 Photo_detail の4）。**持っているものだけ出す**・何も無ければ段ごと出さない。
- * 「行きたい」の中身（3つの状態）は `SaveSpotButton` のテストが見るので、ここでは置き換える。
+ * 「行きたい」は題の下の場所の行へ移した（`PhotoPlaceRows.test.tsx`）
  */
-vi.mock("../../../components/SaveSpotButton", async (importOriginal) => ({
-    ...(await importOriginal<Record<string, unknown>>()),
-    default: ({ slug, kind, variant }: { slug: string; kind?: string; variant?: string }) => (
-        <button type="button" data-testid="wish" data-kind={kind} data-variant={variant}>{slug}</button>
-    ),
-}));
-
 const Section = (await import("../PhotoTripSection")).default;
 type Props = React.ComponentProps<typeof Section>;
 const NONE: Props = { spot: null, place: { name: "", region: "" }, placeHref: null, mapHref: null, directionsTo: null, zone: null, inspiredPhotoId: null, locale: "ja" };
@@ -25,18 +18,15 @@ const SPOT: SpotLink = { slug: "ginzan-onsen", name: "銀山温泉", region: "�
 afterEach(() => { vi.useRealTimers(); });
 
 describe("PhotoTripSection", () => {
-    it("場所の行、行きたい、地図、経路、投稿のどれも無ければ段ごと出さない", () => {
+    it("場所の行、地図、経路、投稿のどれも無ければ段ごと出さない", () => {
         const { container } = render(<PhotoTripSection spot={null} directionsTo={null} zone={null} inspiredPhotoId={null} locale="ja" />);
         expect(container.innerHTML).toBe("");
     });
 
-    it("スポットを指す写真: 行きたい（スポットの鍵）と経路（Google マップ・新しいタブ・印は真鍮・字は白）", () => {
+    it("スポットを指す写真: 経路（Google マップ・新しいタブ・印は真鍮・字は白）", () => {
         render(<PhotoTripSection spot={SPOT} directionsTo={GINZAN} zone={null} inspiredPhotoId={null} locale="ja" />);
         expect(screen.getByText("撮影地")).toBeTruthy();
-        const wish = screen.getByTestId("wish");
-        expect(wish.textContent).toBe("ginzan-onsen");
-        expect(wish.dataset.kind, "観光スポットのページと同じ鍵（SPOT-…）で入れる").toBe("spot");
-        expect(wish.dataset.variant, "札の中の升の形").toBe("trip");
+        expect(screen.getByTestId("photo-trip").querySelector("button"), "「行きたい」は題の下へ移した").toBeNull();
         const route = screen.getByTestId("photo-trip-directions");
         expect(route.getAttribute("href")).toBe("https://www.google.com/maps/dir/?api=1&destination=38.58,140.53");
         expect(route.getAttribute("target")).toBe("_blank");
@@ -47,9 +37,8 @@ describe("PhotoTripSection", () => {
         expect(route.getAttribute("aria-label")).toBe("銀山温泉への経路を調べる（Google マップを開く）");
     });
 
-    it("スポットの無い写真には「行きたい」を出さない（経路だけ・1列）", () => {
+    it("経路だけなら1列", () => {
         render(<PhotoTripSection spot={null} directionsTo={GINZAN} zone={null} inspiredPhotoId={null} locale="ja" />);
-        expect(screen.queryByTestId("wish")).toBeNull();
         expect(screen.getByTestId("photo-trip-directions").parentElement?.className).toContain("grid-cols-1");
     });
 

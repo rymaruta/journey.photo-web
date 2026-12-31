@@ -12,11 +12,16 @@ describe("pickPhotoColumns", () => {
 });
 
 describe("guessPhotoColumns（静的な HTML に焼く見積もり）", () => {
-    const base = { title: "灯りがともる頃", paragraphs: ["日が落ちて、灯りが入るのを待った。"], hasPlace: true, hasCredit: false, hasInspired: false, chips: 4, hasSong: false };
+    const base = { title: "灯りがともる頃", paragraphs: ["日が落ちて、灯りが入るのを待った。"], placeRows: 1, hasAuthorMore: true, hasCredit: false, hasInspired: false, chips: 4, hasSong: false };
     it("4:3 の写真は short、横に長い写真は middle、横に長く説明も長ければ tall", () => {
         expect(guessPhotoColumns({ ...base, width: 3000, height: 2250 })).toBe("short");
         expect(guessPhotoColumns({ ...base, width: 3000, height: 1000 })).toBe("middle");
         expect(guessPhotoColumns({ ...base, width: 3000, height: 1000, chips: 0, paragraphs: ["あ".repeat(600)] })).toBe("tall");
+    });
+    it("撮った人の写真の段と場所の行が増えると、右の列が高くなる", () => {
+        const wide = { ...base, width: 3000, height: 1500, chips: 0, hasAuthorMore: false };
+        expect(guessPhotoColumns(wide)).toBe("short");
+        expect(guessPhotoColumns({ ...wide, placeRows: 2, hasAuthorMore: true })).toBe("tall");
     });
     it("縦に長い写真は高さの上限（660）で見る", () => {
         expect(guessPhotoColumns({ ...base, width: 1000, height: 9000, paragraphs: ["あ".repeat(700)], chips: 0 })).toBe("tall");

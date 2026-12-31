@@ -76,11 +76,13 @@ describe("写真ページ: 1投稿に複数枚", () => {
         expect(shownSrc(), "1枚目が出ていない").toContain("a.jpg");
     });
 
-    // 2026-10-31 束 1 P4: 写真の上の「1/3」の札をやめ、裾の点（iOS の `pageDots`）と題の下の1行「… · 1/3枚」に
-    it("複数枚なら裾の点と「1/3枚」、前へ・次への操作を出す", () => {
+    // 2026-10-31 束 1 P4: 写真の上の「1/3」の札をやめた。点は写真の下の操作の段の中央、「1/3枚」は題の右
+    it("複数枚なら操作の段の点と題の右の「1/3枚」、前へ・次への操作を出す", () => {
         render(<PhotoPageClient photoId="p1" initialPhoto={withExtra} />);
         expect(screen.getByText("1/3枚")).toBeTruthy();
         expect(screen.getByTestId("photo-page-dots").children).toHaveLength(3);
+        expect(screen.getByTestId("photo-actions").contains(screen.getByTestId("photo-page-dots"))).toBe(true);
+        expect(screen.getByTestId("photo-headline").parentElement).toBe(screen.getByRole("heading", { level: 1 }).parentElement);
         expect(screen.getByRole("button", { name: "次の写真" })).toBeTruthy();
         expect(screen.getByRole("button", { name: "前の写真" })).toBeTruthy();
     });
