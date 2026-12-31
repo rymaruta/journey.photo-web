@@ -3,9 +3,9 @@
 import { toastDeleteFailed } from "../../lib/utils/deleteFailedToast";
 import { usablePhotoRows } from "../../lib/utils/apiRows";
 import { sanitizeProfile } from "../../lib/utils/profileShape";
-import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
-import { BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, GlobeAltIcon, LinkIcon, LockClosedIcon, NoSymbolIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, PlusIcon, QrCodeIcon, TrophyIcon } from "@heroicons/react/24/outline";
+import { BookmarkIcon, BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, ChevronRightIcon, ClockIcon, GlobeAltIcon, LinkIcon, LockClosedIcon, NoSymbolIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, PlusIcon, QrCodeIcon, TrophyIcon } from "@heroicons/react/24/outline";
 import { arrangedForProfile } from "../../lib/utils/photoOrder";
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
 import { swipeDirection, stepInList } from "../../lib/utils/swipe";
@@ -31,7 +31,7 @@ import { publicFetch, userFetch, userPublicFetch, readApiError, sessionErrorMess
 import { ROUTES } from "../../lib/routes";
 import { toastWithStaticPage } from "../../lib/utils/staticPage";
 import UserAvatar from "../components/UserAvatar";
-import { EmptyState, LoadingState } from "../components/StateViews";
+import { EmptyState, LoadingState, STATE_RETRY_CLASS } from "../components/StateViews";
 import OfflineBand from "../components/OfflineBand";
 import ProfileQrSheet from "./ProfileQrSheet";
 import { PhotoCard } from "./ProfilePhotoCard";
@@ -52,6 +52,8 @@ import VerifiedBadge from "../components/VerifiedBadge";
 import EarlyMemberMark from "../components/EarlyMemberMark";
 import { ProMark, NameBadge, MedalsButton } from "../components/ProfileNameMarks";
 import { ownedBadges, type BadgeKey, type BadgeMap, type ProMarkStyle } from "../../lib/data/badges";
+import { isDaily, popularForProfile } from "../../lib/utils/photoKind";
+import { fetchDailyOf, NO_DAILY } from "../../lib/utils/dailyFeed";
 import { TAB_ON, TAB_OFF, TAB_BASE } from "../components/tabStyles";
 import { useSignedImageRefetch } from "../../lib/hooks/useSignedImageRefetch";
 import { useReturnState } from "../../lib/hooks/useReturnState";
@@ -121,14 +123,19 @@ type UserProfile = {
  * 読み込みが済む前に選んだファイルは `storyHandoff` が預かる
  */
 const StoriesBar = dynamic(() => import("../components/stories/StoriesBar"), { ssr: false });
-// 本人だけの棚。公開のプロフィールを開くたびに、保存データの画面を読み込まない（札を開いたときだけ）。
-const SavedSpotsPanel = dynamic(() => import("../saved-spots/SavedSpotsClient"), { ssr: false });
-const SavedPhotosPanel = dynamic(() => import("../saves/SavedPhotosContent"), { ssr: false });
 
-type TabKey = "posts" | "trips" | "wishlist" | "favorites";
-/** 旅の棚・行きたい場所・保存は本人だけ（2026-12-31 owner「本棚は自分しか見えないようにね」「マップが他人見れるのいらないな」） */
-const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];
-const VISITOR_TABS: TabKey[] = ["posts"];
+/**
+ * 札の並び（2026-12-31 owner）。**中身の無い札は出さない**。本棚（旅の一冊の棚）は本人だけで、いつも出す。
+ * 旅の写真が無く日常だけの人は、「投稿」にそのまま日常を並べる
+ */
+const TAB_LABELS = {
+    posts: { ja: "投稿", en: "Posts" },
+    daily: { ja: "日常", en: "Daily" },
+    popular: { ja: "人気", en: "Popular" },
+    trips: { ja: "本棚", en: "Bookshelf" },
+} as const;
+type TabKey = keyof typeof TAB_LABELS;
+const ALL_TABS = Object.keys(TAB_LABELS) as TabKey[];
 /** 開いている札の控えの鍵（同じタブの中だけ・`useReturnState`） */
 const PROFILE_TAB_KEY = "profile:tab";
 
@@ -169,6 +176,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // **「まだ来ていない」と「0枚」を分ける**——ビルド後に登録した人は必ず `[]` から始まるので、
     // 写真があるのに「まだ写真がありません。」が一瞬出る
     const [photosResolved, setPhotosResolved] = useState(false);
+    /** 日常の写真（`photos` は旅だけ。旅の記録、本棚、人気はそちらから作る）。`null` はまだ分からない */
+    const [dailyPhotos, setDailyPhotos] = useState<Photo[] | null>(null);
+    const [dailyCursor, setDailyCursor] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
 
     // ピン留めの保存に付ける通し番号（応答の追い越しを捨てる）。
@@ -250,13 +260,14 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 if (isCurrentUserOwner) {
                     // 自分のピンは自分の行から採る（`loadOwnPins`）。**一覧をこれに待たせない**
                     loadOwnPins(controller.signal);
-                    const mineRes = await userFetch("/user/photos", { signal: controller.signal });
+                    const mineRes = await userFetch("/user/photos?kind=all", { signal: controller.signal });
                     if (mineRes.ok) {
                         // **読めない行は落としてから入れる**（1件の巻き添えで
                         // ページ全体が `ErrorBoundary` のカードにならないように）
                         const mine = usablePhotoRows<Photo>(await mineRes.json(), "GET /user/photos");
                         if (mine) {
-                            setPhotos(mine);
+                            setPhotos(mine.filter((p) => !isDaily(p)));
+                            setDailyPhotos(mine.filter(isDaily));
                             setPhotosResolved(true);
                             return; // 公開一覧は見ない（下書き・非公開まで含む正）
                         }
@@ -265,12 +276,22 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // 目のアイコンから本当に再公開させてしまう。失敗は失敗と伝える
                     log.warn("自分の写真一覧を取得できませんでした");
                     setPhotos([]);
+                    setDailyPhotos([]);
                     setLoadError("ownPhotos");
                     // 失敗も「分かった」に数える。分からないままにすると、
                     // 上の警告バーだけが出てタブの中身が永久に無言になる
                     setPhotosResolved(true);
                     return;
                 }
+
+                // 人の日常。**一覧をこれに待たせない**。読めなければ札を出さない
+                void fetchDailyOf(userId, !!sessionResult, null, controller.signal)
+                    .catch((e) => { log.warn("日常の写真を取得できませんでした", e); return NO_DAILY; })
+                    .then((page) => {
+                        if (controller.signal.aborted) return;
+                        setDailyPhotos(page.items);
+                        setDailyCursor(page.nextCursor);
+                    });
 
                 // API から最新の写真を取得。ビルドを待たずに足あと・地名へ反映される。
                 const photosRes = await publicFetch(`/photos?userId=${encodeURIComponent(userId)}`, {
@@ -301,6 +322,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // プロフィールが取れているなら、写真側の失敗として扱う。
                     setLoadError((prev) => prev ?? (profileLoaded ? "photos" : "profile"));
                     setPhotosResolved(true);
+                    setDailyPhotos((prev) => prev ?? []);
                 }
             }
         };
@@ -312,9 +334,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
     // **自分の一覧の絞った写真は期限つきの URL**（`/user/photos` が署名する・10〜15分）。
     // 開いたまま期限が過ぎて画像が割れたら、一覧を取り直して新しい URL をもらう
-    // （2026-10-18 判断・札 #294）。他人のプロフィールは公開の写真だけで署名しないので聞かない
+    // （2026-10-18 判断・札 #294）。人のページは、ログインしていれば絞った日常の写真が署名つきで届く
     const reloadSigned = useCallback(() => setReloadKey((k) => k + 1), []);
-    useSignedImageRefetch(reloadSigned, isOwner);
+    useSignedImageRefetch(reloadSigned, isOwner || viewerAuthed);
 
     const displayName = useMemo(() => {
         if (userProfile?.displayName) return userProfile.displayName;
@@ -328,30 +350,36 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
     // 表示対象の写真（オーナーは非公開含む）
     const visiblePhotos = isOwner ? photos : publishedPhotos;
-    const postCount = visiblePhotos.length;
+    const daily = useMemo(() => (dailyPhotos ?? []).filter((p) => isOwner || p.published !== false), [dailyPhotos, isOwner]);
+    const popular = useMemo(() => popularForProfile(photos), [photos]);
+    /** 旅と日常の両方があるときだけ札を分ける */
+    const splitsDaily = visiblePhotos.length > 0 && daily.length > 0;
+    const postCount = visiblePhotos.length + daily.length;
     // **本人と訪問者で「投稿 N」が違う。** 本人は下書き・非公開を含むので、
     // 同じページの OGP（公開ぶんで数える）とも食い違う。数を揃えると
     // 「下書きが数に入らない＝増えていない」に見えるので、**本人にだけ
     // 内訳を添えて**食い違いの理由が分かるようにする。
-    const hiddenCount = isOwner ? postCount - publishedPhotos.length : 0;
+    const hiddenCount = isOwner ? [...photos, ...daily].filter((p) => p.published === false).length : 0;
     const [tab, setTab] = useState<TabKey>("posts");
+    // 日常に投稿した直後は、その札を開いて見せる（投稿の画面が `#daily` を付けて送る）
+    useLayoutEffect(() => { if (window.location.hash === "#daily") setTab("daily"); }, []);
     /**
-     * **1件見て「戻る」で帰ってきたら、同じ札に戻す**（2026-12-21）。行きたい場所から1か所見て戻ると、
-     * いつも投稿の札に戻っていた。新しく開いたときは投稿の札から（`useReturnState`）
+     * **1件見て「戻る」で帰ってきたら、同じ札に戻す**（2026-12-21）。新しく開いたときは投稿の札から（`useReturnState`）
      */
     const restoreTab = useCallback((raw: unknown) => {
         const saved = raw as { userId?: unknown; tab?: unknown };
         if (saved.userId !== userId) return;
-        const key = OWNER_TABS.find((k) => k === saved.tab);
+        const key = ALL_TABS.find((k) => k === saved.tab);
         if (key) setTab(key);
     }, [userId]);
     useReturnState(PROFILE_TAB_KEY, { userId, tab }, restoreTab);
-    // 本人にだけある札で戻った直後は、まだ本人と確かめられていない。確かめるまで骨組みを出し
-    // （投稿の格子を一瞬出してから替えない）、本人でないと分かったら（ログアウトしていた）投稿の札へ
-    const tabWaitsForOwner = !isOwner && !VISITOR_TABS.includes(tab);
-    if (tabWaitsForOwner && photosResolved) setTab("posts");
-    // 札の並び（本人と人で違う）。スワイプの callback が古い並びを掴まないよう ref でも持つ
-    const tabOrder = isOwner ? OWNER_TABS : VISITOR_TABS;
+    // 札の並び（本人と人、中身の有無で違う）。スワイプの callback が古い並びを掴まないよう ref でも持つ
+    const tabOrder = ALL_TABS.filter((k) => k === "posts" || (k === "daily" && splitsDaily)
+        || (k === "popular" && popular.length > 0) || (k === "trips" && isOwner));
+    // 開いていた札の中身がまだ分からない間は骨組みを出し（投稿の格子を一瞬出してから替えない）、
+    // 揃ってもその札が無ければ（ログアウトした、日常が無くなった）投稿の札へ
+    const tabWaits = !tabOrder.includes(tab);
+    if (tabWaits && photosResolved && dailyPhotos) setTab("posts");
     const tabOrderRef = useRef(tabOrder);
     tabOrderRef.current = tabOrder;
     const hasTabs = tabOrder.length > 1;
@@ -632,12 +660,32 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         );
     }, [userProfile?.pinnedPhotoIds, saveProfilePatch, locale]);
 
-    // 投稿タブの並び: 固定した写真が先頭、続いて本人が並べた順（並べていなければ新しい順）
+    /** いま格子に並べる写真の元。旅が無く日常だけの人は、投稿の札にそのまま日常を並べる */
+    const gridSource = tab === "daily" || visiblePhotos.length === 0 ? daily : visiblePhotos;
+    const [loadingMoreDaily, setLoadingMoreDaily] = useState(false);
+    const loadMoreDaily = useCallback(async () => {
+        if (!dailyCursor || loadingMoreDaily) return;
+        setLoadingMoreDaily(true);
+        try {
+            const page = await fetchDailyOf(userId, true, dailyCursor);
+            setDailyPhotos((prev) => {
+                const have = new Set((prev ?? []).map((p) => p.id));
+                return [...(prev ?? []), ...page.items.filter((p) => !have.has(p.id))];
+            });
+            setDailyCursor(page.nextCursor);
+        } catch (e) {
+            showToast(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't load more. Please try again." : "続きを読み込めませんでした。もう一度お試しください"), "error");
+        } finally {
+            setLoadingMoreDaily(false);
+        }
+    }, [userId, dailyCursor, loadingMoreDaily, locale, showToast]);
+
+    // 投稿と日常の札の並び: 固定した写真が先頭、続いて本人が並べた順（並べていなければ新しい順）
     const [pinnedPhotos, restPhotos, arranged] = useMemo(() => {
-        const ordered = arrangedForProfile(visiblePhotos, pinnedPhotoIds);
+        const ordered = arrangedForProfile(gridSource, pinnedPhotoIds);
         const pinnedCount = ordered.filter((p) => pinnedPhotoIds.includes(p.id)).length;
         return [ordered.slice(0, pinnedCount), ordered.slice(pinnedCount), ordered.some((p) => p.profileAt)];
-    }, [visiblePhotos, pinnedPhotoIds]);
+    }, [gridSource, pinnedPhotoIds]);
 
     // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
     // **距離と線は同じ写真・同じ順**（`routeCoordinates`・`compareOldest`）。日時を読めない写真は入れない。
@@ -671,7 +719,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 非公開の一冊が並ぶと、押した先で「見つかりません」になる
     const trips = useMemo(() => (isOwner ? shelfTrips(tripPhotos) : []), [isOwner, tripPhotos]);
     const tabBarRef = useRef<HTMLDivElement | null>(null);
-    /** 頭の下の1行から旅のタブを開く。押した行は離れた所にあるので、タブへフォーカスを移し、見えにくければ上へ送る */
+    /** 頭の下の1行から本棚のタブを開く。押した行は離れた所にあるので、タブへフォーカスを移し、見えにくければ上へ送る */
     const showTrips = useCallback(() => {
         setTab("trips");
         requestAnimationFrame(() => {
@@ -724,6 +772,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 return;
             }
             setPhotos((prev) => prev.filter((p) => p.id !== target.id));
+            setDailyPhotos((prev) => prev?.filter((p) => p.id !== target.id) ?? null);
             // **留めの一覧からも落とす。** サーバーは `removePinnedPhoto` で
             // 外しているが、こちらの控えに残ると「留めた写真」の枠が
             // 消えた写真を指したままになる
@@ -752,7 +801,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 body: JSON.stringify({ published: publish }),
             });
             if (res.ok) {
-                setPhotos(prev => prev.map(p => p.id === photoId ? { ...p, published: publish } : p));
+                const flip = (p: Photo) => (p.id === photoId ? { ...p, published: publish } : p);
+                setPhotos((prev) => prev.map(flip));
+                setDailyPhotos((prev) => prev?.map(flip) ?? null);
                 // 非公開にしても静的ページが残ることがある（`lib/utils/staticPage.ts`）
                 toastWithStaticPage(showToast,
                     publish
@@ -891,13 +942,24 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             <div className={PAGE_BOX}>
                 {!isOwner && errorBand}
                 <BackRow href="/" label={en ? "Back to Home" : "ホームに戻る"} className="-mr-3 sm:-mr-2.5" testId="profile-top-bar">
-                    <MoreMenu
-                        label={en ? "Share and more" : "共有とその他の操作"}
-                        buttonRef={moreBtnRef}
-                        buttonSize={44}
-                        locale={lang}
-                        items={menuItems}
-                    />
+                    <div className="flex items-center">
+                        {/* 保存と行きたい場所（本人だけ・2026-12-31 owner）。札から外して、いつも同じ所のしおりへ */}
+                        {isOwner && (
+                            <Link href={ROUTES.SAVES} prefetch={false} data-testid="profile-saves"
+                                  aria-label={en ? "Saved photos and places" : "保存と行きたい場所"}
+                                  className="inline-flex h-11 w-11 items-center justify-center rounded-full text-white hover:bg-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                  style={{ touchAction: "manipulation" }}>
+                                <BookmarkIcon aria-hidden="true" className="h-6 w-6" />
+                            </Link>
+                        )}
+                        <MoreMenu
+                            label={en ? "Share and more" : "共有とその他の操作"}
+                            buttonRef={moreBtnRef}
+                            buttonSize={44}
+                            locale={lang}
+                            items={menuItems}
+                        />
+                    </div>
                 </BackRow>
                 {isOwner && errorBand}
 
@@ -961,7 +1023,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 lg:block">
                             <div className={`flex whitespace-nowrap lg:gap-8 lg:border-t lg:border-line lg:pt-3 ${isOwner ? "gap-3" : "gap-5"}`} data-testid="profile-stats">
                                 <div className={STAT_CELL_CLASS}>
-                                    <span className={STAT_NUMBER_CLASS}>{photosResolved ? postCount.toLocaleString() : "…"}</span>
+                                    <span className={STAT_NUMBER_CLASS}>{photosResolved && dailyPhotos ? `${postCount.toLocaleString()}${dailyCursor ? "+" : ""}` : "…"}</span>
                                     <span className={STAT_LABEL_CLASS}>{en ? "posts" : "投稿"}</span>
                                 </div>
                                 <FollowButton targetUserId={userId} isAuthenticated={viewerAuthed} locale={lang} />
@@ -1133,15 +1195,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
                     <div className="mt-1 min-w-0 lg:col-start-2 lg:row-start-2 lg:mt-2">
                         {/* タブ。押し直しても外れないので `aria-pressed` ではなく本物のタブにする（矢印の計算は `lib/utils/tabKeys.ts`）。
-                            本人は 投稿 / 旅 / 行きたい場所 / 保存。札が1つだけの間（人）は並びごと出さず、右端の持っているメダルだけ */}
+                            札は `TAB_LABELS`。1つだけの間は並びごと出さず、人の頁は右端の持っているメダルだけ */}
                         <div ref={tabBarRef} className={`flex scroll-mt-[var(--header-h)] items-stretch gap-3 overflow-x-auto no-scrollbar ${hasTabs ? "border-b border-line" : ""}`}>
                             {hasTabs && <div role="tablist" aria-label={en ? "Profile sections" : "プロフィールの表示"} className="flex gap-6">
-                                {([
-                                    { key: "posts", label: en ? "Posts" : "投稿" },
-                                    { key: "trips", label: en ? "Trips" : "旅" },
-                                    { key: "wishlist", label: en ? "Want to go" : "行きたい場所" },
-                                    { key: "favorites", label: en ? "Saved" : "保存" },
-                                ] as const).filter(({ key }) => tabOrder.includes(key)).map(({ key, label }) => {
+                                {tabOrder.map((key) => {
                                     const active = tab === key;
                                     return (
                                         <button
@@ -1160,7 +1217,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                             className={`${HIT_44} ${TAB_BASE} focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent ${active ? TAB_ON : TAB_OFF}`}
                                             style={{ touchAction: "manipulation" }}
                                         >
-                                            {label}
+                                            {TAB_LABELS[key][lang]}
                                         </button>
                                     );
                                 })}
@@ -1181,10 +1238,23 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             onPointerCancel={() => { swipeStartRef.current = null; swallowClickRef.current = false; }}
                             style={{ touchAction: "pan-y" }}
                         >
-                            {tab === "posts" && (
-                                <div id="profile-panel-posts" {...(hasTabs ? { role: "tabpanel", "aria-labelledby": "profile-tab-posts" } : {})}>
+                            {/* 人気: いいねの多い順。1枚目だけ2段2列。**いいねの数は出さない**（2026-12-31 owner） */}
+                            {!tabWaits && tab === "popular" && (
+                                <div id="profile-panel-popular" {...(hasTabs ? { role: "tabpanel", "aria-labelledby": "profile-tab-popular" } : {})}>
+                                    <h2 className="mx-0 mt-3 mb-2 eyebrow text-accent lg:mt-4">{en ? "Popular photos" : "人気の写真"}</h2>
+                                    <ul className="m-0 grid list-none grid-cols-3 gap-1 p-0" data-testid="profile-grid">
+                                        {popular.map((photo, i) => (
+                                            <li key={photo.id} className={i === 0 ? "col-span-2 row-span-2" : "min-w-0"}>
+                                                <PhotoCard photo={photo} locale={locale} bare={i === 0 ? "lead" : "cell"} priority={i < PROFILE_PRIORITY_THUMBS} />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                            {!tabWaits && (tab === "posts" || tab === "daily") && (
+                                <div id={`profile-panel-${tab}`} {...(hasTabs ? { role: "tabpanel", "aria-labelledby": `profile-tab-${tab}` } : {})}>
                                     {/* **待っている間に「無い」と言わない**（写真がある人の頁でも、空の案内が一瞬出る） */}
-                                    {postCount === 0 ? (photosResolved ? loadError ? (
+                                    {gridSource.length === 0 ? (photosResolved && dailyPhotos ? loadError ? (
                                         // 読めなかった回に「まだ写真がありません」と言わない（読み直しは上の帯にある）
                                         <EmptyState compact className="text-center" testId="profile-posts-unavailable"
                                                     message={en ? "Photos can't be shown right now." : "今は写真を表示できません。"} />
@@ -1224,6 +1294,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                             )}
                                         </>
                                     )}
+                                    {dailyCursor && gridSource === daily && daily.length > 0 && (
+                                        <div className="flex justify-center py-6">
+                                            <button type="button" onClick={() => void loadMoreDaily()} disabled={loadingMoreDaily} className={STATE_RETRY_CLASS} style={{ touchAction: "manipulation" }}>
+                                                {en ? "Show more" : "さらに表示"}
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
@@ -1233,17 +1310,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                     {tripsPanel}
                                 </div>
                             )}
-                            {tabWaitsForOwner && <LoadingState kind="rows" locale={lang} testId="profile-tab-restoring" />}
-                            {isOwner && tab === "wishlist" && (
-                                <div role="tabpanel" id="profile-panel-wishlist" aria-labelledby="profile-tab-wishlist" className="pt-4" data-testid="profile-wishlist-panel">
-                                    <SavedSpotsPanel spots={{}} embedded />
-                                </div>
-                            )}
-                            {isOwner && tab === "favorites" && (
-                                <div role="tabpanel" id="profile-panel-favorites" aria-labelledby="profile-tab-favorites" className="pt-4" data-testid="profile-favorites-panel">
-                                    <SavedPhotosPanel embedded />
-                                </div>
-                            )}
+                            {tabWaits && <LoadingState kind="rows" locale={lang} testId="profile-tab-restoring" />}
                         </div>
                     </div>
                 </div>

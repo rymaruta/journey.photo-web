@@ -317,7 +317,7 @@ describe("オーナーが見るピン留め", () => {
         // ハイライトの輪（`/highlights/<uid>`）も引くので、全件の突き合わせだと
         // この試験と関係のない取得で落ちる
         expect(mockUserFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.startsWith("/user/")).sort())
-            .toEqual(["/user/photos", "/user/profile"]);
+            .toEqual(["/user/photos?kind=all", "/user/profile"]);
     });
 
     // 遅れて届くこの取得が運ぶのは「投げた時点の姿」。待っている間に星を

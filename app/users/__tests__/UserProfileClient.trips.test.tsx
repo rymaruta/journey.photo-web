@@ -55,7 +55,7 @@ const PHOTOS = [
 function respond(blocked: boolean) {
     mockUserFetch.mockReset().mockImplementation(async (path: string) => {
         if (path === "/user/blocks") return { ok: true, json: async () => ({ blockedIds: blocked ? [OWNER] : [] }) };
-        if (path === "/user/photos") return { ok: true, json: async () => PHOTOS };
+        if (path === "/user/photos?kind=all") return { ok: true, json: async () => PHOTOS };
         return { ok: true, json: async () => [] };
     });
 }
@@ -73,7 +73,7 @@ async function show(viewer: string | null) {
     render(<UserProfileClient userId={OWNER} />);
     await screen.findByText("5"); // 写真が届いた（投稿 5）
 }
-const openTrips = () => fireEvent.click(screen.getByRole("tab", { name: "旅" }));
+const openTrips = () => fireEvent.click(screen.getByRole("tab", { name: "本棚" }));
 
 describe("人のページの旅の記録", () => {
     it.each([["未ログイン", null], ["ほかの人", VIEWER]])("%s には距離と国の数だけ（押せない・旅の棚もマップも無い）", async (_, viewer) => {
@@ -107,10 +107,10 @@ describe("本人のページの旅の一冊", () => {
         expect(line.getAttribute("aria-label")).toMatch(/^旅の記録、[\d,]+ km、3の国と地域、旅2冊。タブ「旅」を開く$/);
         expect(line.className).toContain("min-h-[44px]");
         fireEvent.click(line);
-        const tab = screen.getByRole("tab", { name: "旅" });
+        const tab = screen.getByRole("tab", { name: "本棚" });
         expect(tab.getAttribute("aria-selected")).toBe("true");
         await waitFor(() => expect(document.activeElement).toBe(tab));
-        const panel = screen.getByRole("tabpanel", { name: "旅" });
+        const panel = screen.getByRole("tabpanel", { name: "本棚" });
         expect(panel.id).toBe(tab.getAttribute("aria-controls"));
         const shelf = within(panel).getByTestId("trip-shelf");
         // 新しい一冊が大きな表紙の札、2冊目からは行
@@ -154,7 +154,7 @@ describe("本人のページの旅の一冊", () => {
         await screen.findByText("1");
         expect(screen.queryByTestId("profile-trips-line")).toBeNull();
         openTrips();
-        const panel = screen.getByRole("tabpanel", { name: "旅" });
+        const panel = screen.getByRole("tabpanel", { name: "本棚" });
         expect(panel.textContent).toContain("まだ旅はありません");
         expect(within(panel).getByRole("link", { name: "写真を投稿する" })).toBeInTheDocument();
     });
