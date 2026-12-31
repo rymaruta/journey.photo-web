@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react";
 
 // **名前の横の並び**（owner の決定）: 名前 → 認証済みの封印 → Pro の印 → 選んだメダル。
 // メダルは持っているものだけ、Pro の印は `pro: true` の人だけ。
@@ -57,9 +57,9 @@ describe("名前の横の印", () => {
         render(<UserProfileClient userId={ME} />);
         const heading = await screen.findByRole("heading", { level: 1 });
         await waitFor(() => expect(heading.querySelector("[data-testid=name-badge]")).not.toBeNull());
-        const order = [...heading.querySelectorAll("span.truncate, [data-testid=verified-badge], [data-testid=pro-mark], [data-testid=name-badge]")]
-            .map((el) => el.getAttribute("data-testid") ?? "name");
-        expect(order).toEqual(["name", "verified-badge", "pro-mark", "name-badge"]);
+        const order = [...heading.querySelectorAll("[data-testid=profile-name], [data-testid=verified-badge], [data-testid=pro-mark], [data-testid=name-badge]")]
+            .map((el) => el.getAttribute("data-testid"));
+        expect(order).toEqual(["profile-name", "verified-badge", "pro-mark", "name-badge"]);
         expect(heading.querySelector("[data-testid=pro-mark]")?.getAttribute("src")).toBe("/badges/pro-mark-plate.svg");
         expect(heading.querySelector("[data-testid=name-badge] img")?.getAttribute("src")).toBe("/badges/medal-morning-3-s.webp");
     });
@@ -96,29 +96,43 @@ describe("名前の横の印", () => {
     });
 });
 
-// 2026-10-11: 1280px で「メダル N →」がカバーの帯の右上に浮いていた（PC の横並びで右列の外＝3つ目の列）。
-// 390px と同じく件数の下（右列の中）に置く
-describe("メダルの入口は右列の中（件数の下）", () => {
-    const badges = { first: { tier: 1, at: AT }, morning: { tier: 2, at: AT } };
-
-    it("人のページ: 「メダル N ›」は写真の格子の上の右端。札が1つの間も残る", async () => {
-        profileResponse({ userId: ME, displayName: "旅人", badges });
+describe("自分の頁の、メダルを選ぶ点線の丸", () => {
+    const asOwner = () => mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: ME } }) });
+    it("何も飾っていなければ出す", async () => {
+        asOwner();
+        profileResponse({ userId: ME, displayName: "旅人" });
         render(<UserProfileClient userId={ME} />);
-        const btn = await screen.findByTestId("medals-button");
-        expect(btn.textContent).toBe("メダル 2");
-        expect(screen.queryByRole("tablist")).toBeNull();
-        expect(btn.closest("span")!.className).toContain("ml-auto");
+        expect((await screen.findByTestId("name-badge-empty")).getAttribute("href")).toBe("/user/badges");
     });
-
-    it("本人のページ: メダルは「あなたの棚」の行（下書き、アーカイブと同じ並び）", async () => {
-        mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: ME } }) });
-        profileResponse({ userId: ME, displayName: "旅人", badges });
+    it("プロフィールを読めなかった回は出さない（飾っているかが分からない）", async () => {
+        asOwner();
+        mockUserPublicFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
         render(<UserProfileClient userId={ME} />);
-        const shelf = await screen.findByTestId("profile-shelf");
-        const rows = within(shelf).getAllByRole("link");
-        expect(rows.map((a) => a.getAttribute("href"))).toEqual(["/user/drafts", "/user/archive", "/trips", "/user/badges"]);
-        // 数を取り終わるまでは名前だけ
-        await waitFor(() => expect(rows[3].textContent).toContain("2"));
+        await screen.findByRole("link", { name: "プロフィールを編集" });
+        expect(await screen.findByTestId("profile-load-error")).toBeInTheDocument();
+        expect(screen.queryByTestId("name-badge-empty")).toBeNull();
     });
 });
 
+describe("メダルの入口", () => {
+    const badges = { first: { tier: 1, at: AT }, morning: { tier: 2, at: AT } };
+
+    it("人の頁: 札の行には置かず、「…」の「メダルを見る（2個）」から棚を開く", async () => {
+        profileResponse({ userId: ME, displayName: "旅人", badges });
+        render(<UserProfileClient userId={ME} />);
+        await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("旅人"));
+        fireEvent.click(within(screen.getByTestId("profile-top-bar")).getByRole("button"));
+        fireEvent.click(await screen.findByText(/^メダルを見る/));
+        const dialog = await screen.findByRole("dialog", { name: "旅人さんのメダル" });
+        expect(dialog.querySelectorAll("[data-testid=medal-shelf-item]")).toHaveLength(2);
+    });
+
+    it("メダルを持っていない人の頁の「…」には出さない", async () => {
+        profileResponse({ userId: ME, displayName: "旅人" });
+        render(<UserProfileClient userId={ME} />);
+        await waitFor(() => expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("旅人"));
+        fireEvent.click(within(screen.getByTestId("profile-top-bar")).getByRole("button"));
+        expect(await screen.findByText(/リンクをコピーする/)).toBeInTheDocument();
+        expect(screen.queryByText(/^メダルを見る/)).toBeNull();
+    });
+});

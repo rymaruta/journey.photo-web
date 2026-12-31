@@ -439,7 +439,7 @@ async function runChecks(browser, eng) {
         await expectMenuWorks(page, `[${eng}] モーダル閉止後`);
     }
 
-    // プロフィールページ: タブが切り替わる
+    // プロフィールページ: 写真が並び、札があれば切り替わる
     const profiles = fs.existsSync(path.join(OUT, "users"))
         // "_none.html" はユーザー0人のビルドを通すための空枠
         // （lib/server/staticParams.ts の EMPTY_PARAM_PLACEHOLDER）。
@@ -450,8 +450,32 @@ async function runChecks(browser, eng) {
         console.log(`\n[${eng}][2] プロフィール`);
         await gotoSettled(page, `http://localhost:${PORT}/users/${profiles[0].replace(/\.html$/, "")}`);
         check(`[${eng}] プロフィール: ハイドレーション完了`, await waitForHydration(page));
-        const shown = await page.locator('[data-profile-tab="map"], [data-profile-tab="trips"], a[href^="/users/trip"]').count();
-        check(`[${eng}] プロフィール: 人に旅の棚とマップを見せない`, shown === 0, `${shown}件`);
+        const clicked = await page.evaluate(() => {
+            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-selected]")];
+            const inactive = tabs.find((t) => t.getAttribute("aria-selected") === "false");
+            if (!inactive) return null;
+            inactive.setAttribute("data-e2e-tab", "1");
+            inactive.click();
+            return true;
+        });
+        // いいねの付いた写真が無い人の頁は札が1つだけで、行ごと出さない（コミット済みの photos.json がこの形）。
+        // その時も写真は並ぶ
+        const gridShown = await page.locator("[data-testid=profile-grid] a[href^='/photo/']").count() > 0;
+        check(`[${eng}] プロフィールに写真が並ぶ`, gridShown);
+        // 写真にいいねがある回（本番の形を再現するビルド）では、札が出ていないと失敗にする（黙って飛ばさない）
+        // 人気の札は公開13枚以上、いいね付き3枚以上で出る（`popularForProfile`）
+        const uid = profiles[0].replace(/\.html$/, "");
+        const built = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "app", "data", "photos.json"), "utf8")).filter((p) => p.userId === uid);
+        if (built.length >= 13 && built.filter((p) => p.likes > 0).length >= 3) check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
+        if (clicked) {
+            const switched = await page.waitForFunction(
+                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-selected") === "true",
+                undefined, { timeout: 4000 },
+            ).then(() => true).catch(() => false);
+            check(`[${eng}] プロフィールのタブが切り替わる`, switched);
+        }
+        const ownerOnly = await page.locator('[data-profile-tab="map"], [data-profile-tab="shelf"], a[href^="/users/trip"]').count();
+        check(`[${eng}] プロフィール: 人に旅の棚とマップを見せない`, ownerOnly === 0, `${ownerOnly}件`);
         await expectBackPressable(page, `[${eng}] プロフィール`, "[data-testid='profile-top-bar'] a[href='/']");
         await expectMenuWorks(page, `[${eng}] プロフィール`);
     }
@@ -1187,6 +1211,17 @@ async function runSignedInChecks(browser, eng) {
                 });
                 await page.waitForTimeout(300);
                 audit = await page.evaluate(SIGNED_IN_AUDIT);
+                // 本棚は本人だけの札。CSS Module の棚なので、段の高さで「効いている」ことを見る
+                if (label === "マイページ（本人として）") {
+                    await page.locator("[data-profile-tab=shelf]").click({ timeout: 10000 });
+                    const slot = page.locator("[data-testid=trip-bookshelf] li, [data-testid=trip-bookshelf] [aria-hidden=true] span").first();
+                    await slot.waitFor({ state: "attached", timeout: 10000 });
+                    const shelf = await page.evaluate(() => {
+                        const el = document.querySelector("[data-testid=trip-bookshelf] li") ?? document.querySelector("[data-testid=trip-bookshelf] [aria-hidden=true] span");
+                        return { h: Math.round(el?.getBoundingClientRect().height ?? 0), over: document.documentElement.scrollWidth - innerWidth };
+                    });
+                    check(`${tag}: 本棚の札が開き、棚が描かれる`, shelf.h === 252 && shelf.over <= 1, `段=${shelf.h}px はみ出し=${shelf.over}px`);
+                }
             } catch (e) {
                 check(`${tag}: 開ける`, false, String(e.message ?? e).split("\n")[0]);
                 await page.close();
@@ -1199,10 +1234,6 @@ async function runSignedInChecks(browser, eng) {
             check(`${tag}: id が重複していない`, audit.dupIds.length === 0, audit.dupIds.slice(0, 3).join(" / "));
             check(`${tag}: 見出しが1つ`, audit.h1 === 1, `h1=${audit.h1}`);
             check(`${tag}: 横に溢れていない`, audit.overflow <= 1, `はみ出し=${audit.overflow}px`);
-            if (url === `/users/${sub}`) {
-                await page.locator('[data-profile-tab="trips"]').evaluate((el) => el.click(), undefined, { timeout: 4000 }).catch(() => {});
-                check(`${tag}: 旅の棚の札が開く`, await page.locator('[data-profile-tab="trips"][aria-selected="true"]').count() === 1);
-            }
             const real = bag.pageErrors.filter((m) => !isExpectedNetworkNoise(m));
             check(`${tag}: 実行時のJSエラーが無い`, real.length === 0, real.slice(0, 2).join(" / "));
             await page.close();

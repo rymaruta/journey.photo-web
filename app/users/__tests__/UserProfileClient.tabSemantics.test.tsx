@@ -18,15 +18,15 @@ vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="dynamic-
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "en" }) }));
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../../lib/auth/cognito", () => {
-    // 札が並ぶのは本人のページだけ
-    const getCurrentSession = vi.fn().mockResolvedValue({ getIdToken: () => ({ payload: { sub: "nobody" } }) });
+    const getCurrentSession = vi.fn().mockResolvedValue(null);
     return { getCurrentSession, lookupSession: async () => ({ session: await getCurrentSession(), unreachable: false }) };
 });
 vi.mock("../../../lib/utils/api", async (importActual) => {
     const actual = await importActual<typeof import("../../../lib/utils/api")>();
     return {
         ...actual,
-        publicFetch: vi.fn().mockResolvedValue({ ok: false }),
+        // いいねの付いた写真が1枚あると、札が「投稿、人気」の2つになる
+        publicFetch: vi.fn().mockImplementation(async () => ({ ok: true, json: async () => Array.from({ length: 13 }, (_, i) => ({ id: `p${i}`, userId: "nobody", src: `https://cdn/p${i}.jpg`, title: `p${i}`, category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, likes: 3 })) })),
         userFetch: vi.fn().mockResolvedValue({ ok: false }),
         userPublicFetch: vi.fn().mockResolvedValue({ ok: false }),
     };
@@ -34,19 +34,18 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 
 import UserProfileClient from "../UserProfileClient";
 
+async function open() {
+    render(<UserProfileClient userId="nobody" />);
+    await screen.findByRole("tab", { name: "Popular" });
+}
 const tabs = () => screen.getAllByRole("tab");
 const selected = () => tabs().find((t) => t.getAttribute("aria-selected") === "true");
 
-async function show() {
-    render(<UserProfileClient userId="nobody" />);
-    await screen.findByRole("tab", { name: "Bookshelf" });
-}
-
 describe("マイページのタブの意味づけ", () => {
     it("🔴 `role=\"tablist\"` の中の `role=\"tab\"` で、選択中は `aria-selected`", async () => {
-        await show();
+        await open();
         expect(screen.getByRole("tablist")).toBeTruthy();
-        expect(tabs()).toHaveLength(2); // 本人のページは投稿と本棚
+        expect(tabs()).toHaveLength(2); // 人の頁は 投稿、人気
         expect(selected()?.textContent).toContain("Posts");
         // **`aria-pressed` は名乗らない**（押し直しても外れないので嘘になる）
         for (const t of tabs()) expect(t.hasAttribute("aria-pressed"), "`aria-pressed` が残っている").toBe(false);
@@ -54,25 +53,24 @@ describe("マイページのタブの意味づけ", () => {
 
     // roving tabindex（停止点は1つ）。無いと、タブの数だけ Tab を押すことになる
     it("止まれるのは選択中のタブだけ", async () => {
-        await show();
+        await open();
         expect(tabs().map((t) => t.getAttribute("tabindex"))).toEqual(["0", "-1"]);
     });
 
     // 🔴 `role="tab"` を名乗った以上、矢印で動かないと壊れて見える
     it("矢印キーで隣のタブへ動き、フォーカスも移る", async () => {
-        await show();
+        await open();
         fireEvent.keyDown(selected()!, { key: "ArrowRight" });
-        expect(selected()?.textContent).toContain("Bookshelf");
+        expect(selected()?.textContent).toContain("Popular");
         expect(document.activeElement).toBe(selected());
+        expect(document.getElementById(selected()!.getAttribute("aria-controls")!)?.getAttribute("role")).toBe("tabpanel");
         // 端で折り返す（`tabKeys.ts` の規則）
-        fireEvent.keyDown(selected()!, { key: "ArrowRight" });
-        fireEvent.keyDown(selected()!, { key: "ArrowRight" });
         fireEvent.keyDown(selected()!, { key: "ArrowRight" });
         expect(selected()?.textContent).toContain("Posts");
     });
 
     it("関係ないキーは飲まない", async () => {
-        await show();
+        await open();
         const before = selected()?.textContent;
         const e = fireEvent.keyDown(selected()!, { key: "Tab" });
         expect(e, "`Tab` を飲んでいる（キーボードだけの人がタブから出られない）").toBe(true);
@@ -80,7 +78,7 @@ describe("マイページのタブの意味づけ", () => {
     });
 
     it("タブが指す中身が実在する（`aria-controls` の行き先）", async () => {
-        await show();
+        await open();
         const id = selected()!.getAttribute("aria-controls")!;
         const panel = document.getElementById(id);
         expect(panel, `${id} が無い`).toBeTruthy();

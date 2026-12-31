@@ -7,10 +7,12 @@ import { publicImageUrl } from "@/lib/utils/seo";
 const CLOUDFRONT_URL = process.env.NEXT_PUBLIC_CLOUDFRONT_URL ?? "";
 
 /**
- * 帯の形（板 People_profile / Mypage_own・2026-12-26）。スマホは端から端の高さ 112、PC は右の列の幅で 3:1・角 14。
- * 上に戻るの丸や顔を重ねないので、下を黒へ溶かさない
+ * 帯の形。スマホは端から端の高さ 200（iOS と同じ。下の縁に顔が 44 重なる）、PC は右の列の幅で 3:1・角 14。
+ * 字とボタンは重ねない
  */
-export const COVER_BAND = "h-[112px] lg:h-auto lg:aspect-[3/1] lg:rounded-xl";
+export const COVER_BAND = "h-[200px] lg:h-auto lg:aspect-[3/1] lg:rounded-xl";
+/** カバーが無いときの額縁（顔を重ねないので低い） */
+const FRAME_BAND = "h-[112px] lg:h-auto lg:aspect-[3/1]";
 
 /**
  * カバー写真の置き場（`profiles/<uid>/cover`・`api-user/src/profile.ts`）。**固定キーで中身が
@@ -101,7 +103,7 @@ export async function coverIsMissing(url: string): Promise<boolean> {
 /**
  * カバーが無いときの**自分のページだけ**の額縁（#304・板 52 MyPageCoverFrame・2026-10-18）。
  *
- * カバーの帯と同じ場所、同じ高さに真鍮の細い縁（黒地の上なので真鍮）と「ここにあなたの1枚」。灰色の塗りは置かない・責める言い方をしない。
+ * カバーの帯と同じ場所に真鍮の細い縁（黒地の上なので真鍮）と「ここにあなたの1枚」。灰色の塗りは置かない・責める言い方をしない。
  * 押すとプロフィールの編集のカバーの候補へ。**ほかの人のページには出さない**（黒のまま・板 31）——
  * 出すかどうかは呼び出し側（本人で、カバーが無いと分かったとき）が決める
  */
@@ -113,7 +115,7 @@ export function CoverFrame({ href, locale }: { href: string; locale: string }) {
             prefetch={false}
             data-testid="cover-frame"
             aria-label={en ? "Choose a cover. Your photo goes here" : "カバーを選ぶ。ここにあなたの1枚"}
-            className={`flex flex-col items-center justify-center gap-1 lg:gap-2 rounded-xl border border-accent/80 text-accent no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${COVER_BAND}`}
+            className={`flex flex-col items-center justify-center gap-1 lg:gap-2 rounded-xl border border-accent/80 text-accent no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${FRAME_BAND}`}
         >
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m21 16-5-5-8 8" />

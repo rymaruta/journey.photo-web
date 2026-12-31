@@ -16,7 +16,6 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 // この経路を一度も踏んでいない。
 
 const mockPublicFetch = vi.hoisted(() => vi.fn());
-const mockGetCurrentSession = vi.hoisted(() => vi.fn());
 
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="dynamic-stub" /> }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
@@ -25,7 +24,7 @@ vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi
 // （`getCurrentSession` だけ差し替えても入口を支配できない）。
 // 同じ答えを包んだ形にして、このファイルが守っている性質は変えない
 vi.mock("../../../lib/auth/cognito", () => {
-    const getCurrentSession = mockGetCurrentSession;
+    const getCurrentSession = vi.fn().mockResolvedValue(null);
     return { getCurrentSession, lookupSession: async () => ({ session: await getCurrentSession(), unreachable: false }) };
 });
 vi.mock("../../../lib/utils/api", async (importActual) => {
@@ -33,7 +32,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
     return {
         ...actual,
         publicFetch: (...a: unknown[]) => mockPublicFetch(...a),
-        userFetch: (...a: unknown[]) => mockPublicFetch(...a),
+        userFetch: vi.fn().mockResolvedValue({ ok: false }),
         userPublicFetch: vi.fn().mockResolvedValue({ ok: true, json: async () => ({ userId: OWNER }) }),
     };
 });
@@ -46,20 +45,19 @@ import UserProfileClient from "../UserProfileClient";
 
 const photo = (id: string) => ({
     id, userId: OWNER, src: `https://cdn/${id}.jpg`, title: id,
-    category: "travel", tags: [], date: "2026-01-0" + id.slice(-1), createdAt: "2026-01-01", published: true,
+    category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, likes: 1,
 });
 
 beforeEach(() => {
-    mockGetCurrentSession.mockReset().mockResolvedValue(null);
     mockPublicFetch.mockReset().mockResolvedValue({
-        ok: true, json: async () => [photo("p1"), photo("p2"), photo("p3")],
+        ok: true, json: async () => Array.from({ length: 13 }, (_, i) => photo(`p${i + 1}`)),
     });
 });
 
 /**
  * グリッドの上で横スワイプする（写真セルの中で完結する移動量）。
  *
- * **右へ払う。** 左だと投稿タブ → 年表タブに切り替わってグリッドごと
+ * **右へ払う。** 左だと人気の札に切り替わって押していた写真ごと
  * 消えるので、「そのあと写真のリンクが押される」という**本来の筋道**を
  * 再現できない（端にいるときの右払いはタブが動かないだけで、スワイプの
  * 判定自体は成立する＝click を食う条件も同じ）。
@@ -114,22 +112,19 @@ describe("写真グリッドの上での横スワイプ", () => {
 // ブラウザは click を投げない（＝「1回目のタップが効かない」）。
 describe("タブが実際に切り替わったあと（左スワイプ）", () => {
     it("次のタップは飲まれない", async () => {
-        // 札が並ぶのは本人のページだけ
-        mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });
         render(<UserProfileClient userId={OWNER} />);
-        await screen.findByRole("tablist");
         await waitFor(() => expect(screen.getAllByAltText(/p\d/).length).toBeGreaterThan(0));
 
         const area = screen.getByTestId("tab-swipe-area");
-        // 左へ払う＝投稿タブ → 旅の棚。グリッドごと消えるので click は来ない
+        // 左へ払う＝投稿 → 人気の札。押していた写真ごと消えるので click は来ない
         fireEvent.pointerDown(area, { clientX: 200, clientY: 300 });
         fireEvent.pointerUp(area, { clientX: 130, clientY: 306 });
-        await waitFor(() => expect(screen.queryByTestId("profile-grid")).toBeNull());
+        await screen.findByTestId("profile-popular-panel");
 
         // 右へ払って投稿タブに戻す（こちらも click は来ない）
         fireEvent.pointerDown(area, { clientX: 130, clientY: 300 });
         fireEvent.pointerUp(area, { clientX: 200, clientY: 306 });
-        await screen.findByTestId("profile-grid");
+        await waitFor(() => expect(screen.queryByTestId("profile-popular-panel")).toBeNull());
 
         // ここでの普通のタップ（写真を開く）は通らないといけない
         const link = screen.getAllByAltText(/p\d/)[0].closest("a") as HTMLAnchorElement;

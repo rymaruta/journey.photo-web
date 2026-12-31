@@ -42,14 +42,15 @@ export type OwnPhotoActions = {
 };
 
 /**
- * 人の頁の写真1枚（板 People_profile / Mypage_own・2026-12-26）。正方形の写真の**上には何も載せない**。
- * - 人の頁: 下に枚数（複数枚のとき）、PC はいいねの数も
+ * 人の頁の写真1枚（板 People_profile / Mypage_own・2026-12-26）。4:5 の写真（iOS と同じ）の**上には何も載せない**。
+ * - 人の頁: 写真だけ（iOS と同じ。枚数といいねの数は読み上げの名前に入れる）
  * - 自分の頁（`own` を渡したとき）: 下に今の状態を1つと「…」。状態が重なるときは、だれに見えるかを先にする。
  *   全部の状態は「…」を開いた所に並べる
- * - 「人気」の札（`bare`）: 写真だけ。いいねの数は出さず、読み上げの名前にも入れない（2026-12-31 owner）。`lead` は大きい1枚目
  */
-export function PhotoCard({ photo, locale, own, pinned = false, priority = false, bare }: {
-    photo: Photo; locale: string; own?: OwnPhotoActions; pinned?: boolean; priority?: boolean; bare?: "lead" | "cell";
+export function PhotoCard({ photo, locale, own, pinned = false, priority = false, plain }: {
+    photo: Photo; locale: string; own?: OwnPhotoActions; pinned?: boolean; priority?: boolean;
+    /** 人気の札。いいねの数を読み上げの名前にも入れない。`lead` は大きい1枚目 */
+    plain?: "lead" | "cell";
 }) {
     usePlaceTable();
     const loc = locale === "en" ? "en" : "ja";
@@ -63,7 +64,7 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
     const audience = readAudience((photo as { audience?: unknown }).audience);
     const audienceLabel = audience === "followers" ? (en ? "Followers only" : "フォロワーのみ")
         : audience === "closeFriends" ? (en ? "Close friends" : "親しい友達") : null;
-    const likeCount = !bare && typeof photo.likes === "number" && photo.likes > 0 ? photo.likes : 0;
+    const likeCount = !plain && typeof photo.likes === "number" && photo.likes > 0 ? photo.likes : 0;
     // 壊れた要素は数えない（「3枚」と出して開くと2枚、を作らない）
     const extraCount = Array.isArray(photo.extraImages)
         ? photo.extraImages.filter((i) => typeof i?.src === "string" && !!i.src).length : 0;
@@ -86,37 +87,24 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
         <span className="hidden items-center gap-1 lg:inline-flex"><HeartIcon aria-hidden="true" className={icon} />{likeCount}</span>
     );
     const image = (
-        <span className={`relative block aspect-square overflow-hidden rounded-md bg-surface-4 ${isHidden ? "opacity-40" : ""}`}
+        <span className={`relative block aspect-[4/5] overflow-hidden bg-surface-4 ${isHidden ? "opacity-40" : ""}`}
               style={photo.dominantColor ? { backgroundColor: photo.dominantColor } : undefined}>
             {/* 押すと、この場所から写真が広がって開く */}
             <PhotoZoomSource photoId={photo.id}>
-                <Thumb photo={photo} alt={altText} sizes={bare === "lead" ? "(max-width: 1023px) 66vw, 492px" : "(max-width: 1023px) 33vw, 244px"} cellAspect={1} priority={priority} />
+                <Thumb photo={photo} alt={altText} sizes={plain === "lead" ? "(max-width: 1023px) 66vw, 492px" : "(max-width: 1023px) 33vw, 244px"} cellAspect={0.8} priority={priority} />
             </PhotoZoomSource>
         </span>
     );
     const link = (children: React.ReactNode) => (
         <Link href={photoHref(photo)} prefetch={false}
               aria-label={`${photoCardLabel(title, likeCount, locale)}${[countLabel, isHidden ? (en ? "Private" : "非公開") : null, audienceLabel].filter(Boolean).map((t) => (en ? ` (${t})` : `（${t}）`)).join("")}`}
-              className="block rounded-md no-underline focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+              className="block no-underline focus:outline-hidden focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-accent"
               style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
             {children}
         </Link>
     );
 
-    if (bare) return link(image);
-    if (!own) {
-        return link(
-            <>
-                {image}
-                {(countLabel || likes) && (
-                    <span className={`mt-1 items-center gap-3 text-xs text-text-2 tabular-nums ${countLabel ? "flex" : "hidden lg:flex"}`}>
-                        {countLabel && <span>{countLabel}</span>}
-                        {likes}
-                    </span>
-                )}
-            </>,
-        );
-    }
+    if (!own) return link(image);
 
     const items: MoreMenuItem[] = [
         pinned
@@ -132,7 +120,7 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
     return (
         <>
             {link(image)}
-            <div className="flex items-center justify-between pl-1">
+            <div className="flex items-center justify-between pl-1.5">
                 <span className="flex min-w-0 flex-1 items-center text-xs text-text-2 tabular-nums" data-testid="own-photo-state" data-pinned={pinned ? "" : undefined}>
                     {first ? (
                         <span className={`inline-flex min-w-0 items-center gap-1 whitespace-nowrap max-lg:-mr-3 ${first.className ?? ""}`}>

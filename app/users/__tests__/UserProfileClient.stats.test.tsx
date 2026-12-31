@@ -1,16 +1,10 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 
 /**
- * **旅の記録**（v2 の板 MyPage・案 H1「星図」。iOS の `TravelRecordView` と同じ形）。
- *
- * 以前は「総移動距離」の1行だった。いまは真鍮の眉ラベル「旅の記録」・旅した距離（2026-12-02 まで「写真をつないだ距離」）・
- * 訪れた国と地域・写真をつないだ線。**本人のページだけ**（人のページは `UserProfileClient.trips.test.tsx`）。
- *
- * あわせて「数字の行」の字の大きさが2つのファイルでずれないことも見る
- * ——投稿は `UserProfileClient`、フォロワー／フォロー中は `FollowButton` が
- * 描くので、片方だけ直すと同じ行の中で数字の大きさが割れる。
+ * **数の3列**。投稿は `UserProfileClient`、フォロワーとフォロー中は `FollowButton` が描くので、
+ * 片方だけ直すと同じ行の中で数字の大きさが割れる。
  */
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockPublicFetch = vi.hoisted(() => vi.fn());
@@ -41,7 +35,6 @@ import UserProfileClient from "../UserProfileClient";
 const OWNER = "44444444-4444-4444-8444-444444444444";
 const session = (sub: string) => ({ getIdToken: () => ({ payload: { sub } }) });
 
-/** 東京 → 大阪。約 400km なので「2枚以上・1km 以上」の条件を満たす */
 const GEO = [
     { id: "tokyo", userId: OWNER, src: "https://cdn/t.jpg", title: "東京", category: "travel", tags: [],
         date: "2024-11-01", createdAt: "2026-01-01T00:00:00.000Z", published: true, coords: { lat: 35.68, lng: 139.77 },
@@ -68,51 +61,6 @@ async function show(viewer: string | null) {
     // 写真が届いたことを数字の行で待つ（「…」のあいだは数えていない）
     await screen.findByText("2");
 }
-
-/** 2026-12-27: 旅の記録の中身はタブ「本棚」の中 */
-const openTrips = async () => {
-    fireEvent.click(screen.getByRole("tab", { name: "本棚" }));
-    return screen.findByTestId("travel-record");
-};
-
-describe("旅の記録", () => {
-    // 2026-10-31 束 1 U5: 線の絵は畳んで始め、眉の右の「線を見る ⌄」で開く（iOS の `routeStartsFolded`）。
-    // 開け閉めのボタンをリンクの中に入れないよう、リンクは数字の塊だけ
-    // 2026-12-26（板 Mypage_own）: 数の塊ごとのリンクをやめ、下の「撮影地マップで見る」を行き先の言葉にした
-    it("本人のページでは、距離・国・撮影地マップへのリンク。線は畳んで始め「移動の線を見る」で開く", async () => {
-        await show(OWNER);
-        const block = await openTrips();
-        const link = within(block).getByRole("link", { name: "撮影地マップで見る" });
-        expect(link.getAttribute("href")).toBe("/map");
-        expect(block.querySelectorAll("a")).toHaveLength(1);
-        expect(within(block).getByRole("heading", { name: "旅の記録" })).toBeInTheDocument();
-        expect(block.textContent, "一番古い写真の年が無い").toContain("2024年から");
-        // 数え方（直線の合計で、実際の移動ではない）は読み上げにも届く
-        expect(screen.getByTestId("travel-distance").textContent).toMatch(/^\d[\d,]*km旅した距離（直線の合計）実際に歩いた、乗った距離ではありません$/);
-        // 国は撮影地に国名が書かれた写真だけ（「大阪」からは日本を当てない＝1のまま）
-        expect(screen.getByTestId("travel-countries").textContent).toBe("1の国と地域日本");
-        expect(screen.queryByTestId("travel-route"), "線は畳んで始める").toBeNull();
-        const toggle = screen.getByTestId("travel-route-toggle");
-        expect(toggle.textContent).toBe("移動の線を見る");
-        expect(toggle.getAttribute("aria-expanded")).toBe("false");
-        fireEvent.click(toggle);
-        expect(toggle.textContent).toBe("畳む");
-        // 線は区間の数だけ（東京 → 大阪の1本）
-        const route = screen.getByTestId("travel-route");
-        expect(route.getAttribute("aria-hidden")).toBe("true");
-        expect(route.querySelectorAll("[data-seg]")).toHaveLength(1);
-    });
-
-    it("距離の数字は等幅の semibold、km は小さく灰", async () => {
-        await show(OWNER);
-        await openTrips();
-        const value = (await screen.findByTestId("travel-distance")).querySelector(".tabular-nums") as HTMLElement;
-        expect(value.className).toContain("font-semibold");
-        const km = value.querySelector("span")!;
-        expect(km.textContent).toBe("km");
-        expect(km.className).toContain("text-text-3");
-    });
-});
 
 // **線の引き方もモックに合わせた。** 数字の行は「下に1本」だけで上には無い。
 // 元に戻す変異が、字の大きさのテストでは素通りする

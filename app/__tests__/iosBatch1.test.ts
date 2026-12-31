@@ -26,7 +26,7 @@ describe("サイトの見出しは、どの頁でもスマホで出す", () => {
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`)");
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] 写真ページ(デスクトップ)`)");
         // 札は `role=tab`。`aria-pressed` で探すと1つも見つからず、検査が黙って飛ぶ
-        expect(smoke).toContain('[data-profile-tab="trips"][aria-selected="true"]');
+        expect(smoke).toContain("button[data-profile-tab][aria-selected]");
     });
 });
 

@@ -69,7 +69,7 @@ describe("プロフィールの取得失敗", () => {
         render(<UserProfileClient userId={ME} />);
 
         await waitFor(() => expect(
-            mockUserFetch.mock.calls.some((c) => String(c[0]).startsWith("/user/photos")),
+            mockUserFetch.mock.calls.some((c) => String(c[0]).startsWith("/user/photos?kind=all")),
             "オーナー扱いなのに自分の一覧を取りに行っていない（ビルド時の公開データが残る）",
         ).toBe(true));
     });

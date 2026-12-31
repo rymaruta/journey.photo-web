@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { ProMark, NameBadge, MedalsButton } from "../ProfileNameMarks";
+import { ProMark, NameBadge, MedalListDialog } from "../ProfileNameMarks";
 
 const AT = "2026-10-01T00:00:00.000Z";
 
@@ -116,8 +116,7 @@ describe("人のメダルの棚（2026-10-11）", () => {
     const badges = { first: { tier: 1, at: AT }, morning: { tier: 2, at: AT } };
 
     it("持っているものだけを棚に並べる（まだのものは出さない）", () => {
-        render(<MedalsButton badges={badges} ownerName="旅人" locale="ja" />);
-        fireEvent.click(screen.getByRole("button", { name: "メダル 2" /* 束 1 U9: 「→」をやめ、印の › は飾り（読み上げに出さない） */ }));
+        render(<MedalListDialog badges={badges} ownerName="旅人" locale="ja" onClose={() => {}} restoreRef={{ current: null }} />);
         const dialog = screen.getByRole("dialog", { name: "旅人さんのメダル" });
         const items = [...dialog.querySelectorAll("[data-testid=medal-shelf-item]")];
         expect(items.map((li) => li.querySelector("p")?.textContent)).toEqual(["最初の一枚", "朝の光（銀）"]);
@@ -128,11 +127,6 @@ describe("人のメダルの棚（2026-10-11）", () => {
         // 人の棚に自分の設定への道は置かない
         expect(dialog.querySelector("a[href='/user/badges']")).toBeNull();
         expect(screen.getByText("2個")).toBeInTheDocument();
-    });
-
-    it("1つも持っていなければ入口を出さない", () => {
-        const { container } = render(<MedalsButton badges={undefined} ownerName="旅人" locale="ja" />);
-        expect(container.innerHTML).toBe("");
     });
 
     it("自分のページの名前の横のメダルから開くと、自分の棚への道を置く", () => {

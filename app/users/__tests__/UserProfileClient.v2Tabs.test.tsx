@@ -1,12 +1,13 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 
-// **v2 の下線の札と写真の格子**（板 MyPage・UserProfile）。
+// **プロフィールの札**（2026-12-31 owner「iOSのデザインに沿って見直して」）。
 //
-// - 札は字だけ・選んでいる札は真鍮の字と真鍮の下線（黒地の上なので真鍮）
-// - 本人は 投稿と本棚（日常と人気は `UserProfileClient.daily.test.tsx`）
-// - 写真の格子は3列・すき間 2px・縦長 4:5（広い画面でも4列にしない）
+// - 自分の頁は「投稿、人気、本棚」、人の頁は「投稿、人気」。中身の無い札は出さず、1つだけなら行ごと出さない
+// - 本棚は本人だけ。人の頁に旅の本、地図、メダルの札は無い
+// - 人気は公開写真のうち、いいねの多い12枚まで。数は言わない
+// - 写真の格子は3列、すき間 2px、縦長 4:5
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
 const mockPublicFetch = vi.hoisted(() => vi.fn());
@@ -38,14 +39,15 @@ vi.mock("../../data/photos.json", () => ({ default: [] }));
 const OWNER = "66666666-6666-4666-8666-666666666666";
 
 import UserProfileClient from "../UserProfileClient";
-import { TAB_ON, TAB_OFF } from "../../components/tabStyles";
 import { resetReturnStateForTest } from "../../../lib/utils/returnState";
 
-const photo = (id: string) => ({
+const photo = (id: string, extra: object = {}) => ({
     id, userId: OWNER, src: `https://cdn/${id}.jpg`, title: id,
-    category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true,
+    category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, ...extra,
 });
-const MINE = [photo("a"), photo("b"), photo("c")];
+/** 人気の札が出る枚数（公開13枚以上）にするための、いいねの無い写真 */
+const FILL = Array.from({ length: 10 }, (_, i) => photo(`z${i}`));
+const MINE = [photo("a", { likes: 1 }), photo("b", { likes: 2 }), photo("c", { likes: 5 }), ...FILL];
 
 beforeEach(() => {
     mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => MINE });
@@ -58,84 +60,117 @@ beforeEach(() => {
 
 const asOwner = () => mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });
 
-describe("iOS profile header parity", () => {
-    it("uses the compact avatar without cover and an accessible edit link", async () => {
+const names = () => screen.queryAllByRole("tab").map((t) => t.textContent);
+const selected = () => screen.getAllByRole("tab").find((t) => t.getAttribute("aria-selected") === "true")?.textContent;
+/** 並んでいる写真の id（題と同じ） */
+const cells = (el: HTMLElement) => within(el).getAllByRole("link").map((a) => a.getAttribute("href")!.split(/[/=]/).pop());
+const show = (list: unknown[]) => {
+    mockUserFetch.mockResolvedValue({ ok: true, json: async () => list });
+    mockPublicFetch.mockResolvedValue({ ok: true, json: async () => list });
+    return render(<UserProfileClient userId={OWNER} />);
+};
+
+describe("頭の並び（iOS と同じ）", () => {
+    it("自分の頁: 名前の右に「編集」、カバーが無ければ顔は 72", async () => {
         asOwner();
         const { container } = render(<UserProfileClient userId={OWNER} />);
         const edit = await screen.findByRole("link", { name: "プロフィールを編集" });
-        expect(edit.textContent).toBe("プロフィールを編集");
+        expect(edit.textContent).toBe("編集");
         await waitFor(() => expect(container.querySelector("[data-avatar-frame]")?.innerHTML).toContain("72px"));
     });
-});
 
-describe("下線の札（v2）", () => {
-    it("本人は投稿と本棚（日常と人気は、中身があるときだけ）。押すと対応するパネルが開く", async () => {
+    it("自分の頁: 右上は保存、設定、「…」。「…」の中に下書き、アーカイブ、旅行プラン、メダル", async () => {
         asOwner();
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("link", { name: "プロフィールを編集" });
-        const tablist = screen.getByRole("tablist");
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "本棚"]);
-        const shelf = screen.getByRole("tab", { name: "本棚" });
-        expect(tablist.contains(shelf)).toBe(true);
-        expect(shelf.className).toContain("min-h-[44px]");
-        fireEvent.click(shelf);
-        expect(shelf.getAttribute("aria-selected")).toBe("true");
-        const panel = screen.getByTestId("profile-trips-panel");
-        expect(panel.getAttribute("role")).toBe("tabpanel");
-        expect(panel.getAttribute("aria-labelledby")).toBe(shelf.id);
+        const bar = screen.getByTestId("profile-top-bar");
+        expect(within(bar).getByRole("link", { name: "保存と行きたい場所" }).getAttribute("href")).toBe("/saves");
+        fireEvent.click(within(bar).getByRole("button"));
+        const rows = [...document.querySelectorAll("[role=menu] a, [role=dialog] a")].map((a) => a.getAttribute("href"));
+        expect(rows).toEqual(expect.arrayContaining(["/user/drafts", "/user/archive", "/trips", "/user/badges"]));
+        // 「あなたの棚」と「投稿する」は置かない（投稿は下の「＋」から）
+        expect(screen.queryByTestId("profile-shelf")).toBeNull();
+        expect(screen.queryByRole("button", { name: /投稿する$/ })).toBeNull();
+    });
+
+    it("人の頁: 保存、設定、編集を出さない", async () => {
+        render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tab", { name: "人気" });
+        for (const name of ["保存と行きたい場所", "プロフィールを編集", "設定"]) expect(screen.queryByRole("link", { name })).toBeNull();
+    });
+});
+
+describe("札の組み合わせ", () => {
+    it("自分の頁は 投稿、人気、本棚", async () => {
+        asOwner();
+        render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tab", { name: "本棚" });
+        await waitFor(() => expect(names()).toEqual(["投稿", "人気", "本棚"]));
+        for (const t of screen.getAllByRole("tab")) expect(t.className).toContain("min-h-[56px]");
+        fireEvent.click(screen.getByRole("tab", { name: "本棚" }));
+        const panel = screen.getByTestId("profile-shelf-panel");
+        expect(panel.textContent).toContain("自分だけに見えます");
+        expect(within(panel).getByRole("link", { name: "旅行プラン" }).getAttribute("href")).toBe("/trips");
         expect(screen.queryByTestId("profile-grid")).toBeNull();
     });
 
-    it("本人のタブを横スワイプしても最後の本棚で止まる", async () => {
-        asOwner();
-        render(<UserProfileClient userId={OWNER} />);
-        await screen.findByRole("link", { name: "プロフィールを編集" });
-        const area = screen.getByTestId("tab-swipe-area");
-        for (let i = 0; i < 4; i++) {
-            fireEvent.pointerDown(area, { clientX: 220, clientY: 100 });
-            fireEvent.pointerUp(area, { clientX: 50, clientY: 110 });
-        }
-        expect(screen.getByRole("tab", { name: "本棚" }).getAttribute("aria-selected")).toBe("true");
+    it("人の頁は 投稿、人気だけ。本棚、マップ、旅の本、メダルの札は無い", async () => {
+        const { container } = render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tab", { name: "人気" });
+        expect(names()).toEqual(["投稿", "人気"]);
+        expect(screen.queryByTestId("medals-button")).toBeNull();
+        expect(container.querySelector("a[href^='/users/trip'], a[href='/map']")).toBeNull();
+        expect(container.textContent).not.toMatch(/すべての旅|冊/);
     });
 
-    it("人のページは投稿だけなので、札の並びを出さない（旅の棚とマップは本人だけ）", async () => {
-        render(<UserProfileClient userId={OWNER} />);
-        await screen.findAllByRole("link", { name: /を開く/ });
+    it("いいねの付いた写真が無い人の頁は、札が1つになるので行ごと出さない。写真はそのまま並ぶ", async () => {
+        show([photo("a"), photo("b")]);
+        const grid = await screen.findByTestId("profile-grid");
+        expect(cells(grid)).toHaveLength(2);
         expect(screen.queryByRole("tablist")).toBeNull();
-        expect(screen.queryByRole("tab")).toBeNull();
-        // 指す札が無いのに tabpanel を名乗らない
-        expect(screen.queryByRole("tabpanel")).toBeNull();
-    });
-
-    it("他人・未ログインには出さない（本人の一覧しか取れない）", async () => {
-        render(<UserProfileClient userId={OWNER} />);
-        await screen.findByRole("heading", { level: 1 });
-        expect(screen.queryByRole("link", { name: "行きたい場所" })).toBeNull();
-        expect(screen.queryByRole("link", { name: /保存/ })).toBeNull();
-    });
-
-    it("選んでいる札は真鍮の字と真鍮の下線、ほかは灰", async () => {
-        asOwner();
-        render(<UserProfileClient userId={OWNER} />);
-        const [posts, trips] = await screen.findAllByRole("tab");
-        expect(posts.className).toContain(TAB_ON);
-        expect(posts.className).toContain("shadow-[inset_0_-2px_0_var(--color-accent)]");
-        expect(trips.textContent).toBe("本棚");
-        expect(trips.className).toContain(TAB_OFF);
-        expect(trips.className).not.toContain("text-accent");
-        expect(trips.className).not.toContain("shadow-[");
-        expect(posts.className).toContain("min-h-[44px]");
+        expect(screen.queryByRole("tabpanel"), "札が無いのに札の中身だと名乗っている").toBeNull();
     });
 });
 
-// 本棚から1冊見て「戻る」と、いつも投稿の札に戻っていた（2026-12-21）
+describe("人気の札", () => {
+    it("いいねの多い順に12枚まで。いいねの無い写真は入れず、数も言わない", async () => {
+        const likes = [3, 9, 1, 14, 2, 8, 5, 7, 11, 4, 6, 10, 12, 13, 0];
+        show(likes.map((n, i) => photo(`p${n}`, { likes: n, tags: [String(i)] })));
+        fireEvent.click(await screen.findByRole("tab", { name: "人気" }));
+        const panel = screen.getByTestId("profile-popular-panel");
+        expect(cells(panel)).toEqual([14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map((n) => `p${n}`));
+        expect(panel.innerHTML, "いいねの数を出している").not.toMatch(/いいね/);
+    });
+
+    it("自分の頁でも、非公開と見せる相手を絞った写真は入れない", async () => {
+        asOwner();
+        show([photo("open", { likes: 1 }), photo("open2", { likes: 3 }), photo("open3", { likes: 2 }), ...FILL, photo("hidden", { likes: 9, published: false }), photo("friends", { likes: 8, audience: "closeFriends" })]);
+        await screen.findByRole("tab", { name: "本棚" });
+        fireEvent.click(await screen.findByRole("tab", { name: "人気" }));
+        expect(cells(screen.getByTestId("profile-popular-panel"))).toEqual(["open2", "open3", "open"]);
+    });
+});
+
+describe("写真の格子", () => {
+    it("3列、縦長 4:5、すき間 2px。スマホは端から端まで。写真の下に枚数やいいねの数を付けない", async () => {
+        show([photo("a", { likes: 3, extraImages: [{ src: "x" }, { src: "y" }] })]);
+        const grid = await screen.findByTestId("profile-grid");
+        expect(grid.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid-cols-3", "gap-0.5", "-mx-4", "lg:mx-0"]));
+        expect(grid.querySelector(".aspect-\\[4\\/5\\]")).not.toBeNull();
+        expect(grid.textContent).toBe("");
+        // 見た目に出さない分は、読み上げの名前で伝える
+        expect(within(grid).getByRole("link").getAttribute("aria-label")).toBe("a を開く（いいね 3）（3枚）");
+    });
+});
+
+// 1か所見て「戻る」と、いつも投稿の札に戻っていた（2026-12-21）
 describe("1件見て戻ったときの札", () => {
     /** 端末の「戻る」。リンクを押した移動では `popstate` は来ない */
     const goBack = () => window.dispatchEvent(new PopStateEvent("popstate"));
-    const openShelfAndLeave = async () => {
+    const openAndLeave = async (name: string) => {
         const { unmount } = render(<UserProfileClient userId={OWNER} />);
-        fireEvent.click(await screen.findByRole("tab", { name: "本棚" }));
-        await screen.findByTestId("profile-trips-panel");
+        fireEvent.click(await screen.findByRole("tab", { name }));
+        await waitFor(() => expect(selected()).toBe(name));
         unmount();
     };
     beforeEach(() => {
@@ -145,48 +180,60 @@ describe("1件見て戻ったときの札", () => {
     });
 
     it("同じ札に戻す。本人と確かめるまでは骨組みで、投稿の格子を一瞬出さない", async () => {
-        await openShelfAndLeave();
+        await openAndLeave("本棚");
         goBack();
         render(<UserProfileClient userId={OWNER} />);
         expect(screen.queryByTestId("profile-grid")).toBeNull();
-        expect(await screen.findByTestId("profile-trips-panel")).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "本棚" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByTestId("profile-tab-restoring")).toBeInTheDocument();
+        expect(await screen.findByTestId("profile-shelf-panel")).toBeInTheDocument();
+        expect(selected()).toBe("本棚");
     });
 
     it("新しく開いたときは投稿の札から", async () => {
-        await openShelfAndLeave();
+        await openAndLeave("本棚");
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("tab", { name: "本棚" });
-        expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
-        expect(screen.queryByTestId("profile-trips-panel")).toBeNull();
+        expect(selected()).toBe("投稿");
     });
 
-    it("戻ったときにログアウトしていたら、空のままにせず投稿の札を出す", async () => {
-        await openShelfAndLeave();
+    it("戻ったときにログアウトしていたら、本棚を見せず投稿の札を出す", async () => {
+        await openAndLeave("本棚");
         mockGetCurrentSession.mockResolvedValue(null);
         goBack();
         render(<UserProfileClient userId={OWNER} />);
-        expect((await screen.findAllByTestId("profile-grid")).length).toBeGreaterThan(0);
-        expect(screen.queryByTestId("profile-trips-panel")).toBeNull();
+        expect(await screen.findByTestId("profile-grid")).toBeInTheDocument();
+        expect(selected()).toBe("投稿");
+        expect(screen.queryByTestId("profile-shelf-panel")).toBeNull();
     });
 
     it("別の人のページには持ち越さない", async () => {
-        await openShelfAndLeave();
+        await openAndLeave("人気");
         goBack();
         render(<UserProfileClient userId="77777777-7777-4777-8777-777777777777" />);
-        expect(document.getElementById("profile-panel-posts")).not.toBeNull();
         expect(screen.queryByTestId("profile-tab-restoring")).toBeNull();
+        expect(screen.queryByTestId("profile-popular-panel")).toBeNull();
     });
 
-    it("旅のタブも同じ（旅の一冊を見て戻る）", async () => {
-        const { unmount } = render(<UserProfileClient userId={OWNER} />);
-        fireEvent.click(await screen.findByRole("tab", { name: "本棚" }));
-        unmount();
+    it("人の頁の人気の札にも戻る", async () => {
+        mockGetCurrentSession.mockResolvedValue(null);
+        await openAndLeave("人気");
         goBack();
         render(<UserProfileClient userId={OWNER} />);
-        // 写真が届くまで「まだ旅はありません」と言わない
-        expect(screen.queryByText("まだ旅はありません")).toBeNull();
-        expect(await screen.findByTestId("trip-shelf-cover")).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "本棚" }).getAttribute("aria-selected")).toBe("true");
+        expect(await screen.findByTestId("profile-popular-panel")).toBeInTheDocument();
+        expect(selected()).toBe("人気");
+    });
+
+    // 前の版が控えた札（マップ、旅、保存など）は、もう無い
+    it.each(["map", "trips", "wishlist", "favorites"])("前の版の控え「%s」は投稿の札にする", async (old) => {
+        await openAndLeave("人気");
+        for (const k of Object.keys(window.sessionStorage)) {
+            window.sessionStorage.setItem(k, window.sessionStorage.getItem(k)!.replaceAll("popular", old));
+        }
+        resetReturnStateForTest();
+        goBack();
+        render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tab", { name: "本棚" });
+        expect(await screen.findByTestId("profile-grid")).toBeInTheDocument();
+        expect(selected()).toBe("投稿");
     });
 });

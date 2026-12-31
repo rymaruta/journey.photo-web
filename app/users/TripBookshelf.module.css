@@ -1,0 +1,51 @@
+/* 木の本棚（iOS の `ShelfWood`・`TripShelf`）。段の高さは壁 236＋棚板 16＝252 で、本が次の行へ折れても
+   同じ絵が縦に繰り返す（段ごとに要素を作らないので、画面の幅を測らずに済む） */
+.case {
+    border: 9px solid #3e2819;
+    border-bottom-width: 0;
+    border-image: linear-gradient(90deg, #5a3b27, #3e2819 50%, #5a3b27) 9;
+    background:
+        linear-gradient(90deg, rgb(0 0 0 / 0.4), transparent 8px, transparent calc(100% - 8px), rgb(0 0 0 / 0.4)),
+        linear-gradient(180deg,
+            rgb(0 0 0 / 0.55) 0, rgb(0 0 0 / 0) 12px, rgb(0 0 0 / 0) 236px,
+            #7c583d 236px, #7c583d 237px, #6e4a30 237px, #573925 240px,
+            #5c3d28 240px, #4b311f 246px, #352214 252px) 0 0 / 100% 252px,
+        linear-gradient(180deg, #2e1e14, #21150d) 0 0 / 100% 252px;
+    box-shadow: 0 8px 14px rgb(0 0 0 / 0.7);
+}
+.row { display: flex; flex-wrap: wrap; margin: 0; padding: 0 7px; list-style: none; }
+.slot { display: flex; align-items: flex-end; height: 252px; padding: 0 2px 16px; }
+.book { position: relative; display: block; transition: transform 0.12s ease-out; }
+.book:hover, .book:focus-visible { transform: translateY(-8px); }
+.head {
+    display: block; height: 3px; border-radius: 1.5px 1.5px 0 0;
+    background: linear-gradient(90deg, #ede9e0, #f6f3ec, #e4dfd4);
+    border-inline: 3px solid var(--spine);
+}
+.spine {
+    position: relative; display: block; overflow: hidden; border-radius: 2px;
+    background: var(--spine);
+    box-shadow: 6px -1px 10px rgb(0 0 0 / 0.45), 0 3px 4px rgb(0 0 0 / 0.7);
+}
+/* 写真の上の字を読ませる影（上は題、下は月）と、背の丸み、艶、溝 */
+.shade {
+    position: absolute; inset: 0;
+    background:
+        linear-gradient(90deg, transparent 4px, rgb(0 0 0 / 0.32) 4px, rgb(0 0 0 / 0.32) 5px, rgb(255 255 255 / 0.16) 5px, rgb(255 255 255 / 0.16) 6px, transparent 6px,
+            transparent calc(100% - 6px), rgb(0 0 0 / 0.32) calc(100% - 6px), rgb(0 0 0 / 0.32) calc(100% - 5px), rgb(255 255 255 / 0.16) calc(100% - 5px), rgb(255 255 255 / 0.16) calc(100% - 4px), transparent calc(100% - 4px)),
+        linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2) 45%, rgb(255 255 255 / 0.26) 50%, transparent) 30% 0 / 5px 100% no-repeat,
+        linear-gradient(90deg, rgb(0 0 0 / 0.3), transparent 14%, transparent 82%, rgb(0 0 0 / 0.26)),
+        linear-gradient(180deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.6) var(--title-end), transparent calc(var(--title-end) + 18px), transparent calc(100% - 66px), rgb(0 0 0 / 0.6) calc(100% - 48px), rgb(0 0 0 / 0.72));
+}
+.title, .month {
+    position: absolute; left: 0; right: 0; display: flex; align-items: center;
+    writing-mode: vertical-rl; color: #fff; white-space: nowrap;
+    text-shadow: 0 0 3px rgb(0 0 0 / 0.35), 0 1px 1px rgb(0 0 0 / 0.35);
+}
+.title { top: 20px; font-size: 15px; line-height: 1; letter-spacing: 0.3em; }
+.month { bottom: 12px; font-size: 12px; line-height: 1; letter-spacing: 0.12em; }
+.ghost { display: block; width: 46px; height: 206px; border: 1.5px dashed rgb(255 255 255 / 0.3); border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) {
+    .book { transition: none; }
+    .book:hover, .book:focus-visible { transform: none; }
+}

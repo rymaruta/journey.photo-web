@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, screen, waitFor, act, fireEvent, within } from "@testing-library/react";
 
 /**
  * マイページのハイライトの輪（⑦）の置き場所。
@@ -88,15 +88,18 @@ describe("マイページのハイライト", () => {
     it("本人にはアーカイブへの入口が出る（訪問者には出ない）", async () => {
         mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });
         render(<UserProfileClient userId={OWNER} />);
-        const link = await screen.findByRole("link", { name: /^アーカイブ/ });
-        expect(link.getAttribute("href")).toBe("/user/archive");
+        await screen.findByRole("link", { name: "プロフィールを編集" });
+        fireEvent.click(within(screen.getByTestId("profile-top-bar")).getByRole("button"));
+        expect((await screen.findByText("ストーリーのアーカイブを見る")).closest("a")?.getAttribute("href")).toBe("/user/archive");
     });
 
     it("訪問者にアーカイブへの入口は出ない", async () => {
         render(<UserProfileClient userId={OWNER} />);
         expect(await screen.findByText("旅人")).toBeInTheDocument();
         await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-        expect(screen.queryByRole("link", { name: /^アーカイブ/ })).toBeNull();
+        fireEvent.click(within(screen.getByTestId("profile-top-bar")).getByRole("button"));
+        expect(await screen.findByText(/リンクをコピーする/)).toBeInTheDocument();
+        expect(screen.queryByText(/アーカイブを見る/)).toBeNull();
     });
 
     it("本人には0件でも「新規」が出る", async () => {

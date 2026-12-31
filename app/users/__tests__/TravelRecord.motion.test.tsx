@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import TravelRecord from "../TravelRecord";
 
 // **旅の記録の線は、画面に出たとき一度だけ引く。** `prefers-reduced-motion` の人には動かさない。
@@ -38,13 +38,11 @@ afterEach(() => {
     delete (Element.prototype as unknown as { animate?: unknown }).animate;
 });
 
-// 2026-10-31 束 1 U5: 線は畳んで始めるので、開いてから見る
 const renderIt = () => {
     const r = render(
         <TravelRecord distanceKm={12345.6} countries={["日本", "台湾", "フランス", "ペルー"]} coordinates={COORDS}
-                      firstYear={2023} locale="ja" />,
+                      firstYear={2023} href="/map" locale="ja" />,
     );
-    fireEvent.click(screen.getByTestId("travel-route-toggle"));
     return r;
 };
 
@@ -78,24 +76,24 @@ describe("旅の記録の線", () => {
         expect(animate).not.toHaveBeenCalled();
     });
 
-    it("距離は 3 桁区切り・国は「、」で2つまで「ほか N の国と地域」・年は「年から」", () => {
+    it("アプリと同じ言葉: 距離は 3 桁区切り、国は「、」で3つまで「ほか N」、年は「年から」", () => {
         renderIt();
-        expect(screen.getByTestId("travel-distance").textContent).toContain("12,346km旅した距離（直線の合計）");
-        expect(screen.getByTestId("travel-countries").textContent).toBe("4の国と地域日本、台湾 ほか2の国と地域");
+        expect(screen.getByTestId("travel-distance").textContent).toContain("12,346km旅した距離撮影地を直線で結んだ合計");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("4国と地域日本、台湾、フランス ほか1");
         expect(screen.getByTestId("travel-record").textContent).toContain("2023年から");
     });
 
     it("自分の頁の国の名前は、途中で折らない塊に分ける（狭い画面で「オーストリ／ア」と切れていた）", () => {
-        render(<TravelRecord distanceKm={12345.6} countries={["フランス", "オーストリア", "日本", "ノルウェー"]} coordinates={COORDS} firstYear={2023} locale="ja" />);
+        render(<TravelRecord distanceKm={12345.6} countries={["フランス", "オーストリア", "日本", "ノルウェー"]} coordinates={COORDS} firstYear={2023} href="/map" locale="ja" />);
         const parts = [...screen.getByTestId("travel-countries").querySelectorAll("p:last-child > .whitespace-nowrap")];
-        expect(parts.map((el) => el.textContent)).toEqual(["フランス、", "オーストリア", "ほか2の国と地域"]);
+        expect(parts.map((el) => el.textContent)).toEqual(["フランス、", "オーストリア、", "日本", "ほか1"]);
         // 空白は塊の外（中にあると折れず、320 の幅で頁が横へはみ出した）
-        expect(parts[1].nextSibling?.nodeType).toBe(Node.TEXT_NODE);
+        expect(parts[2].nextSibling?.nodeType).toBe(Node.TEXT_NODE);
     });
 
     it("英語の表示", () => {
-        render(<TravelRecord distanceKm={10} countries={["France", "Spain"]} coordinates={COORDS} firstYear={2023} locale="en" />);
-        expect(screen.getByTestId("travel-distance").textContent).toContain("10kmDistance (straight lines)");
-        expect(screen.getByTestId("travel-countries").textContent).toBe("2countries and regionsFrance, Spain");
+        render(<TravelRecord distanceKm={10} countries={["France", "Spain"]} coordinates={COORDS} firstYear={2023} href="/map" locale="en" />);
+        expect(screen.getByTestId("travel-distance").textContent).toContain("10kmDistanceStraight lines between photo locations");
+        expect(screen.getByTestId("travel-countries").textContent).toBe("2CountriesFrance, Spain");
     });
 });
