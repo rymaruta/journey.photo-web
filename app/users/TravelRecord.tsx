@@ -205,7 +205,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
             {heading}
             <div className="mt-3 flex items-start justify-between gap-3">
                 {km !== null && (
-                    <div className="min-w-0" data-testid="travel-distance" title={distanceNote}>
+                    <div className={isJa ? "flex-shrink-0" : "min-w-0"} data-testid="travel-distance" title={distanceNote}>
                         <p className="m-0 whitespace-nowrap text-[28px] leading-[34px] font-semibold tabular-nums text-white">{km}<span className="ml-[3px] text-sm font-normal text-text-3">km</span></p>
                         <p className={label}>{w("distance")}</p>
                         <p className={label}>{w("distanceCaption")}</p>
