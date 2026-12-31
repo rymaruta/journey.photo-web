@@ -306,7 +306,7 @@ describe("束の一冊（TripBookGroupsTests）", () => {
     });
 });
 
-describe("人のページの棚（ProfileTravelRecord）", () => {
+describe("棚に使う写真（profileTripPhotos）", () => {
     it("公開写真だけ・ブロックの関係なら何も作らない", () => {
         const list = [
             photo("a", { date: "2026-05-01" }), photo("b", { date: "2026-05-02" }),

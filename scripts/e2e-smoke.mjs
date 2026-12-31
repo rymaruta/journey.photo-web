@@ -472,6 +472,8 @@ async function runChecks(browser, eng) {
             ).then(() => true).catch(() => false);
             check(`[${eng}] プロフィールのタブが切り替わる`, switched);
         }
+        const ownerOnly = await page.locator('[data-profile-tab="map"], [data-profile-tab="shelf"], a[href^="/users/trip"]').count();
+        check(`[${eng}] プロフィール: 人に旅の棚とマップを見せない`, ownerOnly === 0, `${ownerOnly}件`);
         await expectBackPressable(page, `[${eng}] プロフィール`, "[data-testid='profile-top-bar'] a[href='/']");
         await expectMenuWorks(page, `[${eng}] プロフィール`);
     }
