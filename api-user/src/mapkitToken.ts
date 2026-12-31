@@ -160,7 +160,8 @@ export function resetMapkitCaches(): void {
 /** 鍵の ID は Apple の 10 文字（英大文字と数字） */
 const KEY_ID_RE = /^[A-Z0-9]{10}$/;
 
-async function loadKey(cfg: MapkitConfig, now: number): Promise<LoadedKey | null> {
+/** 旅の一冊のリンクの印（`tripLink.ts`）も、この鍵から作った別の鍵を使う */
+export async function loadKey(cfg: Pick<MapkitConfig, "keyParam" | "keyIdParam">, now: number): Promise<LoadedKey | null> {
     if (!cfg.keyParam || !cfg.keyIdParam) return null;
     if (keyCache && now - keyCache.at < (keyCache.value ? KEY_TTL_MS : KEY_MISS_TTL_MS)) return keyCache.value;
     let value: LoadedKey | null = null;

@@ -7,25 +7,29 @@ import { render, screen, within, fireEvent, waitFor } from "@testing-library/rea
  *
  * 表紙（写真が全面・白の眉ラベル「旅の一冊」・明朝の題・期間）→ 数（枚・撮影地・km）→
  * たどった場所 → 日ごとのページ。その人の**公開写真だけ**から、棚と同じ規則でまとめる。
- * 「この一冊を送る」は共有の口（`shareUrl`）・**本人の一冊だけ**。ブロックの関係なら出さない。
+ * 「この一冊を送る」は共有の口（`shareUrl`）・**本人の一冊だけ**。
+ * 開けるのは本人と、本人が送った印（`t`）をサーバーが認めた人だけ（2027-01-01 owner）。
  */
 const mockPublicFetch = vi.hoisted(() => vi.fn());
 const mockUserFetch = vi.hoisted(() => vi.fn());
+const mockUserPublicFetch = vi.hoisted(() => vi.fn());
 const mockShare = vi.hoisted(() => vi.fn());
+const toast = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ value: { isAuthenticated: false, userId: null as string | null, loading: false } }));
 
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => auth.value }));
-vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
+vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: toast }) }));
 vi.mock("../../../../lib/utils/api", async (importActual) => {
     const actual = await importActual<typeof import("../../../../lib/utils/api")>();
-    return { ...actual, publicFetch: (...a: unknown[]) => mockPublicFetch(...a), userFetch: (...a: unknown[]) => mockUserFetch(...a) };
+    return { ...actual, publicFetch: (...a: unknown[]) => mockPublicFetch(...a), userFetch: (...a: unknown[]) => mockUserFetch(...a), userPublicFetch: (...a: unknown[]) => mockUserPublicFetch(...a) };
 });
 vi.mock("../../../../lib/utils/share", async (importActual) => {
     const actual = await importActual<typeof import("../../../../lib/utils/share")>();
     return { ...actual, shareUrl: (...a: unknown[]) => mockShare(...a) };
 });
-vi.mock("../../../data/photos.json", () => ({ default: [] }));
+const statics = vi.hoisted(() => [] as unknown[]);
+vi.mock("../../../data/photos.json", () => ({ default: statics }));
 
 import TripBookClient from "../TripBookClient";
 
@@ -40,16 +44,23 @@ const PHOTOS = [
     { ...base, id: "fol", src: "https://cdn/5.jpg", date: "2026-09-13", location: "富山", audience: "followers" },
 ];
 
+const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const OURS_404 = () => answer(404, { error: "この一冊は見られません" });
+const signIn = (userId: string) => { auth.value = { isAuthenticated: true, userId, loading: false }; };
+
 beforeEach(() => {
     mockPublicFetch.mockReset().mockResolvedValue({ ok: true, json: async () => PHOTOS });
-    mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ blockedIds: [] }) });
+    mockUserFetch.mockReset().mockImplementation(async (_path: string, init?: RequestInit) => answer(200, init?.method === "POST" ? { seal: "SEAL" } : { ok: true }));
+    mockUserPublicFetch.mockReset().mockImplementation(async () => answer(200, { ok: true }));
+    statics.length = 0;
+    toast.mockReset();
     mockShare.mockReset().mockResolvedValue("shared");
     auth.value = { isAuthenticated: false, userId: null, loading: false };
 });
 
 describe("旅の一冊", () => {
     it("表紙・数・たどった場所・日ごとのページ", async () => {
-        render(<TripBookClient userId={OWNER} photoId="fk" />);
+        render(<TripBookClient userId={OWNER} photoId="fk" seal="SEAL" />);
         const book = await screen.findByTestId("trip-book");
         // 題は明朝の h1（いちばん多い撮影地）。眉ラベルは黒地の上なので真鍮
         const h1 = within(book).getByRole("heading", { level: 1 });
@@ -86,7 +97,10 @@ describe("旅の一冊", () => {
         fireEvent.click(await screen.findByTestId("trip-book-share"));
         await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
         const [url, title, text] = mockShare.mock.calls[0] as string[];
-        expect(url).toBe(window.location.href);
+        // 本人が見ている URL（印なし）ではなく、サーバーが作った印の付いた URL を送る
+        expect(url).toBe(`${window.location.origin}/users/trip?id=${OWNER}&p=kz1&t=SEAL`);
+        const [path, init] = mockUserFetch.mock.calls[0] as [string, RequestInit];
+        expect([path, init.method, init.body]).toEqual(["/user/trip-link", "POST", JSON.stringify({ photoId: "kz1" })]);
         expect(title).toBe("金沢の旅");
         expect(text).toBe("金沢の旅\n2026.09.12〜09.14、3日間、3枚\n撮影: 旅人");
     });
@@ -95,11 +109,9 @@ describe("旅の一冊", () => {
         for (const value of [
             { isAuthenticated: false, userId: null, loading: false },
             { isAuthenticated: true, userId: "viewer", loading: false },
-            // ログインを確かめている間も出さない（本人と分かってから）
-            { isAuthenticated: false, userId: null, loading: true },
         ]) {
             auth.value = value;
-            const { unmount } = render(<TripBookClient userId={OWNER} photoId="kz1" />);
+            const { unmount } = render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
             await screen.findByTestId("trip-book");
             await waitFor(() => expect(screen.getAllByTestId("trip-book-day").length).toBeGreaterThan(0));
             expect(screen.queryByTestId("trip-book-share"), JSON.stringify(value)).toBeNull();
@@ -117,7 +129,7 @@ describe("旅の一冊", () => {
     });
 
     it("たどった場所は1枚の図（role=img は並びの ol ではなく div に付ける）", async () => {
-        render(<TripBookClient userId={OWNER} photoId="kz1" />);
+        render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
         const route = await screen.findByTestId("trip-book-route");
         const img = within(route).getByRole("img");
         expect(img.tagName).toBe("DIV");
@@ -133,7 +145,7 @@ describe("旅の一冊", () => {
     it("距離が数えられなければ、代わりに日数（「—」を見せない）", async () => {
         const draw = async (rows: unknown[]) => {
             mockPublicFetch.mockResolvedValue({ ok: true, json: async () => rows });
-            const { unmount } = render(<TripBookClient userId={OWNER} photoId="kz1" />);
+            const { unmount } = render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
             const t = (await screen.findByTestId("trip-book-stats")).textContent;
             unmount();
             return t;
@@ -149,13 +161,13 @@ describe("旅の一冊", () => {
             { ...base, id: "g2", src: "https://cdn/g2.jpg", date: "2026-05-01", location: "金沢", groupId: "trip-1" },
         ];
         mockPublicFetch.mockResolvedValue({ ok: true, json: async () => group });
-        const { unmount } = render(<TripBookClient userId={OWNER} photoId="g1" />);
+        const { unmount } = render(<TripBookClient userId={OWNER} photoId="g1" seal="SEAL" />);
         expect((await screen.findByTestId("trip-book-word")).textContent).toBe("雨の金沢。\n傘を借りた。");
         expect(screen.getByTestId("trip-book-day").textContent).not.toContain("雨の金沢");
         unmount();
         // 日付でまとまった一冊は、今までどおり写真の下
         mockPublicFetch.mockResolvedValue({ ok: true, json: async () => group.map((p) => ({ ...p, groupId: undefined })) });
-        render(<TripBookClient userId={OWNER} photoId="g1" />);
+        render(<TripBookClient userId={OWNER} photoId="g1" seal="SEAL" />);
         expect((await screen.findByTestId("trip-book-day")).textContent).toContain("雨の金沢");
         expect(screen.queryByTestId("trip-book-word")).toBeNull();
     });
@@ -168,7 +180,7 @@ describe("旅の一冊", () => {
             { ...tall("t2"), title: "昼の橋", exif: { dateTimeOriginal: "2026-04-30T12:00:00", aperture: "f/2" } },
             tall("t3"), tall("t4"), tall("t5"), tall("t6"),
         ] });
-        render(<TripBookClient userId={OWNER} photoId="t1" />);
+        render(<TripBookClient userId={OWNER} photoId="t1" seal="SEAL" />);
         const pages = (await screen.findByTestId("trip-book-day")).querySelectorAll("article");
         expect(pages).toHaveLength(6);
         expect(pages[0].querySelector("p")!.textContent).toBe("07:1224mmf/8");
@@ -177,12 +189,13 @@ describe("旅の一冊", () => {
         expect(pairs.map((p) => within(p).getAllByRole("link").map((a) => a.getAttribute("href")!.includes("t3") || a.getAttribute("href")!.includes("t4")))).toEqual([[true, true]]);
     });
 
-    it("終わりに、前と次の一冊（撮った順）と棚への道。無い側は出さない", async () => {
+    it("終わりに、前と次の一冊（撮った順）と棚への道。無い側は出さない。人には前と次を出さない", async () => {
+        signIn(OWNER);
         const older = ["o1", "o2"].map((id) => ({ ...base, id, src: `https://cdn/${id}.jpg`, date: "2025-01-02", location: "札幌" }));
         const newer = ["n1", "n2"].map((id) => ({ ...base, id, src: `https://cdn/${id}.jpg`, date: "2027-01-02", location: "那覇" }));
         mockPublicFetch.mockResolvedValue({ ok: true, json: async () => [...PHOTOS, ...older, ...newer] });
-        const linksOf = async (photoId: string) => {
-            const { unmount } = render(<TripBookClient userId={OWNER} photoId={photoId} />);
+        const linksOf = async (photoId: string, seal?: string) => {
+            const { unmount } = render(<TripBookClient userId={OWNER} photoId={photoId} seal={seal} />);
             const out = within(await screen.findByTestId("trip-book-end")).getAllByRole("link").map((a) => [a.textContent, a.getAttribute("href")]);
             unmount();
             return out;
@@ -192,15 +205,20 @@ describe("旅の一冊", () => {
         expect(mid[0][1]).toBe(`/users/trip?id=${OWNER}&p=o1`);
         expect(mid[2][1]).toContain(OWNER);
         expect((await linksOf("o1")).map((l) => l[0])).toEqual(["次の一冊金沢の旅", "棚に戻る"]);
+        // 送られたのは1冊だけ。ほかの一冊は開けないし、あることも教えない
+        auth.value = { isAuthenticated: false, userId: null, loading: false };
+        expect((await linksOf("kz1", "SEAL")).map((l) => l[0])).toEqual(["棚に戻る"]);
     });
 
     it("一冊に入らない写真（下書き）を指したら「見つかりません」", async () => {
+        signIn(OWNER);
         render(<TripBookClient userId={OWNER} photoId="draft" />);
         expect(await screen.findByTestId("trip-book-missing")).toBeTruthy();
         expect(screen.queryByTestId("trip-book")).toBeNull();
     });
 
     it("読み込めなかったときは「見つかりません」と言わず、読み直しを置く", async () => {
+        signIn(OWNER);
         mockPublicFetch.mockRejectedValueOnce(new Error("offline"));
         render(<TripBookClient userId={OWNER} photoId="kz1" />);
         expect(await screen.findByText("旅を読み込めませんでした")).toBeTruthy();
@@ -208,11 +226,119 @@ describe("旅の一冊", () => {
         fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByTestId("trip-book")).toBeTruthy();
     });
+});
 
-    it("ブロックしている人の一冊は出さない", async () => {
-        auth.value = { isAuthenticated: true, userId: "viewer", loading: false };
-        mockUserFetch.mockResolvedValue({ ok: true, json: async () => ({ blockedIds: [OWNER] }) });
+describe("開けるのは本人と、本人が送ったリンクの人だけ", () => {
+    const missing = () => screen.findByTestId("trip-book-missing");
+    /** 写真を読まず、1枚も描いていない */
+    const nothingShown = () => {
+        expect(mockPublicFetch).not.toHaveBeenCalled();
+        expect(document.querySelector("img")).toBeNull();
+        expect(screen.queryByTestId("trip-book")).toBeNull();
+    };
+
+    it("印の無い人には、写真を読まずに断る（静的な一覧にあっても）", async () => {
+        statics.push(...PHOTOS);
         render(<TripBookClient userId={OWNER} photoId="kz1" />);
-        expect(await screen.findByTestId("trip-book-missing")).toBeTruthy();
+        const box = await missing();
+        expect(box.textContent).toContain("この一冊は見られません");
+        expect(box.textContent).toContain("送り直してもらってください");
+        expect(within(box).getByRole("link", { name: "ログインする" }).getAttribute("href"))
+            .toBe(`/login?next=${encodeURIComponent(`/users/trip?id=${OWNER}&p=kz1`)}`);
+        nothingShown();
+    });
+
+    it("ログインした別の人も、印が無ければ断る", async () => {
+        signIn("viewer");
+        render(<TripBookClient userId={OWNER} photoId="kz1" />);
+        const box = await missing();
+        expect(within(box).queryByRole("link", { name: "ログインする" })).toBeNull();
+        nothingShown();
+        expect(mockUserFetch).not.toHaveBeenCalled();
+    });
+
+    it("印が通るまで何も出さず、通ったら出す", async () => {
+        statics.push(...PHOTOS);
+        let pass: (r: Response) => void = () => {};
+        mockUserPublicFetch.mockReturnValue(new Promise<Response>((r) => { pass = r; }));
+        render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
+        await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalledTimes(1));
+        expect(mockUserPublicFetch.mock.calls[0][0]).toBe(`/trip-link?id=${OWNER}&p=kz1&t=SEAL`);
+        nothingShown();
+        pass(answer(200, { ok: true }));
+        expect(await screen.findByTestId("trip-book")).toBeTruthy();
+    });
+
+    it("印が違う・写真が消えた・ブロック（サーバーの 404）は同じ言葉で断る", async () => {
+        mockUserPublicFetch.mockImplementation(async () => OURS_404());
+        render(<TripBookClient userId={OWNER} photoId="kz1" seal="BAD" />);
+        expect((await missing()).textContent).toContain("この一冊は見られません");
+        nothingShown();
+    });
+
+    it("ログイン中は、ブロックの間柄も見る口で確かめる", async () => {
+        signIn("viewer");
+        mockUserFetch.mockImplementation(async () => OURS_404());
+        render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
+        await missing();
+        expect(mockUserFetch.mock.calls[0][0]).toBe(`/user/trip-link?id=${OWNER}&p=kz1&t=SEAL`);
+        expect(mockUserPublicFetch).not.toHaveBeenCalled();
+        nothingShown();
+    });
+
+    it.each([
+        ["通信の失敗", async () => { throw new TypeError("Failed to fetch"); }],
+        ["サーバーの失敗", async () => answer(500, { error: "x" })],
+        ["回数の上限", async () => answer(429, { error: "x" })],
+        ["口がまだ無い", async () => answer(404, { message: "Not Found" })],
+    ])("%s は「見られません」と言わず、もう一度を出す", async (_name, fail) => {
+        mockUserPublicFetch.mockImplementationOnce(fail);
+        render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
+        const box = await screen.findByTestId("trip-book-failed");
+        nothingShown();
+        fireEvent.click(within(box).getByRole("button", { name: "もう一度読み込む" }));
+        expect(await screen.findByTestId("trip-book")).toBeTruthy();
+    });
+
+    it("本人は印なしで開ける。ログインを確かめている間は断らずに待つ", async () => {
+        auth.value = { isAuthenticated: false, userId: null, loading: true };
+        const { rerender } = render(<TripBookClient userId={OWNER} photoId="kz1" />);
+        expect(screen.getByTestId("trip-book-loading")).toBeTruthy();
+        nothingShown();
+        signIn(OWNER);
+        rerender(<TripBookClient userId={OWNER} photoId="kz1" />);
+        expect(await screen.findByTestId("trip-book")).toBeTruthy();
+        expect(mockUserFetch).not.toHaveBeenCalled();
+        // ログアウトしたら、読んだ一冊も残さない
+        auth.value = { isAuthenticated: false, userId: null, loading: false };
+        rerender(<TripBookClient userId={OWNER} photoId="kz1" />);
+        expect(screen.queryByTestId("trip-book")).toBeNull();
+        await missing();
+    });
+
+    it("最新を読めず、ビルド時の写真でまとめた一冊には帯を出す。読み直しに失敗しても一冊を消さない", async () => {
+        statics.push(...PHOTOS);
+        mockPublicFetch.mockRejectedValue(new Error("offline"));
+        render(<TripBookClient userId={OWNER} photoId="kz1" seal="SEAL" />);
+        const band = await screen.findByTestId("trip-book-band");
+        mockUserPublicFetch.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        fireEvent.click(within(band).getByRole("button"));
+        await waitFor(() => expect(mockUserPublicFetch).toHaveBeenCalledTimes(2));
+        expect(screen.getByTestId("trip-book")).toBeTruthy();
+        // 読み直しで印が通らなくなっていたら、そこで閉じる
+        mockUserPublicFetch.mockImplementation(async () => OURS_404());
+        await waitFor(() => expect(within(screen.getByTestId("trip-book-band")).getByRole("button").getAttribute("aria-disabled")).toBeNull());
+        fireEvent.click(within(screen.getByTestId("trip-book-band")).getByRole("button"));
+        await missing();
+        expect(screen.queryByTestId("trip-book")).toBeNull();
+    });
+
+    it("印を作れなければ、開けないリンクを送らずに知らせる", async () => {
+        signIn(OWNER);
+        mockUserFetch.mockImplementation(async () => answer(404, { message: "Not Found" }));
+        render(<TripBookClient userId={OWNER} photoId="kz1" />);
+        fireEvent.click(await screen.findByTestId("trip-book-share"));
+        await waitFor(() => expect(toast.mock.calls[0]?.slice(0, 2)).toEqual(["リンクを作れませんでした", "error"]));
+        expect(mockShare).not.toHaveBeenCalled();
     });
 });

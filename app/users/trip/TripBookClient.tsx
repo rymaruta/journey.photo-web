@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowUpOnSquareIcon, BookOpenIcon, ChevronRightIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../../i18n/context";
 import { useAuth } from "../../auth/context";
 import { useToast } from "../../../lib/hooks/useToast";
-import { publicFetch, userFetch } from "../../../lib/utils/api";
+import { isGoneResponse, publicFetch, userFetch, userPublicFetch } from "../../../lib/utils/api";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import { publicImageUrl } from "../../../lib/utils/seo";
 import { photoOwnTitle } from "../../../lib/utils/photoTitle";
 import { getLocalizedParagraphs } from "../../../lib/data/photos";
-import { ROUTES } from "../../../lib/routes";
+import { loginWithNext, ROUTES } from "../../../lib/routes";
 import { shareUrl } from "../../../lib/utils/share";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import OfflineBand from "../../components/OfflineBand";
@@ -41,8 +41,10 @@ import SpacedParts from "@/app/components/SpacedParts";
  *
  * - **その人の公開写真だけ**から、プロフィールの棚と同じ規則でまとめる（`profileTripPhotos`・
  *   `shelfTrips`）。一冊は URL の `p`（写真の id）を含む一冊。写真が増えても同じ一冊に着く
- * - サーバーは変えていない。読むのは静的 JSON と公開の口（`GET /photos?userId=`）だけ
- * - **ブロックの関係なら出さない**（見ている人がこの人をブロックしている。プロフィールと同じ一覧で見る）
+ * - **開けるのは本人と、本人が送ったリンクの人だけ**（2027-01-01 owner）。送るときにサーバーが印を作り
+ *   （`POST /user/trip-link`）、開く人の印はサーバーが確かめる。通るまで写真を読まない・描かない。
+ *   印が違う、写真が消えた・非公開・日常になった、ブロックの間柄は、どれも同じ「この一冊は見られません」
+ * - **前の一冊、次の一冊は本人にだけ**。印は送った一冊のぶんだけなので、人には開けないし、あることも教えない
  * - 色: 眉ラベルと足取りの線は黒地の上なので真鍮。数字は白の等幅数字
  * - 「この一冊を送る」は写真のある画面の主ボタン＝白。共有シート（無ければ URL をコピー）。
  *   **本人の一冊だけに出す**（2026-10-21 判断: iOS にそろえる。iOS は 2026-10-16 に、人の一冊では
@@ -55,74 +57,86 @@ function staticPhotos(userId: string): TripPhoto[] {
     return (PHOTOS_JSON as TripPhoto[]).filter((p) => p.userId === userId);
 }
 
-export default function TripBookClient({ userId, photoId }: { userId: string; photoId: string }) {
+/**
+ * 1回の読み込みの答え。`key` は、どの人のどのリンクの答えか（人が替わったら前の答えを出さない）、
+ * `attempt` は何回目の読み込みか。`stale` は、公開の口を読めず静的な一覧でまとめた
+ */
+type Loaded = { key: string; attempt: number; status: "open" | "closed" | "failed"; photos: TripPhoto[]; stale: boolean };
+
+/** 送られたリンクの印をサーバーに確かめる。ログイン中は、ブロックの間柄も見る口で */
+async function checkSeal(query: string, signedIn: boolean, signal: AbortSignal): Promise<Loaded["status"]> {
+    const res = signedIn
+        ? await userFetch(`/user/trip-link?${query}`, { signal, cache: "no-store" })
+        : await userPublicFetch(`/trip-link?${query}`, { signal, cache: "no-store" });
+    if (res.ok) return "open";
+    // 口がまだ無い 404（API Gateway）は「見られません」と言い切らない
+    return await isGoneResponse(res) ? "closed" : "failed";
+}
+
+export default function TripBookClient({ userId, photoId, seal = "" }: { userId: string; photoId: string; seal?: string }) {
     const { locale } = useLocale();
     const isJa = locale !== "en";
     const { showToast } = useToast();
-    const { isAuthenticated, userId: viewerId } = useAuth();
-    const [photos, setPhotos] = useState<TripPhoto[]>(() => staticPhotos(userId));
-    const [resolved, setResolved] = useState(false);
-    const [blocked, setBlocked] = useState(false);
-    /** 公開の口を読めなかった（「無い」と分ける。読めなかっただけの旅を、削除されたと言わない） */
-    const [failed, setFailed] = useState(false);
-    const [reload, setReload] = useState(0);
+    const { isAuthenticated, userId: viewerId, loading } = useAuth();
+    const [attempt, setAttempt] = useState(0);
+    const [loaded, setLoaded] = useState<Loaded | null>(null);
 
-    // 公開の口から最新を読む（ビルド後の写真も一冊に入る）。読めなければ静的のまま
+    const isMine = isAuthenticated && !!viewerId && viewerId === userId;
+    // 本人の一冊か、本人が送った印のあるリンクだけ読みに行く
+    const canAsk = !loading && !!userId && !!photoId && (isMine || !!seal);
+    const key = [isAuthenticated, viewerId, userId, photoId, seal].join("|");
+
     useEffect(() => {
-        if (!userId) { setResolved(true); return; }
+        if (!canAsk) return;
         const controller = new AbortController();
+        const done = (status: Loaded["status"], photos: TripPhoto[] = [], stale = false) => {
+            if (controller.signal.aborted) return;
+            setLoaded((prev) => (
+                // もう開けている一冊は、読み直しに失敗しても消さない（上の帯が出たまま残る）
+                status === "failed" && prev?.key === key && prev.status === "open"
+                    ? { ...prev, attempt, stale: true }
+                    : { key, attempt, status, photos, stale }
+            ));
+        };
         void (async () => {
             try {
-                const res = await publicFetch(`/photos?userId=${encodeURIComponent(userId)}`, { signal: controller.signal, cache: "no-store" });
-                const rows = res.ok ? usablePhotoRows<TripPhoto>(await res.json(), "GET /photos?userId=") : null;
-                if (controller.signal.aborted) return;
-                if (rows) setPhotos(rows);
-                setFailed(!rows);
+                if (!isMine) {
+                    const query = new URLSearchParams({ id: userId, p: photoId, t: seal }).toString();
+                    const status = await checkSeal(query, isAuthenticated, controller.signal);
+                    if (status !== "open") { done(status); return; }
+                }
+                // 公開の口から最新を読む（ビルド後の写真も一冊に入る）。読めなければ静的のまま
+                const res = await publicFetch(`/photos?userId=${encodeURIComponent(userId)}`, { signal: controller.signal, cache: "no-store" }).catch(() => null);
+                const rows = res?.ok ? usablePhotoRows<TripPhoto>(await res.json().catch(() => null), "GET /photos?userId=") : null;
+                const photos = rows ?? staticPhotos(userId);
+                const found = !!findTrip(shelfTrips(profileTripPhotos(photos, false)), photoId);
+                done(found ? "open" : rows ? "closed" : "failed", photos, !rows);
             } catch {
-                // 回線断: 静的のまま。静的でも組めなければ失敗と言う
-                if (controller.signal.aborted) return;
-                setFailed(true);
+                done("failed");
             }
-            setResolved(true);
         })();
         return () => controller.abort();
-    }, [userId, reload]);
+    }, [canAsk, key, attempt, isMine, isAuthenticated, userId, photoId, seal]);
 
-    // ブロックの関係なら出さない（プロフィールと同じ `GET /user/blocks`）。取れなければ出す
-    useEffect(() => {
-        if (!isAuthenticated || !userId || viewerId === userId) return;
-        let cancelled = false;
-        void userFetch("/user/blocks")
-            .then((res) => (res.ok ? res.json().catch(() => null) : null))
-            .then((body: { blockedIds?: unknown } | null) => {
-                const ids = body?.blockedIds;
-                if (!cancelled && Array.isArray(ids) && ids.includes(userId)) setBlocked(true);
-            })
-            .catch(() => { /* 取れなければ出す */ });
-        return () => { cancelled = true; };
-    }, [isAuthenticated, viewerId, userId]);
-
-    const shelf = useMemo(() => shelfTrips(profileTripPhotos(photos, blocked)), [photos, blocked]);
+    const now = canAsk && loaded?.key === key ? loaded : null;
+    const busy = !!now && now.attempt !== attempt;
+    const shelf = useMemo(() => (now?.status === "open" ? shelfTrips(profileTripPhotos(now.photos, false)) : []), [now]);
     const trip = useMemo(() => findTrip(shelf, photoId), [shelf, photoId]);
-    const ownerName = useMemo(() => {
-        const p = photos.find((x) => x.displayName || x.uploaderDisplayName);
-        return p?.displayName || p?.uploaderDisplayName || "";
-    }, [photos]);
     const profileHref = userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME;
 
     const lang = isJa ? "ja" as const : "en" as const;
     const backLabel = isJa ? "プロフィールに戻る" : "Back to profile";
-    // 続けて押しても古い答えが上書きしないよう、読み直している間は「読めていない」に戻す
-    const retry = () => { setResolved(false); setReload((n) => n + 1); };
+    const retry = () => setAttempt((n) => n + 1);
 
     if (!trip) {
+        const waiting = loading || (canAsk && (!now || busy));
         return (
             <main className={`min-h-screen text-white bg-bg pb-16 ${PAGE_BOX}`}>
                 <h1 className="sr-only">{isJa ? "旅の一冊" : "Trip book"}</h1>
                 <BackRow href={profileHref} label={backLabel} />
-                {!resolved ? (
+                {waiting ? (
                     <LoadingState kind="book" locale={lang} testId="trip-book-loading" />
-                ) : failed && !blocked ? (
+                ) : now?.status === "failed" ? (
                     <div role="alert">
                         <ErrorState
                             headingLevel={2}
@@ -130,9 +144,10 @@ export default function TripBookClient({ userId, photoId }: { userId: string; ph
                             safe={isJa ? "前に開いたページは、そのまま見られます。" : "Pages you've opened before are still there."}
                             onRetry={retry}
                             locale={lang}
+                            testId="trip-book-failed"
                         />
                     </div>
-                ) : (
+                ) : isMine ? (
                     <EmptyState
                         icon={BookOpenIcon}
                         headingLevel={2}
@@ -141,19 +156,38 @@ export default function TripBookClient({ userId, photoId }: { userId: string; ph
                         action={{ label: isJa ? "プロフィールを見る" : "View profile", href: profileHref }}
                         testId="trip-book-missing"
                     />
+                ) : (
+                    <Closed isJa={isJa} signedIn={isAuthenticated} ownHref={`/users/trip?${new URLSearchParams({ id: userId, p: photoId })}`} />
                 )}
             </main>
         );
     }
 
-    // 本人かどうかはログインが確かめられてから（確かめる前・人の一冊では「送る」を出さない）
-    const isMine = isAuthenticated && !!viewerId && viewerId === userId;
+    const owner = now?.photos.find((x) => x.displayName || x.uploaderDisplayName);
     return (
-        <Book trip={trip} near={neighbors(trip, shelf)} isJa={isJa} userId={userId} ownerName={ownerName} profileHref={profileHref} showToast={showToast} canShare={isMine}
+        <Book trip={trip} near={isMine ? neighbors(trip, shelf) : { previous: null, next: null }} isJa={isJa} userId={userId}
+              ownerName={owner?.displayName || owner?.uploaderDisplayName || ""} profileHref={profileHref} showToast={showToast} canShare={isMine}
               top={<>
                   <BackRow href={profileHref} label={backLabel} />
-                  {failed && <OfflineBand className="mb-3 lg:mb-6" what={isJa ? "最新の写真を" : "the latest photos"} locale={lang} busy={!resolved} onRetry={retry} testId="trip-book-band" />}
+                  {now?.stale && <OfflineBand className="mb-3 lg:mb-6" what={isJa ? "最新の写真を" : "the latest photos"} locale={lang} busy={busy} onRetry={retry} testId="trip-book-band" />}
               </>} />
+    );
+}
+
+/** 人が開けないとき。理由を分けずに出す（印が違う、写真が無い、ブロックのどれかを教えない） */
+function Closed({ isJa, signedIn, ownHref }: { isJa: boolean; signedIn: boolean; ownHref: string }) {
+    const ask = isJa ? "送った人に、送り直してもらってください。" : "Ask the person who sent it to send it again.";
+    const login = isJa ? "自分の一冊は、ログインすると見られます。" : "Log in to see your own trip book.";
+    return (
+        <EmptyState
+            icon={BookOpenIcon}
+            headingLevel={2}
+            title={isJa ? "この一冊は見られません" : "You can't open this trip book"}
+            message={signedIn ? ask : `${ask}\n${login}`}
+            action={signedIn ? { label: isJa ? "ホームに戻る" : "Back to home", href: ROUTES.HOME }
+                : { label: isJa ? "ログインする" : "Log in", href: loginWithNext(ownHref) }}
+            testId="trip-book-missing"
+        />
     );
 }
 
@@ -175,15 +209,36 @@ function Book({ trip, near, isJa, userId, ownerName, profileHref, showToast, can
     const word = bookWord(trip, isJa ? "ja" : "en");
     const days = daysOf(trip);
 
+    const [sending, setSending] = useState(false);
+    // 一度もらった印は使い回す（2回目からは待たせない）
+    const link = useRef<{ photoId: string; url: string } | null>(null);
     const share = async () => {
-        const url = typeof window !== "undefined" ? window.location.href.split("#")[0] : "";
-        const text = `${shareText(trip, isJa, display)}${ownerName ? (isJa ? `\n撮影: ${ownerName}` : `\nPhotos by ${ownerName}`) : ""}`;
-        const r = await shareUrl(url, title, text, "trip");
-        if (r === "copied") showToast(isJa ? "リンクをコピーしました" : "Link copied", "success");
-        else if (r === "failed") toastFailed(showToast, { ja: "共有できませんでした", en: "Couldn't share" }, isJa ? "ja" : "en");
+        if (sending) return;
+        setSending(true);
+        const lang = isJa ? "ja" : "en";
+        try {
+            const first = trip.photos[0].id;
+            if (link.current?.photoId !== first) {
+                const res = await userFetch("/user/trip-link", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoId: first }),
+                });
+                const seal = res.ok ? (await res.json() as { seal?: unknown }).seal : null;
+                if (typeof seal !== "string" || !seal) throw new Error("no seal");
+                link.current = { photoId: first, url: new URL(tripBookPath(userId, trip, seal), window.location.origin).href };
+            }
+            const text = `${shareText(trip, isJa, display)}${ownerName ? (isJa ? `\n撮影: ${ownerName}` : `\nPhotos by ${ownerName}`) : ""}`;
+            const r = await shareUrl(link.current.url, title, text, "trip");
+            if (r === "copied") showToast(isJa ? "リンクをコピーしました" : "Link copied", "success");
+            else if (r === "failed") toastFailed(showToast, { ja: "共有できませんでした", en: "Couldn't share" }, lang);
+        } catch {
+            // 印の無いリンクは人が開けないので、送らずに止める
+            toastFailed(showToast, { ja: "リンクを作れませんでした", en: "Couldn't make the link" }, lang);
+        } finally {
+            setSending(false);
+        }
     };
     const shareButton = (testId: string) => (
-        <button type="button" onClick={() => void share()} data-testid={testId}
+        <button type="button" onClick={() => void share()} aria-disabled={sending || undefined} data-testid={testId}
                 className={`${BTN_FILL} w-full inline-flex items-center justify-center gap-2 bg-primary text-ink hover:brightness-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
                 style={{ touchAction: "manipulation" }}>
             <ArrowUpOnSquareIcon aria-hidden="true" style={{ width: "20px", height: "20px" }} />

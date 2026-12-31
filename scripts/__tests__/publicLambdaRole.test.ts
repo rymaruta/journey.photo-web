@@ -152,6 +152,30 @@ describe("spot-wants: 未認証の口は専用ロールで動く", () => {
     });
 });
 
+// 旅の一冊のリンク（`serverless.mapkit.yml`・2027-01-01）。1つの関数がログインなしの口も受けるので、全部の口を読むだけの役で動かす
+describe("mapkit: 旅の一冊のリンクの口は、読むだけの専用の役で動く", () => {
+    const yml = readFileSync(join(ROOT, "api-user/serverless.mapkit.yml"), "utf8");
+    const blocks = functionBlocks(yml);
+
+    it("関数は2つで、どちらも自分だけの役を持つ", () => {
+        expect([...blocks].map(([n, b]) => [n, /^\s{4}role: (\w+)\s*$/m.exec(b)?.[1]]))
+            .toEqual([["mapkitToken", "MapkitTokenRole"], ["tripLink", "TripLinkRole"]]);
+    });
+
+    it("ログインなしの口は確かめる GET だけ。印を作る口はログインが要る", () => {
+        const events = blocks.get("tripLink")!.split("- httpApi:").slice(1)
+            .map((e) => [/method: (\w+)/.exec(e)![1], /path: (\S+)/.exec(e)![1], e.includes("authorizer:")]);
+        expect(events).toEqual([["POST", "/user/trip-link", true], ["GET", "/user/trip-link", true], ["GET", "/trip-link", false]]);
+    });
+
+    it("TripLinkRole はログ、表の1行ずつの読み（GetItem）、鍵の読み取りだけ", () => {
+        const role = yml.split(/\n {4}TripLinkRole:\n/)[1].replace(/^\s*#.*$/gm, "");
+        const actions = [...role.matchAll(/^\s*-\s+([a-z0-9-]+:[A-Za-z]+)\s*$/gm)].map((m) => m[1]);
+        expect(actions.sort()).toEqual(["dynamodb:GetItem", "logs:CreateLogStream", "logs:PutLogEvents", "ssm:GetParameters"]);
+        expect(role).not.toMatch(/s3:|cloudfront:|\/index\//);
+    });
+});
+
 describe("PublicReadRole の中身に書き込みが混ざっていない", () => {
     // 「ついでに」広げると分けた意味が無くなるので、許す動詞を並べて固定する。
     const ALLOWED = new Set([
