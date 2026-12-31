@@ -1085,9 +1085,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // タイムゾーンで変わりえた。**日時を読めない写真は入れない**（つなぐ順が決まらない
     // 写真を、いちばん古い場所として数えると1脚ぶん距離が増える）。
     //
-    // **人のページにも出す**（2026-10-21・iOS の `ProfileTravelRecord`・owner「他人のプロフィールでも
-    // 旅の記録を」）。人のページは**その人の公開写真だけ**から作り（`profileTripPhotos`）、
-    // **ブロックの関係なら何も作らない**。本人は今までどおり自分の写真すべて。
+    // 本人は自分の写真すべて。人のページは数だけで、**その人の公開写真だけ**から作り（`profileTripPhotos`）、
+    // **ブロックの関係なら何も作らない**。
     const tripPhotos = useMemo(
         () => profileTripPhotos(publishedPhotos, !isOwner && blocked),
         [publishedPhotos, isOwner, blocked],
@@ -1679,7 +1678,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             </Link>
                         </div>
                     )}
-                    {/* 人のページのメダルの入口は、切り替えの札の右端へ移した（束 1 U9） */}
+                    {/* 人のページのメダルの入口は、写真の格子の上の右端（束 1 U9） */}
                     </div>{/* /PC の右列 */}
 
                     </div>
