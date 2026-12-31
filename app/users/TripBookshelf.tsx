@@ -17,7 +17,7 @@ import css from "./TripBookshelf.module.css";
  */
 function Book({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: boolean }) {
     const { year, month } = tripYearMonth(trip);
-    const name = spineName(trip);
+    const name = spineName(trip, isJa);
     const title = spineTitle(name);
     const cover = coverOf(trip);
     const width = spineWidth(trip.photos.length);

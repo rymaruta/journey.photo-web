@@ -145,7 +145,7 @@ export function NameBadge({ badges, displayBadge, ownerName, locale, manageHref 
     const src = displayBadge && chosen ? badgeImage(displayBadge, chosen.tier, true) : null;
     if (!displayBadge || !chosen || !src) {
         // 自分の頁で何も飾っていなければ、点線の丸（iOS と同じ）。押すとメダルを選ぶ頁へ。人の頁には何も出さない
-        return manageHref ? (
+        return manageHref && !(displayBadge && chosen) ? (
             <Link href={manageHref} prefetch={false} data-testid="name-badge-empty"
                   aria-label={locale === "en" ? "Choose a medal to show by your name" : "名前の横に飾るメダルを選ぶ"}
                   className={`shrink-0 inline-flex h-5 w-5 items-center justify-center rounded-full border border-dashed border-text-3 text-text-3 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${HIT_44}`}

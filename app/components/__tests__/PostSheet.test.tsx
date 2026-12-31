@@ -5,11 +5,10 @@ import { render, screen, fireEvent } from "@testing-library/react";
 /**
  * 「投稿する」の2択（写真／ストーリー）。
  *
- * 開く場所はマイページの「投稿する」だけ（画面右下に浮いていた「＋」は
+ * 開く場所は下の並びの「投稿」（画面右下に浮いていた「＋」は
  * owner の判断で撤去。owner:「それがあれば、逆にさっき作ったプラスボタンで
  * 投稿かストーリーどっちか選べるというのはいらない」）。
- * **この試験はシートそのものを見る**——入口の出し分けは呼ぶ側の試験
- * （`app/users/__tests__/UserProfileClient.postButton.test.tsx`）。
+ * **この試験はシートそのものを見る**。
  */
 const nav = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: nav.push }) }));

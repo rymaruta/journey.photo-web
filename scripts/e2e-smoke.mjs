@@ -462,6 +462,9 @@ async function runChecks(browser, eng) {
         // その時も写真は並ぶ
         const gridShown = await page.locator("[data-testid=profile-grid] a[href^='/photo/']").count() > 0;
         check(`[${eng}] プロフィールに写真が並ぶ`, gridShown);
+        // 写真にいいねがある回（本番の形を再現するビルド）では、札が出ていないと失敗にする（黙って飛ばさない）
+        const liked = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "app", "data", "photos.json"), "utf8")).some((p) => p.likes > 0);
+        if (liked) check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
         if (clicked) {
             const switched = await page.waitForFunction(
                 () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-selected") === "true",
@@ -1204,6 +1207,17 @@ async function runSignedInChecks(browser, eng) {
                 });
                 await page.waitForTimeout(300);
                 audit = await page.evaluate(SIGNED_IN_AUDIT);
+                // 本棚は本人だけの札。CSS Module の棚なので、段の高さで「効いている」ことを見る
+                if (label === "マイページ（本人として）") {
+                    await page.locator("[data-profile-tab=shelf]").click({ timeout: 10000 });
+                    const slot = page.locator("[data-testid=trip-bookshelf] li, [data-testid=trip-bookshelf] [aria-hidden=true] span").first();
+                    await slot.waitFor({ state: "attached", timeout: 10000 });
+                    const shelf = await page.evaluate(() => {
+                        const el = document.querySelector("[data-testid=trip-bookshelf] li") ?? document.querySelector("[data-testid=trip-bookshelf] [aria-hidden=true] span");
+                        return { h: Math.round(el?.getBoundingClientRect().height ?? 0), over: document.documentElement.scrollWidth - innerWidth };
+                    });
+                    check(`${tag}: 本棚の札が開き、棚が描かれる`, shelf.h === 252 && shelf.over <= 1, `段=${shelf.h}px はみ出し=${shelf.over}px`);
+                }
             } catch (e) {
                 check(`${tag}: 開ける`, false, String(e.message ?? e).split("\n")[0]);
                 await page.close();

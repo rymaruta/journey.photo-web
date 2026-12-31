@@ -96,6 +96,24 @@ describe("名前の横の印", () => {
     });
 });
 
+describe("自分の頁の、メダルを選ぶ点線の丸", () => {
+    const asOwner = () => mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: ME } }) });
+    it("何も飾っていなければ出す", async () => {
+        asOwner();
+        profileResponse({ userId: ME, displayName: "旅人" });
+        render(<UserProfileClient userId={ME} />);
+        expect((await screen.findByTestId("name-badge-empty")).getAttribute("href")).toBe("/user/badges");
+    });
+    it("プロフィールを読めなかった回は出さない（飾っているかが分からない）", async () => {
+        asOwner();
+        mockUserPublicFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        render(<UserProfileClient userId={ME} />);
+        await screen.findByRole("link", { name: "プロフィールを編集" });
+        expect(await screen.findByTestId("profile-load-error")).toBeInTheDocument();
+        expect(screen.queryByTestId("name-badge-empty")).toBeNull();
+    });
+});
+
 describe("メダルの入口", () => {
     const badges = { first: { tier: 1, at: AT }, morning: { tier: 2, at: AT } };
 

@@ -256,7 +256,6 @@ export function countriesInOrder(photos: ReadonlyArray<Photo>): string[] {
  * 以前の Web は「写真をつないだ距離」「の国と地域」で、アプリと呼び方が割れていた
  */
 export const TRAVEL_WORDS = {
-    distance: { ja: "旅した距離", en: "Distance" },
     distanceCaption: { ja: "撮影地を直線で結んだ合計", en: "Straight lines between photo locations" },
     /** 数え方の続き（読み上げと、触ったときの説明） */
     distanceNotTravelled: { ja: "実際に歩いた、乗った距離ではありません", en: "Not the distance actually travelled" },

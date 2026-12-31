@@ -227,6 +227,8 @@ for (const ph of photos) {
     ph.thumbSmAvif = `${b}_thumb_sm.avif`;
     ph.thumbMdAvif = `${b}_thumb_md.avif`;
     ph.srcAvif     = `${b}_lg.avif`;
+    // いいねも付ける。無いとプロフィールの札（投稿、人気）が出ず、切り替えの検査が走らない
+    ph.likes       = n + 1;
     n++;
 }
 // **題の無い写真も混ぜる。** 題は空にできる（`api-user/src/upload.ts` は空なら

@@ -1,5 +1,6 @@
-import { metaPlace } from "./metaPlace";
-import { countryIn } from "./visitedCountries";
+import { prefectureInText, shortPref } from "./photoPrefecture";
+import { countryIn, COUNTRY_TABLE } from "./visitedCountries";
+import { prefectureByName } from "../data/prefectures";
 import { shortPlace } from "./editorialLayout";
 import type { Trip } from "./tripBook";
 
@@ -27,18 +28,15 @@ function mostCommon(names: ReadonlyArray<string | null>): string | null {
     return best;
 }
 
-/** 「香川県」→「香川」、「東京都」→「東京」（北海道はそのまま） */
-function shortPref(pref: string): string {
-    return pref === "北海道" ? pref : pref.replace(/[都府県]$/, "");
-}
-
-/** 背の題。県（短い形）→ 国（日本以外）→ 場所の名前。どれも無ければ「旅」 */
-export function spineName(trip: Pick<Trip, "photos" | "place">): string {
+/** 背の題。県（短い形）→ 国（日本以外）→ 場所の名前。どれも無ければ「旅」。英語の画面では県と国も英語で */
+export function spineName(trip: Pick<Trip, "photos" | "place">, isJa = true): string {
     const texts = [...trip.photos.map((p) => p.location ?? ""), trip.place];
-    const pref = mostCommon(trip.photos.map((p) => metaPlace(p.location ?? "").pref));
-    if (pref) return shortPref(pref);
+    const pref = mostCommon(trip.photos.map((p) => prefectureInText(p.location)));
+    if (pref) return isJa ? shortPref(pref) : prefectureByName(pref)?.nameEn ?? shortPref(pref);
     const country = mostCommon(texts.map((t) => { const c = countryIn(t); return c === "日本" ? null : c; }));
-    return country ?? (shortPlace(trip.place) || trip.place || "旅");
+    if (country && isJa) return country;
+    if (country) return COUNTRY_TABLE.find((c) => c.ja === country)!.en.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    return shortPlace(trip.place) || trip.place || (isJa ? "旅" : "Trip");
 }
 
 /** 背に入る6字まで。長ければ5字と「…」 */

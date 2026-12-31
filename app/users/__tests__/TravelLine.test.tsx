@@ -20,6 +20,14 @@ describe("旅の一行", () => {
         expect(screen.queryByRole("button")).toBeNull();
     });
 
+    it("幅に入らなければ次の行へ送る。押せる印は最後の数と離さない", () => {
+        render(<TravelLine prefCount={4} countryCount={3} distanceKm={12480} isJa={false} onOpen={() => {}} />);
+        const row = screen.getByTestId("profile-travel-line");
+        expect(row.className).toContain("flex-wrap");
+        expect(row.lastElementChild!.textContent).toBe("12,480 km");
+        expect(row.lastElementChild!.querySelector("svg")).not.toBeNull();
+    });
+
     it("10以上に「つ」を付けない。言える事が無ければ行ごと出さない", () => {
         const { rerender } = render(<TravelLine countryCount={12} distanceKm={null} isJa />);
         expect(text()).toBe("12の国と地域");

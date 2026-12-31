@@ -25,6 +25,13 @@ describe("背の字", () => {
         expect(spineName(trip("e", "2026-01-01", ["パリ, フランス"]))).toBe("フランス");
         expect(spineName(trip("f", "2026-01-01", ["どこかの入り江"]))).toBe("どこかの入り江");
         expect(spineName(trip("g", "2026-01-01", [undefined]))).toBe("旅");
+        // 県だけの撮影地と、短い名でも県になる
+        expect(spineName(trip("h", "2026-01-01", ["東京タワー, 東京, 日本"]))).toBe("東京");
+    });
+
+    it("英語の画面では県も国も英語で、何も無ければ Trip", () => {
+        const en = (l: string | undefined) => spineName(trip("a", "2026-01-01", [l]), false);
+        expect([en("香川県 観音寺市"), en("Paris, France"), en("ニュージーランド"), en(undefined)]).toEqual(["Kagawa", "France", "New Zealand", "Trip"]);
     });
 
     it("6字まで。長ければ5字と「…」", () => {

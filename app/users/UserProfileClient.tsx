@@ -9,7 +9,7 @@ import { BookmarkIcon, BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, C
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
 import { swipeDirection, stepInList } from "../../lib/utils/swipe";
 import { routeCoordinates, connectKm, countriesInOrder, firstYear } from "../../lib/utils/travelRoute";
-import { metaPlace } from "../../lib/utils/metaPlace";
+import { prefectureInText } from "../../lib/utils/photoPrefecture";
 import ProfileTabs, { type ProfileTab } from "./ProfileTabs";
 import TravelLine from "./TravelLine";
 import { isPublicPhoto, profileTripPhotos, shelfTrips } from "../../lib/utils/tripBook";
@@ -639,7 +639,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             geoCount: coordinates.length,
             countries: countriesInOrder(travelSource),
             firstYear: firstYear(travelSource),
-            prefCount: new Set(travelSource.map((p) => metaPlace(p.location ?? "").pref).filter(Boolean)).size,
+            prefCount: new Set(travelSource.map((p) => prefectureInText(p.location)).filter(Boolean)).size,
         };
     }, [travelSource]);
 
@@ -913,7 +913,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                         displayBadge={userProfile?.displayBadge}
                                         ownerName={shownName}
                                         locale={lang}
-                                        manageHref={isOwner ? ROUTES.BADGES : undefined}
+                                        manageHref={isOwner && userProfile ? ROUTES.BADGES : undefined}
                                     />
                                 </h1>
                                 <button ref={qrBtnRef} type="button" onClick={() => setQrOpen(true)} aria-haspopup="dialog"

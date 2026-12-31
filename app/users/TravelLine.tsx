@@ -17,9 +17,8 @@ export default function TravelLine({ prefCount = 0, countryCount, distanceKm, is
         distanceKm !== null && `${Math.round(distanceKm).toLocaleString("ja-JP")} km`,
     ].filter((x): x is string => !!x);
     if (facts.length === 0) return null;
-    const row = "flex min-h-[44px] w-full items-center gap-x-2 text-left text-base font-semibold text-white tabular-nums min-[360px]:gap-x-3.5";
-    const items = facts.map((fact) => <span key={fact} className="whitespace-nowrap">{fact}</span>);
-    if (!onOpen) return <p className={`m-0 ${row}`} data-testid="profile-travel-line">{items}</p>;
+    const row = "flex min-h-[44px] w-full flex-wrap items-center gap-x-2 text-left text-base font-semibold text-white tabular-nums min-[360px]:gap-x-3.5";
+    if (!onOpen) return <p className={`m-0 ${row}`} data-testid="profile-travel-line">{facts.map((fact) => <span key={fact} className="whitespace-nowrap">{fact}</span>)}</p>;
     return (
         <button
             type="button" onClick={onOpen} data-testid="profile-travel-line"
@@ -27,8 +26,13 @@ export default function TravelLine({ prefCount = 0, countryCount, distanceKm, is
             className={`${row} rounded-sm transition-colors hover:text-white/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent`}
             style={{ touchAction: "manipulation" }}
         >
-            {items}
-            <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
+            {/* 入らない幅（英語や大きい字）では次の行へ送る。印は最後の数と離さない */}
+            {facts.map((fact, i) => (
+                <span key={fact} className="inline-flex items-center gap-2 whitespace-nowrap">
+                    {fact}
+                    {i === facts.length - 1 && <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />}
+                </span>
+            ))}
         </button>
     );
 }

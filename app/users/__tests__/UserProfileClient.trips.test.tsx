@@ -123,7 +123,7 @@ describe("自分の頁の本棚", () => {
         await screen.findByRole("tab", { name: "本棚" });
         const el = await line();
         expect(el.tagName).toBe("BUTTON");
-        expect(el.getAttribute("aria-label")).toMatch(/^旅の記録、3つの国と地域、12,\d{3} km。本棚を開く$/);
+        expect(el.getAttribute("aria-label")).toMatch(/^旅の記録、1県、3つの国と地域、12,\d{3} km。本棚を開く$/);
         expect(el.className).toContain("min-h-[44px]");
         fireEvent.click(el);
         const tab = screen.getByRole("tab", { name: "本棚" });
