@@ -81,6 +81,7 @@ export const ADMIN_LIST_FIELDS = [
     "width", "height", "title", "description", "category", "tags", "location", "date", "exif", "song",
     "published", "hiddenByAdmin", "audience", "featured", "featuredAt", "likes", "groupId", "userId", "uploadedBy", "displayName",
     "createdAt", "updatedAt", "coords", "geoApprox", "spotId", "spotAuto", "inspiredBy", "keptFrom", "fromStory", "focalPoint",
+    "profileAt", "postOrder",
 ] as const;
 
 /**

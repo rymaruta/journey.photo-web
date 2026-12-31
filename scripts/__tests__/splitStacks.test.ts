@@ -72,7 +72,8 @@ const MOVED: Record<string, string[]> = {
     "serverless.groups.yml": ["src/groups.handler"],
     // 移したのではなく新しい口（コメントにいいね・2026-12-12、自分の写真にいいねした人・2026-12-19）。同じ段で配り、provider をそろえる決まりに乗せる
     // 写真の「一緒に行った人」（`src/companions.handler`・2026-12-21）も新しい口
-    "serverless.comments.yml": ["src/commentLikes.likeComment", "src/commentLikes.unlikeComment", "src/likers.getPhotoLikers", "src/companions.handler"],
+    // 自分の写真の並び順（`src/photoOrder.handler`・2026-12-30）も新しい口
+    "serverless.comments.yml": ["src/commentLikes.likeComment", "src/commentLikes.unlikeComment", "src/likers.getPhotoLikers", "src/companions.handler", "src/photoOrder.handler"],
 };
 
 /**
