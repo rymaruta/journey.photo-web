@@ -4,7 +4,7 @@ import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { HeartIcon, Square2StackIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
-import { ROUTES } from "@/lib/routes";
+import { photoHref } from "@/lib/utils/photoKind";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { relativeTime } from "@/lib/utils/relativeTime";
@@ -99,7 +99,7 @@ export function HomeTile({ photo, locale, large = false, priority = false, lcp =
 
     return (
         <Link
-            href={ROUTES.PHOTO(photo.id)}
+            href={photoHref(photo)}
             prefetch={false}
             // **読み上げの名前は中身から組む（`aria-label` を付けない）**（2026-09-30）。
             // 画像の説明（題・撮影地）→ 撮影地 → 撮った人 → 複数枚 → いいねの数、の順に読む。

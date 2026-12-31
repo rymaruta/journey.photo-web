@@ -188,6 +188,12 @@ export const ROUTES = {
         BUILT_PHOTO_IDS.has(id)
             ? `/photo/${id}`
             : `/?photo=${encodeURIComponent(id)}`,
+    /**
+     * 日常の写真の頁（`app/daily`）。静的には作らず、開いたときに読む。**検索結果に出さない**。
+     * 行き先は `lib/utils/photoKind.ts` の `photoHref` が選ぶ。共有のリンクは今までどおり `/photo/<id>`
+     * （アプリが開き、Web では 404 の頁 → トップ → ここへ移る）
+     */
+    DAILY: (id: string) => `/daily?id=${encodeURIComponent(id)}`,
     USER_PROFILE: (id: string) =>
         BUILT_USER_IDS.has(id)
             ? `/users/${encodeURIComponent(id)}`
