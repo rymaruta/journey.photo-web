@@ -26,7 +26,6 @@ export const GUEST_PROMPT_COPY: Record<LoginPromptTrigger, { ja: string; en: str
     follow: { ja: "フォローするにはログインしてください", en: "Log in to follow" },
     comment: { ja: "コメントするにはログインしてください", en: "Log in to comment" },
 };
-export const GUEST_PROMPT_ACTION = { ja: "ログイン", en: "Log in" } as const;
 /** 切れ目なく読めるように、既定の3秒より長く出す（リンクを押す間） */
 export const GUEST_PROMPT_MS = 6000;
 

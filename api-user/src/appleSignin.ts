@@ -31,6 +31,7 @@ import {
     cleanDisplayName, federatedDeps, issueTicket, linkOrCreate, saveRefreshToken, useNonce as claimNonce, LinkBusyError, UnlinkedProviderError, unlinkedMessage,
     type Revoker,
 } from "./federatedAccount";
+import { errName } from "./writeResult";
 
 export const UNAVAILABLE_MESSAGE = "今は Apple でサインインできません";
 export const INVALID_TOKEN_MESSAGE = "サインインできませんでした。もう一度お試しください";
@@ -59,7 +60,6 @@ function acceptedClientIds(cfg: AppleKeyConfig): string[] {
 
 const ok = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
 
-const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 
 /**
  * `GET /auth/apple/status`（ログイン不要）。アプリはこれが `available: true` のときだけボタンを出す。

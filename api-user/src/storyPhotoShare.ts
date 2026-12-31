@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { deletedAmong, withUnreadAsDeleted } from "./notify";
 import { isRestrictedRow } from "./sanitize";
 
@@ -80,8 +79,7 @@ function ownerOf(photo: PhotoRow): string | undefined {
 }
 
 async function readPhoto(photoId: string): Promise<PhotoRow | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
-    return res.Item as PhotoRow | undefined;
+    return getRow<PhotoRow>(photoId);
 }
 
 export type SharedPhoto = { photoId: string; ownerId: string; thumb: string; location?: string };

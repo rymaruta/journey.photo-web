@@ -302,6 +302,27 @@ function releaseCanvas(canvas: HTMLCanvasElement): void {
     canvas.width = 0;
     canvas.height = 0;
 }
+
+/** `width`×`height` に縮めて描き、`draw` に渡す。描けなければ null。画素は必ず手放す */
+async function withScaledCanvas<T>(
+    img: HTMLImageElement,
+    width: number,
+    height: number,
+    draw: (canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) => T | Promise<T>,
+): Promise<T | null> {
+    const canvas = document.createElement("canvas");
+    try {
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+        ctx.drawImage(img, 0, 0, width, height);
+        return await draw(canvas, ctx);
+    } finally {
+        releaseCanvas(canvas);
+    }
+}
+
 async function encodeCanvas(
     canvas: HTMLCanvasElement,
     img: HTMLImageElement,
@@ -343,32 +364,16 @@ export async function compressImage(file: File, maxPx = 1920, quality = 0.85): P
 }
 
 /**
- * **読み込みは呼び出し側で1回だけ行う。**
- *
- * `toUploadSafeFile` は圧縮とバイト除去の両方で寸法が要るが、それぞれで
- * 読み直すと `IMAGE_LOAD_TIMEOUT_MS`（15秒）が**2回分**効く——読み込みが
- * 鳴らない端末（コメントが挙げている iOS Safari の OOM）で、
- * **利用者は30秒スピナーを見てから断られる**。実測でも 15,004ms → 30,004ms
- * になっていた。この保険が効く場面は「資源が足りない端末」なので、
- * デコードを2回要求するのは筋が悪い。
+ * **読み込みは呼び出し側で1回だけ行う。** `toUploadSafeFile` は圧縮とバイト除去の両方で寸法が要るが、
+ * それぞれで読み直すと打ち切り（15秒）が2回分効き、資源の足りない端末で30秒待たせてから断ることになる
  */
 async function compressLoadedImage(img: HTMLImageElement, file: File, maxPx: number, quality: number): Promise<File> {
-    const once = async (px: number): Promise<File | null> => {
+    const once = (px: number): Promise<File | null> => {
         const { width, height } = scaleDimensions(img.width, img.height, px);
-        const canvas = document.createElement("canvas");
-        try {
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            if (!ctx) return null;
-            ctx.drawImage(img, 0, 0, width, height);
+        return withScaledCanvas(img, width, height, async (canvas) => {
             const encoded = await encodeCanvas(canvas, img, file.type, quality);
-            if (!encoded) return null;
-            const baseName = file.name.replace(/\.[^.]+$/, "");
-            return new File([encoded.blob], `${baseName}.${encoded.ext}`, { type: encoded.type });
-        } finally {
-            releaseCanvas(canvas);
-        }
+            return encoded && new File([encoded.blob], `${file.name.replace(/\.[^.]+$/, "")}.${encoded.ext}`, { type: encoded.type });
+        });
     };
     // **canvas が取れなければ、小さくしてもう一度。** iOS は canvas の合計メモリに
     // 上限があり、当たると getContext / toBlob が null を返す。そのまま諦めると
@@ -488,20 +493,10 @@ export async function createThumbnail(file: File, maxPx = 512, quality = 0.75): 
     try {
         const img = await loadImageFromFile(file);
         const { width, height } = scaleDimensions(img.width, img.height, maxPx);
-        const canvas = document.createElement("canvas");
-        try {
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            if (!ctx) return null;
-            ctx.drawImage(img, 0, 0, width, height);
-
+        return await withScaledCanvas(img, width, height, async (canvas) => {
             const encoded = await encodeCanvas(canvas, img, file.type, quality);
-            if (!encoded) return null;
-            return new File([encoded.blob], thumbFileName(file.name, encoded.ext), { type: encoded.type });
-        } finally {
-            releaseCanvas(canvas);
-        }
+            return encoded && new File([encoded.blob], thumbFileName(file.name, encoded.ext), { type: encoded.type });
+        });
     } catch {
         return null;
     }
@@ -517,13 +512,7 @@ export async function createBlurPlaceholder(file: File, maxPx = 20): Promise<str
     try {
         const img = await loadImageFromFile(file);
         const { width, height } = scaleDimensions(img.width, img.height, maxPx);
-        const canvas = document.createElement("canvas");
-        try {
-            canvas.width = Math.max(1, width);
-            canvas.height = Math.max(1, height);
-            const ctx = canvas.getContext("2d");
-            if (!ctx) return null;
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return await withScaledCanvas(img, Math.max(1, width), Math.max(1, height), (canvas) => {
             // toDataURL は未対応形式だと image/png を返すため、要求形式と一致した時だけ採用
             for (const type of ["image/webp", "image/jpeg"]) {
                 const url = canvas.toDataURL(type, 0.4);
@@ -531,9 +520,7 @@ export async function createBlurPlaceholder(file: File, maxPx = 20): Promise<str
             }
             const png = canvas.toDataURL("image/png");
             return png.length <= 4000 ? png : null;
-        } finally {
-            releaseCanvas(canvas);
-        }
+        });
     } catch {
         return null;
     }
@@ -558,24 +545,11 @@ export function averagePixelsToHex(data: Uint8ClampedArray): string | null {
 /** 画像ファイルから代表色を抽出する。失敗したら null（アップロードは止めない） */
 export async function extractDominantColor(file: File): Promise<string | null> {
     try {
-        // 自前で new Image() を待たない。onload も onerror も鳴らないまま
-        // 終わる端末があり（巨大な画像でメモリが足りない iOS Safari など）、
-        // そうなるとアップロードが85%のまま永久に止まる——S3 には既に
-        // 本体が上がっているので、レコードの無い孤児だけが残る。
-        // 打ち切り付きの loadImageFromFile を使う（objectURL も必ず解放される）。
+        // 自前で new Image() を待たない（onload も onerror も鳴らない端末で永久に止まる）。打ち切り付きの方を使う
         const img = await loadImageFromFile(file);
         const size = 16; // 16x16 に縮小して平均を取れば十分
-        const canvas = document.createElement("canvas");
-        try {
-            canvas.width = size;
-            canvas.height = size;
-            const ctx = canvas.getContext("2d");
-            if (!ctx) return null;
-            ctx.drawImage(img, 0, 0, size, size);
-            return averagePixelsToHex(ctx.getImageData(0, 0, size, size).data);
-        } finally {
-            releaseCanvas(canvas);
-        }
+        return await withScaledCanvas(img, size, size,
+            (_canvas, ctx) => averagePixelsToHex(ctx.getImageData(0, 0, size, size).data));
     } catch {
         return null;
     }

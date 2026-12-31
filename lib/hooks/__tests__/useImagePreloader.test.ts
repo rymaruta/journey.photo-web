@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { preloadImage, preloadImages, useImagePreloader } from "../useImagePreloader";
+import { preloadImage, useImagePreloader } from "../useImagePreloader";
 
 type MockImg = {
     src: string;
@@ -44,42 +44,6 @@ describe("preloadImage", () => {
     it("src が img.src にセットされる", () => {
         preloadImage("https://example.com/x.jpg");
         expect(lastImg.src).toBe("https://example.com/x.jpg");
-    });
-});
-
-describe("preloadImages", () => {
-    it("全画像が成功した場合 Promise が resolve する", async () => {
-        const images: MockImg[] = [];
-        vi.stubGlobal("Image", function () {
-            const img: MockImg = { src: "", onload: null, onerror: null };
-            images.push(img);
-            return img;
-        });
-
-        const p = preloadImages(["a.jpg", "b.jpg", "c.jpg"]);
-        // 全て成功させる
-        for (const img of images) img.onload?.();
-        const results = await p;
-        expect(results).toHaveLength(3);
-    });
-
-    it("一部の画像が失敗しても他は継続する", async () => {
-        const images: MockImg[] = [];
-        vi.stubGlobal("Image", function () {
-            const img: MockImg = { src: "", onload: null, onerror: null };
-            images.push(img);
-            return img;
-        });
-
-        const p = preloadImages(["ok.jpg", "bad.jpg"]);
-        images[0].onload?.();  // 成功
-        images[1].onerror?.(); // 失敗
-        await expect(p).resolves.toBeDefined(); // 全体は reject しない
-    });
-
-    it("空配列を渡すと空の結果を返す", async () => {
-        const results = await preloadImages([]);
-        expect(results).toHaveLength(0);
     });
 });
 

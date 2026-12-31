@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
     parseYoutubeLink, youtubeSeconds, youtubeTimeLabel, parseTimeInput,
-    fullLengthEmbedSrc, youtubeWatchUrl, youtubeSearchUrl,
+    fullLengthEmbedSrc, youtubeSearchUrl,
 } from "../songFullLength";
 
 // マイページの曲のフル尺（YouTube）。アプリの YouTubeLinkTests と同じ例で確かめる
@@ -54,9 +54,7 @@ describe("URL", () => {
         expect(fullLengthEmbedSrc("x\"><script>", 72)).toBeNull();
         expect(fullLengthEmbedSrc("dQw4w9WgXcQ", 72, { autoplay: false })).toContain("autoplay=0");
     });
-    it("YouTube で開く・探す", () => {
-        expect(youtubeWatchUrl("dQw4w9WgXcQ", 72)).toBe("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=72s");
-        expect(youtubeWatchUrl("bad")).toBeNull();
+    it("YouTube で探す", () => {
         expect(youtubeSearchUrl("夜に駆ける", "YOASOBI")).toBe(`https://www.youtube.com/results?search_query=${encodeURIComponent("夜に駆ける YOASOBI")}`);
     });
 });

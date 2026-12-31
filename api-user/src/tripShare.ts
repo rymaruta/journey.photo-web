@@ -1,7 +1,10 @@
 import { rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, DeleteCommand, PutCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
+import { errName } from "./writeResult";
+import { omit } from "./omit";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE, parseJsonObject, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { hiddenUserIds, isBlocked } from "./blockCheck";
@@ -21,7 +24,7 @@ import {
     newInviteToken, isValidInviteToken, inviteKey, inviteExpiryFrom, inviteRejection, tripInviteState, type InviteItem,
 } from "./invite";
 import {
-    readSharedTrip, sharedTripView, shareTrip, addTripMember, removeTripMember, isTripMember, memberIdsOf,
+    readSharedTrip, rowFields, sharedTripView, shareTrip, addTripMember, removeTripMember, isTripMember, memberIdsOf,
     readJoined, markTripRead, listSharedTrips, isPlanId, tripKey, TRIP_MEMBERS_MAX, TRIPS_JOINED_MAX,
     removedIdsOf, pastInviteTokensOf, forgetLeft, TRIP_PAST_INVITES_MAX, bookInOf, setBookIn,
     type SharedTrip,
@@ -64,7 +67,16 @@ import {
 // 本人向けの答え。共有キャッシュに載せない
 const ok = (body: unknown, status = 200) => json(status, body, NO_STORE);
 const notFound = () => jsonError(404, "プランが見つかりません", "notFound");
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
+const refuseInvite = (why: Parameters<typeof inviteRejection>[0]) => {
+    const { statusCode, error } = inviteRejection(why);
+    return jsonError(statusCode, error);
+};
+
+/** 仲間が見るプランの行。無い・仲間でないなら null */
+async function readMyTrip(me: string, planId: string, consistent = false): Promise<SharedTrip | null> {
+    const row = await readSharedTrip(planId, consistent);
+    return isTripMember(row, me) ? row : null;
+}
 
 /** 仲間の名前（表示のたびに引く・名前は持たない）。退会した人は「退会したユーザー」 */
 async function membersOf(row: SharedTrip) {
@@ -102,8 +114,8 @@ function liveInvite(row: SharedTrip): { token: string; expiresAt: string } | und
 export async function canShareDirectly(me: string, other: string): Promise<boolean> {
     const parsed = parseConvId(convIdOf(me, other));
     if (!parsed) return false;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: dmConvKey(parsed.lo, parsed.hi) }, ConsistentRead: true }));
-    return res.Item?.state === "inbox" || (res.Item !== undefined && res.Item.initiator === other);
+    const row = await getRow(dmConvKey(parsed.lo, parsed.hi), { strong: true });
+    return row?.state === "inbox" || (row !== undefined && row.initiator === other);
 }
 
 /** 2人がブロックの間柄か（どちら向きでも） */
@@ -175,15 +187,15 @@ async function share(me: string, planId: string, body: Record<string, unknown>) 
 
 /** GET /trip-share/{planId} — 詳細（仲間だけ） */
 async function detail(me: string, planId: string) {
-    const row = await readSharedTrip(planId);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId);
+    if (!row) return notFound();
     return ok(await detailBody(row, me));
 }
 
 /** POST /trip-share/{planId}/invite — 招待リンク（生きているリンクがあればそれを返す） */
 async function invite(me: string, planId: string) {
-    const row = await readSharedTrip(planId, true);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId, true);
+    if (!row) return notFound();
     const live = liveInvite(row);
     if (live) return ok(live);
     const made = await issueInvite(me, planId);
@@ -209,9 +221,7 @@ async function issueInvite(me: string, planId: string): Promise<{ token: string;
             // 同時に2人が押して、もう1本が先に書いた: そちらを使う
             if (liveInvite(r)) return null;
             written = true;
-            const { id: _i, uid: _u, rev: _r, updatedAt: _t, ...rest } = r as SharedTrip & { id?: string; uid?: string };
-            void _i; void _u; void _r; void _t;
-            return { ...rest, inviteToken: token, inviteExpiresAt: expiresAt };
+            return { ...rowFields(r), inviteToken: token, inviteExpiresAt: expiresAt };
         });
     } catch (e) {
         console.error(`tripShare.invite: 書き戻せませんでした（${planId}）:`, errName(e));
@@ -219,16 +229,16 @@ async function issueInvite(me: string, planId: string): Promise<{ token: string;
     if (!written) {
         // 誰にも渡していないリンクなので、取り消しの印ではなく行ごと消す（プランを消しても残る行を作らない・指摘5）
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: item.id } })).catch(() => undefined);
-        const again = await readSharedTrip(planId, true);
-        return (again && isTripMember(again, me) ? liveInvite(again) : undefined) ?? null;
+        const again = await readMyTrip(me, planId, true);
+        return (again && liveInvite(again)) ?? null;
     }
     return { token, expiresAt };
 }
 
 /** DELETE /trip-share/{planId}/invite — 招待リンクを取り消す（持ち主だけ） */
 async function revokeInvite(me: string, planId: string) {
-    const row = await readSharedTrip(planId, true);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId, true);
+    if (!row) return notFound();
     if (row.ownerId !== me) return jsonError(403, "招待リンクを取り消せるのは作った人だけです");
     await retireInvite(planId);
     return ok({ ok: true });
@@ -244,20 +254,18 @@ async function retireInvite(planId: string): Promise<string | undefined> {
     let token: string | undefined;
     let dropped: string[] = [];
     await updateUserRow(tripKey(planId), planId, (cur) => {
-        const r = cur as (SharedTrip & { id?: string; uid?: string }) | undefined;
+        const r = cur as SharedTrip | undefined;
         token = undefined;
         dropped = [];
         if (!r || !r.inviteToken) return null;
         token = r.inviteToken;
         const past = [...pastInviteTokensOf(r).filter((t) => t !== token), ...(isValidInviteToken(token) ? [token] : [])];
         dropped = past.slice(0, Math.max(0, past.length - TRIP_PAST_INVITES_MAX));
-        const { id: _i, uid: _u, rev: _r, updatedAt: _t, inviteToken: _k, inviteExpiresAt: _e, pastInviteTokens: _p, ...rest } = r;
-        void _i; void _u; void _r; void _t; void _k; void _e; void _p;
-        return { ...rest, pastInviteTokens: past.slice(dropped.length) };
+        return { ...omit(rowFields(r), "inviteToken", "inviteExpiresAt"), pastInviteTokens: past.slice(dropped.length) };
     });
     if (token && isValidInviteToken(token)) {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) } }));
-        if (res.Item) await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: { ...res.Item, revoked: true } }));
+        const row = await getRow(inviteKey(token));
+        if (row) await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: { ...row, revoked: true } }));
     }
     for (const old of dropped) {
         await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(old) } }))
@@ -269,8 +277,8 @@ async function retireInvite(planId: string): Promise<string | undefined> {
 /** DELETE /trip-share/{planId}/members/{uid} — 抜ける（自分）・外す（持ち主が他の人を） */
 async function removeMember(me: string, planId: string, target: string | undefined) {
     if (!target || !isUserId(target)) return jsonError(400, "相手の指定が不正です");
-    const row = await readSharedTrip(planId, true);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId, true);
+    if (!row) return notFound();
     if (target !== me && row.ownerId !== me) return jsonError(403, "仲間を外せるのはプランを作った人だけです");
     if (!isTripMember(row, target)) return ok({ ok: true });
     const byOwner = target !== me;
@@ -295,8 +303,8 @@ const shapeMessage = (m: TripChatMessage, me: string) => ({
 
 /** GET /trip-share/{planId}/chat — 会話（読んだ位置も進める） */
 async function readChat(me: string, planId: string) {
-    const row = await readSharedTrip(planId);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId);
+    if (!row) return notFound();
     const [chat, hidden] = await Promise.all([readTripChat(planId), hiddenUserIds(me)]);
     const items = chat.items.filter((m) => !hidden.has(m.from)).map((m) => shapeMessage(m, me));
     if (chat.seq > 0) {
@@ -320,8 +328,8 @@ async function sendChat(me: string, planId: string, body: Record<string, unknown
     // ひどい言葉は保存しない（App Store 1.2・`contentFilter.ts`）
     const rejected = rejectBlockedText(text);
     if (rejected) return rejected;
-    const row = await readSharedTrip(planId, true);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId, true);
+    if (!row) return notFound();
     // 1日に送れる数（DM の歯止めの仕組みを使い回す・2026-11-12 指摘6）。仲間かを見てから数える（外の人に数を進めさせない）
     const clientId = isTripMessageId(body.clientId) ? body.clientId : undefined;
     if (!await reserveTripChatDaily(me)) {
@@ -360,8 +368,8 @@ async function sendChat(me: string, planId: string, body: Record<string, unknown
 async function reportChat(me: string, planId: string, body: Record<string, unknown>) {
     if (!isTripMessageId(body.messageId)) return jsonError(400, "不正なリクエスト");
     if (!isReportReason(body.reason)) return jsonError(400, "理由を選んでください");
-    const row = await readSharedTrip(planId);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId);
+    if (!row) return notFound();
     const [chat, hidden] = await Promise.all([readTripChat(planId), hiddenUserIds(me)]);
     const target = chat.items.find((m) => m.id === body.messageId);
     if (!target) return jsonError(404, "メッセージが見つかりません", "messageNotFound");
@@ -375,8 +383,8 @@ async function reportChat(me: string, planId: string, body: Record<string, unkno
     // **押し直しでも、前の写しの通は残す**（DM の `reportConversation` と同じ・2026-11-14 確かめ役の指摘1: 上書きで前の写しが消えていた）。
     // 前の写しと今の直近を id で合わせ、時刻の順に。多すぎれば古い方から落とすが、通報した通は残す
     const key = tripChatReportKey(planId, target.id, me);
-    const prev = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: key }, ConsistentRead: true }));
-    const kept = Array.isArray(prev.Item?.messages) ? (prev.Item!.messages as Array<Partial<Copy>>)
+    const prev = await getRow(key, { strong: true });
+    const kept = Array.isArray(prev?.messages) ? (prev!.messages as Array<Partial<Copy>>)
         .filter((m): m is Copy => typeof m?.id === "string" && typeof m?.from === "string" && typeof m?.t === "string") : [];
     const byId = new Map<string, Copy>(kept.map((m) => [m.id, m]));
     for (const m of fresh) byId.set(m.id, m);
@@ -489,8 +497,8 @@ async function bookBody(row: SharedTrip, me: string) {
 
 /** GET /trip-share/{planId}/book — みんなの一冊（仲間だけ） */
 async function readBook(me: string, planId: string) {
-    const row = await readSharedTrip(planId);
-    if (!row || !isTripMember(row, me)) return notFound();
+    const row = await readMyTrip(me, planId);
+    if (!row) return notFound();
     return ok(await bookBody(row, me));
 }
 
@@ -498,8 +506,8 @@ async function readBook(me: string, planId: string) {
 async function putBook(me: string, planId: string, body: Record<string, unknown>) {
     if (typeof body.in !== "boolean") return jsonError(400, "不正なリクエスト");
     if (await setBookIn(planId, me, body.in) === "notfound") return notFound();
-    const row = await readSharedTrip(planId, true);
-    return row && isTripMember(row, me) ? ok(await bookBody(row, me)) : notFound();
+    const row = await readMyTrip(me, planId, true);
+    return row ? ok(await bookBody(row, me)) : notFound();
 }
 
 /**
@@ -551,41 +559,22 @@ async function inbox(me: string) {
 
 /** POST /trip-invites/{token}/join — 招待リンクで参加する（ログインが要る・何度押しても同じ） */
 async function join(me: string, token: string | undefined) {
-    if (!isValidInviteToken(token)) {
-        const r = inviteRejection("notfound");
-        return jsonError(r.statusCode, r.error);
-    }
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) }, ConsistentRead: true }));
-    const inv = (res.Item as InviteItem | undefined) ?? null;
+    if (!isValidInviteToken(token)) return refuseInvite("notfound");
+    const inv = await getRow<InviteItem>(inviteKey(token), { strong: true });
     const state = tripInviteState(inv, Date.now());
-    if (state !== "ok") {
-        const r = inviteRejection(state);
-        return jsonError(r.statusCode, r.error);
-    }
+    if (state !== "ok") return refuseInvite(state);
     const planId = inv!.planId!;
     const row = await readSharedTrip(planId, true);
     // 本体に書き戻した招待と違う（取り消して出し直した）なら、古いリンクとして断る
-    if (!row || row.inviteToken !== token) {
-        const r = inviteRejection("notfound");
-        return jsonError(r.statusCode, r.error);
-    }
+    if (!row || row.inviteToken !== token) return refuseInvite("notfound");
     if (isTripMember(row, me)) return ok({ planId, joined: true, already: true });
     // **持ち主が外した人は、リンクでは戻さない**（2026-11-12 指摘1・理由は言わない）
-    if (removedIdsOf(row).includes(me)) {
-        const r = inviteRejection("notfound");
-        return jsonError(r.statusCode, r.error);
-    }
+    if (removedIdsOf(row).includes(me)) return refuseInvite("notfound");
     // ブロックの間柄の人が仲間に居れば参加させない（理由は言わない）
     const hidden = await hiddenUserIds(me);
-    if (memberIdsOf(row).some((m) => hidden.has(m))) {
-        const r = inviteRejection("notfound");
-        return jsonError(r.statusCode, r.error);
-    }
+    if (memberIdsOf(row).some((m) => hidden.has(m))) return refuseInvite("notfound");
     const r = await addTripMember(planId, me);
-    if (r === "removed") {
-        const rj = inviteRejection("notfound");
-        return jsonError(rj.statusCode, rj.error);
-    }
+    if (r === "removed") return refuseInvite("notfound");
     if (r === "full") return jsonError(403, `このプランは${TRIP_MEMBERS_MAX}人までです`);
     if (r === "joinedFull") return jsonError(403, `入れる旅行プランは${TRIPS_JOINED_MAX}個までです。使わないものから抜けてください`);
     if (r === "notfound") return notFound();
@@ -645,23 +634,13 @@ export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) 
  */
 export const getTripInvite: APIGatewayProxyHandlerV2 = async (event) => {
     const token = event.pathParameters?.token;
-    if (!isValidInviteToken(token)) {
-        const r = inviteRejection("notfound");
-        return jsonError(r.statusCode, r.error);
-    }
+    if (!isValidInviteToken(token)) return refuseInvite("notfound");
     try {
-        const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: inviteKey(token) } }));
-        const inv = (res.Item as InviteItem | undefined) ?? null;
+        const inv = await getRow<InviteItem>(inviteKey(token));
         const state = tripInviteState(inv, Date.now());
-        if (state !== "ok") {
-            const r = inviteRejection(state);
-            return jsonError(r.statusCode, r.error);
-        }
+        if (state !== "ok") return refuseInvite(state);
         const row = await readSharedTrip(inv!.planId!);
-        if (!row || row.inviteToken !== token) {
-            const r = inviteRejection("notfound");
-            return jsonError(r.statusCode, r.error);
-        }
+        if (!row || row.inviteToken !== token) return refuseInvite("notfound");
         // **キャッシュさせない**（取り消しが効かなくなる）
         return json(200, {
             trip: {
@@ -693,7 +672,7 @@ export async function purgeTripSharesFor(uid: string): Promise<void> {
             const res = list.includes(planId) ? await removeTripMember(planId, uid, { purge: true }) : "ok";
             if (res === "ok") {
                 await updateUserRow(tripKey(planId), planId, (cur) => {
-                    const r = cur as (SharedTrip & { id?: string; uid?: string }) | undefined;
+                    const r = cur as SharedTrip | undefined;
                     if (!r || !Array.isArray(r.days)) return null;
                     const removed = removedIdsOf(r);
                     let touched = removed.includes(uid);
@@ -702,16 +681,12 @@ export async function purgeTripSharesFor(uid: string): Promise<void> {
                         items: (Array.isArray(d.items) ? d.items : []).map((it) => {
                             if (it.by !== uid) return it;
                             touched = true;
-                            const { by: _b, ...bare } = it;
-                            void _b;
-                            return bare;
+                            return omit(it, "by");
                         }),
                     }));
                     if (!touched) return null;
-                    const { id: _i, uid: _u, rev: _r, updatedAt: _t, removedIds: _x, ...rest } = r;
-                    void _i; void _u; void _r; void _t; void _x;
                     const keep = removed.filter((x) => x !== uid);
-                    return { ...rest, days, ...(keep.length > 0 ? { removedIds: keep } : {}) };
+                    return { ...omit(rowFields(r), "removedIds"), days, ...(keep.length > 0 ? { removedIds: keep } : {}) };
                 });
             }
             if (!list.includes(planId)) await forgetLeft(uid, planId);

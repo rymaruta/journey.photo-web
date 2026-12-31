@@ -16,60 +16,18 @@
  * Pro の節に置いた。設定の画面（`page.tsx`）への変更は1行にとどめる（別の枝が同じ画面を触るため）。
  */
 
-import React, { useEffect, useRef, useState } from "react";
-import { userFetch, sessionErrorMessage } from "../../../lib/utils/api";
-import { usableObject } from "../../../lib/utils/apiRows";
+import React from "react";
 import { ROUTES } from "../../../lib/routes";
 import { SettingsNote, SettingsRowLink, SettingsToggleRow } from "./SettingsParts";
+import { useProfileToggle } from "./useProfileToggle";
+
+/** Pro でない人には出さない。知らせの既定は「受け取る」 */
+const readLightAlert = (p: Record<string, unknown>) => (p.pro === true ? p.lightAlert !== false : null);
 
 export default function LightAlertSettings({ locale }: { locale: "ja" | "en" }) {
     const en = locale === "en";
-    /** false = まだ・Pro でない・読めなかった → 何も描かない */
-    const [pro, setPro] = useState(false);
-    const [wants, setWants] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-    const busy = useRef(false);
-
-    useEffect(() => {
-        let live = true;
-        void (async () => {
-            try {
-                const res = await userFetch("/user/profile");
-                if (!res.ok || !live) return;
-                const p = usableObject<Record<string, unknown>>(await res.json().catch(() => null), "GET /user/profile");
-                if (!p || !live) return;
-                setPro(p.pro === true);
-                // 本人の応答には常に真偽で載る。無ければ既定（受け取る）
-                setWants(p.lightAlert !== false);
-            } catch { /* 読めなければ節を出さない */ }
-        })();
-        return () => { live = false; };
-    }, []);
-
-    if (!pro) return null;
-
-    const toggle = async () => {
-        if (busy.current) return;
-        busy.current = true;
-        const before = wants;
-        const next = !before;
-        setWants(next);
-        setSaving(true);
-        setError(null);
-        try {
-            const res = await userFetch("/user/profile", { method: "PUT", body: JSON.stringify({ lightAlert: next }) });
-            if (!res.ok) throw new Error(String(res.status));
-        } catch (e) {
-            // 送れなければ元に戻す（入っているように見せて届かない／止めたつもりで届く、を作らない）
-            setWants(before);
-            setError(sessionErrorMessage(e)
-                ?? (en ? "Couldn't change this. Please try again." : "切り替えられませんでした。もう一度お試しください。"));
-        } finally {
-            busy.current = false;
-            setSaving(false);
-        }
-    };
+    const { on, saving, error, toggle } = useProfileToggle("lightAlert", readLightAlert, en);
+    if (on === null) return null;
 
     // 2026-12-10: 呼び名を iOS の新しい設定（`LightForecastText.screenTitle`・`LightAlertSettingsRows`）とそろえた
     const label = en ? "Sunrise alert" : "朝焼けの前の晩に知らせる";
@@ -88,7 +46,7 @@ export default function LightAlertSettings({ locale }: { locale: "ja" | "en" }) 
                 detail={en
                     ? "If a wishlist place looks set for a clear, glowing sunrise, we'll tell you the evening before (in the iPhone app)."
                     : "行きたい場所が、明日の朝に晴れて朝焼けになりそうなら前の晩に（iPhone のアプリに届きます）。"}
-                on={wants}
+                on={on}
                 disabled={saving}
                 onToggle={() => void toggle()}
             />

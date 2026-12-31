@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 
 /**
  * フォローの**読み取りだけ**。`follow.ts` から切り出してある。
@@ -49,9 +48,5 @@ export const followersId = (uid: string) => `followers#${uid}`;
  */
 export async function isFollowing(target: string, follower: string): Promise<boolean> {
     if (!target || !follower || target === follower) return false;
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: followMarkerId(target, follower) },
-    }));
-    return !!res.Item;
+    return !!(await getRow(followMarkerId(target, follower)));
 }

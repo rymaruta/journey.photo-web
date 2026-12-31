@@ -1,4 +1,5 @@
 import { spotSearchJson } from "@/lib/data/spotSearchFeed";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **「さがす」が読む撮影スポットの名前だけの索引**（`/app/data/spot-search.json`）。
@@ -10,10 +11,5 @@ import { spotSearchJson } from "@/lib/data/spotSearchFeed";
 export const dynamic = "force-static";
 
 export function GET(): Response {
-    return new Response(spotSearchJson(), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(spotSearchJson());
 }

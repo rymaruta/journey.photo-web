@@ -18,6 +18,7 @@
  * 🔴 ほかの流れ（メールとパスワードの SRP）はこのトリガーを通らない（CUSTOM_AUTH のときだけ Cognito が呼ぶ）。
  */
 import { consumeTicket } from "./federatedAccount";
+import { errName } from "./writeResult";
 
 export const CHALLENGE = "CUSTOM_CHALLENGE";
 
@@ -73,7 +74,7 @@ export function createChallenge(event: AuthChallengeEvent): AuthChallengeEvent {
 /** Verify: 答え（券）を照らして消す */
 export async function verifyChallenge(event: AuthChallengeEvent): Promise<AuthChallengeEvent> {
     event.response.answerCorrect = await isCorrect(event).catch((e) => {
-        console.warn("appleAuthTrigger verify:", (e as { reason?: string; name?: string })?.reason ?? (e as { name?: string })?.name);
+        console.warn("appleAuthTrigger verify:", (e as { reason?: string; name?: string })?.reason ?? errName(e));
         return false;
     });
     return event;
@@ -100,7 +101,7 @@ export const handler = async (event: AuthChallengeEvent): Promise<AuthChallengeE
                 return event;
         }
     } catch (e) {
-        console.error("appleAuthTrigger:", (e as { name?: string })?.name);
+        console.error("appleAuthTrigger:", errName(e));
         if (event.triggerSource.startsWith("Define")) {
             event.response.issueTokens = false;
             event.response.failAuthentication = true;

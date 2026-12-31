@@ -18,8 +18,10 @@
  */
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { ListUsersCommand, type AttributeType } from "@aws-sdk/client-cognito-identity-provider";
-import { DeleteCommand, GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb } from "./dynamodb";
+import { errName, isConditionFailed, wrote } from "./writeResult";
+import { getUser } from "./getUser";
 import { requireEnv } from "./env";
 import { getUserId, jsonError, json, NO_STORE_ANYWHERE } from "./http";
 import { isUserId } from "./userId";
@@ -71,13 +73,7 @@ type State = {
     linked: { provider: Provider; sub: string; row: FederatedRow | undefined }[];
 };
 
-const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 const noStore = (body: unknown) => json(200, body, NO_STORE_ANYWHERE);
-
-async function getRow(userId: string): Promise<Profile | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: USERS_TABLE, Key: { userId }, ConsistentRead: true }));
-    return res.Item as Profile | undefined;
-}
 
 /** Cognito の利用者のメール（sub で探す。ユーザー名は sub と違う） */
 async function cognitoEmail(uid: string): Promise<string | undefined> {
@@ -89,7 +85,7 @@ async function cognitoEmail(uid: string): Promise<string | undefined> {
 }
 
 async function loadState(uid: string): Promise<State | null> {
-    const profile = await getRow(uid);
+    const profile = await getUser<Profile>(uid, { strong: true });
     if (!profile || profile.deletedAt !== undefined) return null;
     const linked: State["linked"] = [];
     let createdByProvider = typeof profile[FEDERATED_SIGNUP_FIELD] === "string";
@@ -106,7 +102,7 @@ async function loadState(uid: string): Promise<State | null> {
         linked.push({ provider, sub, row });
     }
     const email = await cognitoEmail(uid);
-    const passwordSet = createdByProvider ? (await getRow(passwordKey(uid))) !== undefined : true;
+    const passwordSet = createdByProvider ? (await getUser(passwordKey(uid), { strong: true })) !== undefined : true;
     return { profile, email, emailUsable: !!email && passwordSet, linked };
 }
 
@@ -188,7 +184,7 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
                 ExpressionAttributeValues: { ...values, ...BUMP_REV_VALUES },
             }));
         } catch (e) {
-            if (errName(e) !== "ConditionalCheckFailedException") throw e;
+            if (!isConditionFailed(e)) throw e;
             return jsonError(409, lastMethodMessage(state), "last_signin_method");
         }
 
@@ -215,7 +211,7 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
         const key = federatedKey(provider, target.sub);
         if (revokeResult === "rejected" || revokeResult === "unavailable") {
             console.error(`removeSigninMethod: ${provider} の更新トークンを取り消せませんでした（${revokeResult}）。行は残す`);
-            await ddb.send(new UpdateCommand({
+            await wrote(ddb.send(new UpdateCommand({
                 TableName: USERS_TABLE, Key: { userId: key },
                 UpdateExpression: "SET unlinkedAt = :at, #ttl = :ttl REMOVE ticketHash, ticketExpiresAt",
                 ConditionExpression: "cognitoSub = :uid",
@@ -224,7 +220,7 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
                     ":at": new Date(now).toISOString(), ":uid": uid,
                     ":ttl": Math.floor(now / 1000) + UNLINKED_ROW_KEEP_DAYS * 24 * 60 * 60,
                 },
-            })).catch((e) => { if (errName(e) !== "ConditionalCheckFailedException") throw e; });
+            })));
             // 残した行の番号をプロフィールに控える。退会のときに取り消しと掃除がこの行も扱う（`cleanupSubs`）
             await ddb.send(new UpdateCommand({
                 TableName: USERS_TABLE, Key: { userId: uid },
@@ -234,16 +230,16 @@ export const removeSigninMethod: APIGatewayProxyHandlerV2WithJWTAuthorizer = asy
                 ExpressionAttributeValues: { ":s": target.sub, ...BUMP_REV_VALUES },
             })).catch((e) => {
                 // 控えが書けなくても解除は済んでいる（行には解除の印がある）。投げずに見張りに出すだけ（人の情報は出さない）
-                if (errName(e) !== "ConditionalCheckFailedException") {
+                if (!isConditionFailed(e)) {
                     console.error(JSON.stringify({ metric: "federated_unlink_note_failed", provider, error: errName(e) }));
                 }
             });
         } else {
-            await ddb.send(new DeleteCommand({
+            await wrote(ddb.send(new DeleteCommand({
                 TableName: USERS_TABLE, Key: { userId: key },
                 ConditionExpression: "cognitoSub = :uid",
                 ExpressionAttributeValues: { ":uid": uid },
-            })).catch((e) => { if (errName(e) !== "ConditionalCheckFailedException") throw e; });
+            })));
         }
 
         console.log(JSON.stringify({ metric: "federated_unlink", provider }));

@@ -1,5 +1,4 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 
 /**
  * ブロックの**読み取りだけ**。`block.ts` から切り出してある。
@@ -36,12 +35,12 @@ export function ids(item: Record<string, unknown> | undefined, field: string): s
 export async function hiddenUserIds(uid: string): Promise<Set<string>> {
     if (!uid) return new Set();
     const [mine, theirs] = await Promise.all([
-        ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: blocksId(uid) } })),
-        ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: blockedById(uid) } })),
+        getRow(blocksId(uid)),
+        getRow(blockedById(uid)),
     ]);
     return new Set([
-        ...ids(mine.Item as Record<string, unknown> | undefined, "blockedIds"),
-        ...ids(theirs.Item as Record<string, unknown> | undefined, "blockerIds"),
+        ...ids(mine, "blockedIds"),
+        ...ids(theirs, "blockerIds"),
     ]);
 }
 
@@ -54,9 +53,5 @@ export async function hiddenUserIds(uid: string): Promise<Set<string>> {
  */
 export async function isBlocked(blocker: string, blocked: string): Promise<boolean> {
     if (!blocker || !blocked || blocker === blocked) return false;
-    const res = await ddb.send(new GetCommand({
-        TableName: PHOTOS_TABLE,
-        Key: { id: blockMarkerId(blocker, blocked) },
-    }));
-    return !!res.Item;
+    return !!(await getRow(blockMarkerId(blocker, blocked)));
 }

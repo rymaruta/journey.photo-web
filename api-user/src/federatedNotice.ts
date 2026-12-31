@@ -18,6 +18,7 @@ import { apnsConfigured, sendPush, useApnsPrivateKey as setApnsPrivateKey } from
 import { deviceTokens } from "./devices";
 import { loadSigningKeyPem } from "./appleIdToken";
 import { federatedDeps, filterValue, isProvider, type Provider } from "./federatedAccount";
+import { errName } from "./writeResult";
 
 const PROVIDER_LABEL: Record<Provider, string> = { apple: "Apple", google: "Google" };
 
@@ -90,7 +91,6 @@ export function linkNoticeEmail(provider: Provider, to: string): EmailMessage {
     return { to, subject, text, html };
 }
 
-const errName = (e: unknown) => (e as { name?: string } | null)?.name ?? "";
 
 /** メールを送る（投げない）。送ったら true */
 async function sendLinkEmail(uid: string, provider: Provider): Promise<boolean> {

@@ -13,6 +13,8 @@ import Link from "next/link";
 import { ChevronRightIcon, ChevronLeftIcon } from "@heroicons/react/24/outline";
 import type { Spot } from "@/lib/data/spots";
 import SectionHead from "./SectionHead";
+import { ChipRow } from "./SpotFactRows";
+import { MONTH_EN } from "@/lib/utils/photoDate";
 import { lightCellText, lightLegend, type LightCalendar } from "../../lib/utils/lightCalendar";
 import { LIGHT_MAX_OFFSET, direction, lightDateLabel, lightNote, lightSheet, splitGuides, type LightBlock } from "../../lib/utils/spotLight";
 import { MILKY_WAY_MIN_ALTITUDE, NEW_MOON_MONTHS, directionSummary, milkyWaySummary, newMoonLabels, type SpotSky } from "../../lib/utils/spotSky";
@@ -125,8 +127,6 @@ function LightYear({ light, sky, isJa }: { light: LightCalendar; sky: SpotSky | 
     );
 }
 
-const MONTH_SHORT_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 /** 水和のあとに一度だけ読む値（`useSyncExternalStore` の購読は要らない） */
 const noSubscribe = () => () => {};
 
@@ -146,7 +146,7 @@ export function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
     const dates = today ? sky.newMoons.filter((d) => d >= today) : sky.newMoons;
     const moons = newMoonLabels(dates, isJa);
     const [y, m] = sky.newMoonsFrom.split("-").map(Number);
-    const from = isJa ? `${y}年${m}月` : `${MONTH_SHORT_EN[m - 1]} ${y}`;
+    const from = isJa ? `${y}年${m}月` : `${MONTH_EN[m - 1]} ${y}`;
     const cell = "py-2 pr-3 whitespace-nowrap";
     return (
         <section className="pt-8" aria-labelledby="spot-night-sky" data-testid="spot-night-sky">
@@ -177,7 +177,7 @@ export function NightSky({ sky, isJa }: { sky: SpotSky; isJa: boolean }) {
                                 return (
                                     <tr key={r.month} className="border-b border-line/60">
                                         <th scope="row" className={`${cell} font-normal font-sans text-white/60`}>
-                                            {isJa ? `${r.month}月` : MONTH_SHORT_EN[r.month - 1]}
+                                            {isJa ? `${r.month}月` : MONTH_EN[r.month - 1]}
                                         </th>
                                         <td className={cell}>{lightCellText(r.window, isJa)}</td>
                                         <td className="py-2 whitespace-nowrap">{len}</td>
@@ -301,13 +301,7 @@ function LightToday({ spot, zone, isJa }: { spot: Spot; zone: string; isJa: bool
                                 {texts.length > 0 && (
                                     <ul className={`m-0 p-0 flex flex-col gap-2 ${b.rows.length > 0 ? "mt-3" : ""}`} style={{ listStyle: "none" }}>
                                         {texts.map((t) => (
-                                            <li key={t.time} className="flex gap-2.5">
-                                                <span className="flex-shrink-0 inline-flex items-center justify-center rounded-full bg-chip text-chip-text"
-                                                      style={{ fontSize: "12px", padding: "2px 10px", height: "22px" }}>
-                                                    {TIME_LABEL[t.time] ?? t.time}
-                                                </span>
-                                                <span className="text-white/85" style={{ fontSize: "15px", lineHeight: "24px" }}>{t.text}</span>
-                                            </li>
+                                            <ChipRow key={t.time} chip={TIME_LABEL[t.time] ?? t.time} text={t.text} />
                                         ))}
                                     </ul>
                                 )}

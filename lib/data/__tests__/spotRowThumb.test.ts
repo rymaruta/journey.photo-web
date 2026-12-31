@@ -77,12 +77,13 @@ describe("hasSpotRowThumb（出してよい条件）", () => {
 
 describe("一覧の行・ピンに付く印（本物の台帳）", () => {
     const vis = visibleSpots(SPOTS);
+    const bySlug = new Map(vis.map((s) => [s.slug, s]));
     const published = vis.filter(isPublished);
 
     it("印が付くのは、詳細頁の代表写真があり、小さい版のファイルが public/ に在る行だけ", () => {
         const pins = spotPins();
         for (const p of pins) {
-            const spot = vis.find((s) => s.slug === p.slug)!;
+            const spot = bySlug.get(p.slug)!;
             const cover = spotCoverImage(spot, SPOT_IMAGES);
             if (p.thumb) {
                 expect(cover, `${p.slug}: 詳細頁に代表写真が無いのに印が付いている`).toBeDefined();
@@ -98,7 +99,7 @@ describe("一覧の行・ピンに付く印（本物の台帳）", () => {
         const withThumb = spotPins().filter((p) => p.thumb);
         expect(withThumb.length).toBeGreaterThan(1000);
         for (const p of withThumb) {
-            const cover = spotCoverImage(vis.find((s) => s.slug === p.slug)!, SPOT_IMAGES)!;
+            const cover = spotCoverImage(bySlug.get(p.slug)!, SPOT_IMAGES)!;
             expect(cover.credit, p.slug).toBeTruthy();
             expect(cover.licenseLabel, p.slug).toBeTruthy();
             expect(cover.sourceUrl, p.slug).toBeTruthy();
@@ -113,7 +114,7 @@ describe("一覧の行・ピンに付く印（本物の台帳）", () => {
         ];
         expect(rowsOf.length).toBeGreaterThan(0);
         for (const r of rowsOf) {
-            const spot = vis.find((s) => s.slug === r.slug)!;
+            const spot = bySlug.get(r.slug)!;
             expect(Boolean(r.thumb), r.slug).toBe(hasSpotRowThumb(spot));
             if (!r.thumb) expect("thumb" in r, r.slug).toBe(false);
         }

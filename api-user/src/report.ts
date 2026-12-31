@@ -1,7 +1,8 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { PutCommand, GetCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { requireEnv } from "./env";
+import { getUser } from "./getUser";
+import { getRow } from "./getRow";
 import { getUserId, jsonError, json, readJsonBody } from "./http";
 import { sanitizeText } from "./sanitize";
 import { assertLiveCaller } from "./liveCaller";
@@ -117,13 +118,10 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         //   - 「404 か 200 か」で写真の存在を確かめられるのは下書きでも同じで、
         //     限定写真だけ塞いでも守れる量が小さい
         //   - 通報は運営が読むだけで、通報した人に写真の中身は何も返さない
-        const photo = await ddb.send(new GetCommand({
-            TableName: PHOTOS_TABLE, Key: { id: photoId },
-            ProjectionExpression: "id, src, userId, uploadedBy, story",
-        }));
-        if (!photo.Item?.src) return jsonError(404, "写真が見つかりません");
+        const photo = await getRow(photoId, { fields: "id, src, userId, uploadedBy, story" });
+        if (!photo?.src) return jsonError(404, "写真が見つかりません");
 
-        const ownerId = (photo.Item.userId ?? photo.Item.uploadedBy) as string | undefined;
+        const ownerId = (photo.userId ?? photo.uploadedBy) as string | undefined;
         // **自分の投稿は通報できない。** 通す意味が無く、運営の手間だけ増える
         if (ownerId && ownerId === me) return jsonError(400, "自分の投稿は通報できません");
 
@@ -136,7 +134,7 @@ export const reportPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
             ...(ownerId ? { ownerId } : {}),
             reason: body.reason,
             ...(() => { const n = sanitizeText(body.note, REPORT_NOTE_MAX); return n ? { note: n } : {}; })(),
-            ...(photo.Item.story === true ? { story: true } : {}),
+            ...(photo.story === true ? { story: true } : {}),
             createdAt: new Date().toISOString(),
         }, { kind: "photo", targetId: photoId });
 
@@ -160,8 +158,6 @@ export const reportUserKey = (targetId: string, reporterId: string) => `report#u
 
 /** 通報の行に写すプロフィールの字の上限（自己紹介・ひとこと）。証拠として読める長さだけ */
 export const REPORT_PROFILE_TEXT_MAX = 500;
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
 
 const profileText = (v: unknown) => sanitizeText(v, REPORT_PROFILE_TEXT_MAX);
 
@@ -199,16 +195,11 @@ export const reportUser: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
 
     try {
         // 🔴 射影に `deletedAt` を入れる（入れないと墓石を見分けられない・`liveCaller.ts` の注記）
-        const res = await ddb.send(new GetCommand({
-            TableName: USERS_TABLE,
-            Key: { userId: target },
+        const row = await getUser(target, {
             // 予約語に当たっても壊れないよう、属性名は全部置き換えて渡す（`liveCaller.ts` と同じ）
-            ProjectionExpression: "#u, #d, #n, #h, #b, #s",
-            ExpressionAttributeNames: {
-                "#u": "userId", "#d": "deletedAt", "#n": "displayName", "#h": "username", "#b": "bio", "#s": "statusText",
-            },
-        }));
-        const row = res.Item as Record<string, unknown> | undefined;
+            fields: "#u, #d, #n, #h, #b, #s",
+            names: { "#u": "userId", "#d": "deletedAt", "#n": "displayName", "#h": "username", "#b": "bio", "#s": "statusText" },
+        });
         if (!row || isDeletedProfile(row)) return jsonError(404, "ユーザーが見つかりません");
 
         const note = sanitizeText(body.note, REPORT_NOTE_MAX);

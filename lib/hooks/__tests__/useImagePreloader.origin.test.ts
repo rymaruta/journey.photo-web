@@ -45,13 +45,6 @@ describe("画像の先読み", () => {
         expect(seen, "画面に出すURLと違うものを先読みしている").toEqual([`${SITE}/uploads/a.jpg`]);
     });
 
-    it("複数枚でも全部揃える", async () => {
-        const seen = captureImages();
-        const { preloadImages } = await load();
-        void preloadImages([`${CDN}/uploads/a.jpg`, `${SITE}/uploads/b.jpg`]);
-        expect(seen).toEqual([`${SITE}/uploads/a.jpg`, `${SITE}/uploads/b.jpg`]);
-    });
-
     // 知らないホストは触らない（曲のアートワークなど、別のところから来る画像）
     it("知らないホストは触らない", async () => {
         const seen = captureImages();

@@ -52,13 +52,8 @@ const SEARCH_SCOPES: ReadonlyArray<{ key: SearchScopeKey | "people"; ja: string;
 
 type Props = {
   /**
-   * どの面として描くか。
-   *
-   * **1つの部品のまま出し分ける。** 2つに割ると `?photo=` の扱い（消された
-   * 写真・届く前・絞り込みの解除・トースト。この画面でいちばん手を入れた
-   * 100行）を複製することになる。違うのは見せ方だけで、写真の一覧・
-   * 絞り込みの状態・集約の数え上げは同じものを見ている。
-   *   `home`   … ログインの前は `GuestHome`、あとは `MemberHome`（タブ「フォロー中」「おすすめ」・2026-12-02 札 journey.photo-ios#796）
+   * どの面として描くか。**1つの部品のまま出し分ける**（2つに割ると `?photo=` の扱いを複製することになる）。
+   *   `home`   … ログインの前は `GuestHome`、あとは `MemberHome`（タブ「フォロー中」「おすすめ」）
    *   `search` … 絞り込み＋件数＋サムネのグリッド
    */
   surface?: "home" | "search";
@@ -135,11 +130,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   // サイト内検索を数える（語は送らず長さと件数だけ・2026-11-04）
   useSearchTracking(filters.query, scopedPhotos.length);
   /**
-   * 上の観光スポットの節に当たりがあるか、まだ索引を読んでいるか（2026-12-21・最高の案「新しい案」8・ひゃんさん「まかせる」）。
-   * 「銀山温泉」のように写真の無い語では、観光スポットが見つかっても下に大きな「条件に一致する写真がありません」と
-   * 「フィルターをリセット」が出ていた。リセットは語も消すので、押すと見つかった観光スポットまで消えた。
-   * 読み込みの間に「一致する写真がありません」だけが見え、あとから上に節が差し込まれて画面が跳ねてもいた。
-   * 索引は節（`SpotSearchResults`）と同じ控え（`loadSpotSearchIndex`）を使う＝取りに行くのは1回
+   * 上の観光スポットの節に当たりがあるか、まだ索引を読んでいるか。写真が0件でも観光スポットが見つかっていれば
+   * 「一致する写真がありません」を大きく出さない。索引は節（`SpotSearchResults`）と同じ控えを使う
    */
   const spotQuery = surface !== "home" && (searchScope === "all" || searchScope === "places") ? filters.query.trim() : "";
   const { rows: spotRows, pending: spotsPending } = useSpotSearchIndex(spotQuery);
@@ -159,29 +151,16 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
    *  公開の全件から数える。時刻で決まるので、印そのものは載ったあとにだけ出す（`HomeMosaic`） */
   const firstPostIds = React.useMemo(() => firstPostPhotoIds(PHOTOS), [PHOTOS]);
 
-  /**
-   * いま絞り込んでいるか（タブ以外の条件）。
-   *
-   * **絞り込み中は「おすすめ」の段を出さない。** 絞った結果と関係ない写真が
-   * 並ぶと何を見ているか分からなくなる。ホームに絞り込みの欄は無いが、
-   * `?q=` `?tags=` `?category=` は URL から来うる（古いリンク）。
-   */
+  /** いま絞り込んでいるか（タブ以外の条件）。**絞り込み中は「おすすめ」の段を出さない** */
   const narrowedNow = filters.category !== "all" || filters.selectedTags.length > 0
     || filters.query.trim() !== "";
 
   /**
-   * **ログインしている人のホームは「フォロー中」で開く**（2026-12-02 札 journey.photo-ios#796・owner「ホームの案いいね！」。
-   * インスタの Web と同じく、開いたらフォロー中の新着）。
+   * **ログインしている人のホームは「フォロー中」で開く**（owner「ホームの案いいね！」）。
+   * ログイン中と分かった時点で、一度だけ倒す。**URL がタブか `?photo=` を指定していれば倒さない**
+   * （URL はその時点で読む。倒すと、開いている写真の下で一覧が入れ替わる）。「さがす」では倒さない。
    *
-   * 静的 HTML と未ログインは「すべて」（新しい順・検索の着地点はみんなの写真）。ログイン中と分かった時点で、
-   * **URL がタブを指定していなければ**一度だけ「フォロー中」へ倒す。指定があればそれを尊重（開いて戻った）。
-   * **`?photo=` で来た人も倒さない**——写真を名指しした共有リンク・通知で、その1枚がフォロー中に無ければ
-   * 絞りを外す往復（トースト付き）になる。**URL はその時点で読む**（ハイドレーション直後に写真を開いたあとで認証が
-   * 確定すると、`?photo=` はマウント後に付いている。倒すと開いている写真の下で一覧が入れ替わる）。
-   * 「さがす」では倒さない（タブはホームにしか無く、戻す手段の無い絞り込みになる）。
-   *
-   * **ログインしていない人のホームにタブは無い**（`GuestHome`）。古い共有リンクの `?scope=following`・`?scope=featured` で来たら
-   * 「すべて」（新しい順）へ戻す（フォロー中は本人がいないと空になる。おすすめの順だと「新着」の見出しとずれる）
+   * **ログインしていない人のホームにタブは無い**——古い共有リンクの `?scope=` は「すべて」へ戻す
    */
   const scopeDecidedRef = React.useRef(false);
   React.useEffect(() => {
@@ -210,15 +189,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
 
   const onHomeScope = React.useCallback((next: HomeTabKey) => setFilters({ scope: next }), [setFilters]);
 
-  // URLパラメータ(?photo=)で写真モーダルを開く。
-  // 一覧タップは個別ページへ直接遷移するが、ビルド前の新着写真は
-  // 静的ページが無いため、この経路（モーダル）だけが閲覧手段になる。
-  //
-  // 以前は初回レンダー時に一度だけ読んでいた。ホームに居るときの
-  // /?photo=<id> への遷移は「同じルート」なのでこの画面は再マウントされず、
-  // 読み終わった ref のままで何も起きなかった——つまり新着写真は
-  // タップしても開けず、通知からも開けなかった（唯一の閲覧手段なのに）。
-  // useSearchParams は遷移のたびに更新されるので、そちらを見る。
+  // URLパラメータ(?photo=)で写真モーダルを開く。ビルド前の新着写真は、この経路だけが閲覧手段。
+  // **遷移のたびに見る**——ホームに居るときの /?photo=<id> への遷移は同じルートなので、再マウントされない
   const [photoParam, setPhotoParam] = React.useState<string | null>(null);
   // 短縮リンク `/?p=<先頭8文字>`（`lib/utils/shortPhotoLink.ts`）。一覧と照らして
   // `/?photo=<id>` に置き換え、あとは上の `?photo=` の経路に任せる
@@ -239,24 +211,11 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     if (!photoParam) {
       dismissedRef.current = null;
       notFoundRef.current = null;
-      // **URL から ?photo= が消えたら閉じる。**
+      // **URL から ?photo= が消えたら閉じる**（通知から開いて戻るを押した場合）。開けなかった `?photo=` は
+      // `setPendingPhoto` に預けるので、自分で消した場合と区別しなくてよい。
       //
-      // 通知から `/?photo=<id>` を開いた場合だけは本物の履歴が積まれる
-      // （同じルートなので `<Link>` が push する）。そこで戻るを押すと
-      // URL は `/` に戻るのに、ここが**何もしていなかった**のでモーダルは
-      // 開いたまま——画面とアドレスバーが食い違い、利用者には
-      // 「戻るを押したのに何も起きなかった」と見える。もう一度押すと
-      // モーダルを開いたままページを離れる。
-      //
-      // **自分で消した場合と区別しなくてよいのは、下で待ち id を立てて
-      // いるから。** 開けなかった `?photo=` は必ず `setPendingPhoto` に
-      // 預けるので、同期がそれを落とすことは無い。ここに null が来るのは
-      // 「開いていない」か「外から消された」ときだけ。
-      //
-      // 🔴 **閉じるのは、値から null に変わったときだけ**（2026-12-02 判断）。この効果は一覧・絞り込み・
-      // 読み込みの状態が変わるたびにも走る。格子からその場で開いた直後は ?photo= の値がまだ届いていない
-      // （`SearchParamWatcher` は描いたあとに知らせる）ので、そのあいだに走ると開いたばかりの窓を閉じていた
-      // （静的な頁の無い写真を開くと窓がすぐ閉じる。本番でも再現）
+      // 🔴 **閉じるのは、値から null に変わったときだけ。** この効果は一覧や読み込みの状態が変わるたびにも走るので、
+      // 値がまだ届いていないあいだに走ると、開いたばかりの窓を閉じる
       if (prevPhotoParam) close();
       return;
     }
@@ -267,14 +226,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     // （`photoParam` はまだ古い値のまま）**閉じた直後に預け直して**しまい、
     // 同期が `?photo=` を書き戻す＝閉じてもURLに残る。
     /**
-     * **取りに行って駄目で、しかも開けないときだけ伝える。**
-     *
-     * 一覧が取れなくても、手元のスナップショット（`app/data/photos.json`）に
-     * ある写真は開ける——本番の30枚、つまり共有リンクの大多数がそれ。
-     * 判定を `openById` より前に置いたら、**開いている写真の上に
-     * 「読み込めませんでした」を出し、`?photo=` を URL から消して**いた
-     * （レビューが実測。しかも `notFoundRef` に書くので、そのセッションの
-     * 以後の `?photo=` 遷移が全部拒否される）。開けるかどうかを先に見る。
+     * **取りに行って駄目で、しかも開けないときだけ伝える。** 一覧が取れなくても、手元のスナップショットにある写真は
+     * 開ける。判定を `openById` より前に置くと、開いている写真の上に「読み込めませんでした」を出す
      */
     const tellCouldNotLoad = () => {
       if (notFoundRef.current === photoParam) return;
@@ -301,26 +254,9 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     }
     if (openById(photoParam)) { dismissedRef.current = null; return; }
 
-    // **開けなかったことを伝える。**
-    //
-    // 消された写真の共有リンクを踏むと、404 → `/?photo=<id>` に振り替わり、
-    // ここで `openById` が false を返す。今までは**何もしなかった**ので、
-    // `?photo=` だけが静かに外れて普通のギャラリーが出る——踏んだ人には
-    // 「リンクが壊れている」ではなく「トップに飛ばされた」と見える。
-    //
-    // **一覧に無い＝存在しない、ではない**ので、そこは分けて見る。
-    // `openById` が探すのは**絞り込んだあと**の一覧なので、フィルターで
-    // 外れているだけの写真まで「見つかりません」と言ってはいけない。
-    //
-    // **ただし黙って何もしないのもやめる。** 以前はここで「絞り込みを
-    // 勝手に外す方が驚く」として黙っていたが、実際に起きていたのは
-    // **通知をタップしても本当に何も起きない**（モーダルも出ず、理由も
-    // 出ず、押し直しても同じ）だった。`?photo=<id>` は写真を名指しして
-    // いる——通知・共有リンク・戻るでしか来ない——ので、その1枚を開く
-    // 方に倒す。ビルド後の新着写真はこのモーダルが唯一の閲覧手段。
-    //
-    // 外すのは**絞り込みだけ**（並び順は触らない）。外したことはトースト
-    // で伝える——画面の見え方が変わる理由が見えないと、次に困る。
+    // **開けなかったことを伝える**（消された写真の共有リンクなど）。
+    // **一覧に無い＝存在しない、ではない**——`openById` が探すのは絞り込んだあとの一覧。`?photo=` は写真を
+    // 名指ししているので、絞り込みを外して開き、外したことをトーストで伝える（並び順は触らない）
     if (PHOTOS.some((p) => p.id === photoParam)) {
       setPendingPhoto(photoParam);
       // **今まさに絞り込んでいるときだけ外す。** ここを ref の「一度きり」で
@@ -360,19 +296,13 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     showToast(locale === "en" ? "That photo is no longer available." : "その写真は見つかりませんでした。", "error");
   }, [photoParam, filteredPhotos, openById, PHOTOS, photosLoaded, photosFailed, showToast, locale, close, setPendingPhoto, setFilters, filters]);
 
-  // **短縮リンクを `?photo=` に置き換える。** 一覧（ビルド時の控え → API の一覧）に
-  // 1枚だけ当たればその写真へ。まだ一覧が届いていなければ待つ（ビルド後の新着写真は
-  // API の一覧にしか無い）。届いても当たらない・2枚当たるときは、8文字のまま `?photo=` に
-  // 渡して上の経路に「見つかりません」を言わせる（黙ってトップを出さない）。形の違う値は触らない
+  // **短縮リンクを `?photo=` に置き換える。** 一覧に1枚だけ当たればその写真へ。届いても当たらない・2枚当たるときは、
+  // 8文字のまま渡して上の経路に「見つかりません」を言わせる。
   //
-  // - **値は ref に覚える。** 待っている間に `useGallery` が絞り込みから URL を書き戻すと
-  //   `p` が落ちる（あちらは Next に知らせない書き方なので今は届かないが、それに頼らない）
-  // - **取れなかったときは書かない。** 8文字を `?photo=` に固めると、回線が戻って一覧が
-  //   届いても完全な id に一致せず、二度と開けなかった。一度だけ知らせて待ち、取り直しを待つ
-  // - **`history.replaceState` の state は null で渡す。** Next はこの差し替えを、state に
-  //   `__NA` も `_N` も無いときだけ拾って `useSearchParams` を更新する
-  //   （`next/dist/client/components/app-router.js`）。このリポジトリの他の書き戻しの作法
-  //   （`withNextHistoryState`）に揃えると Next に届かず、`?photo=` の監視が動かない
+  // - 値は ref に覚える（待っている間に `useGallery` が URL から `p` を落とす）
+  // - 一覧が取れなかったときは書かない（8文字を固めると、回線が戻っても二度と開けない）
+  // - **`history.replaceState` の state は null で渡す。** Next は `__NA` も `_N` も無いときだけ拾う
+  //   ——他の書き戻しの作法（`withNextHistoryState`）に揃えると、`?photo=` の監視が動かない
   const shortRef = React.useRef<string | null>(null);
   const shortFailToldRef = React.useRef(false);
   React.useEffect(() => {
@@ -411,12 +341,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     return [...Array.from(set)];
   }, [PHOTOS]);
 
-  // タグの**字面と並び**は全写真で決める（絞り込みでは動かさない）。
-  //
-  // 代表表記は「いちばん多く使われている表記、同数なら文字列の小さい方」。
-  // これを絞り込み後の集合で決めると、**検索1文字ごとにチップの字面が
-  // 入れ替わる**（`Fuji` ⇄ `fuji`）。`e731478` で「写真が1枚増えるだけで
-  // 入れ替わる」を潰したのと同じ性質なので、母集団は全体に固定する。
+  // タグの**字面と並び**は全写真で決める——絞り込み後の集合で決めると、検索1文字ごとにチップの字面が入れ替わる
   const tagLabels = React.useMemo(() => {
     const groups = new Map<string, { label: string; total: number; byLabel: Map<string, number> }>();
     for (const p of PHOTOS) {
@@ -440,12 +365,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     return groups;
   }, [PHOTOS]);
 
-  // 件数バッジは**いま出ている結果の中**で数える。
-  //
-  // 全写真で数えていた頃は、カテゴリや検索語、「フォロー中」で絞っている
-  // 最中でも全体の枚数を出していた——チップが「fuji 3」なのに押すと
-  // 「結果: 1 件」。バッジは「そのタグを足したらこうなる」を出すのが素直。
-  // 結果に無いタグはそもそも載らない（押しても0件のチップを並べない）。
+  // 件数バッジは**いま出ている結果の中**で数える（「そのタグを足したらこうなる」を出す）
   const tagCounts = React.useMemo(() => {
     const map: Record<string, number> = {};
     for (const p of filteredPhotos) {
@@ -465,12 +385,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   // 表示するのは「よく使うタグ」だけ。1枚しかないタグまで全部並べても選べないので、
   // 枚数の多い順に上位だけ出し、残りは検索で辿ってもらう。
   const tags = React.useMemo(() => {
-    // 結果に無いタグは `tagCounts` に載らない（結果の中だけを数えるので、
-    // 載っているものは必ず1枚以上）。押しても0件のチップは並ばない。
-    //
-    // **並び順は全体の枚数で決める。** 絞り込み後の数で並べ替えると、
-    // 検索1文字ごとにチップが入れ替わって**押そうとした位置がずれる**。
-    // 顔ぶれは結果に応じて減るが、残ったものの前後関係は変わらない。
+    // **並び順は全体の枚数で決める**——絞り込み後の数で並べ替えると、検索1文字ごとに押そうとした位置がずれる。
+    // 結果に無いタグは `tagCounts` に載らない
     const totalOf = (label: string) => {
       const g = tagLabels.get(tagKey(label));
       return g ? g.total : (tagCounts[label] ?? 0);
@@ -478,12 +394,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     const popular = Object.keys(tagCounts)
       .sort((a, b) => (totalOf(b) - totalOf(a)) || a.localeCompare(b))
       .slice(0, POPULAR_TAG_LIMIT);
-    // 選択中のタグは上位に無くても必ず出す（消えると解除できなくなるため）。
-    //
-    // **突き合わせはスラッグで。** 完全一致で見ていた頃は、`?tags=<スラッグ>`
-    // で来たとき（集約ページの404救済）に**同じタグのチップが2つ**並んで
-    // いた——生のタグ（未選択・件数つき）と、スラッグ（選択済み・件数0）。
-    // 大文字違い（`Fuji` と `fuji`）でも同じことが起きる。
+    // 選択中のタグは上位に無くても必ず出す（消えると解除できなくなる）。
+    // **突き合わせはスラッグで**——`?tags=<スラッグ>` で来たとき、同じタグのチップが2つ並ぶ
     const popularKeys = new Set(popular.map(tagKey));
     const extra = filters.selectedTags.filter((t) => !popularKeys.has(tagKey(t)));
     return [...popular, ...extra];
@@ -500,12 +412,8 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   );
 
   /**
-   * ログインの前のホームの PC の右の柱の下（場所の札と季節の観光スポットの後ろ）に置く、カテゴリ・撮影地・機材・タグの入口。
-   *
-   * **同じものを二度作らない**——「さがす」の発見の節（`DiscoverSections`）を柱の形で出すだけ。
-   * 2026-12-02（札 journey.photo-ios#796）: 案の柱には無いが残した。**トップから集約ページ（`/tag/*`・索引の頁）へ渡す
-   * リンクはここだけ**（`lib/server/sitemap.ts`・`collectionIndexPath` の注記）で、ホームのリンクの数を減らさない（検索の入口）。
-   * **架空の数字は出さない**（owner の指示書）。出るのはカテゴリ・撮影地・機材と、その実際の枚数だけ
+   * ログインの前のホームの PC の右の柱の下に置く入口（「さがす」の `DiscoverSections` を柱の形で出す）。
+   * **トップから集約ページへ渡すリンクはここだけ**なので外さない（`collectionIndexPath` の注記）
    */
   const discoverRail = (
     <nav aria-label={locale === "en" ? "Browse photos" : "写真を探す"}>
@@ -534,28 +442,13 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     );
   };
 
-  /**
-   * 見出しは面ごとに別の文。
-   *
-   * **以前はどちらも `site.title`（「みんなの旅の写真」）だった。**
-   * `/search` は `noindex` なので検索への影響は無いが、別の画面が
-   * 同じ見出しを名乗ると、見出しで行き来する人には区別が付かない。
-   * 一言（`subtitle`）はサイトの看板なのでトップにだけ置く。
-   */
+  /** 見出しは面ごとに別の文（別の画面が同じ見出しを名乗ると、見出しで行き来する人に区別が付かない） */
   const isSearch = surface !== "home";
   const heading = isSearch
     ? (labels.search?.heading ?? (locale === "en" ? "Find photos" : "写真を探す"))
     : (labels.site?.title ?? "Gallery");
 
-  /**
-   * **PC は両方 6xl に広げる**（指示書 4・11・17「スマホ画面をそのまま横に
-   * 引き伸ばさない」／owner 2026-09-22「1280px 幅で左右に大きな余白が
-   * 残る問題を解消する。ただし無理に画面幅いっぱいへ引き伸ばさない」）。
-   *
-   * **上限は 6xl**——写真ページ（`lg:max-w-6xl`）・集約ページと同じ箱。
-   * 7xl にするとヘッダー（`max-w-5xl`）とロゴの左端が片側128px ずれる。
-   * 狭い画面（< 1024px）は今までどおり `max-w-5xl`。
-   */
+  /** **PC は両方 6xl に広げる。** 上限は 6xl（写真ページ・集約ページと同じ箱） */
   const loc = locale === "en" ? "en" : "ja";
   /** ホームをログインしている人の形で描くか（確かめ中と静的 HTML はログインの前の形＝検索から来た人に出す形） */
   const member = surface === "home" && !authLoading && isAuthenticated && !!userId;
@@ -638,15 +531,12 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         </>
       ) : (
       /**
-       * **「さがす」は電話と同じ 1 列の順**（2026-10-31 束 1 S1・S2・S9・W7・iOS の `SearchView`）:
+       * **「さがす」は電話と同じ 1 列の順**（iOS の `SearchView`。PC も同じ順を中央に）:
        *
-       *     検索欄 → 対象のチップ（すべて・写真・人・タグ・撮影地）
+       *     検索欄 → 対象のチップ
        *     ［何も探していない間］発見の面（撮影地・おすすめ・色・機材）
-       *     ［探している間］カテゴリ・タグのチップ → 撮影スポットの結果
-       *     結果の見出し（件数・右に並べ替え）→ 写真の札（縦 3:4・2 列〜）
-       *
-       * 以前は ≥1024px で左に絞り込みの柱を置いた 2 カラムで、カテゴリのチップが検索欄より上、
-       * タグのチップがいつも出ていた。PC も同じ順を中央に（容器 72rem）——節の中の札が横に増えるだけ
+       *     ［探している間］カテゴリ・タグのチップ → 観光スポットの結果
+       *     結果の見出し（件数・右に並べ替え）→ 写真の札
        */
       <div data-testid="search-surface">
       <FilterBar

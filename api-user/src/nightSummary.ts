@@ -1,5 +1,7 @@
-import { GetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { isConditionFailed } from "./writeResult";
+import { getRow } from "./getRow";
 import { apnsConfigured } from "./apns";
 import { hiddenUserIds } from "./blockCheck";
 import { deviceTargets } from "./devices";
@@ -106,7 +108,7 @@ async function forgetQueued(shard: string, uid: string, heldSince: string): Prom
             ExpressionAttributeValues: { ":held": heldSince },
         }));
     } catch (e) {
-        if ((e as { name?: string })?.name === "ConditionalCheckFailedException") return;
+        if (isConditionFailed(e)) return;
         throw e;
     }
 }
@@ -123,12 +125,12 @@ async function summarizeOne(shard: string, uid: string, heldSince: string, now: 
     // ブロックが読めなければ、この回は送らない（ブロックした人の名前を出さない。控えは残して次の回に）
     const [hidden, bell] = await Promise.all([
         hiddenUserIds(uid),
-        ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: notifsId(uid) } })),
+        getRow(notifsId(uid)),
     ]);
-    const summary = buildNightSummary(bell.Item?.unread, bell.Item?.items, heldSince, hidden);
+    const summary = buildNightSummary(bell?.unread, bell?.items, heldSince, hidden);
     if (summary) {
         await pushNightSummary(uid, nightLocKey(summary), {
-            row, hidden, bell: { unread: bell.Item?.unread, items: bell.Item?.items },
+            row, hidden, bell: { unread: bell?.unread, items: bell?.items },
         });
     }
     await forgetQueued(shard, uid, heldSince);
@@ -149,8 +151,8 @@ export const sendNightSummaries = async (): Promise<void> => {
     for (const shard of nightQueueShards()) {
         let queued: [string, string][];
         try {
-            const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: nightQueueId(shard) } }));
-            queued = queuedOf(res.Item);
+            const row = await getRow(nightQueueId(shard));
+            queued = queuedOf(row);
         } catch (e) {
             console.error(`sendNightSummaries: 控えの行を読めませんでした（${shard}）:`, e);
             failed++;

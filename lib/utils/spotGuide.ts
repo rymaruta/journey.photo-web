@@ -38,7 +38,6 @@ import type { Spot, SpotSource } from "@/lib/data/spots";
  * 型の上での実現。
  */
 export const SOURCED_FIELDS = ["access", "parking", "safetyNotes"] as const;
-export type SourcedField = (typeof SOURCED_FIELDS)[number];
 
 /**
  * その項目を裏付ける出典（0件なら空配列）。

@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import Link from "next/link";
 import { MapPinIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { CameraIcon } from "@heroicons/react/24/solid";
 import type { SpotPin } from "../../lib/data/spotLink";
 import { ROUTES } from "../../lib/routes";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
+import { useReturnFocus } from "../../lib/hooks/useReturnFocus";
 import SaveSpotButton from "../components/SaveSpotButton";
 
 /**
@@ -48,16 +49,8 @@ export default function MapSpotSheet({
     const en = locale === "en";
     useEscapeKey(true, onClose);
 
-    // 2026-12-21 判断: 写真のシート（`MapPhotoSheet`）と同じく、開いたら閉じるボタンへフォーカスを移し、閉じたら元へ戻す。
-    // 移さないと、読み上げは開いたことを知らせず、閉じるとフォーカスが body に落ちて次の Tab が頁の先頭からになる
     const closeRef = useRef<HTMLButtonElement | null>(null);
-    useEffect(() => {
-        const before = document.activeElement as HTMLElement | null;
-        closeRef.current?.focus({ preventScroll: true });
-        return () => {
-            if (before && before.isConnected && typeof before.focus === "function") before.focus({ preventScroll: true });
-        };
-    }, []);
+    useReturnFocus(closeRef);
 
     return (
         <div

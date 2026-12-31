@@ -1,4 +1,5 @@
 import { spotMatchIndex } from "@/lib/server/spotAutoLinks";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **投稿画面が撮影スポットの候補を選ぶための索引**（`/app/data/spot-match.json`・2026-10-31・journey.photo-ios#425）。
@@ -11,10 +12,5 @@ import { spotMatchIndex } from "@/lib/server/spotAutoLinks";
 export const dynamic = "force-static";
 
 export function GET(): Response {
-    return new Response(JSON.stringify(spotMatchIndex()), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(JSON.stringify(spotMatchIndex()));
 }
