@@ -180,8 +180,8 @@ describe("保存した写真のページ", () => {
     });
 });
 
-// 2026-11-04（札 #478）: 見出しの型と、マイページの札の中（embedded）の見出し
-describe("見出しの型と札の中", () => {
+// 2026-11-04（札 #478）: 見出しの型
+describe("見出しの型と切り替え", () => {
     it("単独の頁: 眉 → 明朝の題と枚数 → 一文。枚数は見出しの文に入れない", async () => {
         mockUserFetch.mockResolvedValue(ok(["b"]));
         render(<SavesPage />);
@@ -190,15 +190,14 @@ describe("見出しの型と札の中", () => {
         await waitFor(() => expect(count()).toBe("1枚"));
     });
 
-    it("札の中（embedded）では見出しを出さない（札の名前と同じ語を重ねない）", async () => {
+    it("行きたい場所への切り替えを出し、いまの頁に印を付ける。保存しても撮った人に知らせない事を言う", async () => {
         mockUserFetch.mockResolvedValue(ok(["b"]));
-        const { default: Content } = await import("../SavedPhotosContent");
-        render(<Content embedded />);
+        render(<SavesPage />);
         await waitFor(() => expect(screen.getByText("写真B")).toBeTruthy());
-        expect(screen.queryByRole("heading", { name: /保存した写真/ })).toBeNull();
-        expect(count()).toBeNull();
-        // 一文は格子の下（iOS `savedArea`）
-        expect(screen.getByText("撮った人には知らされません。")).toBeTruthy();
+        const links = [...screen.getByTestId("saved-tabs").querySelectorAll("a")];
+        expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]))
+            .toEqual([["写真", "/saves", "page"], ["行きたい場所", "/saved-spots", null]]);
+        expect(screen.getByText(/撮った人には知らされません/)).toBeTruthy();
     });
 
     // 読めた写真は残し、並びの上に1行で知らせる（赤い字にしない）

@@ -6,6 +6,7 @@ import { useAuth } from "../auth/context";
 import { useMySaves } from "../../lib/hooks/useMySaves";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import PhotoShelf from "../components/PhotoShelf";
+import SavedTabs from "../components/SavedTabs";
 import { EmptyState } from "../components/StateViews";
 import { useLocale } from "../i18n/context";
 import { ROUTES } from "../../lib/routes";
@@ -20,7 +21,7 @@ import { signInAskActions } from "../../lib/auth/signupBenefits";
  * ので `useFavorites` との和を出しているが、保存はログインした人だけの
  * 機能で、真値はサーバーの `saves#<uid>` 1つ。
  */
-export default function SavedPhotosContent({ embedded = false }: { embedded?: boolean } = {}) {
+export default function SavedPhotosContent() {
     const { locale } = useLocale();
     // **写真の一覧の状態も見る。** 棚が持っているのは ID だけで、中身は
     // こちらから引く——届いていなければ、保存が10件あっても0件に見える
@@ -58,7 +59,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
             photos={savedPhotos} pending={pending} failed={failed} retry={retry}
             // **未ログインには「まだありません」と言わない。** 0件なのではなく「まだ使えない」
             signedOut={!authLoading && !isAuthenticated}
-            locale={locale} embedded={embedded}
+            locale={locale} tabs={<SavedTabs current="photos" en={en} />}
             title={en ? "Saved Photos" : "保存した写真"}
             listLabel={en ? "Your saved photos" : "保存した写真の一覧"}
             description={en

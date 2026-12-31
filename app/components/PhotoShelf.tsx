@@ -22,10 +22,8 @@ type Icon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
  *   ログイン前      題と案内だけ（もう一方の頁もログインしてからの物なので、リンクも出さない）
  *   0件、失敗       真ん中の文が同じ事を言うので、題の下の一文を省く
  *   一部だけ失敗    読めた写真は残し、並びの上に1行で知らせる
- *
- * `embedded`（マイページの札の中）は、札の名前がそのまま題なので見出しを出さず、一文とリンクを写真の下に置く
  */
-export default function PhotoShelf({ photos, pending, failed, retry, signedOut, locale, title, listLabel, description, other, guest, empty, error, embedded = false, testId }: {
+export default function PhotoShelf({ photos, pending, failed, retry, signedOut, locale, title, listLabel, description, other, guest, empty, error, tabs, testId }: {
     photos: Photo[];
     /** まだ答えが出そろっていない（ログインの確かめも含む） */
     pending: boolean;
@@ -42,7 +40,8 @@ export default function PhotoShelf({ photos, pending, failed, retry, signedOut, 
     empty: React.ReactNode;
     /** 読めなかったとき。題は「\n」で折る所を決められる */
     error: { title: string; safe: string };
-    embedded?: boolean;
+    /** 題の上の切り替え（保存した写真と行きたい場所の行き来） */
+    tabs?: React.ReactNode;
     testId: string;
 }) {
     const en = locale === "en";
@@ -84,22 +83,10 @@ export default function PhotoShelf({ photos, pending, failed, retry, signedOut, 
                 </div>
             ) : empty;
 
-    if (embedded) {
-        return (
-            <section className="w-full text-white">
-                {body}
-                {n > 0 && (
-                    <div className="mt-6 flex flex-col">
-                        <p className="m-0 text-text-3 text-[13px] leading-[18px] [word-break:auto-phrase]">{description}</p>
-                        {otherLink}
-                    </div>
-                )}
-            </section>
-        );
-    }
     return (
         <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
             <BackToMyPage />
+            {tabs}
             <ListPageHeader
                 className={`${signedOut ? "" : "pt-2 lg:pt-0"} mb-3 lg:mb-4`}
                 titleId="site-title"

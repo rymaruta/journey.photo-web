@@ -8,6 +8,7 @@ import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useLocale } from "../i18n/context";
 import BackToMyPage from "../components/BackToMyPage";
+import SavedTabs from "../components/SavedTabs";
 import ListPageHeader from "../components/ListPageHeader";
 import WantFlagIcon from "../components/WantFlagIcon";
 import Thumb from "../components/Thumb";
@@ -22,7 +23,6 @@ import { ROUTES } from "../../lib/routes";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
 import { parseSavedKey } from "../../lib/utils/savedSpotKey";
 import { GUEST_SPOTS_MAX } from "../../lib/utils/guestSpots";
-import SpacedParts from "@/app/components/SpacedParts";
 
 /**
  * 行きたい場所（保存した撮影スポット）の一覧。
@@ -70,7 +70,7 @@ import SpacedParts from "@/app/components/SpacedParts";
 /** 頁が受け取る名前と地域。写真と出典は索引（`useSavedSpotCards`）から */
 export type SavedSpotName = { name: string; region: string };
 
-export default function SavedSpotsClient({ spots, embedded = false }: { spots: Readonly<Record<string, SavedSpotName>>; embedded?: boolean }) {
+export default function SavedSpotsClient({ spots }: { spots: Readonly<Record<string, SavedSpotName>> }) {
     const { locale } = useLocale();
     const en = locale === "en";
     const lang = en ? "en" : "ja";
@@ -86,8 +86,6 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
      * `collectEntries`。ここで別に作ると、飛んだ先の見出しと食い違う）。
      *
      * 観光スポットの名前と地域は、頁が渡した分（`spots`）を先に使う——写真の索引が読めない回（圏外）でも名前とリンクが残る。
-     * マイページの札の中（`embedded`）は全員の頁の HTML に載せないので、索引の分だけ。
-     * **索引を待っている間は「見られません」と言わない**（`missing` は、読めたのに無かったとき）
      */
     const entries = React.useMemo(() => cards.map((card): Entry => {
         const remove = (label: string) => (en ? `Remove ${label} from Want to go` : `「${label}」を行きたい場所から外す`);
@@ -99,22 +97,22 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
             return { card, label: card.name, href: card.href, note, missing: false, removeLabel: remove(card.name) };
         }
         const slug = parseSavedKey(card.key).slug;
-        const known = embedded ? undefined : spots[slug];
+        const known = spots[slug];
         const label = known?.name ?? card.name;
-        const missing = embedded ? card.missing : !known;
+        const missing = !known;
         return {
             card, label, missing, removeLabel: remove(label),
             // 頁の一覧に無い観光スポットの頁は建っていない（押すと 404）
             href: missing ? null : known ? `${ROUTES.SPOTS}/${slug}` : card.href,
             note: missing ? (en ? "This page isn't available right now" : "このページは、今は見られません") : known?.region ?? card.region,
         };
-    }), [cards, spots, embedded, en, loaded]);
+    }), [cards, spots, en, loaded]);
 
     const guest = !authLoading && !isAuthenticated;
     if (guest && entries.length === 0) {
         // 端末に何も無い未ログイン。アカウントに入れた人がログインし忘れて「消えた」と思わないよう、ログインも並べる
         return (
-            <Shell locale={locale} embedded={embedded}>
+            <Shell locale={locale}>
                 <EmptyState
                     className="!pt-12 !pb-6"
                     icon={WantFlagIcon}
@@ -134,11 +132,11 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
         // 「0か所」と言い切ることになる（このファイルの docstring が「混ぜない」と書いている当の形）。
         // **数えるのは描く一覧そのもの**（`entries`）——生の `slugs` で
         // 数えると、畳んだぶん・壊れた値のぶんだけ行数と食い違う
-        <Shell locale={locale} count={pending || failed ? null : entries.length} embedded={embedded} guest={guest}>
+        <Shell locale={locale} count={pending || failed ? null : entries.length} guest={guest}>
             {guest && <GuestNote en={en} full={entries.length >= GUEST_SPOTS_MAX} />}
             {pending ? (
                 // 読み込み中は行と同じ形の灰の骨格（0.3 秒より早ければ出さない）
-                <LoadingState kind={embedded ? "places" : "wants"} locale={lang} className={embedded ? "" : "mt-5 lg:mt-8"} testId="saved-spots-loading" />
+                <LoadingState kind="wants" locale={lang} className="mt-5 lg:mt-8" testId="saved-spots-loading" />
             ) : failed ? (
                 // **失敗した回に「まだありません」と言わない。** 件数も出さない（`Shell` の `count` が null）
                 <div role="alert">
@@ -162,7 +160,7 @@ export default function SavedSpotsClient({ spots, embedded = false }: { spots: R
                     action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.MAP }}
                 />
             ) : (
-                <section aria-label={en ? "Places you want to go" : "行きたい場所の一覧"} className={embedded ? "" : guest ? "mt-6 lg:mt-8" : "mt-3 lg:mt-8"}>
+                <section aria-label={en ? "Places you want to go" : "行きたい場所の一覧"} className={guest ? "mt-6 lg:mt-8" : "mt-3 lg:mt-8"}>
                     <ul className="m-0 p-0 border-t border-line lg:border-t-0 md:grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8" style={{ listStyle: "none" }}>
                         {entries.map((e) => (
                             // **1件でも書き込み中なら、全部押させない。** `busy === 鍵` だけを見ていたので、行Aの処理中に
@@ -250,14 +248,13 @@ function GuestNote({ en, full }: { en: boolean; full: boolean }) {
 }
 
 /**
- * 頁の枠と頭。**マイページの札の中（`embedded`）では題を出さない**——札の名前「行きたい場所」がそのまま題で、
- * 同じ語の見出しが中にもう一度出ていた（2026-11-04 判断・棚卸し 11）。札の中は眉「すべての行きたい場所 N」と右に「地図で見る」だけ。
+ * 頁の枠と頭。
  *
- * 単独の頁は、頭の右（スマホは下）に、集めた後にすることを2つ、順番つきで置く: 「地図で見る」（白い塗り・主）と「旅行プランを作る」。
+ * 頭の右（スマホは下）に、集めた後にすることを2つ、順番つきで置く: 「地図で見る」（白い塗り・主）と「旅行プランを作る」。
  * どちらもログインしてからの画面なので、ログイン後で1か所以上あるときだけ（`guest` のときは出さない）
  */
-function Shell({ locale, count, children, embedded = false, guest = false }: {
-    locale: "ja" | "en"; count?: number | null; children: React.ReactNode; embedded?: boolean;
+function Shell({ locale, count, children, guest = false }: {
+    locale: "ja" | "en"; count?: number | null; children: React.ReactNode;
     /** 未ログインで端末の控えを出しているとき */
     guest?: boolean;
 }) {
@@ -266,30 +263,11 @@ function Shell({ locale, count, children, embedded = false, guest = false }: {
     const next = known && count > 0 && !guest;
     const mapLabel = en ? "View saved places on a map" : "行きたい場所を地図で見る";
     const mapText = en ? "View on map" : "地図で見る";
-    if (embedded) {
-        return (
-            <section className="w-full text-white">
-                {next && (
-                    <div className="flex items-center gap-2 mb-2" data-testid="saved-spots-maprow">
-                        <p className="m-0 eyebrow text-accent eyebrow-line flex-1 min-w-0">
-                            <SpacedParts parts={en ? ["All places", count] : ["すべての行きたい場所", count]} />
-                        </p>
-                        <Link href={ROUTES.SAVED_SPOTS_MAP} prefetch={false} aria-label={mapLabel}
-                              className="shrink-0 inline-flex items-center justify-center gap-1.5 text-accent hover:text-white font-semibold"
-                              style={{ minWidth: 44, minHeight: 44, fontSize: "13px", touchAction: "manipulation" }}>
-                            <MapIcon className="w-4 h-4" aria-hidden="true" />
-                            {mapText}
-                        </Link>
-                    </div>
-                )}
-                {children}
-            </section>
-        );
-    }
     const focus = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
     return (
         <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
             <BackToMyPage />
+            <SavedTabs current="spots" en={en} />
             <div className="pt-2 lg:pt-0 lg:flex lg:items-end lg:justify-between lg:gap-8">
                 <ListPageHeader
                     className="min-w-0"

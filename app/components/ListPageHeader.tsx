@@ -7,8 +7,7 @@ import React from "react";
  *
  * いいね・保存・行きたい場所・アルバム・旅行プランが同じ型を使う。眉には題と同じ言葉を書かない（同じ言葉を2回読ませない）。
  *
- * 眉は飾り（読み上げに出さない）。題は h1 で、同じ頁の中にもう一度同じ語の見出しを置かない
- * （マイページの札の中は `embedded` で見出しごと省く）。件数は h1 の文に入れない
+ * 眉は飾り（読み上げに出さない）。題は h1 で、同じ頁の中にもう一度同じ語の見出しを置かない。件数は h1 の文に入れない
  */
 export default function ListPageHeader({ eyebrow, title, count, description, titleId, testId = "list-page-header", className = "mb-4 sm:mb-6", children }: {
     /** 眉（真鍮） */

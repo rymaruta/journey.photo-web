@@ -378,13 +378,11 @@ describe("行きたい場所の一覧", () => {
             expect(link.getAttribute("href")).toBe("/map");
         });
 
-        it("札の中（embedded）: 題の見出しを出さず、眉の行と地図の入口だけ", async () => {
+        it("保存した写真への切り替えを出し、いまの頁に印を付ける", async () => {
             fetchMock.mockResolvedValue(ok(["山中湖"]));
-            const { default: Client } = await import("../SavedSpotsClient");
-            render(<Client spots={{}} embedded />);
-            expect(await screen.findByText(wholeText("すべての行きたい場所1"))).toBeTruthy();
-            expect(screen.queryByRole("heading", { name: "行きたい場所" })).toBeNull();
-            expect(screen.getByRole("link", { name: "行きたい場所を地図で見る" })).toBeTruthy();
+            render(<SavedSpotsPage />);
+            const links = [...(await screen.findByTestId("saved-tabs")).querySelectorAll("a")];
+            expect(links.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([["/saves", null], ["/saved-spots", "page"]]);
         });
     });
 });
