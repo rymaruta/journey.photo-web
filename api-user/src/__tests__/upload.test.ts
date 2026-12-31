@@ -1573,6 +1573,7 @@ describe("savePhoto: 保存の再送で写真が増えない", () => {
             thumbSm: "https://cdn.example.com/uploads/u1/p_thumb_sm.webp",
             song: { title: "曲", previewUrl: "https://audio-ssl.itunes.apple.com/x.m4a" },
             songYoutubeUrl: "https://www.youtube.com/watch?v=abcdefghijk",
+            profileAt: "2026-02-01T00:00:00.000Z", postOrder: 0,
             createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
         });
         mockOverwriteOwnPhoto.mockResolvedValue(true);
@@ -1594,6 +1595,7 @@ describe("savePhoto: 保存の再送で写真が増えない", () => {
         // アップロード画面は送らないので、引き継がないと黙って消える
         expect(w.song, "写真に付けた曲を消している").toEqual({ title: "曲", previewUrl: "https://audio-ssl.itunes.apple.com/x.m4a" });
         expect(w.songYoutubeUrl).toBe("https://www.youtube.com/watch?v=abcdefghijk");
+        expect([w.profileAt, w.postOrder], "並べた順を消している").toEqual(["2026-02-01T00:00:00.000Z", 0]);
     });
 
     // 引き継ぎは「今回の本文に無いとき」だけ。サムネ・代表色・ぼかしは
