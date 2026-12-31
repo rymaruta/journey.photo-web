@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
+import { render, screen, fireEvent, within, waitFor, act, cleanup } from "@testing-library/react";
 
 /**
  * **旅の一行と本棚**（2026-12-31 owner「iOSのデザインに沿って見直して」）。
@@ -163,6 +163,26 @@ describe("自分の頁の本棚", () => {
         expect([...record.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/map"]);
         // 線は初めから見える。2区間（自分の頁は絞った写真のニューヨークも入る）
         expect(within(record).getByTestId("travel-route").querySelectorAll("[data-seg]")).toHaveLength(2);
+    });
+
+    it("日常の写真を足しても、棚の冊数も国も変わらない", async () => {
+        const count = async () => { const p = await openShelf(); const r = await within(p).findByTestId("travel-record"); return [(await within(p).findByTestId("trip-bookshelf")).querySelectorAll("a").length, r.textContent]; };
+        const before = await count();
+        cleanup();
+        mine = [...PHOTOS, ...["2023-01-01", "2023-01-02"].map((date, i) => ({ ...base, id: `d${i}`, kind: "daily", src: `https://cdn/d${i}.jpg`, date, location: "リスボン, ポルトガル", coords: { lat: 38.7, lng: -9.1 } }))];
+        expect(await count()).toEqual(before);
+        expect(before[0]).toBeGreaterThan(0);
+    });
+
+    it("手元の写真で棚を立てられるなら待たせず、旅の記録の数は自分の一覧が届くまで言わない", async () => {
+        builtPhotos.push(...PHOTOS);
+        const answer = mockUserFetch.getMockImplementation()!;
+        mockUserFetch.mockImplementation((path: string) => (path === "/user/photos?kind=all" ? new Promise(() => {}) : answer(path)));
+        const panel = await openShelf();
+        expect(await within(panel).findByTestId("trip-bookshelf")).toBeInTheDocument();
+        expect(within(panel).queryByTestId("profile-shelf-loading")).toBeNull();
+        await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+        expect(within(panel).queryByTestId("travel-record")).toBeNull();
     });
 
     it("旅が無いときは空の棚と、写真を投稿する道", async () => {

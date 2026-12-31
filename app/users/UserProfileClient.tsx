@@ -16,7 +16,7 @@ import TravelLine from "./TravelLine";
 import { profileTripPhotos, shelfTrips } from "../../lib/utils/tripBook";
 import { arrangedForProfile } from "../../lib/utils/photoOrder";
 import { isDaily, popularForProfile } from "../../lib/utils/photoKind";
-import { fetchDailyOf, NO_DAILY } from "../../lib/utils/dailyFeed";
+import { fetchDailyOf } from "../../lib/utils/dailyFeed";
 import { hapticTap } from "../../lib/utils/haptics";
 import MusicCard from "../components/MusicCard";
 import FollowButton, { FollowAction } from "../components/FollowButton";
@@ -280,13 +280,18 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     return;
                 }
 
-                // 人の日常。**一覧をこれに待たせない**。読めなければ札を出さない
+                // 人の日常。**一覧をこれに待たせない**。読めなければ前の分を残し、上の帯で言う
                 void fetchDailyOf(userId, !!sessionResult, null, controller.signal)
-                    .catch((e) => { log.warn("日常の写真を取得できませんでした", e); return NO_DAILY; })
                     .then((page) => {
                         if (controller.signal.aborted) return;
                         setDailyPhotos(page.items);
                         setDailyCursor(page.nextCursor);
+                    })
+                    .catch((e) => {
+                        if (controller.signal.aborted) return;
+                        log.warn("日常の写真を取得できませんでした", e);
+                        setDailyPhotos((prev) => prev ?? []);
+                        setLoadError((prev) => prev ?? "photos");
                     });
 
                 // API から最新の写真を取得。ビルドを待たずに足あと・地名へ反映される。
@@ -366,7 +371,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const restoreTab = useCallback((raw: unknown) => {
         const saved = raw as { userId?: unknown; tab?: unknown };
         if (saved.userId !== userId) return;
-        if (saved.tab === "daily" || saved.tab === "popular" || saved.tab === "shelf") setTab(saved.tab);
+        // `#daily` で開いてから投稿の札に替えた人もいるので、投稿も戻す
+        if (saved.tab === "posts" || saved.tab === "daily" || saved.tab === "popular" || saved.tab === "shelf") setTab(saved.tab);
     }, [userId]);
     useReturnState(PROFILE_TAB_KEY, { userId, tab }, restoreTab);
     /** 札の並び。中身の無い札は出さない。日常は旅と両方あるときだけ分ける。本棚は本人だけ */
@@ -1177,13 +1183,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                         </p>
                                         <MoreLink href={ROUTES.TRIPS} label={en ? "Trip plans" : "旅行プラン"} />
                                     </div>
-                                    {/* 旅が無いとは、写真が届いてから言う。読めなかった回にも言わない */}
-                                    {!photosResolved ? <LoadingState kind="rows" locale={lang} testId="profile-shelf-loading" />
+                                    {/* 旅が無いとは、写真が届いてから言う。読めなかった回にも言わない。手元の写真で棚を立てられるなら待たない（戻ったときに高さが先に決まる） */}
+                                    {!photosResolved && trips.length === 0 ? <LoadingState kind="rows" locale={lang} testId="profile-shelf-loading" />
                                         : ownList === "failed" && visiblePhotos.length === 0 ? (
                                             <EmptyState compact className="text-center" testId="profile-shelf-unavailable"
                                                         message={en ? "Trips can't be shown right now." : "今は旅を表示できません。"} />
                                         ) : <TripBookshelf trips={trips} userId={userId} isJa={!en} />}
-                                    {(showDistance || travel.countries.length > 0) && (
+                                    {ownList === "ready" && (showDistance || travel.countries.length > 0) && (
                                         <div className="mt-8">
                                             <TravelRecord
                                                 distanceKm={showDistance ? travel.distanceKm : null}

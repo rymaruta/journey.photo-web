@@ -99,6 +99,24 @@ describe("マイページと人のページの札", () => {
         expect(mockUserFetch.mock.calls.some(([u]) => String(u).startsWith(`/user/daily/${OWNER}`))).toBe(true);
         expect(mockPublicFetch.mock.calls.some(([u]) => String(u).includes("kind=daily"))).toBe(false);
     });
+    it("`#daily` で開いてから投稿の札に替えた人が「戻る」と、投稿のまま", async () => {
+        signIn(OWNER);
+        window.history.replaceState(null, "", "/#daily");
+        const { unmount } = render(<UserProfileClient userId={OWNER} />);
+        fireEvent.click(await screen.findByRole("tab", { name: "投稿" }));
+        unmount();
+        window.dispatchEvent(new PopStateEvent("popstate"));
+        render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tab", { name: "日常" });
+        expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
+    });
+    it("日常を読めなかった回に「まだ写真がありません」と言わない", async () => {
+        trips = [];
+        mockPublicFetch.mockImplementation(async (url: string) => { if (url.includes("kind=daily")) throw new TypeError("Failed to fetch"); return ok([]); });
+        render(<UserProfileClient userId={OWNER} />);
+        expect(await screen.findByTestId("profile-posts-unavailable")).toBeInTheDocument();
+        expect(screen.queryByTestId("profile-posts-empty")).toBeNull();
+    });
     it("日常が無ければ札を出さない。古いサーバーが旅を返しても日常に数えない", async () => {
         daily = TRIPS;
         render(<UserProfileClient userId={OWNER} />);
@@ -116,7 +134,8 @@ describe("マイページと人のページの札", () => {
         trips = [row("t0")];
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("tab", { name: "日常" });
-        expect(document.body.textContent).not.toContain("フランス");
+        // 一行の名前には、旅の写真（京都）の県だけ
+        await waitFor(() => expect(screen.getByTestId("profile-travel-line").getAttribute("aria-label")).toBe("旅の記録、1県。本棚を開く"));
     });
     it("右上のしおりから保存へ（本人だけ）", async () => {
         signIn(OWNER);
