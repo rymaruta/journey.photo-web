@@ -20,6 +20,7 @@ vi.mock("../../../i18n/context", () => ({
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...args: unknown[]) => mockUserFetch(...args),
 }));
+vi.mock("@/lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const DraftsPage = (await import("../page")).default;

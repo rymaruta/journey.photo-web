@@ -13,6 +13,7 @@ const authState = vi.hoisted(() => ({
 }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => authState.current }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
+vi.mock("@/lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: vi.fn(async () => ({ ok: true, json: async () => [] })),

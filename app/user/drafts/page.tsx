@@ -1,13 +1,14 @@
 "use client";
 
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "../../auth/context";
 import { useLocale } from "../../i18n/context";
-import { PhotoIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, ListBulletIcon, PhotoIcon, PlusIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
 import BackRow from "../../components/BackRow";
 import OwnPageHead, { OWN_HEAD_ACTION } from "../../components/OwnPageHead";
+import ConfirmSheet from "../../components/ConfirmSheet";
 import SignInToSee from "../../components/SignInToSee";
 import { BTN_FILL } from "../../components/buttonStyles";
 import { PAGE_BOX } from "../../components/spotListShape";
@@ -22,6 +23,14 @@ import { useMemberGate } from "../../../lib/hooks/useMemberGate";
 import MemberOnlyNotice from "../../components/MemberOnlyNotice";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { useSignedImageRefetch } from "@/lib/hooks/useSignedImageRefetch";
+import { useToast } from "@/lib/hooks/useToast";
+import { sourceStoryIdOf } from "@/lib/stories";
+
+const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const TEXT_BTN = `flex-none inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2 rounded text-base text-white hover:text-white/80 disabled:opacity-40 ${FOCUS}`;
+type Layout = "grid" | "rows";
+/** 選んだ見せ方は人ごとに端末に覚える（iOS と同じ。既定は格子） */
+const layoutKey = (userId: string) => `drafts.layout:${userId}`;
 
 export default function DraftsPage() {
     const { isAuthenticated, isAdminUser, isGeneralUser, userId } = useAuth();
@@ -33,6 +42,70 @@ export default function DraftsPage() {
     // 取得に失敗したかどうか。失敗を「下書き0件」と同じ見た目にすると、
     // 保存した下書きが消えたように見える（実際はサーバーに残っている）。
     const [loadError, setLoadError] = useState(false);
+
+    const { showToast } = useToast();
+    const [layout, setLayout] = useState<Layout>("grid");
+    useEffect(() => {
+        if (!userId) return;
+        try { setLayout(localStorage.getItem(layoutKey(userId)) === "rows" ? "rows" : "grid"); } catch { /* 覚えが読めなければ格子 */ }
+    }, [userId]);
+    const pickLayout = (next: Layout) => {
+        setLayout(next);
+        try { if (userId) localStorage.setItem(layoutKey(userId), next); } catch { /* 覚えられなくても切り替わる */ }
+    };
+
+    // まとめて選んで消す
+    const [selecting, setSelecting] = useState(false);
+    const [picked, setPicked] = useState<string[]>([]);
+    const [confirming, setConfirming] = useState(false);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const selectRef = useRef<HTMLButtonElement>(null);
+    const cancelRef = useRef<HTMLButtonElement>(null);
+    const switchedRef = useRef(false);
+    // 押したボタンは入れ替わって消えるので、同じ所のボタンへフォーカスを移す
+    useEffect(() => {
+        if (!switchedRef.current) return;
+        switchedRef.current = false;
+        (selecting ? cancelRef : selectRef).current?.focus();
+    }, [selecting]);
+    const switchSelecting = (on: boolean) => { switchedRef.current = true; setPicked([]); setDeleteError(null); setSelecting(on); };
+
+    /** 選んだ下書きを1件ずつ消す。消せた物だけ一覧から外し、残りは選んだまま窓で言う */
+    const deletePicked = async () => {
+        const targets = drafts.filter((p) => picked.includes(p.id));
+        if (targets.length === 0) return;
+        setDeleting(true);
+        setDeleteError(null);
+        const done: string[] = [];
+        try {
+            const { userFetch } = await import("../../../lib/utils/api");
+            for (const p of targets) {
+                // ストーリーから作った下書きは、写真だけを消す（編集の画面の「写真だけ」と同じ印）
+                const q = sourceStoryIdOf(p) ? "?withStory=0" : "";
+                const res = await userFetch(`/photos/${encodeURIComponent(p.id)}${q}`, { method: "DELETE" });
+                // 404 は、ほかの画面で先に消した物
+                if (res.ok || res.status === 404) done.push(p.id);
+                else log.error("draft delete failed", { status: res.status });
+            }
+        } catch (e) {
+            // 圏外やログイン切れ。続きを送っても通らないので、ここで止める
+            log.error("draft delete error:", e);
+        }
+        setDrafts((all) => all.filter((p) => !done.includes(p.id)));
+        setDeleting(false);
+        const left = targets.length - done.length;
+        if (left === 0) {
+            showToast(isJa ? `${done.length}件を削除しました` : done.length === 1 ? "Deleted 1 draft" : `Deleted ${done.length} drafts`, "success");
+            setConfirming(false);
+            switchSelecting(false);
+            return;
+        }
+        setPicked((ids) => ids.filter((id) => !done.includes(id)));
+        setDeleteError(done.length > 0
+            ? (isJa ? `${done.length}件を削除しました。残りの${left}件は削除できませんでした。もう一度お試しください。` : `Deleted ${done.length}. Couldn't delete the other ${left}. Try again.`)
+            : (isJa ? "削除できませんでした。もう一度お試しください。" : "Couldn't delete. Try again."));
+    };
 
     // 未ログインは送らず、何の画面かを出す（`SignInToSee`）
     const gate = useMemberGate(false, false);
@@ -90,8 +163,8 @@ export default function DraftsPage() {
     // **事前描画で焼かれるのは、認証を確かめる前のこの形**（題と骨組み）。JS が走る前に見えるのもここ
     const waiting = gate === "loading" || loadingDrafts;
     const none = !waiting && !loadError && drafts.length === 0;
-    // 0件のあいだは下の「まだ下書きがありません」が同じ行き先のボタンを持つので、上には出さない
-    const add = !none && (
+    // 0件のあいだは下の「下書きはまだありません」が同じ行き先のボタンを持つので、上には出さない
+    const add = !none && !selecting && (
         <Link href={ROUTES.UPLOAD} prefetch={false} className={`${OWN_HEAD_ACTION} ${BTN_FILL}`} style={{ touchAction: "manipulation" }}>
             <PlusIcon aria-hidden="true" className="h-5 w-5" />
             {isJa ? "写真を追加する" : "Add photos"}
@@ -106,13 +179,13 @@ export default function DraftsPage() {
                     title={isJa ? "下書き" : "Drafts"}
                     count={drafts.length > 0 ? (isJa ? `${drafts.length}枚` : String(drafts.length)) : undefined}
                     lead={isJa
-                        ? <>写真を下書きに保存しておくと、あとでタイトルや撮影地を入れて公開できます。<br className="hidden lg:inline" />下書きは、あなただけに見えます。</>
+                        ? <>写真を下書きに保存しておくと、あとで題や撮影地を入れて公開できます。<br className="hidden lg:inline" />下書きは、あなただけに見えます。</>
                         : "Keep photos as drafts, then add a title and location and publish them later. Only you can see your drafts."}
                     action={add}
                 />
 
                 {waiting ? (
-                    <LoadingState kind="drafts" locale={lc} className="mt-6 lg:mt-8" />
+                    <LoadingState kind="drafts" bones={<DraftBones />} locale={lc} className="mt-6 lg:mt-8" />
                 ) : loadError ? (
                     <ErrorState
                         locale={lc}
@@ -124,14 +197,45 @@ export default function DraftsPage() {
                 ) : none ? (
                     <EmptyState
                         icon={PhotoIcon}
-                        title={isJa ? "まだ下書きがありません" : "No drafts yet"}
+                        title={isJa ? "下書きはまだありません" : "No drafts yet"}
                         message={isJa ? "投稿の画面で「下書きに保存する」を押すと、\nここに残ります。" : "Photos you save as drafts when posting stay here."}
-                        action={{ label: isJa ? "写真を追加する" : "Add photos", href: ROUTES.UPLOAD }}
+                        action={{ label: isJa ? "写真を選ぶ" : "Choose photos", href: ROUTES.UPLOAD }}
                     />
                 ) : (
                     <section aria-label={isJa ? "下書きの写真" : "Your drafts"} className="mt-6 lg:mt-8">
-                        <p className="m-0 text-xs text-text-3">{isJa ? "押すと、続きを書いて公開できます。" : "Open one to finish and publish it."}</p>
-                        <ul className="m-0 mt-3 grid list-none grid-cols-2 gap-x-3 gap-y-6 p-0 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+                        {selecting ? (
+                            <div className="flex items-center justify-between gap-2 min-h-[44px]">
+                                <button ref={cancelRef} type="button" onClick={() => switchSelecting(false)} className={`${TEXT_BTN} -ml-2`} style={{ touchAction: "manipulation" }}>
+                                    {isJa ? "キャンセル" : "Cancel"}
+                                </button>
+                                <p role="status" className="m-0 min-w-0 truncate text-sm font-semibold tabular-nums">
+                                    {picked.length === 0 ? (isJa ? "選んでください" : "Select drafts") : (isJa ? `${picked.length}件を選択` : `${picked.length} selected`)}
+                                </p>
+                                <button type="button" onClick={() => setPicked(drafts.map((p) => p.id))} disabled={picked.length === drafts.length} className={`${TEXT_BTN} -mr-2`} style={{ touchAction: "manipulation" }}>
+                                    {isJa ? "すべて" : "Select all"}
+                                </button>
+                            </div>
+                        ) : (
+                            <div className="flex items-center gap-2 min-h-[44px]">
+                                <p className="m-0 flex-1 min-w-0 text-xs text-text-3">{isJa ? "押すと、続きを書いて公開できます。" : "Open one to finish and publish it."}</p>
+                                <button ref={selectRef} type="button" onClick={() => switchSelecting(true)}
+                                        className={`flex-none min-h-[44px] min-w-[44px] px-2 rounded text-base font-semibold text-accent hover:text-accent-strong ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                                    {isJa ? "選ぶ" : "Select"}
+                                </button>
+                                {/* PC はいつも写真と字が並ぶので、切り替えはスマホだけ */}
+                                <div className="flex-none flex px-0.5 rounded-lg bg-surface-2 lg:hidden">
+                                    {([["grid", Squares2X2Icon, isJa ? "グリッドで表示" : "Show as grid"], ["rows", ListBulletIcon, isJa ? "リストで表示" : "Show as list"]] as const).map(([value, Icon, label]) => (
+                                        <button key={value} type="button" aria-label={label} aria-pressed={layout === value} onClick={() => pickLayout(value)}
+                                                className={`w-[44px] h-[44px] flex items-center justify-center rounded-lg ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                                            <span aria-hidden="true" className={`w-full h-[40px] rounded-lg flex items-center justify-center ${layout === value ? "bg-white/10 text-white" : "text-text-3"}`}>
+                                                <Icon style={{ width: 20, height: 20 }} />
+                                            </span>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                        <ul data-layout={layout} className={`m-0 mt-3 grid list-none p-0 lg:mx-0 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10 ${layout === "rows" ? "grid-cols-1 gap-y-1" : "-mx-4 sm:-mx-6 grid-cols-3 gap-1"}`}>
                             {drafts.map((p) => {
                                 const title = getLocalized(p.title, locale) || (typeof p.title === "string" ? p.title : "");
                                 // 写真ページ（PhotoPageClient の shotAt）と同じ整形。
@@ -141,40 +245,97 @@ export default function DraftsPage() {
                                 // あればそちらを出す（|| で先に選ぶと丸ごと消える）。
                                 const dateText = formatStoredDateTime(p.exif?.dateTimeOriginal, lc)
                                     ?? formatStoredDateTime(p.date, lc) ?? "";
-                                return (
-                                    <li key={p.id} className="min-w-0">
-                                        <Link
-                                            href={ROUTES.EDIT(p.id)}
-                                            prefetch={false}
-                                            className="group block rounded-xl text-white no-underline focus:outline-hidden focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                                            style={{ touchAction: "manipulation" }}
-                                        >
-                                            <span className="relative block aspect-square overflow-hidden rounded-xl bg-surface-4" style={{ backgroundColor: p.dominantColor ?? undefined }}>
-                                                {(p.thumbSrc || p.src) && (
-                                                    // eslint-disable-next-line @next/next/no-img-element
-                                                    <img
-                                                        src={publicImageUrl(p.thumbSrc || p.src)}
-                                                        alt=""
-                                                        loading="lazy"
-                                                        className="absolute inset-0 w-full h-full object-cover"
-                                                    />
-                                                )}
-                                            </span>
+                                const rows = layout === "rows";
+                                const on = picked.includes(p.id);
+                                // 選んだ印は写真の上に重ねず、格子は写真の下、リストは行の右に置く
+                                const mark = selecting && (
+                                    <span aria-hidden="true" className={`flex-none w-[24px] h-[24px] rounded-full flex items-center justify-center ${on ? "bg-white text-ink" : "ring-[1.5px] ring-inset ring-text-3"} ${rows ? "ml-auto lg:ml-0 lg:mt-2" : "my-2 mx-auto lg:mx-0 lg:mb-0"}`}>
+                                        {on && <CheckIcon style={{ width: 14, height: 14 }} strokeWidth={2.4} />}
+                                    </span>
+                                );
+                                const cell = `group w-full text-left text-white no-underline rounded-none lg:rounded-xl focus:outline-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 lg:focus-visible:outline-offset-4 focus-visible:outline-accent ${rows ? "flex items-center gap-3 min-h-[76px] lg:block" : "block"}`;
+                                const inner = (
+                                    <>
+                                        <span className={`relative block overflow-hidden bg-surface-4 lg:w-auto lg:aspect-square lg:rounded-xl ${rows ? "w-[56px] flex-none aspect-[4/5]" : "aspect-[4/5]"} ${selecting && !on ? "opacity-60" : ""}`} style={{ backgroundColor: p.dominantColor ?? undefined }}>
+                                            {(p.thumbSrc || p.src) && (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img
+                                                    src={publicImageUrl(p.thumbSrc || p.src)}
+                                                    alt=""
+                                                    loading="lazy"
+                                                    className="absolute inset-0 w-full h-full object-cover"
+                                                />
+                                            )}
+                                        </span>
+                                        {/* スマホの格子は写真だけ。字は読み上げに残す（見える字はリストと PC） */}
+                                        <span className={rows ? "block min-w-0 flex-1" : "sr-only lg:not-sr-only"}>
                                             {title
-                                                ? <span className="mt-2 line-clamp-2 font-serif text-lg font-semibold">{title}</span>
-                                                : <span className="mt-2.5 block text-base text-text-3">{isDaily(p) ? (isJa ? "日常" : "Daily") : (isJa ? "無題" : "Untitled")}</span>}
+                                                ? <span className={`line-clamp-2 font-serif font-semibold lg:mt-2 lg:text-lg ${rows ? "text-base" : "text-lg"}`}>{title}</span>
+                                                : <span className="block text-base text-text-3 lg:mt-2.5">{isDaily(p) ? (isJa ? "日常" : "Daily") : (isJa ? "題なし" : "Untitled")}</span>}
                                             {!isDaily(p) && <span className={`block truncate text-sm ${p.location ? "text-text-2" : "text-text-3"}`}>
                                                 {p.location || (isJa ? "撮影地なし" : "No location")}
                                             </span>}
                                             {dateText && <span className="mt-0.5 block text-xs text-text-3 tabular-nums">{dateText}</span>}
-                                        </Link>
+                                        </span>
+                                        {mark}
+                                    </>
+                                );
+                                return (
+                                    <li key={p.id} className="min-w-0">
+                                        {selecting ? (
+                                            <button type="button" aria-pressed={on} onClick={() => setPicked((ids) => ids.includes(p.id) ? ids.filter((id) => id !== p.id) : [...ids, p.id])}
+                                                    className={cell} style={{ touchAction: "manipulation" }}>
+                                                {inner}
+                                            </button>
+                                        ) : (
+                                            <Link href={ROUTES.EDIT(p.id)} prefetch={false} className={cell} style={{ touchAction: "manipulation" }}>
+                                                {inner}
+                                            </Link>
+                                        )}
                                     </li>
                                 );
                             })}
                         </ul>
+                        {selecting && (
+                            <div data-testid="drafts-delete-bar" className="sticky z-30 mt-4 -mx-4 sm:-mx-6 lg:mx-0 px-4 sm:px-6 lg:px-0 border-t border-line bg-bg flex justify-end"
+                                 style={{ bottom: "calc(var(--bottom-bar-h, 0px) + var(--mini-player-h, 0px))" }}>
+                                <button type="button" onClick={() => { setDeleteError(null); setConfirming(true); }} disabled={picked.length === 0}
+                                        className={`min-h-[52px] px-2 -mr-2 rounded text-base font-semibold text-danger disabled:opacity-35 ${FOCUS}`} style={{ touchAction: "manipulation" }}>
+                                    {picked.length === 0 ? (isJa ? "削除" : "Delete") : (isJa ? `${picked.length}件を削除` : `Delete ${picked.length}`)}
+                                </button>
+                            </div>
+                        )}
                     </section>
                 )}
             </div>
+            <ConfirmSheet
+                open={confirming}
+                title={isJa ? `下書き${picked.length}件を削除しますか？` : picked.length === 1 ? "Delete 1 draft?" : `Delete ${picked.length} drafts?`}
+                message={<>
+                    {isJa ? "元に戻せません。" : "This can't be undone."}
+                    {drafts.some((p) => picked.includes(p.id) && sourceStoryIdOf(p)) && (isJa ? "元のストーリーは残ります。" : " The original stories stay.")}
+                </>}
+                confirmLabel={isJa ? `${picked.length}件を削除する` : `Delete ${picked.length}`}
+                cancelLabel={isJa ? "やめる" : "Cancel"}
+                onConfirm={() => void deletePicked()}
+                onCancel={() => { setConfirming(false); setDeleteError(null); }}
+                error={deleteError}
+                busy={deleting}
+            />
         </main>
+    );
+}
+
+/** 読み込み中の骨組み（スマホは3列の 4:5、PC は4列の正方形と2行） */
+function DraftBones() {
+    return (
+        <div className="-mx-4 sm:-mx-6 lg:mx-0 pt-14 grid grid-cols-3 gap-1 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className={i > 3 ? "lg:hidden" : ""}>
+                    <div className="aspect-[4/5] bg-surface-2 lg:aspect-square lg:rounded-xl" />
+                    <div className="hidden lg:block mt-2.5 h-4 w-[70%] rounded bg-surface-2" />
+                </div>
+            ))}
+        </div>
     );
 }

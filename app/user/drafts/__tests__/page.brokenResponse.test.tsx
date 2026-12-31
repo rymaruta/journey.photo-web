@@ -25,6 +25,7 @@ vi.mock("../../../i18n/context", () => ({
 vi.mock("../../../../lib/utils/api", () => ({
     userFetch: (...args: unknown[]) => mockUserFetch(...args),
 }));
+vi.mock("@/lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const DraftsPage = (await import("../page")).default;
@@ -50,7 +51,7 @@ describe("下書きの取得が想定と違ったとき", () => {
     it("本当に0件なら『ありません』を出す", async () => {
         mockUserFetch.mockResolvedValue({ ok: true, json: async () => [] });
         render(<DraftsPage />);
-        expect(await screen.findByText(/まだ下書きがありません/)).toBeInTheDocument();
+        expect(await screen.findByText(/下書きはまだありません/)).toBeInTheDocument();
     });
 
     // 読めない行が混じっても、残りの下書きは出る
