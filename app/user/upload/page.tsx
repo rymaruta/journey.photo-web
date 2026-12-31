@@ -745,8 +745,9 @@ function UploadPageInner() {
             return {
                 ...it,
                 dateTimeOriginal: found.meta.dateTimeOriginal,
-                latitude: found.meta.latitude,
-                longitude: found.meta.longitude,
+                // 読む途中で日常から旅へ替えると、読み直した位置がもう入っていることがある。空で消さない
+                latitude: found.meta.latitude ?? it.latitude,
+                longitude: found.meta.longitude ?? it.longitude,
                 metaRead: true,
                 ...(spotNow && onSpot.has(it.id) && !it.location ? { location: spotNow.name } : {}),
             };
@@ -794,7 +795,11 @@ function UploadPageInner() {
         if (next === "daily") return;
         const unread = draftSourceRef.current.items.filter((it) => placeUnreadRef.current.has(it.id) && it.status !== "done");
         placeUnreadRef.current.clear();
-        if (unread.length > 0) void readMeta(unread, false);
+        if (unread.length === 0) return;
+        // 読み直すまで「下書き保存」も待たせる（待たないと、位置の無い旅として保存される）
+        const ids = new Set(unread.map((it) => it.id));
+        setItems((prev) => prev.map((it) => (ids.has(it.id) ? { ...it, metaRead: false } : it)));
+        void readMeta(unread, false);
     }, [readMeta]);
 
     const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }): Promise<number> => {

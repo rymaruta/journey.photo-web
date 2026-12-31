@@ -209,6 +209,20 @@ describe("likePhoto", () => {
         expect(item.atLocation).toBe("北海道");
     });
 
+    it("日常の写真では、行に残してある撮影地を知らせに載せない", async () => {
+        mockDdbSend
+            .mockResolvedValueOnce({}) // Put marker
+            .mockResolvedValueOnce({ Attributes: { likes: 1, userId: "owner", src: "https://c/p.jpg", location: "北海道", kind: "daily" } })
+            .mockResolvedValueOnce({ Item: { displayName: "旅子" } })
+            .mockResolvedValueOnce({})
+            .mockResolvedValueOnce({});
+        expect((await invoke(likePhoto, ev("u1", "p1"))).statusCode).toBe(200);
+        const notif = mockDdbSend.mock.calls[4][0] as { input: { ExpressionAttributeValues: Record<string, unknown> } };
+        const item = (notif.input.ExpressionAttributeValues[":new"] as Array<Record<string, unknown>>)[0];
+        expect(item).toMatchObject({ type: "like", photoSrc: "https://c/p.jpg" });
+        expect(item).not.toHaveProperty("atLocation");
+    });
+
     // **`userId` が入る前に保存された行は `uploadedBy` しか持たない。**
     // 所有者の判定はこのリポジトリ全体で `userId ?? uploadedBy` に揃っている
     // のに、通知の宛先だけ `userId` 単独だった＝古い写真にいいねしても

@@ -50,6 +50,7 @@ vi.mock("../../../../lib/utils/api", () => ({
 }));
 
 const UploadPage = (await import("../page")).default;
+const { extractExifFromFile } = await import("../../../../lib/utils/exif");
 
 /** `/upload/save` に送った本文 */
 function savedBody(): Record<string, unknown> | null {
@@ -141,5 +142,19 @@ describe("アップロード画面: 旅と日常", () => {
         expect(mockGeocode).not.toHaveBeenCalled();
         await userEvent.click(screen.getByRole("radio", { name: "旅" }));
         await waitFor(() => expect((document.getElementById("post-location") as HTMLInputElement).value).toBe("京都市"));
+    });
+
+    it("旅に替えて位置を読み直す間は、下書き保存も待つ（位置の無い旅として保存しない）", async () => {
+        const { container } = render(<UploadPage />);
+        await userEvent.click(screen.getByRole("radio", { name: "日常" }));
+        await pickPhoto(container);
+        const draft = screen.getByRole("button", { name: /下書き/ });
+        await waitFor(() => expect(draft).not.toBeDisabled());
+        let done = () => {};
+        vi.mocked(extractExifFromFile).mockImplementationOnce(() => new Promise((r) => { done = () => r({ latitude: 35.12, longitude: 135.12 }); }));
+        await userEvent.click(screen.getByRole("radio", { name: "旅" }));
+        expect(draft).toBeDisabled();
+        done();
+        await waitFor(() => expect(draft).not.toBeDisabled());
     });
 });
