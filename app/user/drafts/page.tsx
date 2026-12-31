@@ -301,7 +301,7 @@ export default function DraftsPage() {
                             </div>
                         ) : (
                             <div className="flex items-center gap-2 min-h-[44px]">
-                                <p className="m-0 flex-1 min-w-0 text-xs text-text-3">{isJa ? "押すと、続きを書いて公開できます。" : "Open one to finish and publish it."}</p>
+                                <p className="m-0 flex-1 min-w-0 text-xs text-text-3 text-balance">{isJa ? "押すと、続きを書いて公開できます。" : "Open one to finish and publish it."}</p>
                                 <button ref={selectRef} type="button" onClick={() => switchSelecting(true)}
                                         className={`flex-none min-h-[44px] min-w-[44px] px-2 rounded text-base font-semibold text-accent hover:text-accent-strong ${FOCUS}`} style={{ touchAction: "manipulation" }}>
                                     {isJa ? "選ぶ" : "Select"}

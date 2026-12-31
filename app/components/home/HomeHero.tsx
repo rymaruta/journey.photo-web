@@ -223,7 +223,7 @@ export default function HomeHero({ hero, photos = [], stats, heading, app, local
                 {heading}
                 {/* 打つ場所は「探す」の画面にある。ここは入力欄に見せず、行き先のボタンにする（白＝この画面の主の操作） */}
                 <Link href={ROUTES.SEARCH} prefetch={false} data-testid="home-hero-search"
-                      className={`${BTN_FILL} mt-4 lg:mt-7 flex lg:inline-flex items-center justify-center gap-2 bg-primary text-ink no-underline hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`}
+                      className={`${BTN_FILL} mt-4 lg:mt-7 max-[359px]:px-[16px]! max-[359px]:text-[14px]! flex lg:inline-flex items-center justify-center gap-2 bg-primary text-ink no-underline hover:brightness-110 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100`}
                       style={{ lineHeight: "22px", touchAction: "manipulation" }}>
                     <MagnifyingGlassIcon aria-hidden="true" className="shrink-0" style={{ width: 20, height: 20 }} />
                     {en ? "Search by place, season or theme" : "行きたい場所、季節、テーマで探す"}
