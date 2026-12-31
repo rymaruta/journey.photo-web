@@ -10,7 +10,8 @@ vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi
 // （`getCurrentSession` だけ差し替えても入口を支配できない）。
 // 同じ答えを包んだ形にして、このファイルが守っている性質は変えない
 vi.mock("../../../lib/auth/cognito", () => {
-    const getCurrentSession = vi.fn().mockResolvedValue(null);
+    // 札が並ぶのは本人のページだけ
+    const getCurrentSession = vi.fn().mockResolvedValue({ getIdToken: () => ({ payload: { sub: "nobody" } }) });
     return { getCurrentSession, lookupSession: async () => ({ session: await getCurrentSession(), unreachable: false }) };
 });
 // 実物から足りない export を引き継ぐ（loadError 側と同じ理由）。
@@ -28,7 +29,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 
 import UserProfileClient from "../UserProfileClient";
 
-function tabButton(name: "Posts" | "Trips" | "Map" | "Timeline") {
+function tabButton(name: "Posts" | "Trips") {
     return screen.getByRole("tab", { name: new RegExp(name) });
 }
 function activeTab(): string {
@@ -51,14 +52,19 @@ beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
 });
 
+async function show() {
+    render(<UserProfileClient userId="nobody" />);
+    await screen.findByRole("tab", { name: "Saved" });
+}
+
 describe("UserProfileClient - タブの横スワイプ（タッチ操作の保証）", () => {
-    it("初期は投稿タブがアクティブ", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("初期は投稿タブがアクティブ", async () => {
+        await show();
         expect(activeTab()).toContain("Posts");
     });
 
-    it("選んでいるタブだけが真鍮＋太字＋2px の下線（iOS v2・その人のテーマ色ではない）", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("選んでいるタブだけが真鍮＋太字＋2px の下線（iOS v2・その人のテーマ色ではない）", async () => {
+        await show();
         const tabs = screen.getAllByRole("tab");
         const on = tabs.filter((t) => t.getAttribute("aria-selected") === "true");
         expect(on).toHaveLength(1);
@@ -77,51 +83,34 @@ describe("UserProfileClient - タブの横スワイプ（タッチ操作の保�
         expect(gradients).toEqual([]);
     });
 
-    it("廃止したタブ（足あと）は存在しない", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("廃止したタブ（足あと）は存在しない", async () => {
+        await show();
         expect(screen.queryByRole("tab", { name: /Footprints|足あと/ })).toBeNull();
     });
 
-    it("人のページは投稿・マップのみ", () => {
-        render(<UserProfileClient userId="nobody" />);
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Posts", "Map"]);
+    it("左スワイプで隣の札に移り、右端では止まる", async () => {
+        await show();
+        swipe("left");
+        expect(activeTab()).toContain("Trips");
+        for (let i = 0; i < 4; i++) swipe("left");
+        expect(activeTab()).toContain("Saved");
     });
 
-    it("左スワイプで投稿からマップに移り、右端では止まる", () => {
-        render(<UserProfileClient userId="nobody" />);
-        swipe("left");
-        expect(activeTab()).toContain("Map");
-        swipe("left");
-        expect(activeTab()).toContain("Map");
-    });
-
-    it("左端で右スワイプしても投稿のまま", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("左端で右スワイプしても投稿のまま", async () => {
+        await show();
         swipe("right");
         expect(activeTab()).toContain("Posts");
     });
 
-    it("マップから右スワイプで投稿に戻る", () => {
-        render(<UserProfileClient userId="nobody" />);
-        fireEvent.click(tabButton("Map"));
+    it("旅の棚から右スワイプで投稿に戻る", async () => {
+        await show();
+        fireEvent.click(tabButton("Trips"));
         swipe("right");
         expect(activeTab()).toContain("Posts");
     });
 
-    it("地図の中で始まる横の操作では札を替えない（地図を動かしている）", () => {
-        const { container } = render(<UserProfileClient userId="nobody" />);
-        const area = screen.getByTestId("tab-swipe-area");
-        const fake = document.createElement("div");
-        fake.className = "photo-map-shell";
-        area.appendChild(fake);
-        fireEvent.pointerDown(fake, { clientX: 240, clientY: 100 });
-        fireEvent.pointerUp(fake, { clientX: 60, clientY: 108 });
-        expect(activeTab()).toContain("Posts");
-        expect(container).toBeTruthy();
-    });
-
-    it("縦方向の動きではタブが変わらない（縦スクロールを奪わない）", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("縦方向の動きではタブが変わらない（縦スクロールを奪わない）", async () => {
+        await show();
         const area = screen.getByTestId("tab-swipe-area");
         fireEvent.pointerDown(area, { clientX: 100, clientY: 60 });
         fireEvent.pointerUp(area, { clientX: 108, clientY: 320 }); // 主に縦移動

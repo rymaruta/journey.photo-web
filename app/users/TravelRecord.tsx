@@ -21,10 +21,8 @@ import { STAT_FIGURE_LARGE_PX } from "../components/statCellStyle";
  *
  * 真鍮は黒い地の上だけ（このページの本文は黒地）。数字は白（真鍮は合図と飾りの色）。
  *
- * **人のページにも出す**（2026-10-21・iOS の `TravelRecordSection(isMine: false)`）。数はその人の
- * 公開写真だけから作る（呼ぶ側の `profileTripPhotos`）。**押して撮影地マップへ行けるのは本人だけ**
- * ——地図は全員の写真なので、人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く。
- * `href` を渡さなければ、押せない塊（`role="group"`）で描く。
+ * **人のページには数だけ出す**（公開写真だけから作る・呼ぶ側の `profileTripPhotos`）。国の名前、年、線、
+ * 撮影地マップへのリンクは本人だけ。本人のページだけが `href` を渡す。
  */
 
 /** 線の高さ（iOS と同じ 100。上下 26 は弧のふくらみの分） */
@@ -175,7 +173,7 @@ function TravelRoute({ coordinates }: { coordinates: LatLng[] }) {
     );
 }
 
-export default function TravelRecord({ distanceKm, countries, coordinates, firstYear, href, isMine = true, locale }: {
+export default function TravelRecord({ distanceKm, countries, coordinates, firstYear, href, locale }: {
     /** 旅した距離（km・撮影地を直線で結んだ合計）。null なら距離と線を出さない */
     distanceKm: number | null;
     /** 訪れた国・地域（初めて訪れた順）。空なら国を出さない */
@@ -183,24 +181,24 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     /** 撮影地（距離と同じ写真・同じ順） */
     coordinates: LatLng[];
     firstYear: number | null;
-    /** 押した先（本人のページだけ）。無ければ押せない */
+    /** 押した先（本人のページだけ）。無ければ人のページ（数だけ） */
     href?: string;
-    /** 本人の記録か。人の記録は「公開写真の」と読み上げる */
-    isMine?: boolean;
     locale: string;
 }) {
     const isJa = locale !== "en";
+    const isMine = !!href;
     const km = distanceKm !== null ? Math.round(distanceKm).toLocaleString("ja-JP") : null;
     const w = (key: keyof typeof TRAVEL_WORDS) => (isJa ? TRAVEL_WORDS[key].ja : TRAVEL_WORDS[key].en);
     /** 数え方（直線で結んだ合計で、実際に移動した距離ではない） */
     const distanceNote = isJa
         ? `${w("distanceCaption")}で、${w("distanceNotTravelled")}`
         : `${w("distanceCaption")}. ${w("distanceNotTravelled")}`;
+    const names = isMine ? countries : [];
     const label = [
         isJa ? (isMine ? "旅の記録" : "旅の記録（公開写真から）") : (isMine ? "Travel log" : "Travel log (from public photos)"),
         km !== null ? (isJa ? `${w("distance")} ${km} キロメートル、${distanceNote}` : `${w("distance")}, ${km} kilometers. ${distanceNote}`) : null,
         countries.length > 0
-            ? (isJa ? `訪れた国と地域 ${countries.length}、${countries.join("、")}` : `Countries and regions visited, ${countries.length}: ${countries.join(", ")}`)
+            ? (isJa ? `訪れた国と地域 ${[countries.length, ...names].join("、")}` : `Countries and regions visited, ${countries.length}${isMine ? `: ${names.join(", ")}` : ""}`)
             : null,
         href ? (isJa ? "撮影地マップを開く" : "Open the photo map") : null,
     ].filter(Boolean).join(isJa ? "。" : ". ");
@@ -208,7 +206,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
     // 束 1 U5（iOS の `TravelRecordSection.routeStartsFolded`）: **線の絵は畳んで始める**。眉の右の「線を見る ⌄」で開く。
     // 以前は開いたまま（高さ約 120）で、写真の格子が 2 画面目まで下がっていた
     const [routeOpen, setRouteOpen] = useState(false);
-    const hasRoute = km !== null && coordinates.length >= 2;
+    const hasRoute = isMine && km !== null && coordinates.length >= 2;
 
     // 眉ラベル（`eyebrow`）。右へ消える真鍮の線（55% → 0）の後ろに「◯年から」と開け閉めを置くので、線は手で置く
     const eyebrow = (
@@ -216,7 +214,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
             <span aria-hidden="true" className="flex-shrink-0 eyebrow text-accent">{isJa ? "旅の記録" : "TRAVEL LOG"}</span>
             <span aria-hidden="true" className="flex-1 h-px"
                   style={{ background: "linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 55%, transparent), transparent)" }} />
-            {firstYear !== null && (
+            {isMine && firstYear !== null && (
                 <span aria-hidden="true" className="flex-shrink-0 text-text-3 tabular-nums" style={{ fontSize: "12px", fontWeight: 500 }}>
                     {isJa ? `${firstYear} 年から` : `Since ${firstYear}`}
                 </span>
@@ -257,9 +255,11 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                     <span className="block mt-1.5 text-text-3" style={{ fontSize: "12px" }}>
                         {w("countries")}
                     </span>
-                    <span className="block truncate text-text-3" style={{ fontSize: "12px", maxWidth: "12rem" }}>
-                        {countriesLine(countries, isJa)}
-                    </span>
+                    {isMine && (
+                        <span className="block truncate text-text-3" style={{ fontSize: "12px", maxWidth: "12rem" }}>
+                            {countriesLine(countries, isJa)}
+                        </span>
+                    )}
                 </span>
             )}
         </span>

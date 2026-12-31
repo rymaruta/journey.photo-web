@@ -3,13 +3,11 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within, waitFor, act } from "@testing-library/react";
 
 /**
- * **人のページの旅の記録と旅の一冊**（2026-10-21・iOS の `ProfileTravelRecord`・`ProfileTripsLine`・
- * `TripShelfList` を Web へ）。
+ * **旅の記録と旅の一冊**（2026-12-31 owner「本棚は自分しか見えないようにね」「マップが他人見れるのいらないな」）。
  *
- * - 人のページにも「旅の記録」（写真をつないだ線と距離）を出す。**その人の公開写真だけ**で作り、
- *   押せない（撮影地マップは全員の写真なので、本人のページだけが押せる）
- * - 見出しに「旅の一冊」の札、タブに「旅」の棚。3日空くまでを1つの旅・2枚から一冊
- * - **ブロックの関係なら、どちらも出さない**
+ * - 人のページに出すのは**その人の公開写真だけで数えた距離と国の数**。国の名前・線・リンク・旅の棚は無い
+ * - 本人のページには「旅の一冊」の札と、旅の棚。3日空くまでを1つの旅・2枚から一冊
+ * - **ブロックの関係なら、数も出さない**
  * - 写真の格子は、スマホ（640px 未満）では端から端まで
  */
 const mockUserFetch = vi.hoisted(() => vi.fn());
@@ -56,6 +54,7 @@ const PHOTOS = [
 function respond(blocked: boolean) {
     mockUserFetch.mockReset().mockImplementation(async (path: string) => {
         if (path === "/user/blocks") return { ok: true, json: async () => ({ blockedIds: blocked ? [OWNER] : [] }) };
+        if (path === "/user/photos") return { ok: true, json: async () => PHOTOS };
         return { ok: true, json: async () => [] };
     });
 }
@@ -74,25 +73,25 @@ async function show(viewer: string | null) {
 }
 
 describe("人のページの旅の記録", () => {
-    it("未ログインの人にも出す・公開写真だけで数える・押せない", async () => {
-        await show(null);
+    it.each([["未ログイン", null], ["ほかの人", VIEWER]])("%s には数だけ出す（国の名前・年・線・リンクは無い）", async (_, viewer) => {
+        await show(viewer);
         const block = await screen.findByTestId("travel-record");
-        expect(block.querySelector("a"), "人のページで撮影地マップへのリンクになっている").toBeNull();
-        // 読み上げは1回だけ（2026-10-21）: まとめた1文を読ませ、見た目の字は読ませない。
-        // 名前つきの group にして中身も読ませていた頃は、同じ数と字を2回読んだ
-        expect(block.getAttribute("aria-label")).toBeNull();
-        const spoken = block.querySelector(".sr-only")!;
-        expect(spoken.textContent).toContain("公開写真から");
-        expect(spoken.textContent).not.toContain("撮影地マップを開く");
-        const visible = [...spoken.parentElement!.children].filter((c) => c !== spoken);
-        expect(visible.length).toBeGreaterThan(0);
-        for (const c of visible) expect(c.getAttribute("aria-hidden")).toBe("true");
-        // 線は畳んで始める（束 1 U5）。開いてから数える
-        fireEvent.click(screen.getByTestId("travel-route-toggle"));
-        // フォロワー限定（アメリカ）は国に入らない
-        expect(screen.getByTestId("travel-countries").textContent).toBe("2国と地域フランス/スペイン");
-        // パリ → バルセロナの1区間（ニューヨークへの線は無い）
-        expect(screen.getByTestId("travel-route").querySelectorAll("[data-seg]")).toHaveLength(1);
+        expect(block.querySelector("a, button")).toBeNull();
+        expect(block.querySelector(".sr-only")!.textContent)
+            .toMatch(/^旅の記録（公開写真から）。旅した距離 \d+ キロメートル、.+。訪れた国と地域 2$/);
+        // フォロワー限定（アメリカ）は数に入らない
+        expect(screen.getByTestId("travel-countries").textContent).toBe("2国と地域");
+        expect(block.textContent).not.toMatch(/フランス|スペイン|年から/);
+    });
+
+    it.each([["未ログイン", null], ["ほかの人", VIEWER]])("%s には旅の一冊・旅の棚・マップを出さない", async (_, viewer) => {
+        await show(viewer);
+        await screen.findByTestId("travel-record");
+        expect(screen.queryByTestId("profile-trips")).toBeNull();
+        expect(screen.queryByTestId("trip-shelf")).toBeNull();
+        expect(screen.queryByRole("tab")).toBeNull();
+        expect(document.querySelector('a[href^="/users/trip"]')).toBeNull();
+        expect(document.body.textContent).not.toMatch(/の旅|マップ/);
     });
 
     it("ブロックしている人のページには出さない", async () => {
@@ -101,14 +100,12 @@ describe("人のページの旅の記録", () => {
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/blocks"));
         await act(async () => { await Promise.resolve(); });
         await waitFor(() => expect(screen.queryByTestId("travel-record")).toBeNull());
-        expect(screen.queryByTestId("profile-trips")).toBeNull();
     });
 });
 
-describe("旅の一冊", () => {
-    // 2026-10-31 束 1 U7・U9: 人のページに旅の札は無く、「すべての旅」で棚を開く（iOS の `ProfileTripsScreen`）
+describe("本人のページの旅の一冊", () => {
     it("見出しに一番新しい一冊の札と「すべての旅 2冊」・押すと旅の棚", async () => {
-        await show(null);
+        await show(OWNER);
         const line = await screen.findByTestId("profile-trips");
         const card = within(line).getByTestId("profile-trip");
         expect(card.getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=tokyo`);
@@ -117,8 +114,7 @@ describe("旅の一冊", () => {
         expect(card.querySelector(".font-serif")!.textContent, "題は明朝 18").toBe("東京の旅");
         expect(line.querySelector("h2")!.textContent).toBe("旅");
         fireEvent.click(within(line).getByTestId("profile-trips-all"));
-        expect(screen.queryByRole("tab", { name: "旅" }), "人のページに旅の札は並べない").toBeNull();
-        const panel = screen.getByRole("region", { name: /^すべての旅\s?2冊$/ });
+        const panel = screen.getByRole("tabpanel", { name: "旅の記録" });
         const shelf = within(panel).getByTestId("trip-shelf");
         // 新しい一冊が大きな表紙の札、2冊目からは行
         expect(within(shelf).getByTestId("trip-shelf-cover").textContent).toContain("東京の旅");
@@ -130,12 +126,12 @@ describe("旅の一冊", () => {
         expect(rows[0].getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=paris`);
     });
 
-    it("一冊も無い人は旅の行を出さない（札も無い）", async () => {
-        mockPublicFetch.mockResolvedValue({ ok: true, json: async () => [PHOTOS[0], PHOTOS[2]] });
+    it("一冊も無ければ旅の行を出さない", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, json: async () => [PHOTOS[0], PHOTOS[2]] });
+        mockGetCurrentSession.mockResolvedValue(session(OWNER));
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByText("2");
         expect(screen.queryByTestId("profile-trips")).toBeNull();
-        expect(screen.queryByRole("tab", { name: "旅" })).toBeNull();
     });
 });
 
