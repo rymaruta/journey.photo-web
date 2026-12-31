@@ -17,6 +17,8 @@ vi.mock("../../../auth/context", () => ({ useAuth: () => auth.current }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
 vi.mock("../../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 
+import { BADGE_KEYS } from "../../../../lib/data/badges";
+import { howTo } from "../badgeGuide";
 import BadgesPage from "../page";
 
 const AT = "2026-10-01T00:00:00.000Z";
@@ -126,13 +128,13 @@ describe("保存のあと・失敗", () => {
         expect(mockShowToast).toHaveBeenCalledWith("保存しました", "success");
     });
 
-    it("外して保存すると「メダルを選んでいません」", async () => {
+    it("外して保存すると「まだ選んでいません」", async () => {
         serve(base, { put: { ...base, displayBadge: null } });
         render(<BadgesPage />);
         const dialog = await openSheet();
         await userEvent.click(within(dialog).getByRole("button", { name: "最初の一枚" }));
         await userEvent.click(within(dialog).getByRole("button", { name: "保存する" }));
-        await waitFor(() => expect(screen.getByTestId("name-side-current").textContent).toContain("メダルを選んでいません"));
+        await waitFor(() => expect(screen.getByTestId("name-side-current").textContent).toContain("まだ選んでいません"));
     });
 
     it("応答の本文が読めないときは、送った分を手元で重ねる", async () => {
@@ -180,7 +182,9 @@ describe("自分の棚", () => {
         const night = items.find((li) => li.textContent?.includes("夜の光"))!;
         expect(night).toHaveAttribute("data-owned", "false");
         expect(night.textContent).toContain("あと5枚で銅");
-        expect(screen.getByTestId("badges-count").textContent).toBe("3 / 20");
+        // 総数は棚板ごとの数だけで言う。見出しは読み上げ用
+        expect(screen.queryByTestId("badges-count")).toBeNull();
+        expect(screen.getByRole("heading", { level: 2, name: "手に入れたメダル" }).className).toContain("sr-only");
         expect(within(shelf).getAllByTestId("medal-shelf-section").map((sec) => `${sec.getAttribute("aria-label")} ${within(sec).getByTestId("medal-shelf-count").textContent}`))
             .toEqual(["投稿と旅 1 / 5", "光と季節 1 / 6", "行った場所 1 / 9"]);
     });
@@ -206,6 +210,73 @@ describe("自分の棚", () => {
         const items = within(sec).getAllByTestId("medal-shelf-item");
         expect(items.map((li) => li.getAttribute("data-owned"))).toEqual(["true", "false", "false", "false", "false", "false"]);
         expect(items.find((li) => li.textContent?.includes("夜の光"))!.textContent).not.toContain("（銅）");
+    });
+});
+
+describe("スマホの名前の横の札（iOS の横1行）", () => {
+    it("題は「バッジ」で、説明の文は無い。札は「変える」と「外す」", async () => {
+        serve({ userId: "me", badges: BADGES, displayBadge: "morning" });
+        render(<BadgesPage />);
+        expect((await screen.findByTestId("name-side-current")).textContent).toBe("名前の横に飾る朝の光（銀）");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("バッジ");
+        expect(screen.queryByText(/写真を投稿すると/)).toBeNull();
+        expect(screen.getByTestId("name-side-open").textContent).toBe("変える");
+    });
+
+    it("「外す」は displayBadge の null だけを送り、「選ぶ」に替わる。だめなら残して言う", async () => {
+        const base = { userId: "me", badges: BADGES, displayBadge: "morning" };
+        serve(base, { putRes: fail });
+        render(<BadgesPage />);
+        const takeOff = () => screen.findByRole("button", { name: "朝の光（銀）を外す" });
+        await userEvent.click(await takeOff());
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith(expect.stringContaining("外せませんでした"), "error"));
+        expect(screen.getByTestId("name-side-current").textContent).toContain("朝の光");
+        serve(base, { put: { ...base, displayBadge: null } });
+        await userEvent.click(await takeOff());
+        await waitFor(() => expect(screen.getByTestId("name-side-current").textContent).toContain("まだ選んでいません"));
+        expect(puts().at(-1)).toEqual({ displayBadge: null });
+        expect(screen.getByTestId("name-side-open").textContent).toBe("選ぶ");
+        expect(screen.queryByRole("button", { name: /を外す$/ })).toBeNull();
+    });
+});
+
+describe("棚のメダルを押す", () => {
+    const press = async (name: RegExp) => {
+        serve({ userId: "me", badges: BADGES });
+        render(<BadgesPage />);
+        const shelf = await screen.findByTestId("medal-shelf");
+        await userEvent.click(within(shelf).getByRole("button", { name }));
+        return screen.getByTestId("medal-sheet");
+    };
+
+    it("まだのものは、もらい方と今の数", async () => {
+        const sheet = await press(/^夜の光/);
+        expect(sheet.textContent).toContain("日の入りのあとに10枚撮ると、銅のメダル。\nいまは5枚です。");
+        await userEvent.click(within(sheet).getByRole("button", { name: "閉じる" }));
+        expect(screen.queryByTestId("medal-sheet")).toBeNull();
+    });
+
+    it("持っているものは、段つきの名前、取った日、今の数、次の段まで", async () => {
+        const sheet = await press(/^都道府県/);
+        expect(sheet.textContent).toContain("都道府県（銅）");
+        expect(sheet.textContent).toContain("2026年10月1日に受け取りました");
+        expect(sheet.textContent).toContain("写真の撮影地の都道府県13か所");
+        expect(sheet.textContent).toContain("あと7か所で銀");
+        expect(sheet.textContent).not.toContain("のメダル。");
+    });
+});
+
+describe("もらい方の文", () => {
+    it("数えるメダルは全部、日英とも文がある。進み具合が無ければ数を言わない", () => {
+        const counted = BADGE_KEYS.filter((k) => !["first", "earlyUser", "supporter", "supporterYear"].includes(k));
+        for (const k of counted) {
+            expect(howTo(k, { count: 1, tier: 0, next: 3 }, "ja"), k).toMatch(/と、銅のメダル。\nいまは1.*です。$/);
+            expect(howTo(k, { count: 1, tier: 0, next: 3 }, "en"), k).toMatch(/ for a bronze medal\.\nYou have 1.*\.$/);
+            expect(howTo(k, undefined, "ja"), k).toMatch(/を数えるメダルです。$/);
+        }
+        expect(howTo("first", undefined, "ja")).toBe("写真を1枚載せると、メダルがもらえます。");
+        expect(howTo("seasons", { count: 5, tier: 3, next: 12 }, "ja")).toBe("春夏秋冬を撮った年が3年になると、虹のメダル。\nいまは5つです。");
+        expect(howTo("wish", { count: 1, tier: 1, next: 5 }, "en")).toBe("Photograph 5 wishlist spots for a silver medal.\nYou have 1 spot.");
     });
 });
 
