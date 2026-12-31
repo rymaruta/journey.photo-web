@@ -7,6 +7,7 @@ const mockDdbSend = vi.hoisted(() => vi.fn());
 vi.mock("../dynamodb", () => ({ ddb: { send: mockDdbSend }, PHOTOS_TABLE: "photos-test" }));
 
 import { photoIsInLocation } from "../../../lib/utils/related";
+import { countryOfText } from "../badges";
 import { geocodeSearch, geocodeReverse, mapNominatimResults, isBroadPlace, placeNameFromReverse, FETCH_TIMEOUT_MS, CACHE_TTL_MS } from "../geocodeSearch";
 
 // 撮影地の位置さがし（Nominatim の代理）。
@@ -126,7 +127,7 @@ describe("広い候補は、その中の細かい候補があるときだけ後�
             row("北海道, 日本", "boundary", "administrative", "province", 8),
             row("北海道地方, 日本", "boundary", "administrative", "region", 6),
         ];
-        expect(labels(rows)).toEqual(["北海道", "北海道地方"]);
+        expect(labels(rows)).toEqual(["北海道", "北海道地方（日本）"]);
         expect(isBroadPlace(rows[1])).toBe(true);
         expect(isBroadPlace(rows[2])).toBe(true);
     });
@@ -218,6 +219,18 @@ describe("撮影地の字", () => {
             ["Kyoto", "Kyoto", undefined],
             ["Louvre Museum, Paris, France", "Louvre Museum", "Paris, France"],
         ]);
+    });
+
+    it("県が分からない所と英語の県そのものは、日本を添える（訪れた国に数える）", () => {
+        const en = { country: "Japan", country_code: "jp" };
+        const ja = pick([row("region", "九州, 日本", JP), row("province", "山梨県, 日本", { province: "山梨県", ...JP }), row("country", "日本", JP)]);
+        expect(ja.map((r) => r[0])).toEqual(["九州（日本）", "山梨県", "日本"]);
+        const english = pick([
+            row("province", "Yamanashi Prefecture, Japan", { province: "Yamanashi Prefecture", ...en }),
+            row("island", "Kyushu, Japan", en),
+        ], "en");
+        expect(english.map((r) => r[0])).toEqual(["Yamanashi Prefecture, Japan", "Kyushu, Japan"]);
+        for (const [label] of [...ja, ...english]) expect(countryOfText(label), label).toBe("日本");
     });
 
     it("同じ名前の別の場所は字でも分ける。名前と地域が同じなら1つ", () => {

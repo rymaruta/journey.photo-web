@@ -49,6 +49,7 @@ const FULL = {
     userId: "u1", uploadedBy: "u1", displayName: "あお", createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-02T00:00:00.000Z",
     coords: { lat: 35.4, lng: 138.8 }, geoApprox: true, spotId: "yamanakako", spotAuto: "off", inspiredBy: "p0",
     keptFrom: "s1", fromStory: "s2", focalPoint: { x: 0.5, y: 0.2 },
+    profileAt: "2026-12-03T00:00:00.000Z", postOrder: 1,
 };
 const INTERNAL = {
     srcOriginal: "https://cdn/uploads/u1/p1_orig.jpg", key: "uploads/u1/p1.jpg", publicFeed: "1", staticStale: true,

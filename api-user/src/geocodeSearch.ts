@@ -53,7 +53,7 @@ const PREFECTURE = /^(北海道|東京都|京都府|大阪府|.{2,3}県|Tokyo|Ho
 /** 郵便番号・番地（数字と記号だけの欠片） */
 const NUMBER_ONLY = /^[〒\d\s\-−‐–]+$/;
 
-/** Nominatim の1行を「名前」と「どこの（小さい順）」に分ける。郵便番号・番地・日本は入れない */
+/** Nominatim の1行を「名前」と「どこの（小さい順）」に分ける。郵便番号・番地は入れない。日本は県が書けないときだけ */
 function readPlace(r: Row) {
     const a = (r.address ?? {}) as Record<string, string | undefined>;
     const shown = (typeof r.display_name === "string" ? r.display_name : "").split(",").map((s) => s.trim()).filter((s) => s && !NUMBER_ONLY.test(s));
@@ -68,7 +68,8 @@ function readPlace(r: Row) {
         name, city, state, country, japan,
         /** 同じ市・同じ国の同じ名前を分けるときに足すもの（日本は区、無ければ町名。海外は州） */
         finer: japan ? [a.suburb, a.quarter ?? a.neighbourhood] : [state],
-        where: (self: string, extra?: string) => [...new Set((japan ? [extra, city, state] : [city, extra, country]).map(short))]
+        // 県が分からない所（「九州」）と英語の県そのもの（"Yamanashi Prefecture"）には日本を添える。無いと訪れた国に数えられない
+        where: (self: string, extra?: string) => [...new Set((japan ? [extra, city, !state || / Prefecture$/.test(self) ? country : state] : [city, extra, country]).map(short))]
             .filter((s): s is string => !!s && s !== short(self)),
     };
 }
