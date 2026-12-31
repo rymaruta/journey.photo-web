@@ -39,6 +39,7 @@ const photos: Photo[] = [
     P({ id: "bare", location: "手がかり無し", createdAt: "2026-04-04T00:00:00Z" }),
 ];
 
+vi.mock("@/lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../../lib/server/photos", () => ({ loadAllPhotos: async () => photos }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 
