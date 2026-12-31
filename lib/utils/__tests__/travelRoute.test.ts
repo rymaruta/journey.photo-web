@@ -144,7 +144,7 @@ describe("国と地域と年", () => {
         expect(names[0]).toBe(countryIn("東京, 日本"));
         // 2026-12-26 の板: 斜線をやめ、「、」の文にする
         expect(countriesText(["日本", "台湾"])).toBe("日本、台湾");
-        expect(countriesText(["日本", "台湾", "フランス", "スペイン"])).toBe("日本、台湾 ほか2の国と地域");
+        expect(countriesText(["日本", "台湾", "フランス", "スペイン"])).toBe("日本、台湾、フランス ほか1");
     });
 
     it("一番古い写真の年", () => {

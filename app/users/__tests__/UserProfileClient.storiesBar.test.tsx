@@ -21,14 +21,14 @@ const mockGetCurrentSession = vi.hoisted(() => vi.fn());
 // （行き先を別の部品に差し替えても緑になる）
 vi.mock("next/dynamic", () => ({
     default: (loader: () => Promise<{ default: React.ComponentType }>) => {
-        return function Lazy() {
+        return function Lazy(props: object) {
             const [C, setC] = React.useState<React.ComponentType | null>(null);
             React.useEffect(() => {
                 let alive = true;
                 void loader().then((m) => { if (alive) setC(() => m.default); });
                 return () => { alive = false; };
             }, []);
-            return C ? <C /> : null;
+            return C ? <C {...props} /> : null;
         };
     },
 }));

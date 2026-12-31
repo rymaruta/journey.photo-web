@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { arcControls, countriesText, routeShape, TRAVEL_WORDS, type LatLng } from "../../lib/utils/travelRoute";
 import { MoreLink } from "../components/SectionHead";
 
@@ -9,7 +8,7 @@ import { MoreLink } from "../components/SectionHead";
  * マイページの札「本棚」の、棚の下に置く「旅の記録」（案 H1「星図」・iOS の `TravelRecordView.swift` と同じ形）。本人にだけ出す。
  *
  * - 真鍮の眉ラベル「旅の記録」と、右へ消えていく真鍮の細線。右端に一番古い写真の年
- * - **数字が主**: 距離は SF の等幅数字（数の段と同じ semibold）に小さな灰の km、国と地域は右
+ * - **数字が主**: 距離は大きい等幅数字（28）に小さな灰の km、国と地域は右端に 20 で右寄せ
  * - **言葉はアプリと同じ**（2026-12-02 札 journey.photo-ios#806・`TRAVEL_WORDS`）: 「旅した距離」の下に「撮影地を直線で結んだ合計」、
  *   国は「国と地域」。「実際に歩いた、乗った距離ではありません」は読み上げと、触れたときの説明（`title`）で言う
  * - **写真をつないだ線**（`lib/utils/travelRoute.ts`）: 距離と同じ写真・同じ順に撮影地を結んだ形を、
@@ -20,7 +19,7 @@ import { MoreLink } from "../components/SectionHead";
  * 真鍮は黒い地の上だけ（このページの本文は黒地）。数字は白（真鍮は合図と飾りの色）。
  *
  * 頭に残すのは1行だけ（`TravelLine`）。人のページには出さない（どこへ行ったかは見せない・2026-12-30 owner）。
- * 数を2つ横に並べ、下の行に「移動の線を見る」と「撮影地マップで見る」を置く（板 Mypage_own・2026-12-26）
+ * 線は iOS の旅の記録の画面と同じく、初めから見せる。下に「撮影地マップで見る」
  */
 
 /** 線の高さ（iOS と同じ 100。上下 26 は弧のふくらみの分） */
@@ -191,26 +190,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
         ? `${w("distanceCaption")}で、${w("distanceNotTravelled")}`
         : `${w("distanceCaption")}. ${w("distanceNotTravelled")}`;
 
-    // 束 1 U5（iOS の `TravelRecordSection.routeStartsFolded`）: **線の絵は畳んで始める**。眉の右の「線を見る ⌄」で開く。
-    // 以前は開いたまま（高さ約 120）で、写真の格子が 2 画面目まで下がっていた
-    const [routeOpen, setRouteOpen] = useState(false);
     const hasRoute = km !== null && coordinates.length >= 2;
-
-    // 開け閉め（13・text-2・当たり 44）。真鍮にしない（合図ではなく操作）
-    const toggle = hasRoute && (
-        <button
-            type="button"
-            onClick={() => setRouteOpen((v) => !v)}
-            aria-expanded={routeOpen}
-            aria-controls="travel-route-box"
-            data-testid="travel-route-toggle"
-            className="flex-shrink-0 inline-flex items-center gap-1 min-h-[44px] min-w-[44px] text-sm text-text-2 hover:text-white transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
-            style={{ touchAction: "manipulation" }}
-        >
-            {routeOpen ? (isJa ? "畳む" : "Hide") : (isJa ? "移動の線を見る" : "Show route")}
-            <ChevronDownIcon aria-hidden="true" className={`h-4 w-4 ${routeOpen ? "rotate-180" : ""}`} />
-        </button>
-    );
     const heading = (
         <div className="flex items-center gap-3">
             <h2 className="m-0 flex-1 eyebrow eyebrow-line text-accent">{isJa ? "旅の記録" : "Travel log"}</h2>
@@ -219,31 +199,26 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
             )}
         </div>
     );
-    const route = hasRoute && (
-        <div id="travel-route-box" className="mt-3" hidden={!routeOpen}>
-            {routeOpen && <TravelRoute coordinates={coordinates} />}
-        </div>
-    );
-
-    const figure = "m-0 text-xl font-semibold tabular-nums text-white";
-    const unit = "ml-1 text-xs font-normal text-text-3";
+    const label = "m-0 mt-[5px] text-xs text-text-3";
     return (
         <section data-testid="travel-record">
             {heading}
-            <div className="mt-2 flex items-start gap-4">
+            <div className="mt-3 flex items-start justify-between gap-3">
                 {km !== null && (
                     <div className="flex-shrink-0" data-testid="travel-distance" title={distanceNote}>
-                        <p className={figure}>{km}<span className={unit}>km</span></p>
-                        <p className="m-0 text-xs text-text-3">{isJa ? "旅した距離（直線の合計）" : "Distance (straight lines)"}</p>
+                        <p className="m-0 text-[28px] leading-[34px] font-semibold tabular-nums text-white">{km}<span className="ml-[3px] text-sm font-normal text-text-3">km</span></p>
+                        <p className={label}>{w("distance")}</p>
+                        <p className={label}>{w("distanceCaption")}</p>
                         {/* 触れて読む説明（`title`）は画面を読み上げる人に届かないので、同じ文をここにも置く */}
                         <span className="sr-only">{w("distanceNotTravelled")}</span>
                     </div>
                 )}
                 {countries.length > 0 && (
-                    <div className="min-w-0 flex-1" data-testid="travel-countries">
-                        <p className={figure}>{countries.length}<span className={unit}>{isJa ? "の国と地域" : countries.length === 1 ? "country or region" : "countries and regions"}</span></p>
+                    <div className={`min-w-0 ${km !== null ? "pt-2 text-right" : ""}`} data-testid="travel-countries">
+                        <p className="m-0 text-xl font-semibold tabular-nums text-white">{countries.length}</p>
+                        <p className={label}>{isJa ? "国と地域" : "Countries"}</p>
                         {/* 狭い画面でも、国の名前と「ほか…」の途中では折らない（「オーストリ／ア」になっていた） */}
-                        <p className="m-0 text-xs text-text-3">
+                        <p className={label}>
                             {(countriesText(countries, isJa).match(isJa ? / |[^、 ]+、?/g : / |\S+/g) ?? []).map((part, i) => (
                                 // 空白は塊の外に置く（中に入れると、そこで折れずに横へはみ出す）
                                 part === " " ? part : <span key={i} className="whitespace-nowrap">{part}</span>
@@ -252,9 +227,8 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                     </div>
                 )}
             </div>
-            {route}
-            <div className="flex items-center justify-between gap-3">
-                {toggle || <span />}
+            {hasRoute && <div className="mt-3"><TravelRoute coordinates={coordinates} /></div>}
+            <div className="flex justify-end">
                 <MoreLink href={href} label={isJa ? "撮影地マップで見る" : "Open the photo map"} />
             </div>
         </section>

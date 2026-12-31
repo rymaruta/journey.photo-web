@@ -9,6 +9,7 @@ import { BookmarkIcon, BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, C
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
 import { swipeDirection, stepInList } from "../../lib/utils/swipe";
 import { routeCoordinates, connectKm, countriesInOrder, firstYear } from "../../lib/utils/travelRoute";
+import { prefectureByName } from "../../lib/data/prefectures";
 import { prefectureInText } from "../../lib/utils/photoPrefecture";
 import ProfileTabs, { type ProfileTab } from "./ProfileTabs";
 import TravelLine from "./TravelLine";
@@ -639,7 +640,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             geoCount: coordinates.length,
             countries: countriesInOrder(travelSource),
             firstYear: firstYear(travelSource),
-            prefCount: new Set(travelSource.map((p) => prefectureInText(p.location)).filter(Boolean)).size,
+            prefSlugs: [...new Set(travelSource.map((p) => prefectureByName(prefectureInText(p.location))?.slug))].filter((x): x is string => !!x),
         };
     }, [travelSource]);
 
@@ -813,11 +814,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 書かれた写真だけを数える（`visitedCountries.ts`）
     const travelLine = (
         <TravelLine
-            prefCount={isOwner ? travel.prefCount : 0}
+            prefSlugs={isOwner ? travel.prefSlugs : undefined}
             distanceKm={showDistance ? travel.distanceKm : null}
             countryCount={travel.countries.length}
             isJa={!en}
+            state={visiblePhotos.length > 0 ? "ready" : !photosResolved ? "loading" : loadError ? "failed" : "ready"}
             onOpen={isOwner ? openShelf : undefined}
+            onRetry={() => setReloadKey((k) => k + 1)}
         />
     );
 

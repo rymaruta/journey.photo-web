@@ -19,7 +19,7 @@ const mockGetCurrentSession = vi.hoisted(() => vi.fn());
 // 本棚と旅の記録は後から読む部品。ここでは中身まで見るので、本物を読む（ストーリーの行は要らない）
 vi.mock("next/dynamic", () => ({
     default: (load: () => Promise<{ default: React.ComponentType }>) => {
-        if (!/TripBookshelf|TravelRecord/.test(String(load))) return function Stub() { return <div data-testid="dynamic-stub" />; };
+        if (!/TripBookshelf|TravelRecord|JapanLineMap/.test(String(load))) return function Stub() { return <div data-testid="dynamic-stub" />; };
         const Lazy = React.lazy(load);
         return function Loaded(props: object) { return <React.Suspense fallback={null}><Lazy {...props} /></React.Suspense>; };
     },
@@ -125,6 +125,8 @@ describe("自分の頁の本棚", () => {
         expect(el.tagName).toBe("BUTTON");
         expect(el.getAttribute("aria-label")).toMatch(/^旅の記録、1県、3つの国と地域、12,\d{3} km。本棚を開く$/);
         expect(el.className).toContain("min-h-[44px]");
+        // 行った県が真鍮の小さい日本地図
+        expect([...(await within(el).findByTestId("japan-line-map")).querySelectorAll("[data-visited]")].map((p) => p.getAttribute("data-visited"))).toEqual(["tokyo"]);
         fireEvent.click(el);
         const tab = screen.getByRole("tab", { name: "本棚" });
         expect(tab.getAttribute("aria-selected")).toBe("true");
@@ -159,8 +161,7 @@ describe("自分の頁の本棚", () => {
         expect(books[1].getAttribute("href")).toBe(`/users/trip?id=${OWNER}&p=paris`);
         const record = await within(panel).findByTestId("travel-record");
         expect([...record.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toEqual(["/map"]);
-        // 線は畳んで始め、開くと2区間（自分の頁は絞った写真のニューヨークも入る）
-        fireEvent.click(within(record).getByTestId("travel-route-toggle"));
+        // 線は初めから見える。2区間（自分の頁は絞った写真のニューヨークも入る）
         expect(within(record).getByTestId("travel-route").querySelectorAll("[data-seg]")).toHaveLength(2);
     });
 
@@ -168,6 +169,7 @@ describe("自分の頁の本棚", () => {
         mine = [PHOTOS[2]];
         const panel = await openShelf();
         expect(await within(panel).findByText("まだ旅はありません")).toBeInTheDocument();
+        expect((await line()).textContent).toContain("1県");
         expect(within(panel).getByRole("link", { name: "写真を投稿する" }).getAttribute("href")).toBe("/user/upload");
         expect(screen.queryByTestId("shelf-book")).toBeNull();
     });

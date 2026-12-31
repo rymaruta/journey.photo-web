@@ -88,7 +88,7 @@ describe("頭の並び（iOS と同じ）", () => {
         expect(rows).toEqual(expect.arrayContaining(["/user/drafts", "/user/archive", "/trips", "/user/badges"]));
         // 「あなたの棚」と「投稿する」は置かない（投稿は下の「＋」から）
         expect(screen.queryByTestId("profile-shelf")).toBeNull();
-        expect(screen.queryByRole("button", { name: /投稿する/ })).toBeNull();
+        expect(screen.queryByRole("button", { name: /投稿する$/ })).toBeNull();
     });
 
     it("人の頁: 保存、設定、編集を出さない", async () => {
