@@ -26,16 +26,7 @@ describe("サイトの見出しは、どの頁でもスマホで出す", () => {
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`)");
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] 写真ページ(デスクトップ)`)");
         // 札は `role=tab`。`aria-pressed` で探すと1つも見つからず、検査が黙って飛ぶ
-        expect(smoke).toContain("button[data-profile-tab][aria-selected]");
-    });
-});
-
-describe("U6: 人のページの訪れた場所のチップは外し、マップの札へ", () => {
-    it("チップの節（visited-places）を描かない・マップの札を持つ", () => {
-        const src = read("app/users/UserProfileClient.tsx");
-        expect(src).not.toContain('data-testid="visited-places"');
-        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map", "trips"];');
-        expect(src).toContain("<ProfileMapTab photos={visiblePhotos}");
+        expect(smoke).toContain('[data-profile-tab="trips"][aria-selected="true"]');
     });
 });
 
@@ -48,9 +39,6 @@ describe("S1: スモークのさがすは、対象の「写真」でチップを
 });
 
 describe("束 1 の確かめの直し", () => {
-    it("本人のページにもマップの札（訪れた場所を見る手立てを失わない）", () => {
-        expect(read("app/users/UserProfileClient.tsx")).toContain('const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];');
-    });
     it("消した useBlurColors を注記が指したままにしない", () => {
         expect(read("lib/color/buckets.ts")).not.toMatch(/画面は `useBlurColors` が決めたぶんだけ差し替えて渡す/);
     });

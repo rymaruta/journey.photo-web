@@ -16,6 +16,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 // この経路を一度も踏んでいない。
 
 const mockPublicFetch = vi.hoisted(() => vi.fn());
+const mockGetCurrentSession = vi.hoisted(() => vi.fn());
 
 vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="dynamic-stub" /> }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
@@ -24,7 +25,7 @@ vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi
 // （`getCurrentSession` だけ差し替えても入口を支配できない）。
 // 同じ答えを包んだ形にして、このファイルが守っている性質は変えない
 vi.mock("../../../lib/auth/cognito", () => {
-    const getCurrentSession = vi.fn().mockResolvedValue(null);
+    const getCurrentSession = mockGetCurrentSession;
     return { getCurrentSession, lookupSession: async () => ({ session: await getCurrentSession(), unreachable: false }) };
 });
 vi.mock("../../../lib/utils/api", async (importActual) => {
@@ -32,7 +33,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
     return {
         ...actual,
         publicFetch: (...a: unknown[]) => mockPublicFetch(...a),
-        userFetch: vi.fn().mockResolvedValue({ ok: false }),
+        userFetch: (...a: unknown[]) => mockPublicFetch(...a),
         userPublicFetch: vi.fn().mockResolvedValue({ ok: true, json: async () => ({ userId: OWNER }) }),
     };
 });
@@ -49,6 +50,7 @@ const photo = (id: string) => ({
 });
 
 beforeEach(() => {
+    mockGetCurrentSession.mockReset().mockResolvedValue(null);
     mockPublicFetch.mockReset().mockResolvedValue({
         ok: true, json: async () => [photo("p1"), photo("p2"), photo("p3")],
     });
@@ -112,11 +114,14 @@ describe("写真グリッドの上での横スワイプ", () => {
 // ブラウザは click を投げない（＝「1回目のタップが効かない」）。
 describe("タブが実際に切り替わったあと（左スワイプ）", () => {
     it("次のタップは飲まれない", async () => {
+        // 札が並ぶのは本人のページだけ
+        mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });
         render(<UserProfileClient userId={OWNER} />);
+        await screen.findByRole("tablist");
         await waitFor(() => expect(screen.getAllByAltText(/p\d/).length).toBeGreaterThan(0));
 
         const area = screen.getByTestId("tab-swipe-area");
-        // 左へ払う＝投稿タブ → マップの札（人のページ・束 1 U9）。グリッドごと消えるので click は来ない
+        // 左へ払う＝投稿タブ → 旅の棚。グリッドごと消えるので click は来ない
         fireEvent.pointerDown(area, { clientX: 200, clientY: 300 });
         fireEvent.pointerUp(area, { clientX: 130, clientY: 306 });
         await waitFor(() => expect(screen.queryByTestId("profile-grid")).toBeNull());
