@@ -60,6 +60,34 @@ describe("1日の光の帯", () => {
         expect(dayBand("2026-12-22", tromso, "Europe/Oslo")).toBeNull();
     });
 
+    it("帯の無い日も、骨組みと同じ高さで1行だけ言う（下が跳ねない）", () => {
+        for (const day of ["2026-06-21", "2026-12-22"]) {
+            at(`${day}T09:00:00Z`);
+            const { unmount } = render(<SpotDayBand coords={{ lat: 65, lng: 25.5 }} timeZone="Europe/Helsinki" isJa />);
+            const box = screen.getByTestId("spot-day-band-none");
+            expect(box.className).toContain("min-h-[68px]");
+            expect(box.textContent).toContain("そろいません");
+            unmount();
+            vi.useRealTimers();
+        }
+    });
+
+    it("夕方のブルーアワーが0時をまたぐ夏の日も帯を作り、0時を過ぎた直後は前の日の帯のまま", () => {
+        const place = { lat: 59.91, lng: 10.75 }, zone = "Europe/Oslo", day = "2026-06-21";
+        const b = dayBand(day, place, zone);
+        expect(b, "0時をまたぐ日の帯が無い").not.toBeNull();
+        const [, , , blue] = b!.phases;
+        expect(b!.segments.every((s, i) => i === 0 || s.start === b!.segments[i - 1].end)).toBe(true);
+        expect(b!.axisEnd).toBeGreaterThan(1440);
+        expect(bandStatus(b!, 1439, true)).toMatch(/^いまは夕方のブルーアワー。0:\d\d まで$/);
+        // 現地の 0:00（UTC 22:00）を30秒過ぎた所
+        at(`${day}T22:00:30Z`);
+        render(<SpotDayBand coords={place} timeZone={zone} isJa />);
+        expect(blue.end).toBeGreaterThan(1441);
+        expect(screen.getByTestId("spot-day-band").textContent).toMatch(/^いまは夕方のブルーアワー。0:\d\d まで$/);
+        expect(screen.getByTestId("spot-day-band-now")).toBeTruthy();
+    });
+
     it("1行の言葉: 前は「まで あと」、中は「いまは」、最後のあとは明日の朝", () => {
         const [, , eve, eveBlue] = band.phases;
         expect(bandStatus(band, eve.start - 34, true)).toBe("夕方のゴールデンアワーまで あと34分");

@@ -51,7 +51,7 @@ const GalleryPageClient = (await import("../GalleryPageClient")).default;
  * 検索欄を押すと出る対象の「写真」を選んで、チップの出る状態にしてから見る
  */
 function showChips() {
-    fireEvent.focus(screen.getByRole("searchbox"));
+    fireEvent.click(screen.getByRole("searchbox"));
     fireEvent.click(screen.getByRole("button", { name: "写真" }));
 }
 

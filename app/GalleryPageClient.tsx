@@ -28,10 +28,11 @@ import { isDaily } from "@/lib/utils/photoKind";
 import { addRecentSearch } from "@/lib/utils/recentSearches";
 import { MAP_FILTER_KEY, type MapFilterState } from "@/lib/utils/mapFilter";
 import { handToNextPage } from "@/lib/utils/returnState";
+import type { FilterValues } from "../lib/types/gallery";
 import { useToast } from "../lib/hooks/useToast";
 import { useAuth } from "./auth/context";
 import { ChevronRightIcon, MagnifyingGlassIcon, PhotoIcon } from "@heroicons/react/24/outline";
-import { EmptyState, ErrorState } from "./components/StateViews";
+import { EmptyState, ErrorState, STATE_RETRY_CLASS } from "./components/StateViews";
 import { QuizCard } from "./components/QuizCard";
 import type { HomeSeasonal } from "../lib/data/spotTopics";
 import type { HomePlaceCard } from "../lib/data/homePlaceTiles";
@@ -151,6 +152,52 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
   const [suggesting, setSuggesting] = React.useState(false);
   const openSuggestions = React.useCallback(() => setSuggesting(true), []);
   const closeSuggestions = React.useCallback(() => setSuggesting(false), []);
+  const underRef = React.useRef<HTMLDivElement>(null);
+  const [landings, setLandings] = React.useState(0);
+  /** 押した物ごと消える操作のあとに呼ぶ。描いたあと、下の効果が焦点を渡す */
+  const landFocus = React.useCallback(() => setLandings((n) => n + 1), []);
+  // 渡し先はここ1か所: 結果の最初の見出し（0件ならその題）、何も探していなければ頁の題。検索欄へは戻さない（スマホでキーボードが出る）
+  React.useEffect(() => {
+    if (landings === 0) return;
+    const now = document.activeElement;
+    // 押した物が残っていれば動かさない
+    if (now && now !== document.body && now.id !== "filter-query") return;
+    const discovering = underRef.current?.hasAttribute("data-discovering");
+    const to = discovering ? document.getElementById("site-title") : underRef.current?.querySelector<HTMLElement>("h2");
+    if (!to) return;
+    to.tabIndex = -1;
+    to.focus({ preventScroll: true });
+  }, [landings]);
+  // 候補の外（`data-search-panel` の外）へ焦点が出たら閉じる。指やマウスで押している間に閉じると、
+  // 押そうとした物が動いて外れるので、押し終わってから閉じる
+  React.useEffect(() => {
+    if (!suggesting) return;
+    let pressing = false, left = false;
+    const down = () => { pressing = true; left = false; };
+    const key = () => { pressing = false; };
+    const focus = (e: FocusEvent) => {
+      const outside = !(e.target instanceof Element && e.target.closest("[data-search-panel]"));
+      if (pressing) left = outside; else if (outside) setSuggesting(false);
+    };
+    const click = () => { pressing = false; if (left) setSuggesting(false); };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("click", click);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("keydown", key);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("click", click);
+    };
+  }, [suggesting]);
+  const suggestingRef = React.useRef(false);
+  React.useEffect(() => { suggestingRef.current = suggesting; }, [suggesting]);
+  /** カテゴリかタグを選んだら、候補を閉じて結果を見せる。関数は替えない（替わると `FilterBar` が送る前の語を捨てる） */
+  const onFilterChange = React.useCallback((next: Partial<FilterValues>) => {
+    if (suggestingRef.current && (next.category !== undefined || next.selectedTags !== undefined)) { setSuggesting(false); landFocus(); }
+    setFilters(next);
+  }, [setFilters, landFocus]);
   // 欄を押してから待たせない（ホームでは読まない）
   React.useEffect(() => { if (surface === "search") void loadSuggestions(); }, [surface]);
   const searchDiscovering = filters.query.trim() === "" && (filters.category ?? "all") === "all"
@@ -160,6 +207,13 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     if (searchScope === "places") return filteredPhotos.filter((p) => typeof p.location === "string" && p.location.trim() !== "");
     return filteredPhotos;
   }, [filteredPhotos, searchScope]);
+  /** ログインを確かめている間に送った語。誰のものか決まってから控える */
+  const [unsavedWords, setUnsavedWords] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    if (authLoading || unsavedWords.length === 0) return;
+    for (const w of unsavedWords) addRecentSearch(w, userId);
+    setUnsavedWords([]);
+  }, [authLoading, userId, unsavedWords]);
   // サイト内検索を数える（語は送らず長さと件数だけ・2026-11-04）
   useSearchTracking(filters.query, scopedPhotos.length);
   /**
@@ -556,7 +610,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     : null;
 
   /** 語は残し、対象、カテゴリ、タグだけを戻す。`scope` も戻す（URL から来た `?scope=following` を、探すではここでしか外せない） */
-  const clearNarrowing = () => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], scope: "all" }); };
+  const clearNarrowing = () => { setSearchScope("all"); setFilters({ category: "all", selectedTags: [], scope: "all" }); landFocus(); };
   /** 上の観光スポットの区画へ送り、見出しへ焦点を渡す（読み上げとキーボードもそこから続く） */
   const showSpotResults = () => {
     const h = document.getElementById(SPOT_RESULTS_ID);
@@ -566,17 +620,25 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
     h.scrollIntoView({ block: "center", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const hasQuery = filters.query.trim() !== "";
+  const clearQuery = () => { setFilters({ query: "" }); landFocus(); };
+  const clearAll = () => { clearNarrowing(); clearQuery(); };
   const spotsShown = !!spotQuery && (spotHitCount > 0 || spotIndex.failed || spotIndex.pending);
   /** 写真の区画ごと、空か失敗の形に替えるか（観光スポットの側に何か出ているときは、区画を残して文で言う） */
   const photosEmptyNow = isSearch && scopedPhotos.length === 0 && (PHOTOS.length === 0 || !spotsShown);
-  /** 打った語を、地図の検索欄へ渡す（写真のタグ、カテゴリは地図に無いので渡さない） */
+  /** 打った語を、地図の検索欄へ渡す（写真のタグ、カテゴリは地図に無いので渡さない）。語だけで探して観光スポットにも無いと分かったときは、地図でも0件なので渡さない */
   const handQueryToMap = (e?: React.MouseEvent) => {
+    if (spotQuery && spotRows && spotHitCount === 0 && !narrowedBeyondQuery) return;
     // 新しいタブで開く押し方では、この画面は移らない
     if (e && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
     handToNextPage(ROUTES.MAP, MAP_FILTER_KEY, { query: filters.query.trim(), category: "all", view: "map", tab: "spots", area: null, viewport: null } satisfies MapFilterState);
   };
-  const submitSearch = (q: string) => { addRecentSearch(q, userId); setSuggesting(false); };
-  const pickWord = (q: string) => { setFilters({ query: q }); submitSearch(q); };
+  const submitSearch = (q: string) => {
+    if (authLoading) setUnsavedWords((w) => [...w, q]); else addRecentSearch(q, userId);
+    setSuggesting(false);
+  };
+  /** 候補の中から選んだとき（選んだ行ごと候補が消える） */
+  const submitFromPanel = (q: string) => { submitSearch(q); landFocus(); };
+  const pickWord = (q: string) => { setFilters({ query: q }); submitFromPanel(q); };
   /** 打った語と同じタグ（写真にあるときだけ、候補に出す） */
   const typedTag = suggesting && hasQuery ? tagLabels.get(tagKey(filters.query.trim().replace(/^[#＃]/, "")))?.label ?? null : null;
   /** 候補を出している間に、下の面を隠すか（打っていて写真があるときは、下に写真を残す）。外さずに隠す（並べ替えの置き場を残す） */
@@ -601,9 +663,14 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                   message={en ? "Try other words, or look on the map." : "ほかの言葉で探すか、地図から探せます。"}
                   action={{ label: en ? "Explore shooting places on the map" : "地図で撮影地を探す", href: ROUTES.MAP, onClick: handQueryToMap }}
                   className={STATE_TIGHT} testId="gallery-no-match" />
-      {narrowedBeyondQuery && (
-        <button type="button" onClick={clearNarrowing} className={TEXT_ACTION} style={TEXT_ACTION_STYLE}>{en ? "Clear filters" : "絞り込みを外す"}</button>
-      )}
+      <div className="mt-2 flex flex-col items-center">
+        <button type="button" onClick={narrowedBeyondQuery ? clearAll : clearQuery} className={STATE_RETRY_CLASS} style={{ touchAction: "manipulation" }}>
+          {narrowedBeyondQuery ? (en ? "Clear search and filters" : "言葉と絞り込みを外す") : (en ? "Clear search" : "検索を消す")}
+        </button>
+        {narrowedBeyondQuery && (
+          <button type="button" onClick={clearNarrowing} className={TEXT_ACTION} style={TEXT_ACTION_STYLE}>{en ? "Clear filters" : "絞り込みを外す"}</button>
+        )}
+      </div>
     </div>
   ) : (
     <EmptyState icon={MagnifyingGlassIcon} title={en ? "No matching photos" : "条件に合う写真がありません"} headingLevel={2}
@@ -656,13 +723,13 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
        */
       <div data-testid="search-surface">
       {offlineBand}
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-12 lg:items-start">
+      <div data-search-panel="" className="flex flex-col gap-4 lg:grid lg:grid-cols-[288px_minmax(0,1fr)] lg:gap-12 lg:items-start">
       {headingBlock}
       <FilterBar
         categories={categories}
         tags={tags}
         values={filters}
-        onChange={setFilters}
+        onChange={onFilterChange}
         locale={locale}
         categoryDisplayMap={categoryDisplayMap}
         tagCounts={tagCounts}
@@ -672,7 +739,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
         categoryCovers={categoryCovers}
         onOpenSearch={openSuggestions}
         onSubmitSearch={submitSearch}
-        onCancelSearch={suggesting ? () => { setSuggesting(false); setFilters({ query: "" }); } : undefined}
+        onCancelSearch={suggesting ? () => { setSuggesting(false); clearQuery(); } : undefined}
         // タグは「撮影地」では出さない。撮影地へ切り替えるときに選んだタグを外す（下の onClick）
         showTags={!searchDiscovering && searchScope !== "places" && (!(suggesting || zeroNow) || (filters.selectedTags?.length ?? 0) > 0)}
         // 対象は、検索欄を押したあとと、探している間だけ（何も探していない頭には、段へ飛ぶチップが並ぶ・iOS と同じ）
@@ -700,7 +767,7 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
                           // タグの段が消える対象へ移るとき、選んだタグを残さない（見えないまま絞り込みが効かないように）
                           if (next === "places" && (filters.selectedTags?.length ?? 0) > 0) setFilters({ selectedTags: [] });
                           setSearchScope(next);
-                          setSuggesting(false);
+                          if (suggesting) { setSuggesting(false); landFocus(); }
                         }} data-scope={sc.key}
                         className={`${cls} gap-1.5 ${on ? CHIP_ON : CHIP_OFF}`} style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
                   {on && <ChipCheck />}
@@ -713,11 +780,13 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
       />
       </div>
       {suggesting && (
-        <SearchSuggestions query={filters.query} en={en} userId={userId ?? null} data={search?.suggest ?? null} index={spotIndex} tag={typedTag}
-                           onWord={pickWord} onSubmit={() => submitSearch(filters.query)} onClose={closeSuggestions}
-                           onTag={(t) => { setSuggesting(false); setSearchScope("all"); setFilters({ query: "", selectedTags: [t] }); }} />
+        <div data-search-panel="">
+          <SearchSuggestions query={filters.query} en={en} userId={authLoading ? undefined : userId ?? null} data={search?.suggest ?? null} index={spotIndex} tag={typedTag}
+                             onWord={pickWord} onSubmit={() => submitFromPanel(filters.query)} onClose={closeSuggestions}
+                             onTag={(t) => { setSuggesting(false); setSearchScope("all"); setFilters({ query: "", selectedTags: [t] }); landFocus(); }} />
+        </div>
       )}
-      <div hidden={underHidden} data-testid="search-under">
+      <div ref={underRef} hidden={underHidden} data-discovering={searchDiscovering ? "" : undefined} data-testid="search-under">
       {!searchDiscovering && <div aria-hidden="true" className="max-lg:hidden mt-6 border-b border-line" />}
 
       {!suggesting && (searchScope === "all" || searchScope === "places") && (

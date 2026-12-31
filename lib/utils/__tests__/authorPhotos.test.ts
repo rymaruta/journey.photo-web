@@ -11,7 +11,7 @@ describe("authorShelf（iOS の `AuthorMorePhotos`）", () => {
         const shelf = authorShelf(all[0], all)!;
         expect(shelf).toEqual({ total: 4, places: ["香川県", "愛媛県"], more: true });
         expect(authorShelfText(shelf, "ja")).toBe("香川県、愛媛県などで 4枚");
-        expect(authorShelfText(shelf, "en")).toBe("4 photos in 香川県, 愛媛県 and more");
+        expect(authorShelfText(shelf, "en")).toBe("4 photos in Kagawa, Ehime and more");
     });
     it("全部の県が言えるときは「など」を付けず、県が読めなければ枚数だけ", () => {
         expect(authorShelfText(authorShelf(p("1"), [p("1", "香川県"), p("2", "香川県")])!, "ja")).toBe("香川県で 2枚");

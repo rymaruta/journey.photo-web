@@ -9,6 +9,7 @@ import { appItunes, siteConfig, openGraphOf } from "@/lib/utils/seo";
 import SpotTopicPage from "@/app/components/SpotTopicPage";
 import { overseasView, areaStructuredData, spotTwitterMeta, cityLinksForPrefecture, areaIntro, topicCards, areaTitle, areaDescriptionLead } from "@/lib/data/spotTopics";
 import { topicPageMetadata, spotListRobots, areaListMembers } from "@/lib/server/spotListIndexable";
+import { shardKey } from "@/lib/data/spotFeedShards";
 import { overseasCountries } from "@/lib/data/overseasCountries";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import { foodArea, foodHeading } from "@/lib/data/localFood";
@@ -148,6 +149,8 @@ export default async function SpotAreaPage({ params }: { params: Promise<{ area:
             {found && <AreaBackToMap slug={found.slug} name={found.name} />}
             <SpotIndexClient
                 spots={spotIndexItemsForArea(area)}
+                // 名前の欄が、読みと英語名でも当たるように後から読む（その県のぶんだけの既存の置き場）
+                namesUrl={found ? `/app/data/spot-feed/${shardKey({ region: { country: "日本", prefecture: found.name } })}.json` : undefined}
                 area={found ? { name: found.name, nameEn: found.nameEn } : undefined}
                 // その県の台帳から数えた事実の導入文（2026-11-11・#527）
                 intro={found ? areaIntro(inArea) : undefined}

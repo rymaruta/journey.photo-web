@@ -164,11 +164,17 @@ describe("写真ページ: 板の並び", () => {
         expect(screen.getByRole("heading", { name: "コメント" }).textContent).toBe("コメント");
     });
 
-    it("保存したあとは塗りの印（aria-pressed）", async () => {
+    it("保存する前は線の印、保存したあとは塗りの印（aria-pressed）", async () => {
+        const mark = () => screen.getByRole("button", { name: "保存する" }).querySelector("svg")!.getAttribute("fill");
+        const { unmount } = page();
+        await screen.findByText("夕陽に染まる白い街");
+        expect(mark()).toBe("none");
+        unmount();
         saveState.current = { ...saveState.current, saved: true };
         page();
         await screen.findByText("夕陽に染まる白い街");
         expect(screen.getByRole("button", { name: "保存する" }).getAttribute("aria-pressed")).toBe("true");
+        expect(mark()).toBe("currentColor");
     });
 
     it("保存: 未ログインは「失敗」ではなく案内", async () => {
@@ -251,6 +257,7 @@ it("いいねしたあとも名前は「いいねする 342件」のまま、ari
         await screen.findByText("夕陽に染まる白い街");
         const like = screen.getByRole("button", { name: "いいねする 342件" });
         expect(like.getAttribute("aria-pressed")).toBe("true");
+        expect(like.querySelector("svg")!.getAttribute("fill"), "塗りの印でない").toBe("currentColor");
     } finally {
         likeState.liked = false;
     }

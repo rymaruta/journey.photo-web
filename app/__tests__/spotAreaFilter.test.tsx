@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { SpotIndexItem } from "../../lib/data/spotLink";
 
 vi.mock("../../lib/utils/api", () => ({ userFetch: vi.fn(async () => ({ ok: true, json: async () => ({}) })) }));
@@ -51,6 +51,34 @@ describe("県の一覧の道具", () => {
         expect(names()).toEqual([]);
         fireEvent.change(field(), { target: { value: "鶴" } });
         expect(names()).toEqual(["鶴ヶ城"]);
+    });
+
+    it("読みと英語名でも当たる。漢字の名前で足りる語では読みに行かず、読むのは1回だけ", async () => {
+        const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [
+            { slug: "c", name: "鶴ヶ城", nameEn: "Tsuruga Castle", reading: "つるがじょう" }, { slug: "a", nameEn: "Abukuma Cave", reading: "あぶくまどう" },
+        ] }));
+        vi.stubGlobal("fetch", fetchMock);
+        render(<LocaleProvider><SpotIndexClient spots={ITEMS} area={{ name: "福島県", nameEn: "Fukushima" }} namesUrl="/app/data/spot-feed/jp-fukushima.json" /></LocaleProvider>);
+        fireEvent.change(field(), { target: { value: "鶴" } });
+        expect(names()).toEqual(["鶴ヶ城"]);
+        expect(fetchMock).not.toHaveBeenCalled();
+        fireEvent.change(field(), { target: { value: "つるが" } });
+        expect(screen.getByTestId("spots-no-match").textContent).toBe("観光スポットを探しています");
+        await waitFor(() => expect(names()).toEqual(["鶴ヶ城"]));
+        fireEvent.change(field(), { target: { value: "abukuma" } });
+        expect(names()).toEqual(["あぶくま洞"]);
+        fireEvent.change(field(), { target: { value: "無い名前" } });
+        expect(screen.getByTestId("spots-no-match").textContent).toBe("当てはまる観光スポットはありません");
+        expect(fetchMock.mock.calls).toEqual([["/app/data/spot-feed/jp-fukushima.json"]]);
+    });
+
+    it("読みを読めなくても、名前だけの絞り込みは続く", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => null })));
+        render(<LocaleProvider><SpotIndexClient spots={ITEMS} area={{ name: "福島県", nameEn: "Fukushima" }} namesUrl="/app/data/spot-feed/none.json" /></LocaleProvider>);
+        fireEvent.change(field(), { target: { value: "つるが" } });
+        await waitFor(() => expect(screen.getByTestId("spots-no-match").textContent).toBe("当てはまる観光スポットはありません"));
+        fireEvent.change(field(), { target: { value: "あぶくま" } });
+        expect(names()).toEqual(["あぶくま洞"]);
     });
 
     it("並べ替えは名前順とおすすめ（渡された順）。「地図で見る」はその県のあたりを開く", () => {

@@ -58,11 +58,13 @@ describe("FilterBar", () => {
         expect(on.textContent).toBe("自然");
     });
 
-    it("検索欄を押すと候補を開き、確定キーで待たずに語を送る。キャンセルは欄を空にする", () => {
+    it("検索欄を押す、字を打つ、↓ で候補を開き（焦点が入っただけでは開かない）、確定キーで待たずに語を送る。キャンセルは欄を空にする", () => {
         const onOpenSearch = vi.fn(), onSubmitSearch = vi.fn(), onCancelSearch = vi.fn();
         const { onChange } = setup({ onOpenSearch, onSubmitSearch, onCancelSearch });
         const field = screen.getByRole("searchbox") as HTMLInputElement;
         fireEvent.focus(field);
+        expect(onOpenSearch, "Tab で通り抜けただけで開いた").not.toHaveBeenCalled();
+        fireEvent.click(field);
         expect(onOpenSearch).toHaveBeenCalledTimes(1);
         fireEvent.change(field, { target: { value: "京都" } });
         fireEvent.keyDown(field, { key: "Enter" });
@@ -71,6 +73,18 @@ describe("FilterBar", () => {
         fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
         expect(onCancelSearch).toHaveBeenCalledTimes(1);
         expect(field.value).toBe("");
+    });
+
+    it("候補が閉じているときの ↓ と、字を打ったときも候補を開く", () => {
+        const onOpenSearch = vi.fn();
+        setup({ onOpenSearch });
+        const field = screen.getByRole("searchbox");
+        fireEvent.keyDown(field, { key: "ArrowDown" });
+        expect(onOpenSearch).toHaveBeenCalledTimes(1);
+        fireEvent.change(field, { target: { value: "京" } });
+        expect(onOpenSearch).toHaveBeenCalledTimes(2);
+        fireEvent.change(field, { target: { value: "" } });
+        expect(onOpenSearch).toHaveBeenCalledTimes(2);
     });
 
     it("「すべて」と各カテゴリのチップが描画され、選択中に aria-pressed が付く", () => {

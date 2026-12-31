@@ -124,7 +124,10 @@ describe("LoadingState", () => {
         const bones = (kind: "people" | "places" | "photo") => render(<LoadingState kind={kind} delayMs={0} testId={kind} />).container.innerHTML;
         expect(bones("people").match(/w-\[44px\] h-\[44px\] rounded-full/g)?.length).toBe(3);
         expect(bones("places").match(/w-\[56px\] h-\[56px\] rounded-lg/g)?.length).toBe(3);
-        expect(bones("photo")).toMatch(/aspect-\[4\/3\][\s\S]*w-\[40px\] h-\[40px\] rounded-full/);
+        const photo = bones("photo");
+        // 写真のすぐ下に操作の1行。無くなった大きいボタンを骨組みに残さない
+        expect(photo).toMatch(/aspect-\[4\/3\][\s\S]*photo-bones-actions[\s\S]*w-\[40px\] h-\[40px\] rounded-full/);
+        expect(photo).not.toContain("h-[50px]");
     });
 
     it("光を流さない（animate-* を付けない）", () => {

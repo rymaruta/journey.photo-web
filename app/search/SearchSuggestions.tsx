@@ -40,7 +40,8 @@ export type SearchSuggestData = {
 export type SearchSuggestionsProps = {
     query: string;
     en: boolean;
-    userId: string | null;
+    /** ログインを確かめている間は `undefined`（最近の検索を出さない） */
+    userId: string | null | undefined;
     data: SearchSuggestData | null;
     index: ReturnType<typeof useSpotSearchIndex>;
     /** 打った語と同じタグ（写真にあるときだけ） */
@@ -77,32 +78,50 @@ const LIST = "list-none m-0 p-0 divide-y divide-line";
 
 export default function SearchSuggestions({ query, en, userId, data, index, tag, onWord, onSubmit, onTag }: SearchSuggestionsProps) {
     const q = query.trim();
-    const [recent, setRecent] = React.useState<string[]>(() => readRecentSearches(userId));
+    const read = () => ({ userId, words: userId === undefined ? [] : readRecentSearches(userId) });
+    const [held, setHeld] = React.useState(read);
+    // 人が決まった、替わったら、その人の控えを読み直す
+    if (held.userId !== userId) setHeld(read());
+    const recent = held.words;
+    /** 消した行の番号。押したボタンごと消えるので、次の行の ✕、無ければ「場所から探す」へ焦点を渡す */
+    const removedAt = React.useRef<number | null>(null);
+    const root = React.useRef<HTMLDivElement>(null);
+    const drop = (at: number, words: string[]) => { removedAt.current = at; setHeld({ userId, words }); };
+    React.useEffect(() => {
+        const at = removedAt.current;
+        if (at === null) return;
+        removedAt.current = null;
+        const left = root.current?.querySelectorAll<HTMLElement>("[data-recent-remove]") ?? [];
+        const to = left[Math.min(at, left.length - 1)] ?? root.current?.querySelector<HTMLElement>("#suggest-places");
+        if (!to) return;
+        if (left.length === 0) to.tabIndex = -1;
+        to.focus({ preventScroll: true });
+    }, [recent]);
     const places = data?.places ?? [];
     const seasons = data?.seasons ?? [];
     const spots = (n: number) => (en ? `${n} spot${n === 1 ? "" : "s"}` : `${n}か所`);
 
     if (!q) {
         return (
-            <div className="mt-5 flex flex-col gap-6" data-testid="search-suggestions">
+            <div ref={root} className="mt-5 flex flex-col gap-6" data-testid="search-suggestions">
                 {recent.length > 0 && (
                     <section aria-labelledby="suggest-recent">
                         <div className="flex items-center justify-between gap-3">
                             <SectionTitle id="suggest-recent" className="">{en ? "Recent searches" : "最近の検索"}</SectionTitle>
                             <button type="button" className={TEXT_BUTTON} style={{ fontSize: "13px", lineHeight: "18px" }}
-                                    aria-label={en ? "Clear all recent searches" : "最近の検索をすべて消す"} onClick={() => setRecent(clearRecentSearches(userId))}>
+                                    aria-label={en ? "Clear all recent searches" : "最近の検索をすべて消す"} onClick={() => drop(0, clearRecentSearches(userId))}>
                                 {en ? "Clear all" : "すべて消す"}
                             </button>
                         </div>
                         <ul className={LIST}>
-                            {recent.map((w) => (
+                            {recent.map((w, i) => (
                                 <li key={w} className="flex items-center">
                                     <button type="button" onClick={() => onWord(w)} aria-label={en ? `Search for ${w}` : `${w}で探す`}
                                             className={`flex-1 min-w-0 flex items-center gap-3 min-h-[44px] text-left rounded ${FOCUS}`} style={{ fontSize: "15px", lineHeight: "22px", touchAction: "manipulation" }}>
                                         <ClockIcon aria-hidden="true" className="flex-none text-text-3" style={{ width: 18, height: 18 }} />
                                         <span className="min-w-0 truncate">{w}</span>
                                     </button>
-                                    <button type="button" onClick={() => setRecent(removeRecentSearch(w, userId))} aria-label={en ? `Remove "${w}" from recent searches` : `「${w}」を最近の検索から消す`}
+                                    <button type="button" data-recent-remove="" onClick={() => drop(i, removeRecentSearch(w, userId))} aria-label={en ? `Remove "${w}" from recent searches` : `「${w}」を最近の検索から消す`}
                                             className={`flex-none inline-flex items-center justify-center w-[44px] h-[44px] rounded text-text-3 hover:text-white ${FOCUS}`} style={{ touchAction: "manipulation" }}>
                                         <XMarkIcon aria-hidden="true" style={{ width: 16, height: 16 }} />
                                     </button>

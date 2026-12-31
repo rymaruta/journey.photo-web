@@ -52,7 +52,7 @@ type Props = {
     showTags?: boolean;
     /** カテゴリの丸の写真（その分類でいいねの多い1枚）。無い分類は印だけ */
     categoryCovers?: Record<string, Photo>;
-    /** 検索欄を押した（候補を出す） */
+    /** 検索欄を押した、字を打った、↓ を押した（候補を出す）。Tab で通り抜けただけでは呼ばない */
     onOpenSearch?: () => void;
     /** 確定キーで語を送った（候補を閉じて結果へ） */
     onSubmitSearch?: (query: string) => void;
@@ -61,7 +61,7 @@ type Props = {
 };
 
 /** カテゴリの丸（iOS の `CategoryCircle`）: 直径 56、下に名前 12。選んだものは白い輪 */
-const CIRCLE = "group flex-none flex flex-col items-center gap-1.5 w-[68px] pt-1 rounded-lg text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+const CIRCLE = "group flex-none flex flex-col items-center gap-1.5 min-w-[68px] pt-1 rounded-lg text-center transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 const CIRCLE_NAME = { fontSize: "12px", lineHeight: "16px", touchAction: "manipulation", WebkitTapHighlightColor: "transparent" } as const;
 
 function CategoryCircle({ name, active, onClick, cover, all = false }: { name: string; active: boolean; onClick: () => void; cover?: Photo; all?: boolean }) {
@@ -74,7 +74,7 @@ function CategoryCircle({ name, active, onClick, cover, all = false }: { name: s
                 {all ? <Squares2X2Icon className="absolute inset-0 m-auto" style={{ width: 22, height: 22 }} />
                     : cover && <Thumb photo={cover} alt="" sizes="56px" cellAspect={1} />}
             </span>
-            <span className="block w-full wrap-anywhere">{name}</span>
+            <span className="block max-w-[160px] truncate">{name}</span>
         </button>
     );
 }
@@ -186,6 +186,7 @@ function FilterBarInner({
     // sort menu state refs and keyboard handling (stable)
     const [isSortOpen, setSortOpen] = useState(false);
     const sortButtonRef = useRef<HTMLButtonElement | null>(null);
+    const fieldRef = useRef<HTMLInputElement | null>(null);
     const sortMenuRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
@@ -414,11 +415,12 @@ function FilterBarInner({
                 {/* 検索アイコン（デバウンス中は点滅） */}
                 <MagnifyingGlassIcon aria-hidden="true" className={`${SEARCH_ICON} z-10 ${localQuery !== (values.query || "") ? "!text-white/70 animate-pulse" : ""}`} style={SEARCH_ICON_STYLE} />
                 <input
+                    ref={fieldRef}
                     id="filter-query"
                     type="search"
                     value={localQuery}
-                    onChange={(e) => onQueryChange(e.target.value)}
-                    onFocus={onOpenSearch}
+                    onChange={(e) => { onQueryChange(e.target.value); if (e.target.value) onOpenSearch?.(); }}
+                    onClick={onOpenSearch}
                     onCompositionStart={() => { composingRef.current = true; }}
                     onCompositionEnd={onCompositionEnd}
                     onKeyDown={(e) => {
@@ -427,6 +429,7 @@ function FilterBarInner({
                         // 変換の確定の Enter は除く
                         if (e.key === "Enter" && !isImeKey(e.nativeEvent)) { debouncedApply.flush(); onSubmitSearch?.(localQuery); }
                         if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.currentTarget.blur();
+                        if (e.key === "ArrowDown" && !onCancelSearch && onOpenSearch && !isImeKey(e.nativeEvent)) { e.preventDefault(); onOpenSearch(); }
                         // 字があるときの Escape は、欄を空にするだけ（`type="search"` の働き）
                         if (e.key === "Escape" && !localQuery && onCancelSearch) { onCancelSearch(); e.currentTarget.blur(); }
                     }}
@@ -444,6 +447,7 @@ function FilterBarInner({
                             setLocalQuery("");
                             appliedQueryRef.current = "";
                             debouncedApply("");
+                            fieldRef.current?.focus();
                         }}
                         className="absolute right-[2px] top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-white hover:bg-white/10 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
                         aria-label={labels.search.clear}

@@ -94,7 +94,7 @@ export default function SaveSpotButton({
     /** 既定は撮影地（これまでの形）。公式ガイドのスポットは `"spot"` */
     kind?: "location" | "spot";
     /** 見た目。既定は撮影地ページの丸い札（上の注記） */
-    variant?: "pill" | "primary" | "tile" | "trip" | "icon";
+    variant?: "pill" | "primary" | "tile" | "icon";
     /**
      * `primary` の塗り。写真のある画面は白、写真の無い画面は真鍮（主ボタンの決まり）。
      * `line` は、すぐ上に主の操作がある所（今日の一問の答え）。入れる前から高さ 44 の線のボタン
@@ -121,17 +121,11 @@ export default function SaveSpotButton({
     const key = kind === "spot" ? spotSavedKey(slug) : slug;
     const saved = isSaved(key);
     const working = busy === key;
-    // 写真の頁の「撮影地」の札（`trip`）も格子に直接並ぶ升なので、並べ方は `tile` と同じ扱い
-    const trip = variant === "trip";
-    const tile = variant === "tile" || trip;
-    const base = trip ? TRIP_TILE : tile ? TILE : BTN;
+    const tile = variant === "tile";
+    const base = tile ? TILE : BTN;
     // 印: どの形も板の旗（`WantFlagIcon`・2026-12-02 判断・札 journey.photo-ios#799）。以前は観光スポットの札がハート、丸い札がしおりだった。
     // タイルの印は縮ませない（狭い列で字に押されて幅0まで潰れた・英語の 320px）
-    const iconClass = trip ? TRIP_ICON : tile ? TILE_WANT_ICON : "w-[14px] h-[14px] flex-shrink-0 text-accent";
-    const tileOff = trip ? "" : TILE_OFF;
-    const tileOn = trip ? "" : TILE_ON;
-    const tileText = trip ? TRIP_TEXT : TILE_TEXT;
-    const tileMinH = trip ? TRIP_MIN_H : TILE_MIN_H;
+    const iconClass = tile ? TILE_WANT_ICON : "w-[14px] h-[14px] flex-shrink-0 text-accent";
     // 英語も形によらず「Want to go」（アプリと同じ・2026-12-02。以前の丸い札は「Save to want-to-go」だった）
     const wantLabel = en ? "Want to go" : "行きたい";
     // 字は入れた前後で変えない（幅が動かない）ので、することは読み上げの名前が言う
@@ -261,14 +255,14 @@ export default function SaveSpotButton({
                 aria-pressed={saved === undefined ? undefined : saved}
                 aria-busy={saved === undefined || working}
                 className={tile
-                    ? `${base} min-w-0 ${saved ? tileOn : tileOff} disabled:opacity-60`
+                    ? `${base} min-w-0 ${saved ? TILE_ON : TILE_OFF} disabled:opacity-60`
                     : `${base} ${saved ? "bg-accent/16 text-accent hover:bg-accent/24" : "bg-white/8 text-white hover:bg-white/15"} disabled:opacity-60`}
                 aria-label={tile || saved === undefined ? undefined : actLabel}
-                style={{ touchAction: "manipulation", minHeight: tile ? tileMinH : 36 }}
+                style={{ touchAction: "manipulation", minHeight: tile ? TILE_MIN_H : 36 }}
             >
                 <WantFlagIcon filled={saved === true} className={iconClass} />
                 {tile ? (
-                    <span className={tileText}>{trip ? wantLabel : saved ? (en ? "Saved" : "保存済み") : wantLabel}</span>
+                    <span className={TILE_TEXT}>{saved ? (en ? "Saved" : "保存済み") : wantLabel}</span>
                 ) : wantLabel}
             </button>
     );
@@ -277,7 +271,7 @@ export default function SaveSpotButton({
        （押すと既に保存済みのものをもう一度保存することになる）。
        `/favorites` が同じ場面で同じ断りを出している */
     const alert = failed ? (
-        <p role="alert" className={tile ? `col-span-full order-last m-0 text-xs text-danger ${trip ? "px-4 border-t border-line" : ""}` : "text-xs text-danger"}>
+        <p role="alert" className={tile ? "col-span-full order-last m-0 text-xs text-danger" : "text-xs text-danger"}>
             {en ? "Couldn't load your saved spots. " : "行きたい場所を読み込めませんでした。"}
             {/* 2026-12-21 判断: 文の中の下線のボタンは、見た目の行の高さを変えずに押せる所だけ 44（`HIT_44`） */}
             <button onClick={retry}
@@ -331,10 +325,9 @@ export const TILE_OFF = "bg-white/8 text-white hover:bg-white/15";
 export const TILE_ON = "bg-accent/16 text-white hover:bg-accent/24";
 
 /**
- * **写真の頁の「撮影地」の札の下の段**（行きたい、地図で見る、経路を調べる・板 Photo_detail の4・2026-12-26）。
+ * **写真の頁の「撮影地」の札の下の段**（地図で見る、経路を調べる・`PhotoTripSection`・板 Photo_detail の4・2026-12-26）。
  * 360 より狭い画面では印を字の上に置く（横に並べると字が隣の升に重なった）。
- * 札の中を線で区切った升で、縁も地も持たない。高さ 48・字 15 semibold の白・印は真鍮 18。
- * 入れたあとは旗が塗りになる（字は変えない）
+ * 札の中を線で区切った升で、縁も地も持たない。高さ 48・字 15 semibold の白・印は真鍮 18
  */
 export const TRIP_TILE =
     "inline-flex w-full items-center justify-center gap-1.5 px-1 max-[359px]:flex-col max-[359px]:gap-0.5 max-[359px]:py-2 hover:bg-white/5 " +

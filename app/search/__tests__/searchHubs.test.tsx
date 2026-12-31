@@ -49,7 +49,7 @@ describe("「探す」の場所、季節、構図の段", () => {
         render(<CompositionSection />);
         const links = [...screen.getByTestId("discover-composition").querySelectorAll("a")];
         expect(links).toHaveLength(5);
-        for (const a of links) expect(a.getAttribute("href")).toBe("/composition");
+        expect(links.map((a) => a.getAttribute("href"))).toEqual(["/composition", "/composition#thirds", "/composition#diagonals", "/composition#hinomaru", "/composition#symmetry"]);
         const names = ["三分割", "対角線", "日の丸", "シンメトリー"];
         expect(links.slice(1).map((a, i) => a.textContent!.includes(names[i]) && !!a.querySelector("svg"))).toEqual([true, true, true, true]);
     });

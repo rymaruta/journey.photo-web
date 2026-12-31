@@ -33,6 +33,25 @@ describe("検索欄を押した直後（空のとき）", () => {
         expect(readRecentSearches()).toEqual([]);
     });
 
+    it("消したあとの焦点は次の行の ✕、無くなれば「場所から探す」", () => {
+        addRecentSearch("滝"); addRecentSearch("京都");
+        setup();
+        fireEvent.click(screen.getByRole("button", { name: "「京都」を最近の検索から消す" }));
+        expect(document.activeElement).toBe(screen.getByRole("button", { name: "「滝」を最近の検索から消す" }));
+        fireEvent.click(screen.getByRole("button", { name: "「滝」を最近の検索から消す" }));
+        expect(document.activeElement).toBe(screen.getByRole("heading", { name: "場所から探す" }));
+    });
+
+    it("人が決まったら、その人の控えに替わる", () => {
+        addRecentSearch("前の人の語"); addRecentSearch("自分の語", "me");
+        const base = { query: "", en: false, data, index: index(), tag: null, onWord: vi.fn(), onSubmit: vi.fn(), onTag: vi.fn(), onClose: vi.fn() };
+        const { rerender } = render(<SearchSuggestions {...base} userId={undefined} />);
+        expect(screen.queryByText("最近の検索")).toBeNull();
+        rerender(<SearchSuggestions {...base} userId="me" />);
+        expect(screen.getByRole("button", { name: "自分の語で探す" })).toBeTruthy();
+        expect(screen.queryByText("前の人の語")).toBeNull();
+    });
+
     it("控えが無ければ、最近の検索の段は出さない。県、47都道府県、海外、季節の頁へ行ける", () => {
         setup();
         expect(screen.queryByText("最近の検索")).toBeNull();

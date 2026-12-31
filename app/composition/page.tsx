@@ -40,6 +40,17 @@ export default function CompositionGuidePage() {
     const picking = useRef(0);
     useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url); }, [photo]);
     useEffect(() => () => { picking.current = -1; }, []);
+    // `/composition#<構図>`（「探す」の札）で来たら、その構図を開く。サーバーの HTML は三分割のまま
+    useEffect(() => {
+        const read = () => {
+            const id = window.location.hash.slice(1);
+            const hit = GUIDES.find((g) => g.id === id);
+            if (hit) { setActive(hit.id); setVariant(0); }
+        };
+        read();
+        window.addEventListener("hashchange", read);
+        return () => window.removeEventListener("hashchange", read);
+    }, []);
 
     const guide = GUIDES.find((g) => g.id === active)!;
     const variants = VARIANTS[active];

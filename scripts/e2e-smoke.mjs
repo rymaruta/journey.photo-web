@@ -732,7 +732,7 @@ async function runChecks(browser, eng) {
         check(`[${eng}] さがす: 写真が並ぶ`, all > 0, `links=${all}`);
         // 2026-10-31 束 1 S1・S2: カテゴリのチップは何かを探している間だけ出る（iOS と同じ）。
         // 対象のチップは検索欄を押すと出る。「写真」を押してカテゴリの段を出してから、カテゴリで絞る（URL から読む経路）。**件数が減ること**まで見る
-        await page.focus("#filter-query").catch(() => {});
+        await tapOrClick(page, "#filter-query").catch(() => {});
         await page.waitForSelector(`[data-testid="search-scope"] [data-scope="photos"]`, { timeout: 10000 }).catch(() => {});
         await tapOrClick(page, `[data-testid="search-scope"] [data-scope="photos"]`).catch(() => {});
         await page.waitForSelector(`[data-testid="search-category-chips"]`, { timeout: 10000 }).catch(() => {});

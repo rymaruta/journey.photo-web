@@ -6,7 +6,8 @@
 // 夜 → ブルーアワー → ゴールデンアワー → 昼 → ゴールデンアワー → ブルーアワー → 夜 で見せ、上に「〜まで あと34分」を1行。
 //
 // - 計算は端末の中だけ（`sunTimes`）。今日はブラウザで決まるので、**水和のあとにだけ描く**（呼ぶ側が骨組みを出す）
-// - 端が1つでも欠ける日（白夜、極夜、その前後）は帯を作らない（作り話の区切りを描かない）
+// - 端が1つでも欠ける日（白夜、極夜、その前後）は帯を作らず、同じ高さで1行だけ言う（作り話の区切りを描かない、下を動かさない）
+// - 夕方のブルーアワーが0時をまたぐ日は、翌日の分を 24時から先として並べる
 // - 帯は絵なので読み上げない。上の1行と、下の時刻の表が読む
 
 import React from "react";
@@ -14,7 +15,7 @@ import { addDays } from "@/lib/utils/photoDate";
 import { clockIn, sunTimes, todayIn, type SunEvent } from "../../lib/utils/sunTimes";
 
 type Kind = "night" | "blue" | "golden" | "day";
-/** その土地の今日の0時からの分 */
+/** その土地の今日の0時からの分（翌日は 1440 から先） */
 type Span = { start: number; end: number };
 export type DayBand = {
     axisStart: number;
@@ -32,9 +33,17 @@ const TO_HOUR = 19;
 /** 時の頭の 0 を落とす（"06:52" → "6:52"、"05:21–06:02" → "5:21–6:02"） */
 export const shortClock = (text: string) => text.replace(/(^|[^\d:])0(\d:\d\d)/g, "$1$2");
 
+const DAY = 1440;
 const minuteIn = (timeZone: string, t: SunEvent): number | null => {
     const m = /^(\d{2}):(\d{2})$/.exec(clockIn(timeZone, t) ?? "");
     return m ? (Number(m[1]) % 24) * 60 + Number(m[2]) : null;
+};
+/** `ymd` の0時からの分。前の日なら負、次の日なら 1440 以上 */
+const minuteFrom = (ymd: string, timeZone: string, t: SunEvent): number | null => {
+    const minute = minuteIn(timeZone, t);
+    // 分に丸めてから日を見る（23:59:40 は翌日の 0:00）
+    const day = t && todayIn(timeZone, new Date(Math.round(t.getTime() / 60_000) * 60_000));
+    return minute === null || !day ? null : minute + Math.round((Date.parse(day) - Date.parse(ymd)) / 86_400_000) * DAY;
 };
 const clock = (minute: number) => `${Math.floor(minute / 60) % 24}:${String(minute % 60).padStart(2, "0")}`;
 
@@ -43,7 +52,8 @@ export function dayBand(ymd: string, coords: { lat: number; lng: number }, timeZ
     const t = sunTimes(ymd, coords);
     if (!t || !t.sunrise || !t.sunset) return null;
     const marks = [t.morningBlue.start, t.morningGolden.start, t.morningGolden.end, t.eveningGolden.start, t.eveningBlue.start, t.eveningBlue.end]
-        .map((e) => minuteIn(timeZone, e));
+        .map((e) => minuteFrom(ymd, timeZone, e));
+    if ((marks[0] ?? -1) < 0) return null;
     if (!marks.every((m, i): m is number => m !== null && (i === 0 || m > (marks[i - 1] ?? Infinity)))) return null;
     const [blue, gold, goldEnd, eve, eveBlue, blueEnd] = marks as number[];
     const axisStart = Math.min(FROM_HOUR, Math.floor(blue / 60)) * 60;
@@ -52,7 +62,7 @@ export function dayBand(ymd: string, coords: { lat: number; lng: number }, timeZ
         ["golden", eve, eveBlue], ["blue", eveBlue, blueEnd], ["night", blueEnd, axisEnd]] as Array<[Kind, number, number]>)
         .map(([kind, start, end]) => ({ kind, start, end })).filter((s) => s.end > s.start);
     const next = addDays(ymd, 1);
-    const tomorrow = next ? clockIn(timeZone, sunTimes(next, coords)?.morningBlue.start ?? null) : null;
+    const tomorrow = next ? minuteFrom(next, timeZone, sunTimes(next, coords)?.morningBlue.start ?? null) : null;
     return {
         axisStart, axisEnd, segments,
         phases: [
@@ -61,7 +71,7 @@ export function dayBand(ymd: string, coords: { lat: number; lng: number }, timeZ
             { ja: "夕方のゴールデンアワー", en: "Evening golden hour", start: eve, end: eveBlue },
             { ja: "夕方のブルーアワー", en: "Evening blue hour", start: eveBlue, end: blueEnd },
         ],
-        tomorrowBlueStart: tomorrow ? shortClock(tomorrow) : null,
+        tomorrowBlueStart: tomorrow !== null && tomorrow >= 0 ? clock(tomorrow) : null,
     };
 }
 
@@ -95,15 +105,29 @@ export default function SpotDayBand({ coords, timeZone, isJa }: { coords: { lat:
     }, [now]);
     const today = todayIn(timeZone, now);
     const { lat, lng } = coords;
-    const band = React.useMemo(() => (today ? dayBand(today, { lat, lng }, timeZone) : null), [today, lat, lng, timeZone]);
+    const [ofToday, ofYesterday] = React.useMemo(() => {
+        const before = today && addDays(today, -1);
+        return [today ? dayBand(today, { lat, lng }, timeZone) : null, before ? dayBand(before, { lat, lng }, timeZone) : null];
+    }, [today, lat, lng, timeZone]);
     // 今は切り捨て（区切りの時刻は四捨五入）。秒を落としてから分にする
-    const minute = minuteIn(timeZone, new Date(Math.floor(now.getTime() / 60_000) * 60_000));
-    if (!band || minute === null) return null;
+    const clockNow = minuteIn(timeZone, new Date(Math.floor(now.getTime() / 60_000) * 60_000));
+    // 0時を過ぎても前の日の夕方のブルーアワーが続いている間は、前の日の帯のまま
+    const late = clockNow !== null && !!ofYesterday && clockNow + DAY < ofYesterday.phases[3].end;
+    const band = late ? ofYesterday : ofToday;
+    const minute = clockNow === null ? null : late ? clockNow + DAY : clockNow;
+    if (!band || minute === null) {
+        return (
+            <p className="m-0 mb-3 flex min-h-[68px] items-center text-base text-text-2" data-testid="spot-day-band-none">
+                {isJa ? "今日はブルーアワーとゴールデンアワーの時刻がそろいません。" : "Today doesn't have a full set of blue and golden hours."}
+            </p>
+        );
+    }
     const at = (m: number) => `${((m - band.axisStart) / (band.axisEnd - band.axisStart)) * 100}%`;
     const status = bandStatus(band, minute, isJa);
     return (
         <div className="mb-3" data-testid="spot-day-band">
-            {status && <p className="m-0 mb-3 text-base font-semibold text-white tabular-nums">{status}</p>}
+            {/* 1行ぶん（22）をいつも取る。360 より狭い画面は字を小さくして折らない */}
+            <p className="m-0 mb-3 min-h-[22px] text-base font-semibold text-white tabular-nums max-[359px]:text-sm max-[359px]:leading-[22px]">{status}</p>
             <div aria-hidden="true" className="relative mb-1 h-[30px]">
                 <div className="flex h-full overflow-hidden rounded-[8px]">
                     {band.segments.map((s) => <span key={s.start} className={FILL[s.kind]} style={{ width: `${((s.end - s.start) / (band.axisEnd - band.axisStart)) * 100}%` }} />)}

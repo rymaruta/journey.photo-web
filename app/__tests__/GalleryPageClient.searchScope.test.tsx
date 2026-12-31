@@ -1,13 +1,14 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { readRecentSearches } from "@/lib/utils/recentSearches";
 
 /**
  * 「さがす」の並び（2026-10-31 束 1 S1・S2・S9・iOS の `SearchView`）:
  * 検索欄 → 対象のチップ（すべて・写真・人・タグ・撮影地）→［何も探していない間］発見の面／［探している間］チップ → 結果
  */
-vi.mock("../auth/context", () => ({ useAuth: () => ({ isAuthenticated: false, userId: null, loading: false }) }));
+const auth = vi.hoisted(() => ({ current: { isAuthenticated: false, userId: null as string | null, loading: false } }));
+vi.mock("../auth/context", () => ({ useAuth: () => auth.current }));
 vi.mock("../i18n/context", () => ({
     useLocale: () => ({ locale: "ja", labels: { category: { all: "すべて", names: {} }, site: { title: "Gallery" }, search: { placeholder: "写真を検索" }, sort: { label: "並べ替え", options: { new: "新しい順", old: "古い順", popular: "人気順" } } } }),
 }));
@@ -35,10 +36,10 @@ vi.mock("../data/photos.json", () => ({ default: [] }));
 const GalleryPageClient = (await import("../GalleryPageClient")).default;
 
 /** 対象のチップは、検索欄を押すと出る（何も探していない頭には、段へ飛ぶチップが並ぶ） */
-const openSearch = () => fireEvent.focus(screen.getByRole("searchbox"));
+const openSearch = () => fireEvent.click(screen.getByRole("searchbox"));
 
 // 絞り込みは URL に載る（`useGallery`）。前の試験の選択を持ち越さない
-beforeEach(() => { window.history.replaceState({}, "", "/search"); });
+beforeEach(() => { auth.current = { isAuthenticated: false, userId: null, loading: false }; window.history.replaceState({}, "", "/search"); });
 
 describe("さがすの対象のチップ（S1）", () => {
     it("検索欄を押すと、下に すべて・写真・人・タグ・撮影地。「すべて」を選んで始まり、「人」は人を探す頁へ", () => {
@@ -153,6 +154,85 @@ describe("検索欄を押してからの候補", () => {
         expect(screen.queryByTestId("search-suggestions")).toBeNull();
         expect(grid.ids).toEqual(["p1"]);
         expect(readRecentSearches(null)).toEqual(["東京"]);
+    });
+});
+
+describe("候補を閉じる", () => {
+    const under = () => screen.getByTestId("search-under");
+    const open = async () => { render(<GalleryPageClient surface="search" />); openSearch(); await screen.findByTestId("search-suggestions"); };
+
+    it("Tab で検索欄を通り抜けても、頁の中身は隠れない。候補の外へ焦点が出たら閉じる", async () => {
+        render(<><GalleryPageClient surface="search" /><a href="/x">外</a></>);
+        act(() => { screen.getByRole("searchbox").focus(); });
+        expect(under().hidden).toBe(false);
+        openSearch();
+        await screen.findByTestId("search-suggestions");
+        // 候補の中の移動では閉じない
+        act(() => { screen.getByRole("link", { name: "47都道府県" }).focus(); });
+        expect(under().hidden).toBe(true);
+        act(() => { screen.getByRole("link", { name: "外" }).focus(); });
+        expect(screen.queryByTestId("search-suggestions")).toBeNull();
+        expect(under().hidden).toBe(false);
+    });
+
+    it("指やマウスで外を押したときは、押し終わってから閉じる（押そうとした物が動かない）", async () => {
+        render(<><GalleryPageClient surface="search" /><button type="button">外</button></>);
+        openSearch();
+        await screen.findByTestId("search-suggestions");
+        const out = screen.getByRole("button", { name: "外" });
+        fireEvent.pointerDown(out);
+        act(() => { out.focus(); });
+        expect(screen.queryByTestId("search-suggestions")).not.toBeNull();
+        fireEvent.click(out);
+        expect(screen.queryByTestId("search-suggestions")).toBeNull();
+    });
+
+    it("カテゴリを選んだまま候補を開き、別のカテゴリを押すと、候補を閉じて結果を見せる", async () => {
+        window.history.replaceState({}, "", "/search?category=food");
+        await open();
+        expect(under().hidden).toBe(true);
+        fireEvent.click(screen.getByRole("button", { name: "travel" }));
+        expect(under().hidden).toBe(false);
+        expect(grid.ids).toEqual(["p1"]);
+    });
+
+    it("候補を開くきっかけの字も、300ms 後に絞り込みへ届く", async () => {
+        render(<GalleryPageClient surface="search" />);
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: "京都" } });
+        await act(async () => { await new Promise((r) => setTimeout(r, 400)); });
+        expect(grid.ids).toEqual(["p3"]);
+    });
+
+    it("押した物ごと消えるので、焦点は結果の見出しへ。何も探していなければ頁の題へ", async () => {
+        window.localStorage.setItem("recent-searches:guest", JSON.stringify(["東京"]));
+        await open();
+        act(() => { screen.getByRole("button", { name: "キャンセル" }).focus(); });
+        fireEvent.click(screen.getByRole("button", { name: "キャンセル" }));
+        expect(document.activeElement).toBe(document.getElementById("site-title"));
+        openSearch();
+        const word = await screen.findByRole("button", { name: "東京で探す" });
+        act(() => { word.focus(); });
+        fireEvent.click(word);
+        expect(document.activeElement).toBe(document.getElementById("search-photos"));
+        expect(under().hidden).toBe(false);
+    });
+
+    it("ログインを確かめている間は最近の検索を出さず、送った語は決まった人の側へ控える", async () => {
+        window.localStorage.clear();
+        window.localStorage.setItem("recent-searches:guest", JSON.stringify(["ほかの人の語"]));
+        window.localStorage.setItem("recent-searches:me", JSON.stringify(["自分の語"]));
+        auth.current = { isAuthenticated: false, userId: null, loading: true };
+        const { rerender } = render(<GalleryPageClient surface="search" />);
+        openSearch();
+        await screen.findByTestId("search-suggestions");
+        expect(screen.queryByText("最近の検索")).toBeNull();
+        const field = screen.getByRole("searchbox");
+        fireEvent.change(field, { target: { value: "東京" } });
+        fireEvent.keyDown(field, { key: "Enter" });
+        auth.current = { isAuthenticated: true, userId: "me", loading: false };
+        rerender(<GalleryPageClient surface="search" />);
+        expect(readRecentSearches("me")).toEqual(["東京", "自分の語"]);
+        expect(readRecentSearches(null)).toEqual(["ほかの人の語"]);
     });
 });
 

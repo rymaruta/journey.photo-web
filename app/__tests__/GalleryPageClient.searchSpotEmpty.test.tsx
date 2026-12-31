@@ -92,7 +92,7 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         expect(screen.queryByTestId("gallery-no-photo-spot-hit")).toBeNull();
     });
 
-    it("観光スポットにも当たらなければ「見つかりませんでした」。次の一手は地図で、打った語を渡す", async () => {
+    it("観光スポットにも当たらなければ「見つかりませんでした」。次の一手は地図。観光スポットに無いと分かっている語は渡さない。副のボタンで検索を消せる", async () => {
         spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?q=" + encodeURIComponent("見つからない語"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
@@ -101,6 +101,21 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         expect(screen.queryByRole("button", { name: "絞り込みを外す" })).toBeNull();
         const map = screen.getByRole("link", { name: "地図で撮影地を探す" });
         expect(map.getAttribute("href")).toBe("/map");
+        map.addEventListener("click", (e) => e.preventDefault());
+        fireEvent.click(map);
+        expect(takeCameBack("/map"), "地図でも0件の語を渡している").toBe(false);
+        const clear = screen.getByRole("button", { name: "検索を消す" });
+        expect(clear.className).not.toMatch(/(^| )bg-(primary|accent-fill)( |$)/);
+        fireEvent.click(clear);
+        await waitFor(() => expect(screen.queryByText("見つかりませんでした")).toBeNull());
+        expect(document.activeElement).toBe(document.getElementById("site-title"));
+    });
+
+    it("観光スポットを探していない対象（写真）の0件では、打った語を地図へ渡す", async () => {
+        window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("見つからない語"));
+        spotIndex.current = { rows: null, pending: false, failed: false, retry: vi.fn() };
+        render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
+        const map = await screen.findByRole("link", { name: "地図で撮影地を探す" });
         map.addEventListener("click", (e) => e.preventDefault());
         // 新しいタブで開く押し方では、この画面の控えに印を付けない
         fireEvent.click(map, { ctrlKey: true });
@@ -120,11 +135,12 @@ describe("さがすで写真が0件、観光スポットは当たったとき", 
         expect(new URLSearchParams(window.location.search).get("q")).toBe("銀山温泉");
     });
 
-    it("言葉も絞りもあって何も当たらなければ、地図のほかに「絞り込みを外す」。言葉は残す", async () => {
+    it("言葉も絞りもあって何も当たらなければ、地図のほかに「言葉と絞り込みを外す」と「絞り込みを外す」。言葉は残す", async () => {
         spotIndex.current = { rows: ROWS, pending: false, failed: false, retry: vi.fn() };
         window.history.replaceState({}, "", "/?category=street&q=" + encodeURIComponent("見つからない語"));
         render(<ToastProvider><GalleryPageClient surface="search" /></ToastProvider>);
         await screen.findByText("見つかりませんでした");
+        expect(screen.getByRole("button", { name: "言葉と絞り込みを外す" })).toBeTruthy();
         fireEvent.click(screen.getByRole("button", { name: "絞り込みを外す" }));
         await waitFor(() => expect(new URLSearchParams(window.location.search).get("category")).toBeNull());
         expect(new URLSearchParams(window.location.search).get("q")).toBe("見つからない語");

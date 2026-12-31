@@ -1,4 +1,5 @@
 import type { Photo } from "../data/photos";
+import { prefectureByName } from "../data/prefectures";
 import { PREFECTURES } from "./placeParts";
 
 /** 写真の頁の「〇〇さんのほかの写真」の下の1行の値（iOS の `AuthorMorePhotos.Shelf`） */
@@ -29,11 +30,11 @@ export function authorShelf(photo: Photo, all: Photo[]): AuthorShelf | null {
     return { total, places: names.slice(0, 2), more: names.length > 2 || placed < total };
 }
 
-/** 「香川県、愛媛県などで 42枚」。県が読めなければ枚数だけ */
+/** 「香川県、愛媛県などで 42枚」（英語は県名も英語）。県が読めなければ枚数だけ */
 export function authorShelfText({ total, places, more }: AuthorShelf, locale: "ja" | "en"): string {
     const en = locale === "en";
     const count = en ? (total === 1 ? "1 photo" : `${total.toLocaleString()} photos`) : `${total.toLocaleString()}枚`;
     if (places.length === 0) return count;
-    if (en) return `${count} in ${places.join(", ")}${more ? " and more" : ""}`;
+    if (en) return `${count} in ${places.map((p) => prefectureByName(p)?.nameEn ?? p).join(", ")}${more ? " and more" : ""}`;
     return `${places.join("、")}${more ? "など" : ""}で ${count}`;
 }

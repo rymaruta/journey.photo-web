@@ -229,6 +229,21 @@ describe("ガイド線の形は、写真の縦横の比が変わっても正し�
     expect(xs[1] - xs[0]).toBeCloseTo(ys[1] - ys[0], 1);
   });
 
+  it("#<構図> で来たら、その構図を開く。知らない名前は三分割のまま", () => {
+    const chosen = () => screen.getAllByRole("button", { pressed: true }).map((b) => b.querySelector("strong")?.textContent).filter(Boolean);
+    window.history.replaceState(null, "", "/composition#hinomaru");
+    const { unmount } = render(<CompositionGuidePage />);
+    expect(chosen()).toEqual(["日の丸"]);
+    window.history.replaceState(null, "", "/composition#symmetry");
+    act(() => { window.dispatchEvent(new Event("hashchange")); });
+    expect(chosen()).toEqual(["シンメトリー"]);
+    unmount();
+    window.history.replaceState(null, "", "/composition#unknown");
+    render(<CompositionGuidePage />);
+    expect(chosen()).toEqual(["三分割"]);
+    window.history.replaceState(null, "", "/composition");
+  });
+
   it("水平線の「下寄り」と「上寄り」は、別の高さに引く", () => {
     expect(guidePath("horizon", 0, 300, 400)).toBe("M0 266.67L300 266.67");
     expect(guidePath("horizon", 1, 300, 400)).toBe("M0 133.33L300 133.33");

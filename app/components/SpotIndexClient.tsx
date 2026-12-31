@@ -44,9 +44,38 @@ type Props = {
     cities?: TopicLink[];
     /** 郷土料理の頁（建っている県だけ） */
     food?: Food;
+    /** その県の観光スポットの読みと英語名が載っている JSON（`spot-feed`）。名前だけで足りない語のときに1回だけ読む */
+    namesUrl?: string;
     /** その県のあたりを開く地図（座標はサーバーで解く。行ごとの座標は渡さない） */
     mapHref?: string;
 };
+
+/** 読んだ名前（slug → 比べる形の読みと英語名）。失敗は控えない */
+const namesCache = new Map<string, Promise<ReadonlyMap<string, string[]> | null>>();
+function loadNames(url: string): Promise<ReadonlyMap<string, string[]> | null> {
+    let hit = namesCache.get(url);
+    if (!hit) {
+        hit = fetch(url).then((res) => (res.ok ? res.json() : null)).then((rows) => (Array.isArray(rows)
+            ? new Map(rows.map((r: { slug: string; nameEn?: string; reading?: string }) => [r.slug, [r.reading, r.nameEn].map(normalizeSpotName)] as const))
+            : null)).catch(() => null)
+            .then((names) => { if (!names) namesCache.delete(url); return names; });
+        namesCache.set(url, hit);
+    }
+    return hit;
+}
+
+/** `url` があるときだけ読む。`pending` は、その語の答えがまだ変わりうる間（読めなければ名前だけで決める） */
+function useOtherNames(url: string | undefined, q: string) {
+    const [names, setNames] = React.useState<ReadonlyMap<string, string[]> | null>(null);
+    const [failedFor, setFailedFor] = React.useState<string | null>(null);
+    React.useEffect(() => {
+        if (!url || names) return;
+        let alive = true;
+        void loadNames(url).then((got) => { if (alive) { if (got) setNames(got); else setFailedFor(q); } });
+        return () => { alive = false; };
+    }, [url, names, q]);
+    return { names, pending: !!url && !names && failedFor !== q };
+}
 
 /** 札と行の形にする。県名は題にあるので、場所からは外す（「北海道 釧路市」→「釧路市」） */
 function toTile(s: SpotIndexItem, areaName: string | undefined, isJa: boolean): SpotTileItem {
@@ -89,11 +118,11 @@ function FoodLink({ food, className }: { food: Food; className: string }) {
     );
 }
 
-export default function SpotIndexClient({ spots, area, intro, cities = [], food, mapHref }: Props) {
+export default function SpotIndexClient({ spots, area, intro, cities = [], food, mapHref, namesUrl }: Props) {
     const { locale } = useLocale();
     const isJa = locale !== "en";
     const [theme, setTheme] = React.useState<string | null>(null);
-    /** 名前で絞る（手元の行だけ・通信しない）。変換中の字では絞らない */
+    /** 名前で絞る（手元の行から）。変換中の字では絞らない */
     const [draft, setDraft] = React.useState("");
     const [query, setQuery] = React.useState("");
     const [byName, setByName] = React.useState(false);
@@ -120,10 +149,14 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food,
 
     // 写真のある所を先に、無い所は後ろの行へ（構造化データの `ItemList` も同じ順・`areaStructuredData`）
     const tiles = React.useMemo(() => spots.map((s) => ({ ...toTile(s, area?.name, isJa), category: s.category })), [spots, area?.name, isJa]);
+    // 漢字の無い語（読み、英語名かもしれない）と、名前では当たらない語のときだけ、ほかの名前を読む
+    const wantsNames = React.useMemo(() => q !== "" && (!/\p{Script=Han}/u.test(q) || !tiles.some((s) => normalizeSpotName(s.name).includes(q))), [tiles, q]);
+    const { names, pending: namesPending } = useOtherNames(wantsNames ? namesUrl : undefined, q);
     const shown = React.useMemo(() => {
-        const hit = tiles.filter((s) => (!theme || s.category === theme) && (!q || normalizeSpotName(s.name).includes(q)));
+        const hit = tiles.filter((s) => (!theme || s.category === theme)
+            && (!q || normalizeSpotName(s.name).includes(q) || !!names?.get(s.slug)?.some((v) => v.includes(q))));
         return byName ? hit.sort((a, b) => a.name.localeCompare(b.name, "ja")) : hit;
-    }, [tiles, theme, q, byName]);
+    }, [tiles, theme, q, byName, names]);
     const photo = shown.filter((s) => s.cover);
     const noPhoto = shown.filter((s) => !s.cover);
     const layout = layoutFor(n);
@@ -265,7 +298,7 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food,
             {shown.length === 0 && filtered ? (
                 // 次の一手はすぐ上の「絞り込みを外す」
                 <p className="m-0 mt-5 text-text-2" style={{ fontSize: "15px", lineHeight: "22px" }} data-testid="spots-no-match">
-                    {isJa ? "当てはまる観光スポットはありません" : "No matching spots"}
+                    {namesPending ? (isJa ? "観光スポットを探しています" : "Looking for photo spots") : isJa ? "当てはまる観光スポットはありません" : "No matching spots"}
                 </p>
             ) : shown.length === 0 ? (
                 /* **架空のスポットで埋めない。** 0件なら0件と言う */
