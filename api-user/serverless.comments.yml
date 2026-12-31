@@ -219,3 +219,16 @@ functions:
             type: jwt
             id:
               Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+
+  # 自分の写真の並び順（2026-12-30・`src/photoOrder.ts`）。1回に最大100枚を書くので、既定の6秒より長く
+  photoOrder:
+    handler: src/photoOrder.handler
+    timeout: 10
+    events:
+      - httpApi:
+          path: /user/photos/order
+          method: PUT
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId

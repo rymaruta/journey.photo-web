@@ -18,6 +18,8 @@
 // 変えるときは iOS 側も一緒に。マイページの「◯か国・地域」が Web とアプリで
 // 割れると、どちらかが嘘に見える。
 
+import { PREFECTURES } from "../data/prefectures";
+
 /**
  * 国・地域の名前（日本語 → 英語の小文字）。**書かれていれば当たる**だけの表で、
  * 地名から国を当てるものではない。**同じ国を2行に書かない**（二重に数える）。
@@ -65,7 +67,8 @@ export function countryIn(text: string | null | undefined): string | null {
     for (const entry of BY_LENGTH) {
         if (folded.includes(entry.ja) || folded.includes(entry.en)) return entry.ja;
     }
-    return null;
+    // 撮影地の候補の字は「日本」を書かない（「富士吉田市（山梨県）」「Fujiyoshida, Yamanashi」・`badges.ts` の `countryOfText` と同じ）
+    return PREFECTURES.some((p) => folded.includes(p.name) || `, ${folded}`.endsWith(`, ${p.slug}`)) ? "日本" : null;
 }
 
 /** 写真に書かれている国・地域の数（**同じ国は1つ**）。見るのは撮影地の文字列だけ */

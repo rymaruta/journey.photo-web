@@ -263,6 +263,16 @@ describe("公開範囲を絞った写真は、認証の無い口から出さな�
         const body = JSON.parse((await invoke({ queryStringParameters: { userId: "u1" } })).body) as { id: string }[];
         expect(body.map((p) => p.id)).toEqual(["p2"]);
     });
+
+    it("並び順（`profileAt`）は見える写真の分だけ返す", async () => {
+        const at = (n: number) => `2026-01-01T00:00:0${n}.000Z`;
+        mockListPhotosByUser.mockReset().mockResolvedValue([
+            { id: "p2", src: "https://cdn/p2.jpg", profileAt: at(1) },
+            { ...secret("r3", "followers"), profileAt: at(2) },
+        ]);
+        const body = JSON.parse((await invoke({ queryStringParameters: { userId: "u1" } })).body) as Record<string, unknown>[];
+        expect(body.map((p) => [p.id, p.profileAt])).toEqual([["p2", at(1)]]);
+    });
 });
 
 // 「この写真を見て撮影」（`inspiredBy`）。**元の写真が返す一覧に居るときだけ** ID を残す

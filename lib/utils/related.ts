@@ -44,18 +44,23 @@ function nameInToken(t: string, l: string): boolean {
 
 /**
  * 撮影地 `inner` が、地名 `outer` を**語の並びとして**含むか（向きがある）。
- * `outer` の語が `inner` の語の中に同じ順で続けて現れること（「パリ, フランス」は
- * 「オペラ座, パリ, フランス」に含まれる）。1語なら語の中の名前（`nameInToken`）も見る
+ * `outer` の語が `inner` の語の中に同じ順で現れること（「パリ, フランス」は
+ * 「オペラ座, パリ, イル＝ド＝フランス, フランス」に含まれる）。語の中の名前（`nameInToken`）も見る。
+ *
+ * 2026-12-30: 間に町名・郡・州が挟まってもよく、`outer` の「日本」と郵便番号は見ない。保存する字を
+ * 「富士吉田市（山梨県）」に短くしたので、住所のまま保存した「富士吉田市, 山梨県, 403-8601, 日本」と互いに載せる
  */
 function locationContains(inner?: string, outer?: string): boolean {
     if (normalizeLocation(inner).length < 2 || normalizeLocation(outer).length < 2) return false;
     const it = locationTokens(inner);
-    const ot = locationTokens(outer);
-    if (ot.length === 0) return false;
-    for (let i = 0; i + ot.length <= it.length; i++) {
-        if (ot.every((o, j) => it[i + j] === o || nameInToken(it[i + j], o))) return true;
-    }
-    return false;
+    const all = locationTokens(outer);
+    const named = all.filter((o) => !/^(日本|japan|〒?\d{3}-\d{4})$/.test(o));
+    const ot = named.length > 0 ? named : all;
+    let i = 0;
+    return ot.length > 0 && ot.every((o) => {
+        while (i < it.length && it[i] !== o && !nameInToken(it[i], o)) i++;
+        return i++ < it.length;
+    });
 }
 
 /**

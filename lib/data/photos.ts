@@ -122,6 +122,8 @@ export type Photo = {
     userId?: string;
     displayName?: string;
     createdAt?: string;
+    /** 本人がプロフィールで並べ替えた写真だけが持つ。並びで `createdAt` の代わりに使う時刻 */
+    profileAt?: string;
     updatedAt?: string;
     exif?: {
         camera?: string;
