@@ -3,7 +3,7 @@
  *
  * 2026-11-15 判断（owner「アカウント登録画面は何も変えたくない」→ 案C）: 登録の頁（`app/signup`）と
  * ログインの頁（`app/login`）は変えない。**ログインしていない人に、トップの並びの途中と写真の頁で、
- * 控えめな案内（札1枚）を出す**（`app/components/SignUpBenefits.tsx`）。押した先は今の `/signup` と `/login` のまま。
+ * 控えめな案内（札4枚とボタン）を出す**（`app/components/SignUpBenefits.tsx`）。押した先は今の `/signup` と `/login` のまま。
  *
  * 4つは輪の順（投稿する → 行きたい場所 → 旅行プランを仲間と → 話す）。iOS のホームの段
  * （`SignUpBenefit`、`HomeSignUpBenefitsView`）と同じ順。中黒で区切らない。2026-12-26 の板で Web の上の2つを

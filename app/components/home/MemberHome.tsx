@@ -59,7 +59,7 @@ export const HOME_PANEL_MIN_HEIGHT = "calc(100dvh - var(--header-h) - 57px)";
  *     （上のバー: メッセージ・お知らせ・メニュー＝`HeaderNav`）
  *     → ストーリーの輪 → タブ「フォロー中」「おすすめ」と、あれば「日常」（開いたときはフォロー中）
  *     → フォロー中: 写真を1枚ずつ。その場でいいね・コメント・送る・行きたい（`TimelineFeed`）。1枚目の下に行きたい場所の棚
- *     → おすすめ: 写真のひと回り → 場所の札 → 今の季節の観光スポット → 残りの写真
+ *     → おすすめ: 写真のひと回り → 今の季節の観光スポット → 場所の札 → 残りの写真
  *
  * 押す回数: フォロー中の新着を見る 約1.6画面送ってタブ → 開いてすぐ／フォロー中の写真にいいね 3回 → 1回。
  *
@@ -127,9 +127,9 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
         <div className="flex flex-col gap-10 pt-5 pb-2">
             {featured}
             <HomeMosaic layout="column" photos={recommended.slice(0, GUEST_FIRST_RING) as Photo[]} locale={locale} priorityCount={3} firstPostIds={firstPostIds} />
-            {/* 場所の札と季節は、写真のひと回りの後ろ（PC も真ん中。柱は自分の節が持つ） */}
-            <PlaceTiles cards={placeCards} locale={locale} layout="column" />
+            {/* 季節は写真のひと回りのすぐ後ろ（iOS のホームと同じ）、場所の札はその次（PC も真ん中。柱は自分の節が持つ） */}
             <SpotsEntry locale={locale} seasonal={seasonal} layout="column" />
+            <PlaceTiles cards={placeCards} locale={locale} layout="column" />
             {recommended.length > GUEST_FIRST_RING && (
                 <section aria-labelledby="home-rest-photos" data-testid="home-rest-photos">
                     <SectionHead id="home-rest-photos" eyebrow={en ? "Everyone's photos" : "みんなの写真"} title={en ? "More photos" : "ほかの写真"} className="mb-4" />
