@@ -60,8 +60,9 @@ function readPlace(r: Row) {
     const name = [r.name, ...shown].find((s): s is string => typeof s === "string" && !!s && !NUMBER_ONLY.test(s));
     const country = a.country ?? shown[shown.length - 1];
     const japan = a.country_code === "jp" || country === "日本" || country === "Japan";
-    // 東京都は address に県の欄が無いことがあるので、住所の後ろからも探す
-    const state = japan ? [a.province, a.state, ...[...shown].reverse()].find((s) => s && PREFECTURE.test(s)) : a.province ?? a.state ?? a.region;
+    // 東京だけは都の名前がどこにも無く、番号だけが返る（「渋谷区, 日本」・2026-12-31 に本物の返事で確かめた）
+    const tokyo = a["ISO3166-2-lvl4"] === "JP-13" ? (country === "Japan" ? "Tokyo" : "東京都") : undefined;
+    const state = japan ? [a.province, a.state, tokyo, ...[...shown].reverse()].find((s) => s && PREFECTURE.test(s)) : a.province ?? a.state ?? a.region;
     const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.suburb ?? a.county;
     const short = (s?: string) => s?.replace(/ Prefecture$/, "");
     return {

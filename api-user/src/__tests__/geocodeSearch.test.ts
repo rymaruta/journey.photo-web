@@ -183,6 +183,18 @@ describe("広い候補は、その中の細かい候補があるときだけ後�
 
 // 2026-12-30: 「富士吉田市, 山梨県, 403-8601, 日本」が読みづらい（owner）
 describe("撮影地の字", () => {
+    it("🔴 東京は都の名前が無く番号だけで返る（2026-12-31 の本物の返事の形）。東京都を補う", () => {
+        const tokyo = { "ISO3166-2-lvl4": "JP-13", country_code: "jp" };
+        const at = { lat: "35.66", lon: "139.70" };
+        expect(mapNominatimResults([
+            { ...at, name: "渋谷区", display_name: "渋谷区, 日本", address: { city: "渋谷区", country: "日本", ...tokyo } },
+            { ...at, name: "東京タワー", display_name: "東京タワー, 芝公園四丁目, 芝公園, 港区, 105-0011, 日本", address: { city: "港区", country: "日本", ...tokyo } },
+        ]).map((x) => [x.label, x.region])).toEqual([["渋谷区（東京都）", "東京都"], ["東京タワー（港区 東京都）", "東京都港区"]]);
+        const shibuya = { display_name: "Shibuya, Japan", name: "Shibuya", address: { city: "Shibuya", country: "Japan", ...tokyo } };
+        expect(placeNameFromReverse(shibuya, "en")).toBe("Shibuya, Tokyo");
+        expect(placeNameFromReverse({ display_name: "渋谷区, 日本", name: "渋谷区", address: { city: "渋谷区", country: "日本", ...tokyo } })).toBe("渋谷区（東京都）");
+    });
+
     const row = (addresstype: string, display_name: string, address: Record<string, string>) =>
         ({ lat: "35.49", lon: "138.8", addresstype, name: display_name.split(", ")[0], display_name, address });
     const JP = { country: "日本", country_code: "jp" };
