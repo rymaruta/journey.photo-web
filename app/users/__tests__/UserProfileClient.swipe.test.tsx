@@ -29,7 +29,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 
 import UserProfileClient from "../UserProfileClient";
 
-function tabButton(name: "Posts" | "Trips") {
+function tabButton(name: "Posts" | "Bookshelf") {
     return screen.getByRole("tab", { name: new RegExp(name) });
 }
 function activeTab(): string {
@@ -54,7 +54,7 @@ beforeEach(() => {
 
 async function show() {
     render(<UserProfileClient userId="nobody" />);
-    await screen.findByRole("tab", { name: "Saved" });
+    await screen.findByRole("tab", { name: "Bookshelf" });
 }
 
 describe("UserProfileClient - タブの横スワイプ（タッチ操作の保証）", () => {
@@ -91,9 +91,9 @@ describe("UserProfileClient - タブの横スワイプ（タッチ操作の保�
     it("左スワイプで隣の札に移り、右端では止まる", async () => {
         await show();
         swipe("left");
-        expect(activeTab()).toContain("Trips");
+        expect(activeTab()).toContain("Bookshelf");
         for (let i = 0; i < 4; i++) swipe("left");
-        expect(activeTab()).toContain("Saved");
+        expect(activeTab()).toContain("Bookshelf");
     });
 
     it("左端で右スワイプしても投稿のまま", async () => {
@@ -104,7 +104,7 @@ describe("UserProfileClient - タブの横スワイプ（タッチ操作の保�
 
     it("旅の棚から右スワイプで投稿に戻る", async () => {
         await show();
-        fireEvent.click(tabButton("Trips"));
+        fireEvent.click(tabButton("Bookshelf"));
         swipe("right");
         expect(activeTab()).toContain("Posts");
     });
