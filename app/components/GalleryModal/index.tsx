@@ -26,6 +26,7 @@ import ModalCaption from "./ModalCaption";
 import ModalKeyboardHelp from "./ModalKeyboardHelp";
 import { useFocusTrap, isBehindPriorityOverlay } from "../../../lib/hooks/useFocusTrap";
 import { photoAltText } from "../../../lib/utils/photoAlt";
+import { usePlaceTable } from "../../../lib/hooks/usePlaceTable";
 import { NO_TAP, doubleTapAction, isDoubleTap, type TapMark } from "../../../lib/utils/doubleTap";
 
 type Props = {
@@ -52,6 +53,7 @@ export default function GalleryModal({
     mapLabel = { ja: "地図で見る", en: "View on map" },
     savedIds = null, savesPending = false,
 }: Props) {
+    usePlaceTable();
     const p = photos[currentIndex];
 
     // --- All hooks must be called unconditionally before any early return ---

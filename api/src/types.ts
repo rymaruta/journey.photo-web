@@ -42,6 +42,8 @@ export type Photo = {
     tags?: string[];
     location?: string;
     published?: boolean;
+    /** 運営が非公開にした印（`api-user/src/hiddenByAdmin.ts`） */
+    hiddenByAdmin?: boolean;
     userId?: string; // Cognito sub - 投稿者
     uploadedBy?: string;
     createdAt?: string;

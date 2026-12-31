@@ -252,7 +252,7 @@ describe("getInvite（未認証で読める）", () => {
     it("生きている招待はアルバムの概要を返す", async () => {
         mockSend
             .mockResolvedValueOnce(live())
-            .mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u1", title: "北欧の冬", memberIds: ["u1", "u2", "u3"] } });
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), ownerId: "u1", title: "北欧の冬", memberIds: ["u1", "u2", "u3"] } });
         const r = await call(getInvite, { pathParameters: { token: "a".repeat(32) } });
         expect(r.statusCode).toBe(200);
         expect(bodyOf(r).album).toEqual({ id: "a1", title: "北欧の冬", memberCount: 3 });
@@ -264,7 +264,7 @@ describe("getInvite（未認証で読める）", () => {
     it("持ち主の id は返さない", async () => {
         mockSend
             .mockResolvedValueOnce(live())
-            .mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u1-secret", title: "旅" } });
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), ownerId: "u1-secret", title: "旅" } });
         const r = await call(getInvite, { pathParameters: { token: "a".repeat(32) } });
         expect(r.body).not.toContain("u1-secret");
     });
@@ -318,7 +318,7 @@ describe("joinAlbum（参加はログインが要る）", () => {
     it("参加すると、印を書いて一覧に足す", async () => {
         mockSend
             .mockResolvedValueOnce(live)
-            .mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u2", memberIds: ["u2"] } })
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), ownerId: "u2", memberIds: ["u2"] } })
             .mockResolvedValueOnce({});                       // まだメンバーでない
         const r = await call(joinAlbum, authed("u1", undefined, { token: "a".repeat(32) }));
         expect(r.statusCode).toBe(200);
@@ -339,7 +339,7 @@ describe("joinAlbum（参加はログインが要る）", () => {
     it("既に参加していれば、何も書かずに成功で返す", async () => {
         mockSend
             .mockResolvedValueOnce(live)
-            .mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u2", memberIds: ["u2", "u3"] } })
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), ownerId: "u2", memberIds: ["u2", "u3"] } })
             .mockResolvedValueOnce({ Item: { id: "albummember#a1#u1" } });
         const r = await call(joinAlbum, authed("u1", undefined, { token: "a".repeat(32) }));
         expect(r.statusCode).toBe(200);
@@ -352,7 +352,7 @@ describe("joinAlbum（参加はログインが要る）", () => {
     it("人数の上限に達していたら断る", async () => {
         mockSend
             .mockResolvedValueOnce(live)
-            .mockResolvedValueOnce({ Item: { id: "album#a1", ownerId: "u2", memberIds: Array.from({ length: MEMBERS_PER_ALBUM }, (_, i) => `m${i}`) } })
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), ownerId: "u2", memberIds: Array.from({ length: MEMBERS_PER_ALBUM }, (_, i) => `m${i}`) } })
             .mockResolvedValueOnce({});
         const r = await call(joinAlbum, authed("u1", undefined, { token: "a".repeat(32) }));
         expect(r.statusCode).toBe(403);
@@ -411,7 +411,7 @@ describe("getInvite: アルバムの写真", () => {
         mockSend.mockImplementation((cmd: { input: { Key?: { id?: string } } }) => {
             const id = String(cmd.input.Key?.id ?? "");
             if (id.startsWith("invite#")) return Promise.resolve(live());
-            if (id.startsWith("album#")) return Promise.resolve({ Item: { id, ...album } });
+            if (id.startsWith("album#")) return Promise.resolve({ Item: { id, inviteToken: "a".repeat(32), ...album } });
             return Promise.resolve({ Item: photos[id] });
         });
     }
@@ -536,7 +536,7 @@ describe("getInvite: アルバムの写真", () => {
     it("表示に要るものだけ返す", async () => {
         mockSend
             .mockResolvedValueOnce(live())
-            .mockResolvedValueOnce({ Item: { id: "album#a1", title: "旅", photoIds: ["p1"] } })
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), title: "旅", photoIds: ["p1"] } })
             .mockResolvedValueOnce({ Item: {
                 id: "p1", src: "https://cdn/1.jpg", thumbSrc: "https://cdn/t1.jpg",
                 srcOriginal: "https://cdn/orig-with-gps.jpg", key: "uploads/u1/1.jpg",
@@ -552,7 +552,7 @@ describe("getInvite: アルバムの写真", () => {
     it("引けなかった写真・壊れた行は落とす", async () => {
         mockSend
             .mockResolvedValueOnce(live())
-            .mockResolvedValueOnce({ Item: { id: "album#a1", title: "旅", photoIds: ["p1", "p2"] } })
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), title: "旅", photoIds: ["p1", "p2"] } })
             .mockResolvedValueOnce({})                                  // 消えた
             .mockResolvedValueOnce({ Item: { id: "p1" } });             // src が無い
         expect(bodyOf(await call(getInvite, tok)).photos).toEqual([]);
@@ -561,7 +561,7 @@ describe("getInvite: アルバムの写真", () => {
     it("写真がまだ無くても 200 で返す", async () => {
         mockSend
             .mockResolvedValueOnce(live())
-            .mockResolvedValueOnce({ Item: { id: "album#a1", title: "旅" } });
+            .mockResolvedValueOnce({ Item: { id: "album#a1", inviteToken: "a".repeat(32), title: "旅" } });
         const r = await call(getInvite, tok);
         expect(r.statusCode).toBe(200);
         expect(bodyOf(r).photos).toEqual([]);

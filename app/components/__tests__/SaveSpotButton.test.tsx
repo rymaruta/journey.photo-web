@@ -218,6 +218,85 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         expect(localStorage.getItem("jp.guestSpots")).toBeNull();
     });
 
+    // 2026-12-30: 先に端末から全部消していたので、途中で閉じると、まだ送っていない場所がどこにも残らなかった
+    it("🔴 2件目を送っている途中で閉じても、残りは端末にある。次に開くと続きから移る", async () => {
+        const all = [{ k: "SPOT-c", name: "C" }, { k: "SPOT-b", name: "B" }, { k: "SPOT-a", name: "A" }];
+        localStorage.setItem("jp.guestSpots", JSON.stringify(all));
+        auth.isAuthenticated = true;
+        let server: string[] = [];
+        let hang = true;
+        fetchMock.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+            if (init?.method === "POST") {
+                const { slug } = JSON.parse(init.body!);
+                if (hang && slug === "SPOT-b") await new Promise(() => {}); // タブが閉じた（答えは来ない）
+                server = [slug, ...server];
+            }
+            return ok(server);
+        });
+        const first = render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
+        await waitFor(() => expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(2));
+        expect(stored()).toEqual(all.slice(0, 2));
+
+        first.unmount();
+        resetGuestSpotMigrationForTest();
+        hang = false;
+        render(<SaveSpotButton slug="c" name="c" locale="ja" kind="spot" />);
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        expect(server).toEqual(["SPOT-c", "SPOT-b", "SPOT-a"]);
+        expect(localStorage.getItem("jp.guestSpots")).toBeNull();
+    });
+
+    it("ほかのタブが残りを先に移したら、引き直して「保存済み」を出す", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-b" }, { k: "SPOT-a" }]));
+        auth.isAuthenticated = true;
+        let server: string[] = [];
+        fetchMock.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+            if (init?.method !== "POST") return ok(server);
+            server = [JSON.parse(init.body!).slug, ...server];
+            const seen = server;
+            // こちらの1件目の答えが届く前に、ほかのタブが2件目を移し終えた
+            server = ["SPOT-b", ...server];
+            localStorage.removeItem("jp.guestSpots");
+            return ok(seen);
+        });
+        render(<SaveSpotButton slug="b" name="b" locale="ja" kind="spot" />);
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(1);
+    });
+
+    it("途中の1件だけ送れなければ、その1件だけが端末に残る", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-c" }, { k: "SPOT-b" }, { k: "SPOT-a" }]));
+        auth.isAuthenticated = true;
+        let server: string[] = [];
+        fetchMock.mockImplementation(async (url: string, init?: { method?: string; body?: string }) => {
+            if (init?.method === "POST") {
+                const { slug } = JSON.parse(init.body!);
+                if (slug === "SPOT-b") return { ok: false, json: async () => ({}) };
+                server = [slug, ...server];
+            }
+            return ok(server);
+        });
+        render(<SaveSpotButton slug="c" name="c" locale="ja" kind="spot" />);
+        await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+        expect(server).toEqual(["SPOT-c", "SPOT-a"]);
+        expect(stored()).toEqual([{ k: "SPOT-b" }]);
+    });
+
+    it("端末から消せないとき（書けない端末）も、送り続けない", async () => {
+        localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-a" }]));
+        const off = vi.spyOn(Storage.prototype, "removeItem").mockImplementation(() => { throw new Error("書けない"); });
+        try {
+            auth.isAuthenticated = true;
+            fetchMock.mockImplementation(async (url: string, init?: { method?: string }) => ok(init?.method === "POST" ? ["SPOT-a"] : []));
+            render(<SaveSpotButton slug="a" name="a" locale="ja" kind="spot" />);
+            await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
+            await new Promise((r) => setTimeout(r, 20));
+            expect(fetchMock.mock.calls.filter((c) => c[1]?.method === "POST")).toHaveLength(1);
+        } finally {
+            off.mockRestore();
+        }
+    });
+
     // 移している途中に別の頁を開いても、移す前の一覧を「決まったもの」として出さない
     it("🔴 移している途中に組まれた別のボタンは押させず、終わったら引き直す", async () => {
         localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-b" }, { k: "SPOT-a" }]));
@@ -242,7 +321,7 @@ describe("未ログインの「行きたい」（この端末に残す）", () =
         await waitFor(() => expect(screen.getByRole("button", { name: "保存済み" })).toBeTruthy());
     });
 
-    it("送れなかった分は端末へ戻し、続けて送り直さない", async () => {
+    it("送れなかった分は端末に残し、続けて送り直さない", async () => {
         localStorage.setItem("jp.guestSpots", JSON.stringify([{ k: "SPOT-a" }]));
         auth.isAuthenticated = true;
         fetchMock.mockImplementation(async (url: string, init?: { method?: string }) =>

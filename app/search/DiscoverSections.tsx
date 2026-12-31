@@ -7,11 +7,12 @@ import { collectEntries, collectionPath, collectionIndexPath, slugify, type Coll
 import Thumb from "../components/Thumb";
 import { PhotoZoomSource } from "../components/PhotoZoom";
 import SharedSectionHead from "../components/SectionHead";
-import { placeParts } from "@/lib/utils/placeName";
+import { placeParts } from "@/lib/utils/placeParts";
 import { CameraIcon } from "@heroicons/react/24/outline";
 import { featuredGroups } from "@/lib/utils/featured";
 import { colorShelves, gearShelves, COLOR_TEXT, GEAR_TEXT } from "@/lib/utils/searchShelves";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { ROUTES } from "@/lib/routes";
 
 import GalleryGrid from "../components/GalleryGrid";
@@ -182,6 +183,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
     /** 静的ページの無い新着写真をその場で開く（下の格子と同じもの） */
     onOpenPhoto?: (photoId: string) => boolean;
 }) {
+    const placeTable = usePlaceTable();
     const isJa = locale !== "en";
     const more = isJa ? "すべて見る" : "See all";
     const row = "flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 lg:overflow-visible lg:flex-wrap";
@@ -202,7 +204,9 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
                 })
                 .slice(0, SHOWN);
         },
-        [photos],
+        // `placeTable`: 海外の表が後から届いたら、名前の切り分けをやり直す
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [photos, placeTable],
     );
     const featured = React.useMemo(() => featuredGroups(photos, categoryDisplayMap)[0] ?? null, [photos, categoryDisplayMap]);
     const colors = React.useMemo(() => colorShelves(photos), [photos]);

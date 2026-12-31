@@ -225,7 +225,8 @@ describe("管理APIの削除: ギャラリーに残した実体は消さない",
 // 生きたまま残る——期限切れまで最大24時間、**全員のトレイに割れた画像**が
 // 出続け、`keptAs` が死んだIDを指したままなので二度と残せなくなる。
 describe("管理APIの削除: 残した写真を消したら、元のストーリーも消す", () => {
-    it("keptFrom があれば、返信の文書とストーリーの行も消す", async () => {
+    // 返信と票の文書を行より先に消すのは `deletePhotoById`（`deletePhotoRows.test.ts`）
+    it("keptFrom があれば、ストーリーも消す", async () => {
         mockGetPhoto.mockResolvedValue({
             id: "p1", userId: "someone", keptFrom: "story-1",
             src: "https://cdn.test/uploads/someone/p1.jpg",
@@ -234,10 +235,7 @@ describe("管理APIの削除: 残した写真を消したら、元のストー�
 
         expect(res.statusCode).toBe(200);
         const deleted = mockDeleteRow.mock.calls.map((c) => c[0] as string);
-        expect(deleted, "割れたストーリーが残る").toContain("story-1");
-        expect(deleted, "返信の本文が誰も辿れないまま残る").toContain("storyreplies#story-1");
-        // 返信の文書を先に（行が消えると辿る手がかりが無くなる）
-        expect(deleted.indexOf("storyreplies#story-1")).toBeLessThan(deleted.indexOf("story-1"));
+        expect(deleted, "割れたストーリーが残る").toEqual(["story-1", "p1"]);
         // 実体は消す（写真の側が持ち主）
         expect(mockS3Send, "残した写真の実体を消していない").toHaveBeenCalled();
     });

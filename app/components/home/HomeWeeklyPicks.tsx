@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
 import { ROUTES } from "@/lib/routes";
 import { photoAltText } from "@/lib/utils/photoAlt";
+import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { weeklyPicks, type WeeklyPicks, type ShownWeeklyPicks } from "@/lib/utils/weeklyPicks";
 import SectionHead from "../SectionHead";
 import Thumb from "../Thumb";
@@ -32,6 +33,7 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
     locale: Locale;
     firstPostIds?: ReadonlySet<string>;
 }) {
+    usePlaceTable();
     const en = locale === "en";
     if (!picks) return null;
     const [big, ...small] = picks.photos;

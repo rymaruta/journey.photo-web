@@ -852,16 +852,17 @@ describe("消えた写真を作り直さない", () => {
         const update = mockDdbSend.mock.calls
             .map((c) => c[0])
             .find((cmd) => cmd?.constructor?.name === "UpdateCommand");
-        expect(update.input.ConditionExpression).toBe("attribute_exists(id)");
+        expect(update.input.ConditionExpression).toBe("attribute_exists(id) AND attribute_not_exists(updatedAt)");
     });
 
-    it("条件が外れたら 404（500 で「再試行」と読ませない）", async () => {
-        // Get は成功、Update だけ条件で落ちる
+    it("読んだあとに写真が消えていたら 404（500 で「再試行」と読ませない）", async () => {
+        // Get は成功、Update だけ条件で落ち、読み直すともう無い
         mockDdbSend.mockReset();
         mockDdbSend
             .mockResolvedValueOnce({ Item: { id: "p1", userId: "u1", src: "https://cdn/p1.jpg", published: true } })
             .mockImplementationOnce(() => Promise.reject(
-                Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" })));
+                Object.assign(new Error("cond"), { name: "ConditionalCheckFailedException" })))
+            .mockResolvedValue({});
         const res = await invoke(event("u1", "p1", { published: false }));
         expect(res.statusCode).toBe(404);
         expect(JSON.parse(res.body).error).toContain("見つかりません");

@@ -5,8 +5,7 @@ import { userFetch } from "../utils/api";
 import { log } from "../utils/log";
 import { useMyPhotoIdList } from "./useMyPhotoIdList";
 import {
-    addGuestSpot, guestSpotKeys, NO_GUEST_SPOTS, removeGuestSpot, restoreGuestSpots,
-    subscribeGuestSpots, takeGuestSpots, type GuestSpot, type GuestSpotInfo,
+    addGuestSpot, guestSpotKeys, NO_GUEST_SPOTS, removeGuestSpot, subscribeGuestSpots, type GuestSpotInfo,
 } from "../utils/guestSpots";
 
 /**
@@ -39,8 +38,8 @@ import {
  * ## 登録前は端末に入れ、登録したらアカウントへ移す（2026-12-16 から）
  *
  * 未ログインのあいだは、一覧も押す口も端末の控え（`lib/utils/guestSpots.ts`）を使う。
- * 新規登録かログインをして、サーバーの一覧が届いたら、控えを全部取り出して1件ずつ送り、
- * 端末からは消す。**和は取らない**——ログインしているあいだの正はいつもサーバーの一覧1つで、
+ * 新規登録かログインをして、サーバーの一覧が届いたら、控えを1件ずつ送り、
+ * 入った分から端末の控えを外す。**和は取らない**——ログインしているあいだの正はいつもサーバーの一覧1つで、
  * 端末の控えは「移すまでの預かり」。だから「サーバーから消えたのに端末には残る」は起きない。
  *
  * それまでは「端末に控えを持たない」と決めていた（同じ端末を使う別の人に見える）。
@@ -141,10 +140,12 @@ export function resetGuestSpotMigrationForTest(): void {
  *   入っているものを知らずに送ることになる）
  * - 移し終えるまでは、どの部品も「まだ分からない」として返す（移す前の一覧を出すと、端末で入れた
  *   場所が一瞬抜けて見え、その間に押すと解除ではなく保存が飛ぶ）
- * - 取り出した部品だけが送る（`takeGuestSpots` が端末から消すので、同じ頁に何個並んでいても1回）
+ * - 送るのは、先に始めた部品だけ（`running` で見る。同じ頁に何個並んでいても1回）
  * - 古い順に送る（サーバーは入れたものを上に積むので、端末で見ていた並びがそのまま残る）
  * - 終わったら、送った部品はサーバーの返した一覧を映し、ほかの部品は引き直す
- * - 送れなかった分は端末へ戻す
+ * - **端末から外すのは、アカウントに入ったのを確かめた1件ずつ**（2026-12-30）。先に全部消していたので、
+ *   途中でタブを閉じると、まだ送っていない場所が端末からもアカウントからも無くなっていた。
+ *   残った分は、次に開いたときに続きから移る。送れなかった分もそのまま端末に残る
  */
 function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, guestCount: number): boolean {
     const m = useSyncExternalStore(subscribeMigration, getMigration, getNoMigration);
@@ -156,31 +157,38 @@ function useMoveGuestSpots(isAuthenticated: boolean, server: ServerSavedSpots, g
     const seen = useRef(m.seq);
     useEffect(() => {
         if (!isAuthenticated || pending || failed || guestCount === 0 || m.running || m.gaveUp) return;
-        const taken = takeGuestSpots();
-        if (taken.length === 0) return;
+        const stored = guestSpotKeys();
+        if (stored.length === 0) return;
         const seq = m.seq + 1;
         mine.current = seq;
         setMigration({ running: true, seq: m.seq, gaveUp: false });
         void (async () => {
-            const left: GuestSpot[] = [];
             let last: string[] | null = null;
-            for (const g of [...taken].reverse()) {
-                if (saved.has(g.k)) continue;
-                const list = await writeSpot(true, g.k);
-                if (list) last = list;
-                else left.push(g);
+            let movedElsewhere = false;
+            for (const k of [...stored].reverse()) {
+                // ほかのタブが先に移した分は、もう端末に無い
+                if (!guestSpotKeys().includes(k)) { movedElsewhere = true; continue; }
+                if (!saved.has(k)) {
+                    const list = await writeSpot(true, k);
+                    if (!list) continue;
+                    last = list;
+                }
+                removeGuestSpot(k);
             }
-            if (last) apply(last);
-            restoreGuestSpots(left.reverse());
-            setMigration({ running: false, seq, gaveUp: left.length > 0 });
+            // ほかのタブが移した分は、こちらが受け取った一覧に無いことがある。引き直す
+            if (movedElsewhere) retry();
+            else if (last) apply(last);
+            // 送れなかった分か、端末から消せなかった分（書けない端末）が残っていたら、この頁ではもう試さない
+            const now = guestSpotKeys();
+            setMigration({ running: false, seq, gaveUp: stored.some((k) => now.includes(k)) });
         })();
-    }, [isAuthenticated, pending, failed, guestCount, m, saved, apply]);
+    }, [isAuthenticated, pending, failed, guestCount, m, saved, apply, retry]);
     useEffect(() => {
         if (m.running || m.seq === seen.current) return;
         seen.current = m.seq;
         if (mine.current !== m.seq && isAuthenticated) retry();
     }, [m, isAuthenticated, retry]);
-    // 取り出す前の描画（サーバーの一覧が届いた直後）も「途中」に数える
+    // 移し始める前の描画（サーバーの一覧が届いた直後）も「途中」に数える
     return m.running || (isAuthenticated && !m.gaveUp && !pending && !failed && guestCount > 0);
 }
 
