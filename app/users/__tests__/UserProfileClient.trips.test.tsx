@@ -182,3 +182,58 @@ describe("自分の頁の本棚", () => {
         expect(screen.queryByTestId("trip-bookshelf")).toBeNull();
     });
 });
+
+describe("自分の頁の旅の一行: 読み込み中、失敗、0枚", () => {
+    const res = (ok: boolean, body: unknown) => ({ ok, status: ok ? 200 : 500, json: async () => body });
+    /** `/user/photos` だけ差し替える */
+    const ownPhotos = (reply: () => unknown) => mockUserFetch.mockReset().mockImplementation(async (path: string) => (path === "/user/photos" ? reply() : res(true, [])));
+    const renderOwner = () => { asOwner(); render(<UserProfileClient userId={OWNER} />); };
+
+    it("自分の一覧が届くまでは骨組み。ビルド時の公開分だけの数を先に言わない", async () => {
+        builtPhotos.push(...PHOTOS.slice(0, 2));
+        let arrive: (v: unknown) => void = () => {};
+        ownPhotos(() => new Promise((r) => { arrive = r; }));
+        renderOwner();
+        await waitFor(async () => expect((await line()).textContent).toBe("旅の記録、読み込み中"));
+        await act(async () => { arrive(res(true, PHOTOS)); });
+        await waitFor(async () => expect((await line()).textContent).toMatch(/^1県3つの国と地域/));
+    });
+
+    it("読めなければそう言う。「もう一度」の間も行とフォーカスを残し、読めたら数にする", async () => {
+        ownPhotos(() => res(false, {}));
+        renderOwner();
+        await waitFor(async () => expect((await line()).textContent).toContain("読み込めませんでした"));
+        const retry = within(await line()).getByRole("button", { name: "もう一度" });
+        let arrive: (v: unknown) => void = () => {};
+        ownPhotos(() => new Promise((r) => { arrive = r; }));
+        retry.focus();
+        fireEvent.click(retry);
+        await waitFor(() => expect(retry.getAttribute("aria-disabled")).toBe("true"));
+        expect(document.activeElement).toBe(retry);
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/photos", expect.anything()));
+        await act(async () => { arrive(res(true, PHOTOS)); });
+        await waitFor(async () => expect((await line()).textContent).toMatch(/^1県/));
+    });
+
+    it("通信が切れて、ビルド時の公開分だけが残った回も、その数を自分の数として言わない", async () => {
+        builtPhotos.push(...PHOTOS.slice(0, 2));
+        ownPhotos(() => { throw new TypeError("offline"); });
+        renderOwner();
+        await waitFor(async () => expect((await line()).textContent).toContain("読み込めませんでした"));
+    });
+
+    it("写真は読めて0枚なら、プロフィールの取得が落ちていても0枚の文", async () => {
+        mockUserPublicFetch.mockResolvedValue(res(false, {}));
+        ownPhotos(() => res(true, []));
+        renderOwner();
+        await waitFor(async () => expect((await line()).textContent).toBe("投稿すると、行った県に色がつきます"));
+    });
+
+    it("人の頁では、読み込み中も失敗も行を出さない", async () => {
+        mockPublicFetch.mockResolvedValue(res(false, {}));
+        render(<UserProfileClient userId={OWNER} />);
+        expect(screen.queryByTestId("profile-travel-line")).toBeNull();
+        await screen.findByTestId("profile-posts-unavailable");
+        expect(screen.queryByTestId("profile-travel-line")).toBeNull();
+    });
+});

@@ -205,8 +205,8 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
             {heading}
             <div className="mt-3 flex items-start justify-between gap-3">
                 {km !== null && (
-                    <div className="flex-shrink-0" data-testid="travel-distance" title={distanceNote}>
-                        <p className="m-0 text-[28px] leading-[34px] font-semibold tabular-nums text-white">{km}<span className="ml-[3px] text-sm font-normal text-text-3">km</span></p>
+                    <div className="min-w-0" data-testid="travel-distance" title={distanceNote}>
+                        <p className="m-0 whitespace-nowrap text-[28px] leading-[34px] font-semibold tabular-nums text-white">{km}<span className="ml-[3px] text-sm font-normal text-text-3">km</span></p>
                         <p className={label}>{w("distance")}</p>
                         <p className={label}>{w("distanceCaption")}</p>
                         {/* 触れて読む説明（`title`）は画面を読み上げる人に届かないので、同じ文をここにも置く */}
@@ -214,7 +214,7 @@ export default function TravelRecord({ distanceKm, countries, coordinates, first
                     </div>
                 )}
                 {countries.length > 0 && (
-                    <div className={`min-w-0 ${km !== null ? "pt-2 text-right" : ""}`} data-testid="travel-countries">
+                    <div className={`ml-auto min-w-0 text-right ${km !== null ? "pt-2" : ""}`} data-testid="travel-countries">
                         <p className="m-0 text-xl font-semibold tabular-nums text-white">{countries.length}</p>
                         <p className={label}>{isJa ? "国と地域" : "Countries"}</p>
                         {/* 狭い画面でも、国の名前と「ほか…」の途中では折らない（「オーストリ／ア」になっていた） */}

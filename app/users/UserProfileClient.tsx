@@ -164,6 +164,11 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // **「まだ来ていない」と「0枚」を分ける**——ビルド後に登録した人は必ず `[]` から始まるので、
     // 写真があるのに「まだ写真がありません。」が一瞬出る
     const [photosResolved, setPhotosResolved] = useState(false);
+    /**
+     * 本人の一覧（`GET /user/photos`）を受け取れたか。旅の一行はこれで決める——ビルド時の公開分だけで数を出すと、
+     * 届いたときに数と地図の色が変わる。**一度受け取ったら、取り直しの間も `ready` のまま**（骨組みへ戻さない）
+     */
+    const [ownList, setOwnList] = useState<"loading" | "failed" | "ready">("loading");
     const [reloadKey, setReloadKey] = useState(0);
 
     // ピン留めの保存に付ける通し番号（応答の追い越しを捨てる）。
@@ -252,6 +257,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         const mine = usablePhotoRows<Photo>(await mineRes.json(), "GET /user/photos");
                         if (mine) {
                             setPhotos(mine);
+                            setOwnList("ready");
                             setPhotosResolved(true);
                             return; // 公開一覧は見ない（下書き・非公開まで含む正）
                         }
@@ -260,6 +266,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // 目のアイコンから本当に再公開させてしまう。失敗は失敗と伝える
                     log.warn("自分の写真一覧を取得できませんでした");
                     setPhotos([]);
+                    setOwnList("failed");
                     setLoadError("ownPhotos");
                     // 失敗も「分かった」に数える。分からないままにすると、
                     // 上の警告バーだけが出てタブの中身が永久に無言になる
@@ -295,6 +302,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // 読み込めませんでしたと出る」誤表示になる（レビュー指摘）。
                     // プロフィールが取れているなら、写真側の失敗として扱う。
                     setLoadError((prev) => prev ?? (profileLoaded ? "photos" : "profile"));
+                    // 前に受け取った一覧は残っているので、その数のまま
+                    setOwnList((prev) => (prev === "ready" ? prev : "failed"));
                     setPhotosResolved(true);
                 }
             }
@@ -818,7 +827,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             distanceKm={showDistance ? travel.distanceKm : null}
             countryCount={travel.countries.length}
             isJa={!en}
-            state={visiblePhotos.length > 0 ? "ready" : !photosResolved ? "loading" : loadError ? "failed" : "ready"}
+            state={isOwner ? ownList : "ready"}
+            retrying={!photosResolved}
             onOpen={isOwner ? openShelf : undefined}
             onRetry={() => setReloadKey((k) => k + 1)}
         />
@@ -1130,7 +1140,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                     </div>
                                     {/* 旅が無いとは、写真が届いてから言う。読めなかった回にも言わない */}
                                     {!photosResolved ? <LoadingState kind="rows" locale={lang} testId="profile-shelf-loading" />
-                                        : loadError && postCount === 0 ? (
+                                        : ownList === "failed" && postCount === 0 ? (
                                             <EmptyState compact className="text-center" testId="profile-shelf-unavailable"
                                                         message={en ? "Trips can't be shown right now." : "今は旅を表示できません。"} />
                                         ) : <TripBookshelf trips={trips} userId={userId} isJa={!en} />}

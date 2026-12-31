@@ -12,11 +12,13 @@ const JapanLineMap = dynamic(() => import("../components/JapanLineMap"), { ssr: 
  *   まだ何も無ければ「投稿すると、行った県に色がつきます」、読んでいる間は骨組み、読めなければそう言って「もう一度」
  * - 人の頁: 数だけ。どこへ行ったかは出さないので、地図も県の数も無く、押せない。言える数が無ければ行ごと出さない
  */
-export default function TravelLine({ prefSlugs = [], countryCount, distanceKm, isJa, state = "ready", onOpen, onRetry }: {
+export default function TravelLine({ prefSlugs = [], countryCount, distanceKm, isJa, state = "ready", retrying = false, onOpen, onRetry }: {
     /** 行った県のスラッグ（自分の頁だけ） */
     prefSlugs?: readonly string[];
     countryCount: number; /** 旅した距離。null なら言わない */ distanceKm: number | null;
-    isJa: boolean; state?: "loading" | "failed" | "ready"; onOpen?: () => void; onRetry?: () => void;
+    isJa: boolean; state?: "loading" | "failed" | "ready";
+    /** 「もう一度」のあと読んでいる間。行もボタンも残す（消すとフォーカスの行き場が無くなる） */
+    retrying?: boolean; onOpen?: () => void; onRetry?: () => void;
 }) {
     const prefCount = prefSlugs.length;
     const facts = state !== "ready" ? [] : [
@@ -55,8 +57,8 @@ export default function TravelLine({ prefSlugs = [], countryCount, distanceKm, i
             <div className={row} data-testid="profile-travel-line">
                 {map}
                 <span className="min-w-0 flex-1 text-base text-text-2">{failed}</span>
-                <button type="button" onClick={onRetry}
-                        className="min-h-[44px] min-w-[44px] flex-shrink-0 rounded-sm text-base font-semibold text-white transition-colors hover:text-white/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                <button type="button" onClick={retrying ? undefined : onRetry} aria-disabled={retrying || undefined}
+                        className="min-h-[44px] min-w-[44px] flex-shrink-0 rounded-sm text-base font-semibold text-white transition-colors hover:text-white/80 aria-disabled:text-text-3 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                         style={{ touchAction: "manipulation" }}>
                     {isJa ? "もう一度" : "Try again"}
                 </button>
