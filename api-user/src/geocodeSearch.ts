@@ -52,8 +52,6 @@ type Row = Record<string, unknown>;
 const PREFECTURE = /^(北海道|東京都|京都府|大阪府|.{2,3}県|Tokyo|Hokkaido|Kyoto|Osaka|.+ Prefecture)$/;
 /** 郵便番号・番地（数字と記号だけの欠片） */
 const NUMBER_ONLY = /^[〒\d\s\-−‐–]+$/;
-/** 市区町村や町名など、名前だけでは同名の別の場所と区別できない種類。どこの、を添える */
-const AREA_TYPES = new Set(["state", "county", "city", "municipality", "town", "village", "city_district", "borough", "suburb", "quarter", "neighbourhood", "hamlet"]);
 
 /** Nominatim の1行を「名前」と「どこの（小さい順）」に分ける。郵便番号・番地・日本は入れない */
 function readPlace(r: Row) {
@@ -68,14 +66,19 @@ function readPlace(r: Row) {
     const short = (s?: string) => s?.replace(/ Prefecture$/, "");
     return {
         name, city, state, country, japan,
-        /** `wide` は海外の州も入れる（同じ国の同じ名前の街を分けるとき） */
-        where: (self: string, wide = false) => [...new Set((japan ? [city, state] : [city, wide ? state : undefined, country]).map(short))]
+        /** 同じ市・同じ国の同じ名前を分けるときに足すもの（日本は区、無ければ町名。海外は州） */
+        finer: japan ? [a.suburb, a.quarter ?? a.neighbourhood] : [state],
+        where: (self: string, extra?: string) => [...new Set((japan ? [extra, city, state] : [city, extra, country]).map(short))]
             .filter((s): s is string => !!s && s !== short(self)),
     };
 }
 
 /**
- * 撮影地の字。日本語は「富士吉田市（山梨県）」「パリ（フランス）」、英語は "Fujiyoshida, Yamanashi"。
+ * 撮影地の字。日本語は「富士吉田市（山梨県）」「新倉山浅間公園（富士吉田市 山梨県）」「パリ（フランス）」、
+ * 英語は "Fujiyoshida, Yamanashi"。
+ *
+ * 施設にも「どこの」を付けて保存する。名前だけだと「山梨県」「富士吉田市」のページから外れ、別々に選ばれた
+ * 各地の「中央公園」が1つのページに混ざり、訪れた県・国にも数えられない。短く見せるのは画面の側（`name`）。
  *
  * 「山梨県富士吉田市」と続けないのは、撮影地のページ（Web の `photoIsInLocation`・iOS の
  * `LocationMatch.photoIsIn`）が区切りごとに**同じ順で**照らすため。続けた1語は、保存済みの
@@ -116,8 +119,6 @@ export function isBroadPlace(r: Record<string, unknown>): boolean {
  * 座標は**約1km（小数2桁）に丸める**。アップロードの `sanitizeCoords` と
  * 同じ精度で、地図のピンの粒度もこれに揃えてある。撮影者が選んだ場所でも、
  * 自宅が特定できる細かさでは残さない。
- *
- * 施設の `label` は名前だけ。同じ名前がほかにも返ったときは、どこの、を添えて分ける。
  */
 export function mapNominatimResults(json: unknown, locale: Locale = "ja"): PlaceResult[] {
     if (!Array.isArray(json)) return [];
@@ -132,14 +133,16 @@ export function mapNominatimResults(json: unknown, locale: Locale = "ja"): Place
         return p.name ? [{ ...p, name: p.name, r, parts: p.where(p.name) }] : [];
     });
     const id = (x: { name: string; parts: string[] }) => [x.name, ...x.parts].join("|");
-    // 同じ国の同じ名前で州が違うものは、州まで書いて分ける（日本は県が入っているので変わらない）
-    const wide = all.map((x) => all.some((y) => id(y) === id(x) && y.state !== x.state) ? { ...x, parts: x.where(x.name, true) } : x);
+    // 京都市の東山区と伏見区の「八坂神社」のように、まだ同じ字になる別の場所は、区・町名・州のうち違うものを書いて分ける
+    const wide = all.map((x) => {
+        const extra = x.finer.find((f, i) => f && all.some((y) => id(y) === id(x) && y.finer[i] !== f));
+        return extra ? { ...x, parts: x.where(x.name, extra) } : x;
+    });
     const unique = wide.filter((x, i) => wide.findIndex((y) => id(y) === id(x)) === i);
     return unique.map(({ name, parts, japan, r }) => {
-        const labelled = AREA_TYPES.has(String(r.addresstype)) || unique.filter((y) => y.name === name).length > 1;
         const region = locale === "en" ? parts.join(", ") : japan ? [...parts].reverse().join("") : parts.join("、");
         return {
-            label: placeLabel(name, labelled ? parts : [], locale),
+            label: placeLabel(name, parts, locale),
             name,
             ...(region ? { region } : {}),
             lat: Math.round(Number(r.lat) * 100) / 100,
@@ -210,7 +213,8 @@ async function waitForSlot(): Promise<void> {
 const localeOf = (event: APIGatewayProxyEventV2): Locale => event.queryStringParameters?.locale === "en" ? "en" : "ja";
 
 export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
-    const q = (event.queryStringParameters?.q ?? "").trim().slice(0, QUERY_MAX);
+    // 保存した字「富士吉田市（山梨県）」でそのまま探し直せるように、括弧は空白にする
+    const q = (event.queryStringParameters?.q ?? "").replace(/[（）()]/g, " ").trim().slice(0, QUERY_MAX);
     if (!q) {
         return jsonError(400, "地名を入力してください");
     }

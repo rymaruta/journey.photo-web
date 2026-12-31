@@ -268,9 +268,9 @@ function itemOnly(key: string): boolean {
     return isShortKatakana(key) || SHORT_LATIN.test(key);
 }
 
-/** 撮影地を「,」「、」で区切った項目（正規化済み） */
+/** 撮影地を「,」「、」と括弧で区切った項目（正規化済み）。「トレド（スペイン）」は「トレド」と「スペイン」 */
 function locationItems(location: string | undefined): Set<string> {
-    return new Set((location ?? "").normalize("NFKC").split(/[,、，]/).map((t) => normalizeSpotName(t)).filter(Boolean));
+    return new Set((location ?? "").normalize("NFKC").split(/[,、，()]/).map((t) => normalizeSpotName(t)).filter(Boolean));
 }
 
 /** 撮影地に書かれた都道府県（正式な綴りだけ） */

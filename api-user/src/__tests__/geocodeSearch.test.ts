@@ -88,14 +88,14 @@ describe("広い候補は、その中の細かい候補があるときだけ後�
             row("沖縄県, 日本", "boundary", "administrative", "province", 8),
             row("沖縄本島, 沖縄県, 日本", "place", "island", "island", 17),
             row("沖縄市, 沖縄県, 日本", "boundary", "administrative", "city", 16),
-        ])).toEqual(["沖縄本島", "沖縄市（沖縄県）", "沖縄県"]);
+        ])).toEqual(["沖縄本島（沖縄県）", "沖縄市（沖縄県）", "沖縄県"]);
     });
 
     it("香港: 香港は、中にある香港島の後ろへ回る", () => {
         expect(labels([
             row("香港, 中国", "boundary", "administrative", "country", 4),
             row("香港島, 香港, 中国", "place", "island", "island", 17),
-        ])).toEqual(["香港島", "香港"]);
+        ])).toEqual(["香港島（中国）", "香港（中国）"]);
     });
 
     it("スコットランド: 同名の郡が先に返っても、本体は元の位置に残る（郡の中ではない）", () => {
@@ -151,7 +151,7 @@ describe("広い候補は、その中の細かい候補があるときだけ後�
         ])).toEqual([
             "パリ（フランス）",
             "アメリカ合衆国",
-            "上高地",
+            "上高地（長野県）",
             "フランス",
             "長野県",
         ]);
@@ -173,7 +173,7 @@ describe("広い候補は、その中の細かい候補があるときだけ後�
             { lat: "22.2635", lon: "114.1883", display_name: "香港島, 香港, 中国", addresstype: "island", place_rank: 17 },
         ]));
         const res = await invoke("香港");
-        const want = [{ label: "香港島", name: "香港島", region: "中国", lat: 22.26, lng: 114.19 }, { label: "香港", name: "香港", region: "中国", lat: 22.35, lng: 114.18 }];
+        const want = [{ label: "香港島（中国）", name: "香港島", region: "中国", lat: 22.26, lng: 114.19 }, { label: "香港（中国）", name: "香港", region: "中国", lat: 22.35, lng: 114.18 }];
         expect(JSON.parse(res.body).results).toEqual(want);
         const put = mockDdbSend.mock.calls.map((c) => c[0]).find((cmd) => cmd?.input?.Item);
         expect(put.input.Item.results).toEqual(want);
@@ -188,7 +188,7 @@ describe("撮影地の字", () => {
     const fuji = { city: "富士吉田市", province: "山梨県", postcode: "403-8601", ...JP };
     const pick = (rows: unknown[], locale?: "en") => mapNominatimResults(rows, locale).map((r) => [r.label, r.name, r.region]);
 
-    it("市は「名前（県）」、施設は名前だけ。どこの、は大きい方から", () => {
+    it("「名前（どこの）」。候補の2行目（region）は大きい方から", () => {
         expect(pick([
             row("city", "富士吉田市, 山梨県, 403-8601, 日本", fuji),
             row("leisure", "新倉山浅間公園, 浅間二丁目, 富士吉田市, 山梨県, 403-0011, 日本", fuji),
@@ -199,11 +199,11 @@ describe("撮影地の字", () => {
             row("tourism", "ルーヴル美術館, パリ, 75001, フランス", { city: "パリ", country: "フランス" }),
         ])).toEqual([
             ["富士吉田市（山梨県）", "富士吉田市", "山梨県"],
-            ["新倉山浅間公園", "新倉山浅間公園", "山梨県富士吉田市"],
+            ["新倉山浅間公園（富士吉田市 山梨県）", "新倉山浅間公園", "山梨県富士吉田市"],
             ["東山区（京都市 京都府）", "東山区", "京都府京都市"],
-            ["東京タワー", "東京タワー", "東京都港区"],
+            ["東京タワー（港区 東京都）", "東京タワー", "東京都港区"],
             ["パリ（フランス）", "パリ", "フランス"],
-            ["ルーヴル美術館", "ルーヴル美術館", "パリ、フランス"],
+            ["ルーヴル美術館（パリ フランス）", "ルーヴル美術館", "パリ、フランス"],
         ]);
     });
 
@@ -216,7 +216,7 @@ describe("撮影地の字", () => {
         ], "en")).toEqual([
             ["Fujiyoshida, Yamanashi", "Fujiyoshida", "Yamanashi"],
             ["Kyoto", "Kyoto", undefined],
-            ["Louvre Museum", "Louvre Museum", "Paris, France"],
+            ["Louvre Museum, Paris, France", "Louvre Museum", "Paris, France"],
         ]);
     });
 
@@ -224,13 +224,25 @@ describe("撮影地の字", () => {
         const park = (city: string, province: string) => row("leisure", `中央公園, ${city}, ${province}, 日本`, { city, province, ...JP });
         expect(pick([park("甲府市", "山梨県"), park("札幌市", "北海道"), park("甲府市", "山梨県")]).map((r) => r[0]))
             .toEqual(["中央公園（甲府市 山梨県）", "中央公園（札幌市 北海道）"]);
+        const yasaka = (suburb: string) => row("historic", `八坂神社, ${suburb}, 京都市, 京都府, 日本`, { suburb, city: "京都市", province: "京都府", ...JP });
+        expect(pick([yasaka("東山区"), yasaka("伏見区")]).map((r) => r[0]))
+            .toEqual(["八坂神社（東山区 京都市 京都府）", "八坂神社（伏見区 京都市 京都府）"]);
+        // 区の無い町や村は、町名で分ける
+        const inari = (quarter: string) => row("historic", `稲荷神社, ${quarter}, 富士河口湖町, 山梨県, 日本`, { quarter, town: "富士河口湖町", province: "山梨県", ...JP });
+        expect(pick([inari("船津"), inari("大石"), inari("船津")]).map((r) => r[0]))
+            .toEqual(["稲荷神社（船津 富士河口湖町 山梨県）", "稲荷神社（大石 富士河口湖町 山梨県）"]);
     });
 
     it("保存済みの住所の形の写真と、撮影地のページでまとまる", () => {
         for (const [saved, label] of [
             ["富士吉田市, 山梨県, 日本", "富士吉田市（山梨県）"],
             ["富士吉田市, 山梨県, 403-8601, 日本", "富士吉田市（山梨県）"],
-            ["新倉山浅間公園, 浅間二丁目, 富士吉田市, 山梨県, 403-0011, 日本", "新倉山浅間公園"],
+            ["新倉山浅間公園, 浅間二丁目, 富士吉田市, 山梨県, 403-0011, 日本", "新倉山浅間公園（富士吉田市 山梨県）"],
+            // 候補から選んだ施設も、保存済みの市と県のページに載る
+            ["新倉山浅間公園（富士吉田市 山梨県）", "富士吉田市, 山梨県, 403-8601, 日本"],
+            ["山中湖村, 南都留郡, 山梨県, 401-0501, 日本", "山中湖村（山梨県）"],
+            ["山中湖村（山梨県）", "山中湖村, 山梨県, 日本"],
+            ["パリ, イル＝ド＝フランス, フランス", "パリ（フランス）"],
             ["東山区, 京都市, 京都府, 日本", "東山区（京都市 京都府）"],
             ["パリ, フランス", "パリ（フランス）"],
             ["Fujiyoshida, Yamanashi Prefecture, Japan", "Fujiyoshida, Yamanashi"],
@@ -238,6 +250,12 @@ describe("撮影地の字", () => {
         expect(photoIsInLocation("府中市, 広島県, 日本", "府中市（東京都）")).toBe(false);
         // 続けた1語はまとまらない（この形にしない理由）
         expect(photoIsInLocation("富士吉田市, 山梨県, 日本", "山梨県富士吉田市")).toBe(false);
+    });
+
+    it("保存した字でそのまま探し直せる（括弧は空白にして投げる）", async () => {
+        fetchMock.mockResolvedValue(ok([]));
+        await invoke("富士吉田市（山梨県）");
+        expect(decodeURIComponent(fetchMock.mock.calls[0][0] as string)).toMatch(/q=富士吉田市 山梨県$/);
     });
 
     it("locale=en は英語で引き、控えも分ける", async () => {
