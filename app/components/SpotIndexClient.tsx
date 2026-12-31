@@ -4,7 +4,7 @@
 //
 // **都道府県の観光スポットの一覧**（`/spots/area/<県>`・2026-12-26 の板 Area_changes 1〜10）。
 //
-// 並び: 題と導入文 → 種類のチップ → 写真のある所の札 → 写真の無い所の行 → 写真の出典。
+// 並び: 題と導入文 → 名前で絞る欄 → 種類のチップ → 並べ替えと「地図で見る」 → 写真のある所の札（スマホは行） → 写真の無い所の行 → 写真の出典。
 // 札が多い県は、24 か所のあとに市区町村、48 か所のあとに郷土料理をはさむ（PC は 24 か所のあとに横に並べる）。
 //
 // owner の指示書 第8章「該当スポットがないテーマは、空の特集として表示しないでください」: テーマの一覧は持たず、
@@ -13,7 +13,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { ChevronRightIcon, MagnifyingGlassIcon, MapIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import type { SpotIndexItem } from "@/lib/data/spotLink";
 import type { TopicLink } from "@/lib/data/spotTopics";
 import { ROUTES } from "@/lib/routes";
@@ -22,7 +22,10 @@ import { AreaWantsTop, useAreaWants } from "./SpotWants";
 import SectionHead from "./SectionHead";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./chipStyles";
 import { PhotoCredits } from "./SpotPhotoParts";
-import { BLEED, ContinuedLine, Crumbs, NoPhotoSection, SpotTiles, TopicChips, layoutFor } from "./SpotList";
+import { isImeKey } from "@/lib/utils/ime";
+import { SEARCH_FIELD, SEARCH_FIELD_STYLE, SEARCH_ICON, SEARCH_ICON_STYLE } from "./fieldStyles";
+import { normalizeSpotName } from "@/lib/utils/spots";
+import { BLEED, ContinuedLine, Crumbs, NoPhotoSection, SPOT_ROWS_NARROW, SpotTiles, TopicChips, layoutFor } from "./SpotList";
 import { SPOT_H1, SPOT_MAIN, creditItems, type SpotTileItem } from "./spotListShape";
 
 /** 途中にはさむ節の位置。3 列でも 4 列でも行が欠けない数 */
@@ -41,6 +44,8 @@ type Props = {
     cities?: TopicLink[];
     /** 郷土料理の頁（建っている県だけ） */
     food?: Food;
+    /** その県のあたりを開く地図（座標はサーバーで解く。行ごとの座標は渡さない） */
+    mapHref?: string;
 };
 
 /** 札と行の形にする。県名は題にあるので、場所からは外す（「北海道 釧路市」→「釧路市」） */
@@ -49,6 +54,7 @@ function toTile(s: SpotIndexItem, areaName: string | undefined, isJa: boolean): 
     return {
         slug: s.slug, name: s.name, summary: s.summary, cover: s.cover && { src: s.cover.src, credit: s.cover.credit },
         sub: [s.stage === "review" ? (isJa ? "下書き" : "Draft") : "", where].filter(Boolean).join(" "),
+        kind: s.category?.trim() || undefined,
     };
 }
 
@@ -83,10 +89,16 @@ function FoodLink({ food, className }: { food: Food; className: string }) {
     );
 }
 
-export default function SpotIndexClient({ spots, area, intro, cities = [], food }: Props) {
+export default function SpotIndexClient({ spots, area, intro, cities = [], food, mapHref }: Props) {
     const { locale } = useLocale();
     const isJa = locale !== "en";
     const [theme, setTheme] = React.useState<string | null>(null);
+    /** 名前で絞る（手元の行だけ・通信しない）。変換中の字では絞らない */
+    const [draft, setDraft] = React.useState("");
+    const [query, setQuery] = React.useState("");
+    const [byName, setByName] = React.useState(false);
+    const q = normalizeSpotName(query);
+    const field = React.useRef<HTMLInputElement | null>(null);
     const firstGrid = React.useRef<HTMLDivElement | null>(null);
     /** 「絞り込みを外す」は押すと消えるので、フォーカスを「すべて」へ渡す（頁の頭まで戻さない） */
     const allChip = React.useRef<HTMLButtonElement | null>(null);
@@ -108,7 +120,10 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
 
     // 写真のある所を先に、無い所は後ろの行へ（構造化データの `ItemList` も同じ順・`areaStructuredData`）
     const tiles = React.useMemo(() => spots.map((s) => ({ ...toTile(s, area?.name, isJa), category: s.category })), [spots, area?.name, isJa]);
-    const shown = theme ? tiles.filter((s) => s.category === theme) : tiles;
+    const shown = React.useMemo(() => {
+        const hit = tiles.filter((s) => (!theme || s.category === theme) && (!q || normalizeSpotName(s.name).includes(q)));
+        return byName ? hit.sort((a, b) => a.name.localeCompare(b.name, "ja")) : hit;
+    }, [tiles, theme, q, byName]);
     const photo = shown.filter((s) => s.cover);
     const noPhoto = shown.filter((s) => !s.cover);
     const layout = layoutFor(n);
@@ -125,7 +140,7 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
         const li = firstGrid.current?.querySelectorAll('[data-testid="spot-card"]')[WANTS_AT];
         setWantsAt(li && li.getBoundingClientRect().top >= window.innerHeight ? "rows" : "after");
     }, [wants]);
-    const filtered = theme !== null;
+    const filtered = theme !== null || q !== "";
     const wantsHere = (at: "rows" | "after" | "end", className: string) => {
         const now = filtered ? "end" : wantsAt;
         return now === at ? <AreaWantsTop wants={wants} className={`lg:hidden ${className}`} /> : null;
@@ -142,9 +157,9 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
     const rows = (
         <NoPhotoSection items={noPhoto} layout={layout}
             eyebrow={filtered
-                ? (isJa ? `${theme}${shown.length}か所の続き` : `More of ${shown.length}`)
+                ? (isJa ? `${theme ?? ""}${shown.length}か所の続き` : `More of ${shown.length}`)
                 : photo.length > 0 ? (isJa ? `${n}か所の続き` : `More of ${n} spots`) : undefined}
-            title={filtered && isJa ? `写真がまだ無い${theme}` : undefined} />
+            title={theme && isJa ? `写真がまだ無い${theme}` : undefined} />
     );
 
     return (
@@ -172,6 +187,26 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
                 {wants.length > 0 && <AreaWantsTop wants={wants} card className="max-lg:hidden shrink-0 w-[400px]" />}
             </div>
 
+            {area && n > 0 && (
+                <div role="search" className="relative mt-4 lg:max-w-[400px]">
+                    <MagnifyingGlassIcon aria-hidden="true" className={SEARCH_ICON} style={SEARCH_ICON_STYLE} />
+                    <input ref={field} type="search" value={draft} data-testid="spots-name-filter" enterKeyHint="search" autoComplete="off" spellCheck={false}
+                           aria-label={isJa ? `${area.name}の観光スポットを名前で絞る` : `Filter ${area.nameEn} spots by name`}
+                           placeholder={isJa ? "名前で絞る" : "Filter by name"}
+                           onChange={(e) => { setDraft(e.target.value); if (!(e.nativeEvent as InputEvent).isComposing) setQuery(e.target.value); }}
+                           onCompositionEnd={(e) => setQuery(e.currentTarget.value)} onBlur={(e) => setQuery(e.currentTarget.value)}
+                           onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.currentTarget.blur(); }}
+                           className={SEARCH_FIELD} style={{ ...SEARCH_FIELD_STYLE, paddingRight: "48px" }} />
+                    {draft && (
+                        <button type="button" onClick={() => { setDraft(""); setQuery(""); field.current?.focus(); }} aria-label={isJa ? "検索を消す" : "Clear search"}
+                                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-white/60 hover:text-white focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                style={{ touchAction: "manipulation" }}>
+                            <XMarkIcon aria-hidden="true" className="h-5 w-5" />
+                        </button>
+                    )}
+                </div>
+            )}
+
             {/* 種類のチップ＝**台帳に在るカテゴリだけ**。スマホは横に流す1行（折り返すと最初の写真が画面の下端になる）、PC は折り返す */}
             {themes.length > 0 && (
                 <div role="group" aria-label={isJa ? "テーマでしぼる" : "Filter by theme"} data-testid="spots-theme-row"
@@ -186,8 +221,7 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
                                 className={`${CHIP_HIT} shrink-0 inline-flex items-center gap-1.5 rounded-full transition-colors ${theme === c ? CHIP_ON : CHIP_OFF}`}
                                 style={CHIP_SIZE}>
                             {c}
-                            {/* 真鍮の塗りの上では墨にする（白のままだと、選んだテーマの件数が消える） */}
-                            <span className={`tabular-nums ${theme === c ? "text-ink/70" : "text-white/60"}`} style={{ fontSize: "12px" }}>{k}</span>
+                            <span className={`tabular-nums ${theme === c ? "" : "text-white/60"}`} style={{ fontSize: "12px" }}>{k}</span>
                         </button>
                     ))}
                 </div>
@@ -198,25 +232,50 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
                 {filtered && (
                     <div className="flex items-center justify-between gap-3 mt-2 min-h-[44px]" data-testid="spots-filter-line">
                         <p className="m-0" style={{ fontSize: "15px", lineHeight: "22px" }}>
-                            <span className="font-semibold">{theme}</span>
+                            <span className="font-semibold wrap-anywhere">{[theme, q && (isJa ? `「${query.trim()}」` : `"${query.trim()}"`)].filter(Boolean).join(" ")}</span>
                             <span className="ml-2 text-text-2 tabular-nums">{isJa ? `${shown.length}か所` : `${shown.length} spots`}</span>
                         </p>
-                        <button type="button" onClick={() => { setTheme(null); allChip.current?.focus(); }}
+                        <button type="button" onClick={() => { setTheme(null); setDraft(""); setQuery(""); (theme === null ? field : allChip).current?.focus(); }}
                                 className="inline-flex items-center min-h-[44px] font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
                                 style={{ fontSize: "13px", lineHeight: "18px" }}>{isJa ? "絞り込みを外す" : "Clear filter"}</button>
                     </div>
                 )}
             </div>
 
-            {shown.length === 0 ? (
+            {area && n > 0 && (
+                <div className="flex items-center justify-between gap-3 mt-1">
+                    <label className="inline-flex items-center gap-1.5 min-h-[44px] text-text-2" style={{ fontSize: "13px", lineHeight: "18px" }}>
+                        {isJa ? "並び" : "Sort"}
+                        <select value={byName ? "name" : "pick"} onChange={(e) => setByName(e.target.value === "name")} data-testid="spots-sort"
+                                className="min-h-[44px] bg-transparent font-semibold text-white rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
+                            <option value="pick" className="bg-surface-2">{isJa ? "おすすめ" : "Recommended"}</option>
+                            <option value="name" className="bg-surface-2">{isJa ? "名前順" : "A to Z"}</option>
+                        </select>
+                    </label>
+                    {mapHref && (
+                        <Link href={mapHref} prefetch={false} data-testid="spots-area-map"
+                              className="inline-flex items-center gap-1.5 min-h-[44px] font-semibold text-accent hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded"
+                              style={{ fontSize: "13px", lineHeight: "18px" }}>
+                            <MapIcon aria-hidden="true" className="h-4 w-4 shrink-0" />{isJa ? "地図で見る" : "Map"}
+                        </Link>
+                    )}
+                </div>
+            )}
+
+            {shown.length === 0 && filtered ? (
+                // 次の一手はすぐ上の「絞り込みを外す」
+                <p className="m-0 mt-5 text-text-2" style={{ fontSize: "15px", lineHeight: "22px" }} data-testid="spots-no-match">
+                    {isJa ? "当てはまる観光スポットはありません" : "No matching spots"}
+                </p>
+            ) : shown.length === 0 ? (
                 /* **架空のスポットで埋めない。** 0件なら0件と言う */
                 <p className="m-0 mt-5 text-text-2" style={{ fontSize: "15px", lineHeight: "22px" }}>
                     {isJa ? "公開中の観光スポットはまだありません。" : "No published spots yet."}
                 </p>
             ) : (
-                <div className={`${filtered ? "mt-2" : "mt-4 lg:mt-5"} lg:grid lg:grid-cols-2 lg:gap-x-10`}>
+                <div className={`mt-2 lg:grid lg:grid-cols-2 lg:gap-x-10 ${SPOT_ROWS_NARROW}`}>
                     <div ref={firstGrid} className="min-w-0 lg:col-span-2">
-                        <SpotTiles items={split ? photo.slice(0, CITIES_AT) : photo} layout={layout}
+                        <SpotTiles rows items={split ? photo.slice(0, CITIES_AT) : photo} layout={layout}
                             insert={!filtered && wantsAt === "rows" ? { at: WANTS_AT, node: <li key="wants" className="col-span-full lg:hidden">{wantsHere("rows", "mt-7 mb-5")}</li> } : null} />
                         {wantsHere("after", "mt-10")}
                         {!split && rows}
@@ -225,14 +284,14 @@ export default function SpotIndexClient({ spots, area, intro, cities = [], food 
                     {split && (
                         <div className="min-w-0 lg:col-span-2 lg:row-start-3">
                             {(hasCities || hasFood) && <ContinuedLine total={n} from={CITIES_AT + 1} className={hasCities ? "" : "max-lg:hidden"} />}
-                            <div className={hasCities ? "" : "max-lg:mt-3"}><SpotTiles items={photo.slice(CITIES_AT, FOOD_AT)} layout={layout} /></div>
+                            <div className={hasCities ? "" : "max-lg:mt-3"}><SpotTiles rows items={photo.slice(CITIES_AT, FOOD_AT)} layout={layout} /></div>
                         </div>
                     )}
                     {foodNode}
                     {split && photo.length > FOOD_AT && (
                         <div className="min-w-0 lg:col-span-2 lg:row-start-4 lg:mt-5">
                             <ContinuedLine total={n} from={FOOD_AT + 1} className={hasFood ? "lg:hidden" : "hidden"} />
-                            <div className={hasFood ? "" : "max-lg:mt-3"}><SpotTiles items={photo.slice(FOOD_AT)} layout={layout} /></div>
+                            <div className={hasFood ? "" : "max-lg:mt-3"}><SpotTiles rows items={photo.slice(FOOD_AT)} layout={layout} /></div>
                         </div>
                     )}
                     {wantsHere("end", "mt-10")}

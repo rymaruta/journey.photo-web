@@ -37,11 +37,12 @@ import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "../chipStyles";
 import { FIELD, SEARCH_FIELD, SEARCH_FIELD_STYLE } from "../fieldStyles";
 
 describe("C5 チップ", () => {
-    it("選ぶと真鍮の塗り＋墨の600・✓ は付けない（1つだけ選ぶチップ）・未選択は白7%＋白8%の縁", () => {
-        expect(CHIP_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent", "text-ink", "font-semibold"]));
-        expect(CHIP_ON).not.toContain("chip-check");
+    it("選ぶと暗い真鍮の地＋真鍮の600・未選択は白7%＋白8%の縁", () => {
+        expect(CHIP_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent-soft", "text-accent", "font-semibold"]));
         expect(CHIP_OFF.split(/\s+/)).toEqual(expect.arrayContaining(["bg-chip", "ring-1", "ring-line"]));
-        expect(read("app/globals.css"), "使わなくなった ✓ が残っている").not.toContain("chip-check");
+        // 1つだけ選ぶ絞り込みと並べ替えは、字の前に ✓（部品 `ChipCheck`。CSS の飾りでは持たない）
+        for (const f of ["app/components/FilterBar.tsx", "app/components/CollectionSortChips.tsx"]) expect(read(f), f).toContain("<ChipCheck");
+        expect(read("app/globals.css")).not.toContain("chip-check");
     });
     it("見た目 36・幅も 44 以上・当たりは上下 4 ずつ広げて 44", () => {
         expect(CHIP_SIZE.minHeight).toBe("36px");
@@ -50,7 +51,7 @@ describe("C5 チップ", () => {
     });
     it.each([
         "app/components/FilterBar.tsx", "app/components/SpotIndexClient.tsx", "app/components/DiscoverRail.tsx",
-        "app/components/SpotAreaIndexClient.tsx", "app/photo/[id]/PhotoPageClient.tsx",
+        "app/components/SpotJumpBand.tsx", "app/photo/[id]/PhotoPageClient.tsx",
         "app/components/NotificationsBell.tsx",
     ])("%s のチップは当たり 44（CHIP_HIT）を持つ", (f) => {
         expect(read(f)).toContain("${CHIP_HIT}");
@@ -78,13 +79,15 @@ describe("C6 入力欄", () => {
         ["app/components/FilterBar.tsx", "SEARCH_FIELD"],
         ["app/users/search/UserSearchClient.tsx", "SEARCH_FIELD"],
         ["app/map/MapControls.tsx", "SEARCH_FIELD"],
-        ["app/user/settings/CloseFriends.tsx", "FORM_INPUT"],
-        ["app/components/CommentSection.tsx", "FIELD"],
+        ["app/components/PeopleSearchField.tsx", "FORM_INPUT"],
     ])("%s の欄は共通の形（%s）", (f, name) => {
         const src = read(f);
         expect(src).toContain(`{${name}}`.replace("{", "").replace("}", ""));
         expect(src).not.toMatch(/rounded-\[2[02]px\]/);
         expect(src).not.toMatch(/search-own-clear w-full rounded-full/);
+    });
+    it("コメントの欄だけは丸い端（iOS の `CommentComposer` の Capsule・高さ 44 の半分）。地と縁は共通", () => {
+        expect(read("app/components/CommentSection.tsx")).toContain("${FIELD} !rounded-[22px]");
     });
 });
 
@@ -174,12 +177,12 @@ describe("C10 節の見出し", () => {
         expect(src).toContain("<MoreLink href={href} label={moreLabel} />");
         expect(src).toContain("export function SectionTitle");
     });
-    // 2026-12-26 の板: 近くの観光スポットと写真の格子の見出しは font-serif 22（`SectionHead` と同じ大きさ）
-    it("写真の頁の節の見出しは Shippori（font-serif）22。ヒラギノ明朝の直書きに戻らない", () => {
+    // 近くの観光スポットと写真の格子の見出しは font-serif 18（iOS の `DetailPhotoGrid` の見出し・`rowTitle`）
+    it("写真の頁の節の見出しは Shippori（font-serif）18。ヒラギノ明朝の直書きに戻らない", () => {
         const src = read("app/photo/[id]/PhotoPageClient.tsx");
         expect(src).not.toMatch(/fontSize: "19px", lineHeight: 1\.3, fontFamily: MINCHO/);
-        expect(src).toContain('id="photo-nearby-spots-heading" className="m-0 font-serif text-2xl font-bold"');
-        expect(read("app/components/RelatedPhotos.tsx")).toMatch(/<h2 id=\{id\} className="[^"]*font-serif text-2xl font-bold/);
+        expect(src).toContain('id="photo-nearby-spots-heading" className="m-0 font-serif text-[18px] leading-6 font-bold"');
+        expect(read("app/components/RelatedPhotos.tsx")).toMatch(/<Heading id=\{id\} className="[^"]*font-serif text-\[18px\] leading-6 font-bold/);
         expect(src).not.toContain('"地図で見る ›"');
     });
 });
@@ -216,7 +219,7 @@ describe("C16 印の線", () => {
         expect(css).not.toMatch(/:where\(svg\[data-slot="icon"\]\[fill="none"\]\)/);
     });
     it.each([
-        ["app/components/stories/StoriesBar.tsx", "<PlusIcon style={{ width: 16, height: 16 }} strokeWidth={2} />"], // 白い 24 の丸に 16 の印（2026-12-27 の板 17）
+        ["app/components/stories/StoriesBar.tsx", "<PlusIcon style={{ width: icon, height: icon }} strokeWidth={3} />"], // 白い 22 の丸の「＋」（iOS と同じ太字）
         ["app/user/highlights/page.tsx", "<CheckIcon className=\"h-3.5 w-3.5\" strokeWidth={2.4} />"],
     ])("%s の太くした印は属性で太さを持つ（1.5 ではない＝1.6 の規則に選ばれない）", (f, needle) => {
         const src = read(f);

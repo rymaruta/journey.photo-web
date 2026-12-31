@@ -6,6 +6,7 @@ import { render, screen, within, fireEvent } from "@testing-library/react";
 import type { Photo } from "../../../lib/data/photos";
 import { sortForCollection } from "../../../lib/utils/photoOrder";
 import { slimForGrid } from "../../../lib/utils/related";
+import { ToastProvider } from "../../../lib/hooks/useToast";
 import { COLUMNS_LEAD_SIZES, COLUMNS_SINGLE_SIZES, COLUMNS_SIZES } from "../gridSizes";
 
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
@@ -41,7 +42,10 @@ describe("集約の頁の見出し", () => {
         expect(h1.className).toContain("text-[32px]");
         const count = screen.getByTestId("collection-count");
         expect(count.textContent).toBe("6枚");
-        expect(count.className).toContain("text-sm");
+        expect(count.className).toContain("text-[13px]");
+        // 枚数は題のすぐ下（iOS の CollectionPhotosScreen）。説明はその後ろ
+        expect(count.previousElementSibling).toBe(h1);
+        expect(count.nextElementSibling!.textContent).toBe("説明");
         // 説明文（検索に載せる文）は残す
         expect(screen.getByText("説明")).toBeTruthy();
     });
@@ -51,6 +55,20 @@ describe("集約の頁の見出し", () => {
         expect(screen.getByTestId("collection-heading").querySelector("p.eyebrow")!.textContent).toBe("カメラ");
         rerender(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" type="category" />);
         expect(screen.getByTestId("collection-heading").querySelector("p.eyebrow")!.textContent).toBe("カテゴリ");
+    });
+});
+
+describe("共有", () => {
+    it("右上の共有は、渡された URL の窓を開く。URL が無ければ出さない", () => {
+        const { unmount } = render(<ToastProvider><CollectionPageClient photos={photos} heading="#森 の写真" description="説明" breadcrumb="タグ: 森" type="tag" shareUrl="https://example.com/tag/mori" /></ToastProvider>);
+        const btn = screen.getByRole("button", { name: "このタグを共有する" });
+        expect(btn.className).toContain("w-11");
+        fireEvent.click(btn);
+        expect(screen.getByRole("dialog", { name: "このタグを共有する" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "リンクをコピーする" })).toBeTruthy();
+        unmount();
+        render(<CollectionPageClient photos={photos} heading="h" description="d" breadcrumb="b" />);
+        expect(screen.queryByRole("button", { name: /共有/ })).toBeNull();
     });
 });
 

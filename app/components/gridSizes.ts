@@ -15,18 +15,23 @@ import type { RowBox, RowSpec, RowsLayout } from "@/lib/utils/photoRows";
  * 境界は Tailwind の手前で切る（`39.99rem`。`sm:` は 640px から効き、`max-width:640px` は 640 を含む）。
  */
 
-/** 「探す」と「みんなの写真」の、1023px までの箱（左右 16、640px から 24）と段。字の入る幅が要るので、スマホは2枚まで */
+/** 観光スポットの「みんなの写真」の、1023px までの箱（左右 16、640px から 24）と段。字の入る幅が要るので、スマホは2枚まで */
 const TILE_BOXES: RowBox[] = [
     { upTo: "39.99rem", at: "sp", minus: 32 }, { upTo: "47.99rem", at: "sp", minus: 48 }, { upTo: "63.99rem", at: "md", minus: 48 },
 ];
 const TILE_SP: RowSpec = { width: 358, gap: 12, height: 150, max: 2, minWidth: 100, maxHeight: 440, lead: true };
 const TILE_MD: RowSpec = { width: 720, gap: 12, height: 210, max: 4, minWidth: 130, maxHeight: 420 };
 
-/** 「探す」（`/search`）の段。箱は `PAGE_BOX`（1184・中身 1120） */
+/**
+ * 「探す」（`/search`）の段。字の無い写真だけの並び（iOS の `PhotoGrid` の `flush`・2026-12-28 owner）。
+ * 1023px までは画面の端から端・すき間 2・スマホは1段3枚まで。PC の箱は `PAGE_BOX`（1184・中身 1120）
+ */
 export const SEARCH_ROWS: RowsLayout = {
-    sp: TILE_SP, md: TILE_MD, lg: { width: 1120, gap: 16, height: 230, max: 5, minWidth: 140, maxHeight: 360 },
+    sp: { width: 390, gap: 2, height: 175, max: 3, minWidth: 60, maxHeight: 312, lead: "always" },
+    md: { width: 768, gap: 2, height: 210, max: 5, minWidth: 90, maxHeight: 420 },
+    lg: { width: 1120, gap: 16, height: 230, max: 5, minWidth: 140, maxHeight: 360 },
     chunks: [60],
-    boxes: [...TILE_BOXES, { upTo: "73.99rem", at: "lg", minus: 64 }, { at: "lg", px: 1120 }],
+    boxes: [{ upTo: "47.99rem", at: "sp" }, { upTo: "63.99rem", at: "md" }, { upTo: "73.99rem", at: "lg", minus: 64 }, { at: "lg", px: 1120 }],
 };
 
 /** 観光スポットの頁の「みんなの写真」。1024px から左の列（中身 1120 − 右の列 400 − 間 40 ＝ 680） */

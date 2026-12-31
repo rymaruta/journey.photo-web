@@ -146,17 +146,13 @@ function unreadableTokens(cls: string, monochromeOnly = false): string[] {
  * 気づけない、というレビュー指摘への答え
  */
 const GUARDED: Array<[string, string, string, boolean?]> = [
-    // 2026-11-04: 登録はログインと同じ形に。条件の文の色は部品の定数（AUTH_CAPTION_CLASS・下の accountFormStyles の行）が持つ
-    ["app/signup/page.tsx", "英大文字、小文字、数字", "パスワードの条件（読めないと登録できない）", true],
+    ["app/components/PasswordRules.tsx", "<li key={key}", "パスワードの条件（読めないと登録できない）"],
     // 2026-11-04: ログインは iOS の形（札なし）に。「写真をアップロードするには…」の説明は iOS に無いので外した。
-    // 文字ボタンと注記の色は部品の定数が持つ
-    ["app/components/accountFormStyles.ts", "text-[13px] text-white/70", "パスワード再設定への導線（パスワードを忘れた）"],
-    ["app/components/accountFormStyles.ts", "leading-relaxed text-white/60", "ログイン・登録の欄の下の注記"],
+    ["app/login/page.tsx", "absolute right-0 top-0 flex", "パスワード再設定への導線（パスワードを忘れた）"],
     ["app/components/Footer.tsx", "© Journey Photo", "全ページに出る著作権表示"],
     ["app/components/LegalParts.tsx", "最終更新日: {updated}", "規約とプライバシーポリシーの更新日"],
     // 子の <Link>（/70）を親と取り違えていたので、包む <p> を直接の目印にする
-    // 2026-10-21: 案内の文は下に貼る「ログインしてコメント」の札になった（`text-text-2` を持つ）
-    ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインしてコメントする"', "コメントの案内（ログインしてコメントする）", true],
+    ["app/components/CommentSection.tsx", '"Log in to comment" : "ログインするとコメントできます"', "コメントの案内（ログインするとコメントできます）"],
     // 画面に出る文字が変数で、目印にできないもの。コードの断片を目印にする
     ["app/components/FilterBar.tsx", "showCount ? <span", "絞り込みのチップの件数"],
     ["app/components/CollectionPageClient.tsx", "{r.count}", "関連する集約ページの件数"],
@@ -346,16 +342,23 @@ describe("見張りの下地が、実際の下地と同じ色", () => {
  * 明るい塗りのまま）。`bg-white` を見ていなかったので、撮影スポット一覧の
  * 選んだテーマの件数が白地に白のまま通っていた。
  *
- * **`CHIP_ON`（`app/components/chipStyles.ts`・中身は真鍮の `bg-accent`）も塗りとして見る。**
- * チップの色を定数に移したら、行に `bg-primary` の綴りが無くなり、この検査が
- * 絞り込みとスポット一覧のチップを黙って見なくなった（件数の下限は満たすので空振りにもならない）。
+ * **`CHIP_ON`（`app/components/chipStyles.ts`）は 2026-12-31 から暗い地に真鍮の字**（iOS の `PillChip`）。
+ * 明るい塗りではないので走査では見ず、下で比と、上に墨の字を置いていないことを見る。
  */
 describe("app 全体: 明るい塗りに白い文字を載せない", () => {
-    it("CHIP_ON は明るい塗り（bg-accent）のまま——変えたら上の走査の見方も変える", async () => {
+    it("CHIP_ON は暗い真鍮の地に真鍮の字で、読める比がある", async () => {
         const { CHIP_ON } = await import("../components/chipStyles");
-        expect(CHIP_ON.split(/\s+/)).toContain("bg-accent");
-        // 定数の中身は .tsx の走査に入らないので、ここで墨であることを見る
-        expect(CHIP_ON).not.toMatch(/(^|\s|:)text-white/);   // hover:・focus-visible: の白も（明るい地に白）
+        expect(CHIP_ON.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent-soft", "text-accent"]));
+        const css = readFileSync(join(ROOT, "app/globals.css"), "utf8");
+        const hex = (name: string) => new RegExp(`--color-${name}:\\s*(#[0-9a-f]{6})`, "i").exec(css)![1];
+        const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+            .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+            .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+        expect((lum(hex("accent")) + 0.05) / (lum(hex("accent-soft")) + 0.05)).toBeGreaterThan(4.5);
+        // 選んだチップの件数に墨を置くと、暗い地に沈む（以前の作りの残り）
+        for (const f of ["app/components/FilterBar.tsx", "app/components/SpotIndexClient.tsx"]) {
+            expect(readFileSync(join(ROOT, f), "utf8"), f).not.toContain("text-ink/70");
+        }
     });
 
     it("bg-accent-fill / bg-primary / bg-white の行に text-white が無い", async () => {
@@ -379,9 +382,9 @@ describe("app 全体: 明るい塗りに白い文字を載せない", () => {
             src.forEach((line, i) => {
                 // 三項演算子の片側ごとに見る（非選択側の `text-white/70` を巻き込まない）
                 const segs = line.split(/["'`]/);
-                if (!segs.some((seg) => /\bbg-(?:(?:accent-fill|primary)\b|white(?![\w/-]))|\bCHIP_ON\b/.test(seg))) return;
+                if (!segs.some((seg) => /\bbg-(?:(?:accent-fill|primary)\b|white(?![\w/-]))/.test(seg))) return;
                 for (const seg of segs) {
-                    if (!/\bbg-(?:(?:accent-fill|primary)\b|white(?![\w/-]))|\bCHIP_ON\b/.test(seg)) continue;
+                    if (!/\bbg-(?:(?:accent-fill|primary)\b|white(?![\w/-]))/.test(seg)) continue;
                     seen++;
                     if (WHITE.test(seg)) bad.push(`${rel}:${i + 1} ${seg.trim().slice(0, 80)}`);
                 }

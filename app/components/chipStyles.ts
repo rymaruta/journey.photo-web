@@ -2,11 +2,9 @@
  * 押せるチップ（絞り込み・タグ・県・機材）の色。
  *
  *   選んでいない  白7%（`bg-chip`）＋ 白8%の縁（`ring-line`）＋ `#D4D4D4`（`text-chip-text`）
- *   選んでいる    真鍮の塗り（`bg-accent`）＋ 墨（`text-ink`）・600
+ *   選んでいる    暗い真鍮の地（`bg-accent-soft`＝#1C170E）＋ 真鍮55%の縁 ＋ 真鍮の字（`text-accent`）・600
  *
- * **2026-12-26 の板（Common 26）**: 「選んでいる物は真鍮、白は写真の画面の主ボタンだけ」に揃えた。以前は白の塗り＋✓。
- * どれも1つだけ選ぶチップなので ✓ は外した（塗りと太字で分かり、選び直しても幅がほとんど動かない）。
- * **iOS の `PillChip` は白＋✓ のままなので、ここは形がずれる**（板で承知の上）
+ * **iOS の `PillChip`（2026-12-28）と同じ色。** 1つだけ選ぶ絞り込みと並べ替えは、字の前に小さなチェックも付ける（`ChipCheck`）
  *
  * 以前は画面ごとに書いていて、絞り込み（`FilterBar`）だけ旧い「白7%・縁なし・白70%」、
  * スポットの一覧などは色だけ合って縁が無い、とばらばらだった。
@@ -16,9 +14,9 @@
  * 縁は `ring-inset` で内側に描く（外に描くと並びの隙間が 1px ずつ詰まる）。
  * **キーボードの輪も定数が持つ**（画面ごとに書くと、選択中と非選択で色を分けられない）。
  * どちらも**内側の 2px**——外側に描くと、横スクロールの行（縦の余白なし）で上下が切れる
- * （選択中の輪が左右の端しか見えなかった・レビューの実測）。
+ * （レビューの実測）。
  *   非選択  真鍮（チップの地 白7%＝黒の上で #121212 に対して 8.16:1）
- *   選択中  墨（真鍮の地に対して 8:1 以上。真鍮の輪だと地に溶ける）
+ *   選択中  真鍮（縁の 55% より濃く、1px 太い）
  * **ブラウザ既定の輪（outline）は消す**。消さない画面では外に白・内に真鍮の二重の輪になっていた
  * （タイムライン・写真ページ・探すの機材・スポット一覧）。
  * 🔴 **`outline-none` ではなく `outline-hidden`。** 輪は box-shadow なので、Windows のハイコントラスト
@@ -33,11 +31,10 @@
  * **カーソルを乗せたら `bg-white/15`。** 以前の `hover:bg-surface-2` は `bg-chip` と同じ値
  * で何も変わっていなかった（v1 で `globals.css` の2つのトークンが同じ値だった）。
  *
- * ⚠️ **`CHIP_ON` は明るい塗り（`bg-accent`）のままにする。** `app/__tests__/textContrast.test.ts` が
- * `CHIP_ON` を「明るい塗り」として数え、その上に白い文字が無いかを見ている。
+ * ⚠️ **`CHIP_ON` の地は暗い。** 上に墨（`text-ink`）の字を置かない（`app/__tests__/textContrast.test.ts` が比を見ている）。
  */
 export const CHIP_OFF = "bg-chip text-chip-text ring-1 ring-inset ring-line hover:bg-white/15 hover:text-white focus:outline-hidden focus:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-accent";
-export const CHIP_ON = "bg-accent text-ink font-semibold ring-inset focus:outline-hidden focus:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-ink";
+export const CHIP_ON = "bg-accent-soft text-accent font-semibold ring-1 ring-inset ring-accent/55 focus:outline-hidden focus:-outline-offset-2 focus-visible:ring-2 focus-visible:ring-accent";
 
 /**
  * **押せるチップの寸法（板 `.chip`: 高さ 36・字 13・左右 14。2026-12-26 に 34 から）。**

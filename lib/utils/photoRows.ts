@@ -21,8 +21,11 @@ export type RowSpec = {
     minWidth?: number;
     /** 段の高さの上限。1枚だけの頁や縦長で、箱いっぱいに広げない（右は空く） */
     maxHeight?: number;
-    /** 先頭が横長（か正方形）なら、1枚で大きく出す。偶数枚なら並べて終われるので出さない（最後にも1枚だけ大きく残る） */
-    lead?: boolean;
+    /**
+     * 先頭が横長（か正方形）なら、1枚で大きく出す。偶数枚なら並べて終われるので出さない（最後にも1枚だけ大きく残る）。
+     * `"always"` は偶数枚でも出す（1段3枚まで並べる「探す」。残りがどの枚数でも組める）
+     */
+    lead?: boolean | "always";
 };
 
 export type RowSpot = {
@@ -79,7 +82,7 @@ export function placeInRows(frames: readonly number[], spec: RowSpec, chunks: re
     for (let c = 0; at < frames.length; c++) {
         let part = frames.slice(at, at + chunks[Math.min(c, chunks.length - 1)]);
         at += part.length;
-        if (c === 0 && spec.lead && part.length > 2 && part.length % 2 === 1 && part[0] >= 1) {
+        if (c === 0 && spec.lead && part.length > 2 && (spec.lead === "always" || part.length % 2 === 1) && part[0] >= 1) {
             out.push(...placeRow([part[0]], spec, Infinity));
             part = part.slice(1);
         }

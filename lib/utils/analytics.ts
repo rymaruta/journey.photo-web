@@ -55,7 +55,7 @@ export const SIGNUP_ERROR_REASONS = [
 ] as const;
 export const UPLOAD_ERROR_REASONS = ["unsupported_file", "network", "server", "other"] as const;
 export const SHARE_METHODS = ["native", "copy", "x", "line"] as const;
-export const SHARE_CONTENT_TYPES = ["photo", "spot", "quiz", "trip"] as const;
+export const SHARE_CONTENT_TYPES = ["photo", "spot", "quiz", "trip", "album", "collection"] as const;
 export const SELECT_CONTENT_TYPES = ["spot", "photo", "article"] as const;
 // `spot_detail` … 撮影スポット詳細の説明文の下の札（2026-11-09・入口の案C）
 // spot_open_app … 観光スポットの頁の「アプリで開く」（2026-11-18・札 journey.photo-ios#545。2026-11-29 からアプリの札のボタン）。押した先はアプリか App Store

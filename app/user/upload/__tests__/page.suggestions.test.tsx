@@ -104,6 +104,8 @@ describe("アップロード画面の入力候補", () => {
 
     it("下書きのカテゴリも候補に入る（公開状態は関係ない）", async () => {
         await pickOne();
+        await userEvent.click(screen.getByRole("button", { name: /^詳しい設定/ }));
+        await userEvent.click(screen.getByRole("button", { name: /^カテゴリ/ }));
         await waitFor(() => expect(optionValues("own-categories").length).toBeGreaterThan(0));
         expect(optionValues("own-categories")).toContain("街");
     });
@@ -141,7 +143,7 @@ describe("アップロード画面の入力候補", () => {
         // 分からない」＝見た目の話なので、`aria-checked` だけでは足りない
         // （選択中の色を未選択と同じに戻す変異が素通りしていた）
         expect(chip.className, "選択中の見た目になっていない").toMatch(/(^| )bg-accent/);
-        expect(chip.className, "真鍮の塗りの上の文字が墨になっていない").toMatch(/(^| )text-ink/);
+        expect(chip.className, "選択中の文字が真鍮になっていない").toMatch(/(^| )text-accent( |$)/);
 
         await userEvent.click(chip);
         expect(field.value, "押し直しても外れない（押しても何も起きないボタン）").toBe("");

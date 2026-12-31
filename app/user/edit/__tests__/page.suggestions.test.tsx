@@ -75,6 +75,7 @@ describe("入力候補", () => {
     it("下書きの値も候補に入る（公開状態は関係ない）", async () => {
         render(<EditPage />);
         await screen.findByDisplayValue("湖");
+        await userEvent.click(await screen.findByRole("button", { name: /^詳しい設定/ }));
         await waitFor(() => expect(optionValues("own-categories").length).toBeGreaterThan(0));
         // 京都の写真（下書き）のカテゴリ「街」も出る
         expect(optionValues("own-categories")).toContain("街");
@@ -103,12 +104,12 @@ describe("入力候補", () => {
         const chip = await screen.findByRole("switch", { name: "タグ: 冬" });
         expect(chip, "付いているのに未選択に見える").toHaveAttribute("aria-checked", "true");
         // 見た目でも分かること（`aria-checked` だけだと、色を戻す変異が素通りする）
-        expect(chip.className, "選択中の見た目になっていない").toContain("bg-accent ");
-        expect(chip.className, "白い塗りの上の文字が墨になっていない").toContain("text-ink ");
+        expect(chip.className, "選択中の見た目になっていない").toContain("bg-accent-soft ");
+        expect(chip.className, "選択中の文字が真鍮になっていない").toContain("text-accent ");
         await userEvent.click(chip);
         await waitFor(() => expect(tags.value, "押し直しても外れない").toBe(""));
         expect(chip).toHaveAttribute("aria-checked", "false");
-        expect(chip.className, "外したのに選択中の見た目のまま").not.toContain("bg-accent ");
+        expect(chip.className, "外したのに選択中の見た目のまま").not.toContain("bg-accent-soft ");
     });
 
     // **候補を state に入れると「毎回新しいオブジェクト」になる。**

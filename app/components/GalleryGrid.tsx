@@ -39,6 +39,11 @@ type Props = {
      * 黙って間違った `sizes` を使わないため。省けば型検査が落ちる）
      */
     rows: RowsLayout;
+    /**
+     * 写真の下に題や人を出すか（既定 true）。`false` は写真だけ（「探す」）: 1023px までは端から端・すき間 2・角 0。
+     * 題と人は読み上げの名前に残る
+     */
+    captions?: boolean;
 };
 
 /**
@@ -70,6 +75,7 @@ export default function GalleryGrid({
     openInPlace = false,
     priorityCount = 8,
     rows,
+    captions = true,
 }: Props) {
     usePlaceTable();
     const labels = React.useMemo(() => getLabels(locale), [locale]);
@@ -93,7 +99,7 @@ export default function GalleryGrid({
         <>
         {/* 札（`PhotoCaptionTile`）は題と人を写真の下に出す。**写真の上には字を重ねない**（2026-12-28 owner）。
             写真は切らず、段の高さをそろえる（`rows`）。すき間は横 12・縦 20、PC は 16 と 24 */}
-        <div className={`${ROW_LIST} gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6`} data-layout="rows">
+        <div className={`${ROW_LIST} ${captions ? "gap-x-3 gap-y-5 lg:gap-x-4 lg:gap-y-6" : "-mx-4 sm:-mx-6 lg:mx-0 gap-[2px] lg:gap-4"}`} data-layout="rows" data-captions={captions}>
             {shown.map((p, idx) => {
                 // 題が無ければ空。サーバーが入れていた「無題」も題として扱わない（`photoTitle.ts`）
                 // 言語ごとに「無題」を落とす（`photoOwnTitle`。写真ページの h1 と同じ判定）
@@ -114,6 +120,7 @@ export default function GalleryGrid({
                         onOpenPhoto={onOpenPhoto}
                         openInPlace={openInPlace}
                         priorityCount={priorityCount}
+                        captions={captions}
                         locale={locale}
                     />
                 );
@@ -137,6 +144,7 @@ const GalleryItem = React.memo(function GalleryItem({
     onOpenPhoto,
     openInPlace,
     priorityCount,
+    captions,
     locale = "ja",
 }: {
     photo: Photo;
@@ -149,6 +157,7 @@ const GalleryItem = React.memo(function GalleryItem({
     onOpenPhoto?: (photoId: string) => boolean;
     openInPlace?: boolean;
     priorityCount?: number;
+    captions: boolean;
     locale?: Locale;
 }) {
     const { isFavorite } = useFavorites();
@@ -221,7 +230,7 @@ const GalleryItem = React.memo(function GalleryItem({
         <div className={ROW_ITEM} style={cell.style}>
             <PhotoCaptionTile
                 photo={photo} href={href} onOpen={openHere} title={localizedTitle} alt={localizedAlt} category={categoryLabel}
-                sizes={cell.sizes} frame={cell.frame} exact={cell.exact} priority={isPriority} liked={isFav} extraCount={extraCount} locale={locale}
+                sizes={cell.sizes} frame={cell.frame} exact={cell.exact} priority={isPriority} liked={isFav} extraCount={extraCount} captions={captions} locale={locale}
             />
         </div>
     );

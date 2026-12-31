@@ -45,7 +45,7 @@
   --color-accent-strong: #e3c98f;/* リンクを押している間 */
   --color-accent-fill: #b8955a;  /* 写真の無い画面の主ボタン（墨で 7.11:1・白は 2.81:1 で不可） */
   --color-accent-deep: #796440;  /* 白を載せる真鍮（白で 5.66:1）。トグル・地図の印 */
-  --color-accent-soft: #1c170e;  /* 案内の帯（真鍮 8%・v1 は 16% の #201b11）。選択状態は担わない */
+  --color-accent-soft: #1c170e;  /* 案内の帯と、選んだチップの地（真鍮 8%） */
   --color-accent-hi: #f3dca6;    /* 金属の光の明るい端（v2 brass-hi）。輪・メダル・Pro の印の光だけ。字には使わない */
   --color-accent-lo: #9a7a45;    /* 金属の光の暗い端（v2 brass-lo） */
   --color-link: #c9a66b;         /* 「もっと見る」「すべて見る」（＝真鍮） */
@@ -607,7 +607,7 @@ body {
   object-fit: cover;
 }
 
-/* 選んだピン。大きさは変えず（座標が動いて見えない）、縁を真鍮にして外に光の輪。観光スポットのピンも同じ輪 */
+/* 選んだピン。大きさは変えず（座標が動いて見えない）、縁を真鍮にして外に光の輪 */
 .photo-map-pin.is-selected {
   box-shadow: 0 0 0 3px #C9A66B, 0 0 0 7px rgb(201 166 107 / 0.35);
 }
@@ -696,7 +696,8 @@ body {
 
 /* ───────── 観光スポットのピンと束 ─────────
    **写真のピン（白い縁の四角）と形を分ける**: 写真が0枚でも立つ地点なので「ここに写真がある」と読ませない。
-   束は白地に真鍮の縁と墨の数字（44）。1か所は真鍮の丸 32 に墨のカメラ。押せる範囲は 44（外枠） */
+   束は白地に真鍮の縁と墨の数字（44）。1か所は写真の丸 40 に真鍮の縁 3、写真の無い所は真鍮の丸 32 に墨のカメラ
+   （iOS の `SpotMapMarker`）。影は付けない（ピンの数だけ描き直す）。押せる範囲は 44（外枠） */
 .spot-map-cluster__badge {
   display: flex;
   align-items: center;
@@ -718,16 +719,34 @@ body {
   width: 32px;
   height: 32px;
   border-radius: 9999px;
+  box-sizing: border-box;
+  border: 2px solid rgb(255 255 255 / 0.92);
   background: #C9A66B;
   color: #07090A;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.92), 0 4px 12px rgb(0 0 0 / 0.5);
+}
+.spot-map-pin.has-photo {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #C9A66B;
+  overflow: hidden;
+}
+/* 大きさは px で決める（`.photo-map-pin__img` と同じ理由） */
+.spot-map-pin .spot-map-pin__img {
+  display: block;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  max-width: none;
+  border-radius: 9999px;
+  object-fit: cover;
 }
 .spot-map-pin__icon {
   width: 16px;
   height: 16px;
 }
 .spot-map-pin.is-selected {
-  box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgb(201 166 107 / 0.35);
+  transform: scale(1.27);
+  box-shadow: 0 0 0 10px rgb(201 166 107 / 0.16);
 }
 
 /* **ホームの日本地図**（`HomeJapanMap.tsx`・2026-11-09・案C「地方 → 県・長押し/横寄りでなぞる・離して選択」。仕様の正本は提案書 v4）。
