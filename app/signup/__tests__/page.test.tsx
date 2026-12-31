@@ -122,7 +122,7 @@ describe("SignupPage - 登録ステップ", () => {
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
 
         await waitFor(() => {
-            expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument();
         });
         expect(mockSignUp).toHaveBeenCalledWith("newuser@example.com", "Password1!");
         const saved = localStorageMock.getItem("jp_verify_newuser@example.com");
@@ -164,7 +164,7 @@ describe("SignupPage - 登録ステップ", () => {
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
 
         await waitFor(() => {
-            expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument();
         });
         expect(mockResend).toHaveBeenCalledWith("stored-uuid");
         expect(mockShowToast).toHaveBeenCalledWith("確認コードを再送しました", "success");
@@ -234,7 +234,7 @@ describe("SignupPage - 確認ステップ", () => {
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
         await waitFor(() => {
-            expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument();
         });
     }
 
@@ -245,7 +245,6 @@ describe("SignupPage - 確認ステップ", () => {
 
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.type(screen.getByLabelText("確認コード"), "123456");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
 
         await waitFor(() => {
             expect(screen.getByRole("heading", { name: "登録完了" })).toBeInTheDocument();
@@ -271,7 +270,6 @@ describe("SignupPage - 確認ステップ", () => {
 
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.type(screen.getByLabelText("確認コード"), "123456");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
 
         await waitFor(() => expect(screen.getByRole("heading", { name: "登録完了" })).toBeInTheDocument());
         expect(screen.getByRole("link", { name: "ログインする" }))
@@ -311,10 +309,48 @@ describe("SignupPage - 確認ステップ", () => {
             code: "CodeMismatchException",
         });
         await user.type(screen.getByLabelText("確認コード"), "999999");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
 
         expect(await screen.findByText("確認コードが違います。")).toBeInTheDocument();
-        expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument();
+    });
+
+    it("6桁そろうと、押さなくても1回だけ確かめる。断られた同じ数字は自動では送り直さない", async () => {
+        const user = userEvent.setup();
+        render(<SignupPage />);
+        await goToVerifyStep(user);
+        mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" });
+        const field = screen.getByLabelText("確認コード");
+        await user.type(field, "12345");
+        expect(mockConfirmSignUp).not.toHaveBeenCalled();
+        await user.type(field, "6");
+        await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledTimes(1));
+        await screen.findByRole("alert");
+        await user.type(field, "{Backspace}6");
+        expect(field).toHaveValue("123456");
+        expect(mockConfirmSignUp).toHaveBeenCalledTimes(1);
+        // もう一度確かめたい人にはボタンがある
+        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
+        await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledTimes(2));
+    });
+
+    it("6つの箱に1桁ずつ出し、コードの段には写真の帯を置かない", async () => {
+        const user = userEvent.setup();
+        render(<SignupPage />);
+        await goToVerifyStep(user);
+        await user.type(screen.getByLabelText("確認コード"), "482");
+        const boxes = Array.from(document.querySelectorAll("[data-code-box]"));
+        expect(boxes.map((b) => b.textContent)).toEqual(["4", "8", "2", "", "", ""]);
+        expect(screen.queryByTestId("login-photo-collage")).toBeNull();
+    });
+
+    it("「メールアドレスを変える」で登録の欄に戻り、メールの欄から直せる", async () => {
+        const user = userEvent.setup();
+        render(<SignupPage />);
+        await goToVerifyStep(user);
+        await user.click(screen.getByRole("button", { name: "メールアドレスを変える" }));
+        const mail = await screen.findByLabelText("メールアドレス");
+        expect(mail).toHaveValue("u@example.com");
+        await waitFor(() => expect(mail).toHaveFocus());
     });
 
     it("登録ボタンはコードが6文字未満では無効", async () => {
@@ -322,22 +358,24 @@ describe("SignupPage - 確認ステップ", () => {
         render(<SignupPage />);
         await goToVerifyStep(user);
 
+        mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" });
         const submitBtn = screen.getByRole("button", { name: /登録を完了する/ });
         expect(submitBtn).toBeDisabled();
         await user.type(screen.getByLabelText("確認コード"), "12345");
         expect(submitBtn).toBeDisabled();
         await user.type(screen.getByLabelText("確認コード"), "6");
+        await screen.findByRole("alert");
         expect(submitBtn).not.toBeDisabled();
     });
 
-    it("コード再送ボタン → クールダウン中は無効化", async () => {
+    it("送ってすぐは、送り直しのボタンの代わりに残りの秒を出す", async () => {
         const user = userEvent.setup();
         render(<SignupPage />);
         await goToVerifyStep(user);
 
         // 登録直後はクールダウン60秒
-        const resendBtn = screen.getByRole("button", { name: /再送（\d+秒後）/ });
-        expect(resendBtn).toBeDisabled();
+        expect(screen.getByText(/^\d+秒後に送り直せます$/)).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "コードを送り直す" })).toBeNull();
     });
 });
 
@@ -355,9 +393,9 @@ describe("SignupPage - URLパラメータ復元", () => {
         await act(async () => { render(<SignupPage />); });
 
         await waitFor(() => {
-            expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument();
+            expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument();
         });
-        expect(screen.getByText(/resume@example\.com に送信した|resume@example\.com に確認コード/)).toBeInTheDocument();
+        expect(screen.getByText("resume@example.com").closest("p")).toHaveTextContent("resume@example.com に6桁のコードを送りました");
     });
 
     it("?email=... があってlocalStorageに保存UUIDなし → emailプレフィル + 登録ステップ", async () => {
@@ -405,10 +443,9 @@ describe("SignupPage - 登録の数え方", () => {
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
-        await waitFor(() => expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument());
         mockConfirmSignUp.mockResolvedValue(result);
         await user.type(screen.getByLabelText("確認コード"), "123456");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
         await waitFor(() => expect(screen.getByRole("heading", { name: "登録完了" })).toBeInTheDocument());
     }
 
@@ -456,10 +493,9 @@ describe("SignupPage - 登録の数え方", () => {
         window.history.replaceState({}, "", "/signup?email=resume@example.com");
         const user = userEvent.setup();
         await act(async () => { render(<SignupPage />); });
-        await waitFor(() => expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument());
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.type(screen.getByLabelText("確認コード"), "123456");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
         await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledWith("resumed-uuid", "123456", { platform: "web", from: "wish" }));
     });
 
@@ -471,7 +507,7 @@ describe("SignupPage - 登録の数え方", () => {
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
-        await waitFor(() => expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument());
         expect(JSON.parse(localStorageMock.getItem("jp_verify_u@example.com")!).from).toBe("wish");
     });
 });
@@ -484,6 +520,17 @@ describe("新規登録: iOS の形", () => {
         expect(content.closest("main")!.className).toMatch(/pt-\[clamp\(96px/);
         expect(screen.getByTestId("login-photo-collage")).toBeInTheDocument();
         expect(screen.getByText("写真から、次の旅が始まる。")).toBeInTheDocument();
+    });
+
+    it("パスワードの決まりは、打つたびに満たした物へ印が付く", async () => {
+        const user = userEvent.setup();
+        render(<SignupPage />);
+        const met = () => Array.from(document.querySelectorAll("#signup-password-rule li")).map((li) => li.getAttribute("data-met"));
+        expect(met()).toEqual(["false", "false", "false", "false", "false"]);
+        await user.type(screen.getByLabelText("パスワード"), "Ab1");
+        expect(met()).toEqual(["false", "true", "true", "true", "false"]);
+        await user.type(screen.getByLabelText("パスワード"), "cdef!");
+        expect(met()).toEqual(["true", "true", "true", "true", "true"]);
     });
 
     it("欄の順は メールアドレス → パスワード（iOS と同じ2つ）", () => {
@@ -552,9 +599,8 @@ describe("SignupPage - 登録の漏斗", () => {
         await user.type(screen.getByPlaceholderText("you@example.com"), "u@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^登録する$/ }));
-        await waitFor(() => expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument());
         await user.type(screen.getByLabelText("確認コード"), "000000");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
         await waitFor(() => expect(sent("signup_error")).toHaveLength(1));
         expect(sent("signup_error")[0]).toEqual(expect.objectContaining({ step: "confirm", reason: "code_mismatch" }));
         expect(sent("sign_up")).toEqual([]);
@@ -587,9 +633,9 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         render(<SignupPage />);
         return userEvent.setup();
     };
+    /** 6桁そろうと自動で確かめる */
     const confirm = async (user: ReturnType<typeof userEvent.setup>, code = "482951") => {
         await user.type(screen.getByLabelText("確認コード"), code);
-        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
     };
     const comesBefore = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     const describedBy = (el: Element) => (el.getAttribute("aria-describedby") ?? "").split(" ").map((id) => document.getElementById(id)?.textContent ?? `${id} が無い`).join(" ");
@@ -599,7 +645,7 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         const [mail, pw] = [screen.getByLabelText("メールアドレス"), screen.getByLabelText("パスワード")];
         expect(describedBy(mail)).toBe("メールアドレスの形が正しくありません。");
         expect(describedBy(pw)).toContain("英大文字、数字、記号が足りません。");
-        expect(describedBy(pw), "決まりの文が消えた").toContain("8文字以上で");
+        expect(describedBy(pw), "決まりの文が消えた").toContain("8文字以上");
         expect(mail).toHaveAttribute("aria-invalid", "true");
         expect(comesBefore(screen.getByText("メールアドレスの形が正しくありません。"), pw), "メールの誤りがパスワードの欄より下にある").toBe(true);
         expect(mail).toHaveFocus();
@@ -681,10 +727,11 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         await waitFor(() => expect(describedBy(screen.getByLabelText("確認コード"))).toBe("確認コードの期限が切れています。\nいちばん新しいメールの数字を入れてください。"));
     });
 
-    it("数字でない6文字は送らずに言い、全角の数字は半角にして送る", async () => {
+    it("数字でない字は入らず、全角の数字は半角にして送る", async () => {
         const user = openCode();
         await confirm(user, "12345a");
-        expect(screen.getByText("6桁の数字を入れてください。")).toBeInTheDocument();
+        expect(screen.getByLabelText("確認コード")).toHaveValue("12345");
+        expect(screen.getByRole("button", { name: "登録を完了する" })).toBeDisabled();
         expect(mockConfirmSignUp).not.toHaveBeenCalled();
         await user.clear(screen.getByLabelText("確認コード"));
         mockConfirmSignUp.mockResolvedValue({ success: true });
@@ -698,7 +745,6 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.click(screen.getByLabelText("確認コード"));
         await user.paste(pasted);
-        await user.click(screen.getByRole("button", { name: "登録を完了する" }));
         await waitFor(() => expect(mockConfirmSignUp).toHaveBeenCalledWith("uuid-1", "482951", expect.anything()));
     });
 
@@ -710,8 +756,8 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         const link = await screen.findByRole("link", { name: "ログインする" });
         const button = screen.getByRole("button", { name: "登録を完了する" });
         expect(link.nextElementSibling).toBe(button);
-        expect(before).toMatch(/\bbg-white\b/);
-        expect(button.className).not.toMatch(/(^| )bg-white( |$)/);
+        expect(before).toMatch(/\bbg-accent-fill\b/);
+        expect(button.className).not.toMatch(/\bbg-accent-fill\b/);
     });
 
     it("送り直しの失敗は、「コードを送り直す」のすぐ下に出す", async () => {
@@ -745,7 +791,7 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         await waitFor(() => expect(screen.getByRole("button", { name: "コードを送り直す" })).toHaveFocus());
     });
 
-    it("「戻る」と、送り直しの成功で、前の失敗を消す", async () => {
+    it("「メールアドレスを変える」と、送り直しの成功で、前の失敗を消す", async () => {
         const user = openCode();
         mockConfirmSignUp.mockResolvedValue({ success: false, error: "確認コードが違います。", code: "CodeMismatchException" });
         await confirm(user);
@@ -753,8 +799,10 @@ describe("SignupPage - 失敗の文と置き場所", () => {
         mockResend.mockResolvedValue({ success: true });
         await user.click(screen.getByRole("button", { name: "コードを送り直す" }));
         await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
-        await confirm(user, "1");
-        await user.click(screen.getByRole("button", { name: "戻る" }));
+        expect(screen.getByLabelText("確認コード"), "前のコードはもう使えない").toHaveValue("");
+        await confirm(user);
+        await screen.findByRole("alert");
+        await user.click(screen.getByRole("button", { name: "メールアドレスを変える" }));
         expect(screen.queryByRole("alert")).toBeNull();
     });
 });
@@ -785,7 +833,7 @@ describe("SignupPage - 行きたいから登録へ", () => {
         await user.type(screen.getByPlaceholderText("you@example.com"), "w@example.com");
         await user.type(screen.getByLabelText("パスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: label }));
-        await waitFor(() => expect(screen.getByRole("heading", { name: "メールを確認" })).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByRole("heading", { name: "確認コードを入力" })).toBeInTheDocument());
     }
 
     it("押したスポットを上に載せ、主ボタンは真鍮の「登録して保存」、ログインは戻り先つき", async () => {
@@ -853,7 +901,6 @@ describe("SignupPage - 行きたいから登録へ", () => {
         expect(screen.getByTestId("signup-wish").textContent).toContain("確かめたら、行きたい場所がアカウントに移ります");
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.type(screen.getByLabelText("確認コード"), "123456");
-        await user.click(screen.getByRole("button", { name: "確認して保存" }));
         await waitFor(() => expect(mockLogin).toHaveBeenCalledWith("w@example.com", "Password1!"));
         rerender(<SignupPage />);
         await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(next));
@@ -866,7 +913,6 @@ describe("SignupPage - 行きたいから登録へ", () => {
         await register(user, /^登録する$/);
         mockConfirmSignUp.mockResolvedValue({ success: true });
         await user.type(screen.getByLabelText("確認コード"), "123456");
-        await user.click(screen.getByRole("button", { name: /登録を完了する/ }));
         await waitFor(() => expect(screen.getByRole("heading", { name: "登録完了" })).toBeInTheDocument());
         expect(mockLogin).toHaveBeenCalledTimes(1);
     });

@@ -4,19 +4,15 @@ import React from "react";
 import PHOTOS_JSON from "../data/photos.json";
 import type { Photo } from "../../lib/data/photos";
 import { publicImageUrl } from "../../lib/utils/seo";
+import { AUTH_BAND_HEIGHT_CLASS } from "./accountFormStyles";
 
 /**
- * **登録の頁の上の写真の帯とワードマーク**（iOS `SignInView.tileHeader`・`brand`・板 SignIn・2026-11-04）。
- * ログインの頁は 2026-12-26 に、字を写真に重ねない `AuthPhotoGrid` へ移した（登録の頁の見た目は owner の判断待ち）。
+ * **ログイン（スマホの幅）と登録の頁の、上の写真の帯とロゴ**（iOS `SignInView.tileHeader`・`brand`）。
  *
- *     帯         高さ 235・4列×3段の公開写真を -4° 傾け、左右に 20 はみ出し上へ 30。溶けは iOS `SignInLayout.fadeStops`
- *                （上 10% → 50% で 22% → 82% で 62% → 下端で黒。写真が下まで見える）
- *     本文の頭   帯の上から 142（背の低い画面は最小 96 まで詰める・`AUTH_TOP_PAD_CLASS`）。ロゴと一文が帯の下端の 16 上で終わり、欄は帯のすぐ下から
- *
- * 2026-11-25 owner「Web のログインのロゴがアプリと比べて小さい」: iOS の 390×844（Apple と Google のボタンあり）と
- * 同じ見え方にそろえた。iOS は写真の段が「見せられる高さ − 欄の段」で、ロゴはその下端から 16 上（`headBottom`）。
- * 390×844 では写真の段が安全域の上から約 299、ロゴの上端が約 205。Web は上にサイトの見出し（64）があるので、
- * 帯を 299 − 64 = 235、ロゴの上端を 205 − 64 ≈ 142 にして、画面の上からの位置を iOS と同じにした
+ *     帯         4列×3段の公開写真を -4° 傾け、左右に 20 はみ出し上へ 30。溶けは iOS `SignInLayout.fadeStops`
+ *                （上 10% → 50% で 22% → 82% で 62% → 下端で黒）
+ *     ロゴと一文  帯の 16 下の黒い地に置く（iOS 2026-12-29・写真に字を重ねない）。帯の高さは `AUTH_BAND_HEIGHT_CLASS`、
+ *                本文の頭は `AUTH_TOP_PAD_CLASS`。2つの差がいつも 16 になる
  *     ワードマーク 下の `AUTH_BRAND`（印 0.94em・間 0.3em・New York の太字 40・字間 -0.025em → 10 → 一文（明朝 18・白 90%））
  */
 
@@ -24,20 +20,24 @@ import { publicImageUrl } from "../../lib/utils/seo";
 // **型は Photo[] と名指しする**（2026-11-24・journey.photo-ios#717）: staging は写真が0件のことがあり、`photos.json` が `[]` だと
 // 読み込んだ型が `never[]` になって `photo.published` で next build が落ちた（他の所の `PHOTOS_JSON as Photo[]` と同じ）
 const publishedPhotos = PHOTOS_JSON as Photo[];
-/** 帯とログインの頁の写真（`AuthPhotoGrid`）が同じ並びを使う */
+/** 帯と、ログインの頁の PC の写真（`AuthPhotoGrid`）が同じ並びを使う */
 export const bandPhotos = publishedPhotos.filter((photo) => photo.published && photo.src && (!("sensitive" in photo) || photo.sensitive !== true)).slice(0, 12);
 
-export function AuthPhotoBand() {
+/**
+ * `pictures={false}` は枠だけ（ログインを確かめる前と、JavaScript が動く前の HTML）。
+ * `lazy` は PC の幅で隠す頁（ログイン）: 見えない絵を取りに行かない
+ */
+export function AuthPhotoBand({ pictures = true, lazy = false }: { pictures?: boolean; lazy?: boolean }) {
     // 飾りなので読み上げない
     return (
             <div aria-hidden="true" data-testid="login-photo-collage"
-                 className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[235px] overflow-hidden">
+                 className={`pointer-events-none absolute inset-x-0 top-0 z-0 ${AUTH_BAND_HEIGHT_CLASS} overflow-hidden`}>
                 <div className="absolute -inset-x-5 -top-[30px] grid grid-cols-4 gap-[3px]"
                      style={{ transform: "rotate(-4deg)" }}>
-                    {bandPhotos.map((photo, index) => (
+                    {pictures && bandPhotos.map((photo, index) => (
                         <div key={photo.id} className="aspect-square min-w-0 overflow-hidden bg-surface">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={publicImageUrl(photo.thumbSrc || photo.src)} alt="" loading={index < 4 ? "eager" : "lazy"}
+                            <img src={publicImageUrl(photo.thumbSrc || photo.src)} alt="" loading={index < 4 && !lazy ? "eager" : "lazy"}
                                  fetchPriority={index === 0 ? "high" : "low"} decoding="async"
                                  className="h-full w-full object-cover" />
                         </div>

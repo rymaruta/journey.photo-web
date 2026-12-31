@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { ChevronRightIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../auth/context";
 import { useToast } from "../../lib/hooks/useToast";
@@ -14,10 +14,12 @@ import { pendingVerifyKey } from "../../lib/utils/pendingName";
 import { newestGuestSpot } from "../../lib/utils/guestSpots";
 import { safeNextPath } from "../../lib/routes";
 import { publicImageUrl } from "../../lib/utils/seo";
-import { AUTH_INPUT_CLASS, AUTH_STACK_CLASS, SETTINGS_LABEL_CLASS, AUTH_PRIMARY_CLASS, AUTH_ACCENT_PRIMARY_CLASS, AUTH_OUTLINE_CLASS, AUTH_TEXT_BUTTON_CLASS, AUTH_CAPTION_CLASS, AUTH_TOP_PAD_CLASS } from "../components/accountFormStyles";
+import { AUTH_INPUT_CLASS, AUTH_STACK_CLASS, SETTINGS_LABEL_CLASS, AUTH_PRIMARY_CLASS, AUTH_ACCENT_PRIMARY_CLASS, AUTH_OUTLINE_CLASS, AUTH_TOP_PAD_CLASS } from "../components/accountFormStyles";
 import { AuthPhotoBand, AuthBrand, AUTH_PHRASE_CLASS, phraseBreaks } from "../components/AuthPhotoBand";
 import { FederatedSignIn } from "../components/FederatedSignIn";
 import { SIGNUP_BENEFIT_JA } from "../../lib/auth/loginVia";
+import CodeBoxes, { isFullCode, normalizeCode } from "../components/CodeBoxes";
+import PasswordRules from "../components/PasswordRules";
 import SendError from "../components/SendError";
 import { LoadingState } from "../components/StateViews";
 import { track, signupFromVia, signupErrorReason, type SignupFrom } from "../../lib/utils/analytics";
@@ -82,6 +84,9 @@ function clearPending(em: string) {
     try { localStorage.removeItem(pendingVerifyKey(em)); } catch { /* ignore */ }
 }
 
+/** 文字だけの真鍮のボタン（黒い地の上だけ・当たり 44） */
+const BRASS_TEXT_BUTTON = "inline-flex items-center min-h-[44px] rounded text-sm font-semibold text-accent hover:text-accent-strong transition-colors disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
+
 /** 登録の頁の上に載せる場所 */
 type WishSpot = { name: string; image?: string; place?: string };
 
@@ -115,6 +120,10 @@ function SignupForm() {
     // 打ち間違いは「表示」で見て確かめる
     const [showPassword, setShowPassword] = useState(false);
     const [code, setCode] = useState("");
+    /** 確かめに出したコード。**同じ6桁を自動で二度送らない** */
+    const sentCode = useRef("");
+    /** コードが通った（行き先へ移るまでの間、箱の下で知らせる） */
+    const [confirmed, setConfirmed] = useState(false);
     const [cognitoUsername, setCognitoUsername] = useState(""); // signUp が返す UUID
     const [errors, setErrors] = useState<FieldErrors>({});
     /** 登録済みのメールアドレス。文の下に「ログインする」を添える */
@@ -284,13 +293,11 @@ function SignupForm() {
         }
     };
 
-    const handleVerify = async (e: React.FormEvent) => {
-        e.preventDefault();
+    /** 6桁そろったら自動で（同じ6桁は1回だけ）、またはボタンで確かめる */
+    const handleVerify = async (digits: string) => {
         clearErrors();
-        // メールから写すと空白が付くことがあり、日本語の入力のままだと全角になる（`type="text"` はブラウザが直さない）。
-        // 欄に `maxLength` を付けない（貼った「482 951」が「482 95」に切られて、正しいコードが通らない）
-        const digits = code.normalize("NFKC").replace(/\s/g, "");
-        if (blocked({ code: /^\d{6}$/.test(digits) ? undefined : "6桁の数字を入れてください。" })) return;
+        sentCode.current = digits;
+        if (blocked({ code: isFullCode(digits) ? undefined : "6桁の数字を入れてください。" })) return;
         setSubmitting(true);
         try {
             // サーバーの数（PostConfirmation のログ）と GA4 の数に、同じ出どころを渡す（#432）
@@ -299,6 +306,7 @@ function SignupForm() {
                 // もう確認済みだった回（`alreadyConfirmed`）は数えない（同じ人を二度数える）
                 if (!result.alreadyConfirmed) track("sign_up", { method: "email", from });
                 clearPending(email);
+                setConfirmed(true);
                 // **そのままログインして元の頁へ**（2026-11-24・#432）。以前は「登録完了 → ログインする →
                 // メールとパスワードをもう一度」だった。パスワードはこの画面で打ったものだけを使う
                 // （控えから確認コードの入力に戻った回は手元に無いので、今までどおり完了の画面）
@@ -311,6 +319,7 @@ function SignupForm() {
                         return;
                     }
                 }
+                setConfirmed(false);
                 setStep("done");
             } else {
                 const reason = signupErrorReason("confirm", result.code);
@@ -327,6 +336,12 @@ function SignupForm() {
         }
     };
 
+    const onCode = (v: string) => {
+        setCode(v);
+        if (errors.code) setErrors((prev) => ({ ...prev, code: undefined }));
+        if (isFullCode(v) && v !== sentCode.current && !submitting) void handleVerify(v);
+    };
+
     const handleResend = async () => {
         if (resendCooldown > 0 || resending) return;
         clearErrors();
@@ -336,11 +351,14 @@ function SignupForm() {
             if (result.success) {
                 showToast("確認コードを再送しました", "success");
                 setResendCooldown(60);
+                // 前のコードはもう使えない。空の箱から打つ
+                setCode("");
+                sentCode.current = "";
             } else {
                 // もう確認が済んでいるか、控えが消えている。何度押しても同じなので、押し直しは勧めない
                 focusNext.current = "resend";
                 setResendFailure(PERMANENT_RESEND_FAILURES.has(result.code ?? "")
-                    ? { message: "確認コードを送り直せませんでした。", note: "確認がもう済んでいることがあります。ログインしてみてください。\n入れないときは「戻る」を押して、登録し直してください。", login: true }
+                    ? { message: "確認コードを送り直せませんでした。", note: "確認がもう済んでいることがあります。ログインしてみてください。\n入れないときは「メールアドレスを変える」を押して、登録し直してください。", login: true }
                     : resendFailed(result.code, "コードを送り直す"));
                 track("signup_error", { step: "confirm", reason: signupErrorReason("confirm", result.code) });
             }
@@ -360,14 +378,13 @@ function SignupForm() {
     }
 
     // 2026-11-04: ログインと同じ形に（iOS はログインと登録が同じ画面の切り替え・`SignInView` の `.signUp`）。
-    // 写真の帯の下に直に置き、札で囲まない。主ボタンは白、2番手は線の「ログインに戻る」。
-    // 欄の順は iOS と同じ メールアドレス → パスワード →（Web だけの確認の欄）→ 表示名
+    // 写真の帯の下に直に置き、札で囲まない。主ボタンは白、2番手は線の「ログインに戻る」。欄は iOS と同じ メールアドレス → パスワード
     /** 「行きたい」から来た回の詰めた形（登録とコードの入力の間。完了の画面は今までどおり） */
     const compact = Boolean(wishSpot) && step !== "done";
     /** 欄に共通の形と、誤りの結び付け。入れ直したら、赤い枠と文を消す */
-    const bind = (name: FieldName, id: string, set: (v: string) => void, describedBy?: string) => {
+    const bind = (name: Exclude<FieldName, "code">, id: string, set: (v: string) => void, describedBy?: string) => {
         const wrong = errors[name];
-        const pair = failure?.pair && name !== "code";
+        const pair = failure?.pair;
         return {
             id, "data-field": name, required: true, disabled: submitting,
             onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -407,20 +424,18 @@ function SignupForm() {
 
     return (
         // 「行きたい」から来た回は写真の帯とワードマークを置かず、押したスポットの札を頭にする（2026-11-24・#432）。
-        // 帯（上から 250）の下に並べると、375×667 でも 390×844 でも主ボタンが下のタブの裏に入り、送らないと見えなかった。
+        // 帯の下に並べると、375×667 でも 390×844 でも主ボタンが下のタブの裏に入り、送らないと見えなかった。
         // 押すためのボタンは最初の画面に出す（「直感的で簡単に」）。決まりの試験は `signupFold.test.tsx`
-        <main data-testid="signup-main" className={`relative isolate min-h-screen overflow-hidden bg-black px-6 ${compact ? "pt-3" : AUTH_TOP_PAD_CLASS} pb-28`}>
-            {!compact && <AuthPhotoBand />}
+        <main data-testid="signup-main" className={`relative isolate min-h-screen overflow-hidden bg-black px-6 ${step === "verify" ? "pt-4 lg:pt-12" : compact ? "pt-3" : AUTH_TOP_PAD_CLASS} pb-28`}>
+            {!compact && step !== "verify" && <AuthPhotoBand />}
 
             <div className={`relative z-10 mx-auto w-full max-w-sm ${AUTH_STACK_CLASS}`} data-testid="signup-content">
-                {/* 画面の題は読み上げだけ（iOS は大きいワードマークが見出し） */}
-                <h1 className="sr-only">
-                    {step === "register" && "アカウント作成"}
-                    {step === "verify" && "メールを確認"}
-                    {step === "done" && "登録完了"}
-                </h1>
+                {/* 画面の題は読み上げだけ（iOS は大きいワードマークが見出し）。コードの段は帯もロゴも無く、題を見せる（iOS `codeScreen`） */}
+                {step === "verify"
+                    ? <h1 className="m-0 font-serif font-bold text-[26px] leading-9 text-white">確認コードを入力</h1>
+                    : <h1 className="sr-only">{step === "register" ? "アカウント作成" : "登録完了"}</h1>}
                 {/* 「行きたい」から来た回も、ロゴと副題は出す（小さい形・2026-11-25 owner「サブタイトルも消えるの嫌だ」） */}
-                <AuthBrand compact={compact} />
+                {step !== "verify" && <AuthBrand compact={compact} />}
 
                 {/* 「行きたい」から来た回: 押したスポットと、登録で得られるもの（2026-11-24・#432） */}
                 {wishSpot && step !== "done" && (
@@ -488,7 +503,7 @@ function SignupForm() {
                         ), (
                             <>
                                 {errorOf("password", "signup-password")}
-                                <p id="signup-password-rule" className={`mt-1.5 ${AUTH_CAPTION_CLASS}`}>8文字以上で、英大文字、小文字、数字、記号（!@#$など）をそれぞれ1文字以上含めてください</p>
+                                <PasswordRules id="signup-password-rule" password={password} className="mt-1.5" />
                             </>
                         ))}
                         {failureNote}
@@ -505,48 +520,48 @@ function SignupForm() {
                 )}
                 {step === "register" && wishSpot && <FederatedSignIn mode="signup" from={from} placement="bottom" onError={setFedError} onBusyChange={onFedBusy} below={fedNote} />}
 
-                {/* ステップ2: 確認コード（iOS `confirmSignUpSection`） */}
+                {/* ステップ2: 確認コード（iOS `codeScreen`）。6桁そろったら自動で確かめる。写真の無い画面なので主ボタンは真鍮 */}
                 {step === "verify" && (
-                    <form ref={formRef} onSubmit={handleVerify} noValidate className={AUTH_STACK_CLASS}>
-                        <p className="m-0 text-[15px] leading-[22px] text-white/70">{email} に確認コードを送信しました</p>
-                        {field("signup-code", "確認コード", (
-                            <input
-                                autoComplete="one-time-code"
-                                {...bind("code", "signup-code", setCode)}
-                                type="text"
-                                value={code}
-                                inputMode="numeric"
-                                className={`${AUTH_INPUT_CLASS} tracking-[0.3em]`}
-                            />
-                        ), errorOf("code", "signup-code"))}
-                        {failureNote}
-                        {/* もう一度送っても同じなので、ログインを主にし、完了は線にする */}
-                        {failure?.login && <Link href={loginBack} prefetch={false} className={primaryClass} style={{ touchAction: "manipulation" }}>ログインする</Link>}
-                        <button type="submit" data-field="submit" disabled={submitting || code.trim().length < 6}
-                            className={failure?.login ? AUTH_OUTLINE_CLASS : primaryClass} style={{ touchAction: "manipulation" }}>
-                            {submitting && spinner}
-                            {submitting ? "確認しています…" : wishSpot ? "確認して保存" : "登録を完了する"}
+                    <form ref={formRef} onSubmit={(e) => { e.preventDefault(); void handleVerify(normalizeCode(code)); }} noValidate>
+                        <p className="m-0 text-[15px] leading-[22px] text-text-2"><b className="font-semibold text-white break-all">{email}</b> に<br />6桁のコードを送りました</p>
+                        <button type="button" disabled={submitting} className={BRASS_TEXT_BUTTON} style={{ touchAction: "manipulation" }}
+                            onClick={() => { setStep("register"); clearErrors(); setCode(""); setResendCooldown(0); focusNext.current = "email"; }}>
+                            メールアドレスを変える
                         </button>
-                        {/* **届かないときの出口**と戻り道（iOS: 13・白72% の文字ボタン） */}
-                        <div className="flex items-center justify-between">
-                            <button type="button"
-                                onClick={() => { setStep("register"); clearErrors(); setCode(""); setResendCooldown(0); }}
-                                className={AUTH_TEXT_BUTTON_CLASS} style={{ touchAction: "manipulation" }}>
-                                戻る
-                            </button>
-                            <button type="button" data-field="resend" onClick={handleResend} disabled={resendCooldown > 0 || resending}
-                                className={AUTH_TEXT_BUTTON_CLASS} style={{ touchAction: "manipulation" }}>
-                                {resendCooldown > 0
-                                    ? `再送（${resendCooldown}秒後）`
-                                    : resending ? "送っています…" : "コードを送り直す"}
-                            </button>
+                        <label htmlFor="signup-code" className="sr-only">確認コード</label>
+                        <CodeBoxes id="signup-code" data-field="code" required readOnly={submitting} value={code} onValue={onCode}
+                            aria-invalid={errors.code ? true : undefined} aria-describedby={errors.code ? "signup-code-error" : undefined} />
+                        {errorOf("code", "signup-code")}
+                        {/* 箱の下の1行: 確かめ中、確認できた、送り直しまでの時間、送り直す（**届かないときの出口**） */}
+                        <div className="flex min-h-[44px] items-center text-sm text-text-2">
+                            <span role="status" className="inline-flex items-center gap-2">
+                                {confirmed ? <><CheckIcon aria-hidden="true" className="text-accent" strokeWidth={2.5} style={{ width: 16, height: 16 }} /><span className="text-white">確認できました</span></>
+                                    : submitting && "確かめています"}
+                            </span>
+                            {!submitting && !confirmed && (resendCooldown > 0
+                                ? <span className="tabular-nums">{resendCooldown}秒後に送り直せます</span>
+                                : (
+                                    <button type="button" data-field="resend" onClick={handleResend} disabled={resending} className={BRASS_TEXT_BUTTON} style={{ touchAction: "manipulation" }}>
+                                        {resending ? "送っています…" : "コードを送り直す"}
+                                    </button>
+                                ))}
                         </div>
                         {resendFailure && (
-                            <div>
+                            <div className="mb-3">
                                 <SendError id="signup-resend-error" message={resendFailure.message} note={resendFailure.note} />
                                 {resendFailure.login && toLogin}
                             </div>
                         )}
+                        <div className={`mt-1 ${AUTH_STACK_CLASS}`}>
+                            {failureNote}
+                            {/* もう一度送っても同じなので、ログインを主にし、完了は線にする */}
+                            {failure?.login && <Link href={loginBack} prefetch={false} className={AUTH_ACCENT_PRIMARY_CLASS} style={{ touchAction: "manipulation" }}>ログインする</Link>}
+                            <button type="submit" data-field="submit" disabled={submitting || !isFullCode(code)}
+                                className={failure?.login ? AUTH_OUTLINE_CLASS : AUTH_ACCENT_PRIMARY_CLASS} style={{ touchAction: "manipulation" }}>
+                                {submitting && spinner}
+                                {wishSpot ? "確認して保存" : "登録を完了する"}
+                            </button>
+                        </div>
                     </form>
                 )}
 

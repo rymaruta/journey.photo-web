@@ -90,13 +90,14 @@ beforeEach(() => {
 // 基本的なログインフロー
 // ──────────────────────────────────────────────────────────────
 describe("LoginPage - 基本フロー", () => {
-    it("4列×3段の公開写真をサイトの画像URLで表示する", () => {
-        const { container } = render(<LoginPage />);
-        const background = container.querySelector('[data-testid="login-photo-collage"]');
-        expect(background).not.toBeNull();
-        expect(background?.className).toContain("grid-cols-4");
-        const images = background?.querySelectorAll("img") ?? [];
-        expect(images).toHaveLength(12);
+    it("写真の帯（スマホ）と4列の格子（PC）は、公開写真をサイトの画像URLで出し、読み上げない", () => {
+        render(<LoginPage />);
+        const background = screen.getByTestId("login-photo-grid");
+        expect(background.className).toContain("grid-cols-4");
+        const images = [...background.querySelectorAll("img"), ...screen.getByTestId("login-photo-collage").querySelectorAll("img")];
+        expect(background.querySelectorAll("img")).toHaveLength(12);
+        expect(images.length).toBeGreaterThan(12);
+        expect(screen.getByTestId("login-photo-collage")).toHaveAttribute("aria-hidden", "true");
         for (const img of images) expect(img.getAttribute("src")).toContain("_thumb.webp");
         // 飾りなので読み上げない
         expect(background).toHaveAttribute("aria-hidden", "true");
@@ -528,7 +529,8 @@ describe("LoginPage - 表示名持ち越しによるプロフィール作成", (
         // ブラウザ側の正規化が効かない（メールから6桁をコピペすると
         // 末尾に空白が付くことがある）。空白なしで打っていた頃は、
         // 確かめていたのは jsdom が勝手に落とすメールの分だけだった
-        await user.type(screen.getByLabelText("確認コード"), " 123456 ");
+        await user.click(screen.getByLabelText("確認コード"));
+        await user.paste(" 123456 ");
         await user.type(screen.getByLabelText("新しいパスワード"), "Password1!");
         await user.click(screen.getByRole("button", { name: /^パスワードを変える$/ }));
         await waitFor(() => expect(mockConfirmForgotPassword).toHaveBeenCalledWith("u@example.com", "123456", "Password1!"));
@@ -687,11 +689,26 @@ describe("ログインの頁の形", () => {
         expect(content.className).not.toMatch(/\babsolute\b/);
     });
 
-    it("一文を残し、大きいロゴは重ねて出さない", () => {
+    it("スマホは帯の下に大きいロゴと一文、PC は写真の下に一文（見えるのは片方だけ）", () => {
         render(<LoginPage />);
-        // スマホは題の上、PC は写真の下（どちらか片方だけが見える）
-        expect(screen.getAllByText("写真から、次の旅が始まる。").map((el) => /\blg:hidden\b/.test(el.className))).toEqual([false, true]);
-        expect(screen.queryByTestId("login-wordmark")).toBeNull();
+        const head = screen.getByTestId("login-head");
+        expect(head.className).toMatch(/\blg:hidden\b/);
+        const [phone, pc] = screen.getAllByText("写真から、次の旅が始まる。");
+        expect(head).toContainElement(phone);
+        // 写真に字を重ねない: ロゴと一文は帯の外
+        expect(screen.getByTestId("login-photo-collage")).not.toContainElement(screen.getByTestId("login-wordmark"));
+        expect(pc.parentElement?.className).toBe("hidden lg:block");
+    });
+
+    it("再設定のコードの段には、スマホの帯とロゴを置かない", async () => {
+        const user = userEvent.setup();
+        mockForgotPassword.mockResolvedValue({ success: true });
+        render(<LoginPage />);
+        await user.click(screen.getByRole("button", { name: /パスワードを忘れた/ }));
+        await user.type(screen.getByLabelText("メールアドレス"), "u@example.com");
+        await user.click(screen.getByRole("button", { name: /コードを送/ }));
+        await screen.findByLabelText("確認コード");
+        expect(screen.queryByTestId("login-head")).toBeNull();
     });
 
     it("主ボタンは白（写真のある画面）", () => {

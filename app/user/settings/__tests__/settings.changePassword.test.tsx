@@ -37,7 +37,6 @@ vi.mock("../../../../lib/auth/cognito", async (importActual) => ({
 
 // 2026-11-04: 設定の下の画面（`/user/settings/password`）へ移した（iOS と同じく行 → 画面）
 const SettingsPage = (await import("../password/page")).default;
-const { PASSWORD_RULE } = await import("../../../../lib/auth/passwordRule");
 
 const ok = (data: unknown) => ({ ok: true, json: async () => data });
 
@@ -126,13 +125,15 @@ describe("ログイン中にパスワードを変える", () => {
     });
 
     // 送る前に断れるものは断る（往復を1回無駄にしない）
-    it("決まりに足りなければ、送らずに決まりの文を赤くする", async () => {
+    it("決まりに足りなければ、送らずに欄の下で言い、足りない決まりを印で見せる", async () => {
         await openLoaded();
         await userEvent.type(cur(), "Old-pass1");
         await userEvent.type(next(), "Ab1!");
         await userEvent.click(changeBtn());
 
-        expect(await screen.findByRole("alert")).toHaveTextContent(PASSWORD_RULE);
+        expect(await screen.findByRole("alert")).toHaveTextContent("パスワードが短すぎます。");
+        const met = Array.from(document.querySelectorAll("li[data-met]")).map((li) => li.getAttribute("data-met"));
+        expect(met).toEqual(["false", "true", "true", "true", "true"]);
         expect(mockChangePassword, "送る前に断れるのに往復している").not.toHaveBeenCalled();
     });
 

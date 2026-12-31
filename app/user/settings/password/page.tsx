@@ -15,9 +15,10 @@ import { useLocale } from "../../../i18n/context";
 import { useToast } from "../../../../lib/hooks/useToast";
 import { ROUTES } from "../../../../lib/routes";
 import { changePassword, getCurrentEmail, signOutEverywhere } from "../../../../lib/auth/cognito";
-import { PASSWORD_RULE, passwordProblem } from "../../../../lib/auth/passwordRule";
+import { passwordProblem } from "../../../../lib/auth/passwordRule";
 import { BTN_LINE } from "../../../components/buttonStyles";
-import { FORM_HELP, FORM_INPUT, FORM_LABEL, SubmitButton } from "../../../components/formParts";
+import { FORM_INPUT, FORM_LABEL, SubmitButton } from "../../../components/formParts";
+import PasswordRules from "../../../components/PasswordRules";
 import SectionHead from "../../../components/SectionHead";
 import SendError from "../../../components/SendError";
 import { actionProblem, ReloginButton, type Problem } from "../accountProblem";
@@ -43,7 +44,7 @@ function PasswordForm({ en }: { en: boolean }) {
     const [current, setCurrent] = useState("");
     const [next, setNext] = useState("");
     const [busy, setBusy] = useState(false);
-    /** 欄の下に出す誤り。`rule` は決まりの文をそのまま赤くする */
+    /** 欄の下に出す誤り。`rule` は決まりに足りない（足りない物は下の一覧の印で分かる） */
     const [wrong, setWrong] = useState<"current" | "rule" | "same" | null>(null);
     const [problem, setProblem] = useState<Problem | null>(null);
     // パスワード管理（キーチェーン）がどのアカウントのパスワードかを知る手がかり（下の <form> の注記）
@@ -79,8 +80,7 @@ function PasswordForm({ en }: { en: boolean }) {
         else setProblem(actionProblem(r.failure, en, en ? { message: "Couldn't change your password.", note: "Press again." } : { message: "パスワードを変えられませんでした。", note: "もう一度押してください。" }));
     };
 
-    const rule = en ? "At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol (such as !@#$%)." : PASSWORD_RULE;
-    const nextWrong = wrong === "rule" ? rule : wrong === "same" ? (en ? "That's your current password. Enter a different one." : "いまのパスワードと同じです。別のパスワードを入れてください。") : null;
+    const nextWrong = wrong === "rule" ? (en ? "This password doesn't meet the rules below." : passwordProblem(next) ?? "このパスワードは使えません。決まりを見て、入れ直してください。") : wrong === "same" ? (en ? "That's your current password. Enter a different one." : "いまのパスワードと同じです。別のパスワードを入れてください。") : null;
     return (
         <section aria-labelledby="password-new">
             <SectionHead id="password-new" eyebrow={en ? "Password" : "パスワード"} title={en ? "Set a new password" : "新しいパスワードを決める"} />
@@ -100,9 +100,10 @@ function PasswordForm({ en }: { en: boolean }) {
                 {wrong === "current" && <SendError id="settings-current-error" className="mt-2" message={en ? "That isn't your current password.\nEnter it again." : "いまのパスワードが違います。\nもう一度入れてください。"} />}
                 <label className={`${FORM_LABEL} mt-5`} htmlFor="settings-new-password">{en ? "New password" : "新しいパスワード"}</label>
                 {/* **満たせないと進めない条件は、読み上げにも渡す** */}
-                <input ref={nextRef} id="settings-new-password" type="password" autoComplete="new-password" aria-invalid={!!nextWrong} aria-describedby="settings-password-rule"
+                <input ref={nextRef} id="settings-new-password" type="password" autoComplete="new-password" aria-invalid={!!nextWrong} aria-describedby={`${nextWrong ? "settings-password-error " : ""}settings-password-rule`}
                        value={next} onChange={(e) => { setNext(e.target.value); if (wrong !== "current") setWrong(null); }} readOnly={busy} className={FORM_INPUT} />
-                {nextWrong ? <SendError id="settings-password-rule" className="mt-2" message={nextWrong} /> : <p id="settings-password-rule" className={`${FORM_HELP} [word-break:auto-phrase]`}>{rule}</p>}
+                {nextWrong && <SendError id="settings-password-error" className="mt-2" message={nextWrong} />}
+                <PasswordRules id="settings-password-rule" password={next} en={en} className="mt-2" />
                 {problem && <SendError message={problem.message} note={problem.note} className="mt-5" />}
                 {problem?.relogin
                     ? <ReloginButton en={en} className="mt-3 lg:w-[240px]" />
