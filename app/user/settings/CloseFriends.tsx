@@ -205,7 +205,7 @@ export default function CloseFriends({ locale, userId }: Props) {
         if (l.deleted) return { ...l, label: isJa ? "退会したユーザー" : "Deleted user", sub: undefined, quiet: true };
         if (l.name) return { ...l, label: l.name, sub: at, quiet: false };
         if (at) return { ...l, label: at, sub: undefined, quiet: false };
-        return { ...l, label: isJa ? "旅人" : "User", sub: isJa ? `名前を確かめられない人（${id.slice(0, 6)}）` : `Couldn't check the name (${id.slice(0, 6)})`, quiet: false };
+        return { ...l, label: isJa ? "ユーザー" : "User", sub: isJa ? `名前を確かめられない人（${id.slice(0, 6)}）` : `Couldn't check the name (${id.slice(0, 6)})`, quiet: false };
     };
     const row = (id: string) => {
         const p = personOf(id);

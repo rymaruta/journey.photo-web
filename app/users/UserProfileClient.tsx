@@ -814,7 +814,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             { key: "drafts", icon: PencilSquareIcon, label: en ? "Drafts" : "下書きを見る", note: en ? "Photos before you publish them" : "公開する前の写真", href: ROUTES.DRAFTS },
             { key: "archive", icon: ClockIcon, label: en ? "Story archive" : "ストーリーのアーカイブを見る", note: en ? "Stories older than 24 hours" : "24時間を過ぎたストーリー", href: ROUTES.STORY_ARCHIVE },
             { key: "trips", icon: BriefcaseIcon, label: en ? "Trip plans" : "旅行プランを見る", href: ROUTES.TRIPS },
-            { key: "medals", icon: TrophyIcon, label: en ? "Medals" : "メダルを見る", note: en ? "Choose one to show by your name" : "名前の横に飾る1つを選べます", href: ROUTES.BADGES },
+            { key: "medals", icon: TrophyIcon, label: en ? "Badges" : "バッジを見る", note: en ? "Choose one to show by your name" : "名前の横に飾る1つを選べます", href: ROUTES.BADGES },
         ] : medalCount > 0 ? [
             { key: "medals", icon: TrophyIcon, label: en ? `Medals (${medalCount})` : `メダルを見る（${medalCount}個）`, onSelect: () => setMedalsOpen(true) },
         ] : []),

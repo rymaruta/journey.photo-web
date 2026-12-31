@@ -246,3 +246,28 @@ describe("ストーリーの投稿プレビュー: Tab が外へ漏れない", (
         expect(dialog).toHaveAccessibleName("新しいストーリー");
     });
 });
+
+describe("だれもいない日の1行から載せた後", () => {
+    const mine = [{ id: "s1", src: PUBLIC_URL, userId: "me", displayName: "自分", createdAt: "2098-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" }];
+    /** 一覧の答えを後から届ける（待つ間は低い1行が出ている） */
+    const start = async () => {
+        localStorage.clear();
+        let answer: (v: unknown) => void = () => {};
+        mockUserFetch.mockImplementation((url: string) => (url === "/stories" ? new Promise((r) => { answer = r; }) : api()(url)));
+        render(<StoriesBar />);
+        const row = await screen.findByTestId("story-quiet-row");
+        await waitFor(() => expect(mockUserFetch.mock.calls.some((c) => c[0] === "/stories")).toBe(true));
+        return { row, arrive: () => { answer({ ok: true, json: async () => mine }); return screen.findByRole("button", { name: "自分のストーリーを見る" }); } };
+    };
+
+    it("1行が輪に替わっても、フォーカスは自分の輪に残る", async () => {
+        const { row, arrive } = await start();
+        row.focus();
+        expect(await arrive()).toHaveFocus();
+    });
+
+    it("1行に居なかった人のフォーカスは動かさない", async () => {
+        const { arrive } = await start();
+        expect(await arrive()).not.toHaveFocus();
+    });
+});

@@ -12,7 +12,11 @@ vi.mock("../../../auth/context", () => ({
     useAuth: () => ({ isAuthenticated: true, isAdminUser: false, isGeneralUser: true, loading: false, userId: "u1" }),
 }));
 vi.mock("../../../i18n/context", () => ({ useLocale: () => ({ locale: "ja" }) }));
-vi.mock("../../../../lib/utils/api", () => ({ userFetch: (...args: unknown[]) => mockUserFetch(...args) }));
+vi.mock("../../../../lib/utils/api", () => ({
+    userFetch: (...args: unknown[]) => mockUserFetch(...args),
+    readApiError: async (r: { json: () => Promise<{ error?: string }> }, fallback: string) => (await r.json()).error ?? fallback,
+    sessionErrorMessage: () => null,
+}));
 vi.mock("@/lib/hooks/useToast", () => ({ useToast: () => ({ showToast: mockShowToast }) }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
@@ -93,10 +97,96 @@ describe("下書き: 選んで消す", () => {
     it("通信が切れたら、続きを送らずに止める", async () => {
         serve();
         await pickAll();
-        mockUserFetch.mockRejectedValue(new Error("offline"));
+        mockUserFetch.mockImplementation(async (_path: string, init?: { method?: string }) => {
+            if (init?.method === "DELETE") throw new Error("offline");
+            return { ok: true, json: async () => ROWS };
+        });
         fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }));
         expect(await screen.findByText("削除できませんでした。もう一度お試しください。")).toBeInTheDocument();
         expect(deletes()).toHaveLength(1);
         expect(screen.getByText("朝の港")).toBeInTheDocument();
+    });
+
+    it("🔴 開いた後に公開した写真は消さない。残した件数を言う", async () => {
+        serve();
+        await pickAll();
+        mockUserFetch.mockImplementation(async (_path: string, init?: { method?: string }) => ({
+            ok: true, status: 200, json: async () => (init?.method === "DELETE" ? {} : ROWS.map((r) => (r.id === "b" ? { ...r, published: true } : r))),
+        }));
+        fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }));
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("2件を削除しました。1件は公開済みなので、削除しませんでした", "success", expect.any(Number)));
+        expect(deletes()).toEqual(["/photos/a", "/photos/c"]);
+        expect(screen.queryByText("夜の橋"), "公開した写真が下書きに残っている").toBeNull();
+    });
+
+    it("🔴 一覧を読み直せなければ、1件も消さない", async () => {
+        serve();
+        await pickAll();
+        mockUserFetch.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
+        fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }));
+        expect(await screen.findByText(/1件も削除していません/)).toBeInTheDocument();
+        expect(deletes()).toEqual([]);
+        expect(screen.getByText("3件を選択")).toBeInTheDocument();
+    });
+
+    it("消している間は進みを出し、「やめる」で次の1件の前に止まる", async () => {
+        serve();
+        await pickAll();
+        let release = () => {};
+        mockUserFetch.mockImplementation(async (_path: string, init?: { method?: string }) => {
+            if (init?.method !== "DELETE") return { ok: true, json: async () => ROWS };
+            await new Promise<void>((r) => { release = r; });
+            return { ok: true, status: 200, json: async () => ({}) };
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }));
+        expect(await screen.findByText("3件中0件")).toBeInTheDocument();
+        release();
+        expect(await screen.findByText("3件中1件")).toBeInTheDocument();
+        await waitFor(() => expect(deletes()).toHaveLength(2));
+        fireEvent.click(screen.getByRole("button", { name: "やめる" }));
+        release();
+        await waitFor(() => expect(mockShowToast).toHaveBeenCalledWith("2件を削除しました。残りの1件はそのままです", "success", expect.any(Number)));
+        expect(deletes()).toHaveLength(2);
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByText("1件を選択")).toBeInTheDocument();
+    });
+
+    it("個別の頁が残るときは、そのことも言う。断られた理由はそのまま出す", async () => {
+        serve();
+        await pickAll();
+        mockUserFetch.mockImplementation(async (path: string, init?: { method?: string }) => {
+            if (init?.method !== "DELETE") return { ok: true, json: async () => ROWS };
+            return path.startsWith("/photos/c")
+                ? { ok: false, status: 500, json: async () => ({ error: "画像の削除を完了できませんでした" }) }
+                : { ok: true, status: 200, json: async () => ({ staticStale: true }) };
+        });
+        fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }));
+        const alert = await screen.findByRole("alert");
+        expect(alert.textContent).toContain("次のサイト更新まで残ることがあります");
+        expect(alert.textContent).toContain("残りの1件は削除できませんでした。\n画像の削除を完了できませんでした");
+    });
+
+    it("全部消したら、フォーカスは頁の題へ移る", async () => {
+        serve();
+        await pickAll();
+        fireEvent.click(await screen.findByRole("button", { name: "3件を削除する" }));
+        expect(await screen.findByText("下書きはまだありません")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
+    });
+
+    it("署名の期限切れで取り直す間も、一覧と選んだ物を残す。無くなった物は選びから外す", async () => {
+        const src = "https://cdn/a.jpg?Expires=1000&Signature=x&Key-Pair-Id=k";
+        mockUserFetch.mockImplementation(async () => ({ ok: true, json: async () => ROWS.map((r) => (r.id === "a" ? { ...r, src } : r)) }));
+        render(<DraftsPage />);
+        fireEvent.click(await screen.findByRole("button", { name: "選ぶ" }));
+        fireEvent.click(screen.getByRole("button", { name: "すべて" }));
+        let answer: (v: unknown) => void = () => {};
+        mockUserFetch.mockImplementation(() => new Promise((r) => { answer = r; }));
+        const before = mockUserFetch.mock.calls.length;
+        fireEvent.error([...document.querySelectorAll("img")].find((i) => i.src.includes("Expires"))!);
+        await waitFor(() => expect(mockUserFetch.mock.calls.length).toBe(before + 1));
+        expect(screen.getByText("3件を選択"), "一覧が骨組みに替わっている").toBeInTheDocument();
+        answer({ ok: true, json: async () => ROWS.slice(0, 2) });
+        expect(await screen.findByText("2件を選択")).toBeInTheDocument();
     });
 });

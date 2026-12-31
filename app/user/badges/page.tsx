@@ -241,9 +241,9 @@ export default function BadgesPage() {
         ) : (
             <section aria-labelledby="badges-shelf">
                 {none ? (
-                    <SectionHead id="badges-shelf" className="mb-6" eyebrow={en ? "Coming up" : "これから"} title={en ? "Medals you can earn" : "手に入るメダル"}
+                    <SectionHead id="badges-shelf" className="mb-6" eyebrow={en ? "Coming up" : "これから"} title={en ? "Badges you can earn" : "手に入るバッジ"}
                         action={<span className="shrink-0 text-sm leading-7! text-text-2 tabular-nums" data-testid="badges-count">{ownedCount} / {items.length}</span>} />
-                ) : <h2 id="badges-shelf" className="sr-only">{en ? "Your medals" : "手に入れたメダル"}</h2>}
+                ) : <h2 id="badges-shelf" className="sr-only">{en ? "Your badges" : "手に入れたバッジ"}</h2>}
                 <MedalShelf items={items} locale={locale} own onPick={setPicked} />
             </section>
         );
@@ -259,7 +259,7 @@ export default function BadgesPage() {
             {none ? (
                 <>
                     <EmptyState icon={MedalIcon} headingLevel={2} className="pt-8! pb-2!"
-                        title={en ? "No medals yet" : "まだメダルがありません"}
+                        title={en ? "No badges yet" : "まだバッジはありません"}
                         message={en ? "Post one photo to earn your first medal.\nPost more, and go more places, to earn the others." : "写真を1枚投稿すると、最初のメダルが手に入ります。\n撮った数や行った場所が増えると、\nほかのメダルも手に入ります。"}
                         action={{ label: en ? "Post a photo" : "写真を投稿する", href: ROUTES.UPLOAD }} />
                     {profile.state === "failed" ? <div className="mt-6">{card}</div> : noneRow && <div className="lg:max-w-[420px] lg:mx-auto">{noneRow}</div>}

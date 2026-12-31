@@ -124,7 +124,7 @@ export default function BlockedUsers({ locale }: { locale: "ja" | "en" }) {
     const nameOf = (u: UserRow) => u.deleted
         // サーバーが返す `name` は日本語固定なので、画面で出し分ける
         ? (en ? "Deleted user" : "退会したユーザー")
-        : (u.name ?? (en ? "User" : "旅人"));
+        : (u.name ?? (en ? "User" : "ユーザー"));
     return (
         <div ref={listRef} tabIndex={-1} className="outline-hidden">
             <ul className={`${PEOPLE_LIST} lg:-mt-2`}>

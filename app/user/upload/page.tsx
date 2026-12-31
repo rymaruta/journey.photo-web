@@ -9,6 +9,7 @@ import CropFramePicker from "../../components/CropFramePicker";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarIcon, CheckIcon, ExclamationTriangleIcon, InformationCircleIcon, MapPinIcon, PhotoIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useToast } from "../../../lib/hooks/useToast";
+import { useToastClearance } from "../../../lib/hooks/useToastClearance";
 import { useAuth } from "../../auth/context";
 import AddToHomeScreenHint from "../../components/AddToHomeScreenHint";
 import { useLocale } from "../../i18n/context";
@@ -127,6 +128,7 @@ function UploadPageInner() {
     const searchParams = useSearchParams();
     const { locale } = useLocale();
     const { showToast } = useToast();
+    const submitBarRef = useToastClearance();
 
     const fromShare = searchParams?.get("from") === "share";
     /** 共同アルバムに入れる場合の行き先（案C・`?album=<id>`）。**権限の判断はしていない**——メンバーでなければサーバーが断る */
@@ -1641,9 +1643,10 @@ function UploadPageInner() {
             <div className="px-3 pb-3">{audiencePicker}</div>
         </FoldRow>
     );
-    /** スマホの主の操作。下のタブの帯（と再生バー）のすぐ上に貼り付く。送っている間は進みと「やめる」 */
+    /** スマホの主の操作。下のタブの帯（と再生バー）のすぐ上に貼り付く。送っている間は進みと「やめる」。
+        背の低い画面（横に倒したスマホ）では書く所が残らないので、貼り付けずに欄の最後に置く */
     const submitBar = !wide && count > 0 && (
-        <div data-testid="upload-submit-bar" className="sticky z-30 mt-6 border-t border-line bg-bg px-4 py-3 sm:px-6"
+        <div ref={submitBarRef} data-testid="upload-submit-bar" className="[@media(min-height:480px)]:sticky z-30 mt-6 border-t border-line bg-bg px-4 py-3 sm:px-6"
              style={{ bottom: "calc(var(--bottom-bar-h, 84px) + var(--mini-player-h, 0px))" }}>
             {uploading ? <><div className="flex min-h-[50px] items-center justify-between gap-3">{progressText}{stopButton}</div>{progressLine}</> : postButton}
         </div>
@@ -1697,7 +1700,8 @@ function UploadPageInner() {
                     </div>
                 </div>
             ) : (
-                <div className={POST_GRID}>
+                // 貼り付く帯の裏へ、Tab で移った欄が入らないようにする
+                <div className={`${POST_GRID} ${submitBar ? "[&_:is(input,textarea,button)]:scroll-mb-[calc(var(--bottom-bar-h,84px)+var(--post-bar-h,0px)+12px)]" : ""}`}>
                     <div>
                         {/* ── 写真 ── 上に載せるのは白い枠だけ。字と操作は下に出す */}
                         <div className="overflow-hidden lg:rounded-xl">

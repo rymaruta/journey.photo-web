@@ -36,8 +36,16 @@ const planInUrl = () => new URLSearchParams(window.location.search).get(PLAN_PAR
 const urlOf = (id: string | null) => {
     const q = new URLSearchParams(window.location.search);
     if (id) q.set(PLAN_PARAM, id); else q.delete(PLAN_PARAM);
-    return `${window.location.pathname}${q.size > 0 ? `?${q}` : ""}`;
+    return `${ROUTES.TRIPS}${q.size > 0 ? `?${q}` : ""}`;
 };
+
+/**
+ * 履歴のこの1件は、一覧から自分で積んだ分か。**印は履歴の側に残す**——場所の頁へ行って戻る、読み直す、で
+ * この部品が作り直されても分かり、閉じるときに1つ戻れる（直に開いた URL には印が無い）
+ */
+const PLAN_MARK = "tripPlan";
+const pushPlan = (id: string) => window.history.pushState({ [PLAN_MARK]: id }, "", urlOf(id));
+const isPushedPlan = (id: string | null) => id !== null && (window.history.state as Record<string, unknown> | null)?.[PLAN_MARK] === id;
 
 /**
  * 旅行プラン——**行きたい場所を「いつ・どの順で回るか」に並べる**画面。
@@ -127,7 +135,7 @@ function MyTrips({ spots }: { spots: SpotRefs }) {
      * **スマホは、開くと日程だけの1画面へ進む**（iOS と同じ）。`?plan=<id>` を履歴に積むので、ブラウザの戻るで一覧へ帰る。
      * 積んだのが自分なら閉じるときに1つ戻り、直にこの URL を開いた人には URL だけ直す（サイトの外へ出さない）
      */
-    const pushed = React.useRef(false);
+    const pushed = React.useRef(typeof window !== "undefined" && isPushedPlan(planInUrl()));
     /** 自分で1つ戻った回。もう閉じてあるので、下の「ブラウザの戻る」では聞かない */
     const closing = React.useRef(false);
     /** 一覧へ帰ったときに戻す所（押したプランと、一覧の送り位置） */
@@ -135,7 +143,7 @@ function MyTrips({ spots }: { spots: SpotRefs }) {
     const open = (id: string) => {
         if (!wide) {
             back.current = { id, y: window.scrollY };
-            window.history.pushState(null, "", urlOf(id));
+            pushPlan(id);
             pushed.current = true;
         }
         show(id);
@@ -182,15 +190,17 @@ function MyTrips({ spots }: { spots: SpotRefs }) {
         if (wide) return;
         const onPop = () => {
             if (closing.current) { closing.current = false; return; }
+            // 戻った先が別の頁なら、ここでは何もしない（その頁の URL にプランの名前を積まない）
+            if (window.location.pathname.replace(/\/$/, "") !== ROUTES.TRIPS) return;
             const id = planInUrl();
             if (id === picked) return;
             if (picked !== null && (dirty || saving)) {
-                window.history.pushState(null, "", urlOf(picked));
+                pushPlan(picked);
                 pushed.current = true;
                 if (!saving) setAsking({ kind: "back", go: close });
                 return;
             }
-            pushed.current = id !== null;
+            pushed.current = isPushedPlan(id);
             show(id);
         };
         window.addEventListener("popstate", onPop);

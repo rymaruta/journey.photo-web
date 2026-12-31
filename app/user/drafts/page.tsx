@@ -9,8 +9,9 @@ import { CheckIcon, ListBulletIcon, PhotoIcon, PlusIcon, Squares2X2Icon } from "
 import BackRow from "../../components/BackRow";
 import OwnPageHead, { OWN_HEAD_ACTION } from "../../components/OwnPageHead";
 import ConfirmSheet from "../../components/ConfirmSheet";
+import SheetFrame, { SheetTitle } from "../../components/SheetFrame";
 import SignInToSee from "../../components/SignInToSee";
-import { BTN_FILL } from "../../components/buttonStyles";
+import { BTN_FILL, BTN_LINE } from "../../components/buttonStyles";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import type { Photo } from "@/lib/data/photos";
@@ -25,6 +26,8 @@ import { publicImageUrl } from "@/lib/utils/seo";
 import { useSignedImageRefetch } from "@/lib/hooks/useSignedImageRefetch";
 import { useToast } from "@/lib/hooks/useToast";
 import { sourceStoryIdOf } from "@/lib/stories";
+import { STATIC_NOTICE_TOAST_MS, staticPageState, withStaticPageNotice, type StaticPageState } from "@/lib/utils/staticPage";
+import { useToastClearance } from "@/lib/hooks/useToastClearance";
 
 const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 const TEXT_BTN = `flex-none inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-2 rounded text-base text-white hover:text-white/80 disabled:opacity-40 ${FOCUS}`;
@@ -58,65 +61,138 @@ export default function DraftsPage() {
     const [selecting, setSelecting] = useState(false);
     const [picked, setPicked] = useState<string[]>([]);
     const [confirming, setConfirming] = useState(false);
-    const [deleting, setDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const selectRef = useRef<HTMLButtonElement>(null);
     const cancelRef = useRef<HTMLButtonElement>(null);
     const switchedRef = useRef(false);
+    const mainRef = useRef<HTMLElement>(null);
+    const deleteBarRef = useToastClearance();
     // 押したボタンは入れ替わって消えるので、同じ所のボタンへフォーカスを移す
     useEffect(() => {
         if (!switchedRef.current) return;
         switchedRef.current = false;
-        (selecting ? cancelRef : selectRef).current?.focus();
+        const to = (selecting ? cancelRef : selectRef).current;
+        if (to) { to.focus(); return; }
+        // 全部消すと「選ぶ」の行ごと無くなる。頁の題へ移し、頁の先頭まで飛ばさない
+        const h1 = mainRef.current?.querySelector<HTMLElement>("h1");
+        h1?.setAttribute("tabindex", "-1");
+        h1?.focus({ preventScroll: true });
     }, [selecting]);
     const switchSelecting = (on: boolean) => { switchedRef.current = true; setPicked([]); setDeleteError(null); setSelecting(on); };
 
-    /** 選んだ下書きを1件ずつ消す。消せた物だけ一覧から外し、残りは選んだまま窓で言う */
+    /** いま何件目まで終わったか。消している間だけ持つ（`total` が 0 の間は、一覧を確かめている） */
+    const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+    const deleting = progress !== null;
+    const deletingRef = useRef(false);
+    const stopRef = useRef(false);
+    const [stopping, setStopping] = useState(false);
+    const stop = () => { stopRef.current = true; setStopping(true); };
+    const stopBtnRef = useRef<HTMLButtonElement>(null);
+    /** この画面で消し終えた物。先に頼んだ一覧が後から届いても、戻さない */
+    const goneRef = useRef(new Set<string>());
+
+    /**
+     * 選んだ下書きを1件ずつ消す。**消す前に一覧を読み直し、いまも下書きの物だけを消す**——
+     * 開いている間に別の画面で公開した写真を、いいねとコメントごと消さないため。確かめられなければ1件も消さない。
+     */
     const deletePicked = async () => {
-        const targets = drafts.filter((p) => picked.includes(p.id));
-        if (targets.length === 0) return;
-        setDeleting(true);
+        if (deletingRef.current) return;
+        deletingRef.current = true;
+        stopRef.current = false;
+        setStopping(false);
         setDeleteError(null);
-        const done: string[] = [];
+        setProgress({ done: 0, total: 0 });
+        const finish = () => { deletingRef.current = false; setProgress(null); };
+
+        let fresh: Photo[] | null = null;
+        let reason: string | null = null;
+        let api: typeof import("../../../lib/utils/api") | null = null;
         try {
-            const { userFetch } = await import("../../../lib/utils/api");
-            for (const p of targets) {
+            api = await import("../../../lib/utils/api");
+            const res = await api.userFetch("/user/photos?kind=all");
+            if (res.ok) fresh = usablePhotoRows<Photo>(await res.json(), "GET /user/photos");
+            else log.error("drafts recheck failed", { status: res.status });
+        } catch (e) {
+            log.error("drafts recheck error:", e);
+            reason = api?.sessionErrorMessage(e) ?? null;
+        }
+        if (!api || !fresh) {
+            finish();
+            if (stopRef.current) { setConfirming(false); return; }
+            setDeleteError((isJa ? "下書きの一覧を確かめられなかったので、1件も削除していません。\n" : "Couldn't check your drafts, so nothing was deleted.\n")
+                + (reason ?? (isJa ? "もう一度お試しください。" : "Try again.")));
+            return;
+        }
+        const now = fresh.filter((p) => p.published === false && !goneRef.current.has(p.id));
+        const targets = now.filter((p) => picked.includes(p.id));
+        const kept = fresh.filter((p) => p.published !== false && picked.includes(p.id)).length;
+
+        const done: string[] = [];
+        let page: StaticPageState = "fresh";
+        reason = null;
+        setProgress({ done: 0, total: targets.length });
+        try {
+            for (const [i, p] of targets.entries()) {
+                if (stopRef.current) break;
                 // ストーリーから作った下書きは、写真だけを消す（編集の画面の「写真だけ」と同じ印）
                 const q = sourceStoryIdOf(p) ? "?withStory=0" : "";
-                const res = await userFetch(`/photos/${encodeURIComponent(p.id)}${q}`, { method: "DELETE" });
+                const res = await api.userFetch(`/photos/${encodeURIComponent(p.id)}${q}`, { method: "DELETE" });
                 // 404 は、ほかの画面で先に消した物
-                if (res.ok || res.status === 404) done.push(p.id);
-                else log.error("draft delete failed", { status: res.status });
+                if (res.ok || res.status === 404) {
+                    done.push(p.id);
+                    goneRef.current.add(p.id);
+                    const state = res.ok ? staticPageState(await res.json().catch(() => null)) : "fresh";
+                    if (state !== "fresh") page = state;
+                } else {
+                    log.error("draft delete failed", { status: res.status });
+                    reason ??= (await api.readApiError(res, "")) || null;
+                }
+                setProgress({ done: i + 1, total: targets.length });
             }
         } catch (e) {
             // 圏外やログイン切れ。続きを送っても通らないので、ここで止める
             log.error("draft delete error:", e);
+            reason ??= api.sessionErrorMessage(e);
         }
-        setDrafts((all) => all.filter((p) => !done.includes(p.id)));
-        setDeleting(false);
-        const left = targets.length - done.length;
-        if (left === 0) {
-            showToast(isJa ? `${done.length}件を削除しました` : done.length === 1 ? "Deleted 1 draft" : `Deleted ${done.length} drafts`, "success");
+        finish();
+        setDrafts(now.filter((p) => !done.includes(p.id)));
+        const left = targets.filter((p) => !done.includes(p.id)).map((p) => p.id);
+        const n = done.length;
+        const deleted = isJa ? `${n}件を削除しました` : n === 1 ? "Deleted 1 draft" : `Deleted ${n} drafts`;
+        const keptLine = isJa ? `${kept}件は公開済みなので、削除しませんでした` : `Kept ${kept} you've already published`;
+        const said = [n > 0 && deleted, kept > 0 && keptLine].filter(Boolean).join(isJa ? "。" : ". ");
+
+        if (left.length === 0 || stopRef.current) {
+            const rest = left.length > 0 && (isJa ? `残りの${left.length}件はそのままです` : `The other ${left.length} are still here`);
+            const line = [said || (rest && (isJa ? "削除をやめました" : "Stopped")), rest].filter(Boolean).join(isJa ? "。" : ". ")
+                || (isJa ? "選んだ下書きは、もうありませんでした" : "Those drafts were already gone");
+            // 個別の頁が残る、公開済みを残した、は長いので読み切れるまで出す
+            if (page === "fresh" && kept === 0 && !rest) showToast(line, n > 0 ? "success" : "info");
+            else showToast(withStaticPageNotice(line, page, isJa), n > 0 ? "success" : "info", STATIC_NOTICE_TOAST_MS);
             setConfirming(false);
-            switchSelecting(false);
+            if (left.length === 0) switchSelecting(false);
+            else setPicked(left);
             return;
         }
-        setPicked((ids) => ids.filter((id) => !done.includes(id)));
-        setDeleteError(done.length > 0
-            ? (isJa ? `${done.length}件を削除しました。残りの${left}件は削除できませんでした。もう一度お試しください。` : `Deleted ${done.length}. Couldn't delete the other ${left}. Try again.`)
-            : (isJa ? "削除できませんでした。もう一度お試しください。" : "Couldn't delete. Try again."));
+        setPicked(left);
+        const failed = isJa
+            ? (n > 0 || kept > 0 ? `残りの${left.length}件は削除できませんでした。` : "削除できませんでした。")
+            : (n > 0 || kept > 0 ? `Couldn't delete the other ${left.length}.` : "Couldn't delete.");
+        const head = said && `${withStaticPageNotice(said, page, isJa).replace(/[。.]$/, "")}${isJa ? "。" : ". "}`;
+        setDeleteError(`${head}${failed}${reason ? `\n${reason}` : isJa ? "もう一度お試しください。" : " Try again."}`);
     };
 
     // 未ログインは送らず、何の画面かを出す（`SignInToSee`）
     const gate = useMemberGate(false, false);
 
-    const load = useCallback(async () => {
-        setLoadingDrafts(true);
+    /** `quiet` は、出ている一覧を残したまま取り直す（失敗しても今の一覧のまま） */
+    const load = useCallback(async ({ quiet = false }: { quiet?: boolean } = {}) => {
+        if (!quiet) setLoadingDrafts(true);
         // 取れなかったことを画面にも残す。
         // 以前は失敗してもログを出すだけで drafts が [] のままだったので、
         // 「下書きはありません」＋アップロードの誘導が出た。
         // 保存した下書きが消えたように見えるが、実際はサーバーに残っている。
-        setLoadError(false);
+        if (!quiet) setLoadError(false);
         try {
             const { userFetch } = await import("../../../lib/utils/api");
             const res = await userFetch("/user/photos?kind=all");
@@ -130,19 +206,23 @@ export default function DraftsPage() {
                     // 同じ周に `user/edit` で同じ判断をしながら、ここを
                     // 見落としていた
                     log.error("drafts response is not an array");
-                    setLoadError(true);
+                    if (!quiet) setLoadError(true);
                     return;
                 }
-                setDrafts(all.filter((p) => p.published === false));
+                // 消している最中に届いた古い一覧は使わない（消し終えたときに、読み直した一覧へ替わる）
+                if (quiet && deletingRef.current) return;
+                const next = all.filter((p) => p.published === false && !goneRef.current.has(p.id));
+                setDrafts(next);
+                setPicked((ids) => ids.filter((id) => next.some((p) => p.id === id)));
             } else {
                 log.error("drafts fetch failed", { status: res.status });
-                setLoadError(true);
+                if (!quiet) setLoadError(true);
             }
         } catch (e) {
             log.error("drafts load error:", e);
-            setLoadError(true);
+            if (!quiet) setLoadError(true);
         } finally {
-            setLoadingDrafts(false);
+            if (!quiet) setLoadingDrafts(false);
         }
     }, []);
 
@@ -152,7 +232,7 @@ export default function DraftsPage() {
 
     // 公開範囲を絞った下書きの画像は期限つきの URL（`/user/photos` が署名する）。
     // 開いたまま期限が過ぎて割れたら、取り直して新しい URL をもらう（2026-10-18 判断・札 #294）
-    const reloadSigned = useCallback(() => { void load(); }, [load]);
+    const reloadSigned = useCallback(() => { if (!deletingRef.current) void load({ quiet: true }); }, [load]);
     useSignedImageRefetch(reloadSigned, isAuthenticated);
 
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
@@ -172,7 +252,7 @@ export default function DraftsPage() {
     );
 
     return (
-        <main className="min-h-screen bg-bg text-white">
+        <main ref={mainRef} className="min-h-screen bg-bg text-white [&_h1]:outline-none">
             <div className={`${PAGE_BOX} pb-16`}>
                 <BackRow href={userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME} label={isJa ? "マイページに戻る" : "Back to your page"} />
                 <OwnPageHead
@@ -192,7 +272,7 @@ export default function DraftsPage() {
                         title={isJa ? "下書きを読み込めませんでした" : "Couldn't load your drafts"}
                         message={isJa ? "下書きが消えたわけではありません。\n通信を確かめて、もう一度お試しください。" : "Your drafts haven't been removed.\nCheck your connection and try again."}
                         safe={isJa ? "下書きが消えたわけではありません。" : "Your drafts haven't been removed."}
-                        onRetry={load}
+                        onRetry={() => load()}
                     />
                 ) : none ? (
                     <EmptyState
@@ -297,7 +377,7 @@ export default function DraftsPage() {
                             })}
                         </ul>
                         {selecting && (
-                            <div data-testid="drafts-delete-bar" className="sticky z-30 mt-4 -mx-4 sm:-mx-6 lg:mx-0 px-4 sm:px-6 lg:px-0 border-t border-line bg-bg flex justify-end"
+                            <div ref={deleteBarRef} data-testid="drafts-delete-bar" className="sticky z-30 mt-4 -mx-4 sm:-mx-6 lg:mx-0 px-4 sm:px-6 lg:px-0 border-t border-line bg-bg flex justify-end"
                                  style={{ bottom: "calc(var(--bottom-bar-h, 0px) + var(--mini-player-h, 0px))" }}>
                                 <button type="button" onClick={() => { setDeleteError(null); setConfirming(true); }} disabled={picked.length === 0}
                                         className={`min-h-[52px] px-2 -mr-2 rounded text-base font-semibold text-danger disabled:opacity-35 ${FOCUS}`} style={{ touchAction: "manipulation" }}>
@@ -309,7 +389,7 @@ export default function DraftsPage() {
                 )}
             </div>
             <ConfirmSheet
-                open={confirming}
+                open={confirming && !deleting}
                 title={isJa ? `下書き${picked.length}件を削除しますか？` : picked.length === 1 ? "Delete 1 draft?" : `Delete ${picked.length} drafts?`}
                 message={<>
                     {isJa ? "元に戻せません。" : "This can't be undone."}
@@ -320,8 +400,22 @@ export default function DraftsPage() {
                 onConfirm={() => void deletePicked()}
                 onCancel={() => { setConfirming(false); setDeleteError(null); }}
                 error={deleteError}
-                busy={deleting}
             />
+            {/* 消している間は、進みと「やめる」だけの窓に替える。いま送っている1件が終わったところで止まる */}
+            {confirming && progress && (
+                <SheetFrame label={isJa ? "下書きを削除しています" : "Deleting drafts"} onClose={stop} initialFocusRef={stopBtnRef}>
+                    <SheetTitle>{isJa ? "下書きを削除しています" : "Deleting drafts"}</SheetTitle>
+                    <p role="status" className="m-0 mt-2 text-sm text-text-2 tabular-nums">
+                        {progress.total === 0
+                            ? (isJa ? "いまの下書きを確かめています" : "Checking your drafts")
+                            : (isJa ? `${progress.total}件中${progress.done}件` : `${progress.done} of ${progress.total}`)}
+                    </p>
+                    <button ref={stopBtnRef} type="button" onClick={stop} aria-disabled={stopping || undefined} style={{ touchAction: "manipulation" }}
+                            className={`${BTN_LINE} mt-6 w-full transition hover:bg-white/5 aria-disabled:opacity-50 ${FOCUS}`}>
+                        {stopping ? (isJa ? "いまの1件が終わったら止まります" : "Stopping after this one") : (isJa ? "やめる" : "Stop")}
+                    </button>
+                </SheetFrame>
+            )}
         </main>
     );
 }

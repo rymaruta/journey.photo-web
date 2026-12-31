@@ -1384,7 +1384,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                             <>
                                 {keepError && <SendError message={keepError} className="mb-3" />}
                                 <div className="mb-2 flex items-center justify-center gap-3">
-                                    <button type="button" onClick={() => void keepToGallery()} aria-disabled={keeping || undefined}
+                                    <button type="button" onClick={() => void keepToGallery()} aria-disabled={keeping || undefined} aria-describedby="story-keep-note"
                                             className="flex-none inline-flex items-center justify-center gap-1.5 min-h-[44px] px-[18px] rounded-full ring-1 ring-inset ring-line-strong text-[15px] font-semibold text-white whitespace-nowrap hover:bg-white/5 aria-disabled:opacity-50 aria-disabled:cursor-default transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                                             style={{ touchAction: "manipulation" }}>
                                         {keeping
@@ -1394,6 +1394,9 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                     </button>
                                     {pauseInNote && pausedShown && resumeButton}
                                 </div>
+                                <p id="story-keep-note" className="m-0 mb-2 text-center text-xs text-text-3 [word-break:auto-phrase]">
+                                    {en ? "It goes to your drafts. You choose when to publish." : "下書きに入ります。公開するかは、あとで決められます。"}
+                                </p>
                             </>
                         )}
                         {/* 見た人とリアクションは左に1行、文字の返信は右の丸。アーカイブでは「見た人」を出さない——必ず 0 人で、押しても何も無い */}
@@ -1453,7 +1456,7 @@ export default function StoryViewer({ groups, initialGroupIndex, initialItemInde
                                 <p role="status" className="m-0 mt-4 flex items-center justify-center gap-2 text-sm text-text-2">
                                     <CheckIcon aria-hidden="true" className="flex-none" style={{ width: 16, height: 16 }} />
                                     {keptPhotoId
-                                        ? (en ? "Made into a photo. It's in your drafts." : "写真にしました。下書きに入っています。")
+                                        ? (en ? "Saved to your drafts." : "下書きに残しました。")
                                         : (en ? "Made into a photo." : "写真にしました。")}
                                 </p>
                                 <Link href={ROUTES.EDIT(keptId)} prefetch={false}

@@ -74,6 +74,23 @@ const open = async (contactEmail = CONTACT) => {
 };
 
 describe("設定の骨格（板 Settings・2026-12-26）", () => {
+    it("名前の無い人の呼び名は、公開プロフィールと同じ「ユーザー」", async () => {
+        mockUserFetch.mockResolvedValue({ ok: true, status: 200, json: async () => ({ userId: "me", username: "minato" }) });
+        await open();
+        expect(await screen.findByText("@minato")).toBeInTheDocument();
+        expect(screen.getByTestId("settings-me")).toHaveTextContent("ユーザー");
+    });
+
+    it("後から足された「通知」の節にも、左の一覧の印が付く", async () => {
+        localStorage.clear();
+        const seen: string[] = [];
+        vi.stubGlobal("IntersectionObserver", class { observe(el: Element) { seen.push(el.id); } unobserve() {} disconnect() {} });
+        await open();
+        await screen.findByRole("heading", { name: "通知" });
+        await waitFor(() => expect(seen.includes("settings-notifications")).toBe(true));
+        vi.unstubAllGlobals();
+    });
+
     // 🔴 設定で変えられることを上に、ほかの頁への入口を下に。iOS の新しい設定と同じ順（「旅の準備」は Web だけ）
     it("Pro の人の節は アカウント → 通知 → Pro → 見せる相手 → プライバシー → 旅の準備 → 旅と写真 → ヘルプ → ログアウトと削除 の順", async () => {
         await open();

@@ -52,11 +52,13 @@ const untilLabel = (iso: string) => { const d = new Date(iso); return `${d.getFu
  * 作ったアルバムの1つ。上に名前（押すと中の写真）、下に招待リンク。
  * スマホは線で区切った行（iOS の `AlbumsView`）、PC は札（板 Social_albums・2026-12-26）
  */
-export default function AlbumCard({ album: a, now, en, busy, error, renaming, renameError, onRename, onRenameSave, onDelete, onIssue, onRevoke }: {
+export default function AlbumCard({ album: a, now, en, busy, locked, error, renaming, renameError, onRename, onRenameSave, onDelete, onIssue, onRevoke }: {
     album: Album;
     now: number;
     en: boolean;
     busy: CardBusy;
+    /** 頁のどれかの操作を送っている間（ほかの札も含む）。送れるのは1つずつなので、押せなくする */
+    locked: boolean;
     /** 招待リンクを作れなかった、取り消せなかった理由 */
     error: string | null;
     /** 名前を変えている間の、欄の中身 */
@@ -131,7 +133,7 @@ export default function AlbumCard({ album: a, now, en, busy, error, renaming, re
                            aria-invalid={!!renameError} aria-describedby={renameError ? `${id}-rename-error` : undefined} className={FORM_INPUT} />
                     {renameError && <SendError id={`${id}-rename-error`} message={renameError} className="mt-2" />}
                     <div className="mt-3 flex gap-2">
-                        <button type="submit" aria-disabled={busy === "rename" || undefined} className={`${LINE} flex-1 lg:flex-none lg:min-w-[120px]`} style={touch}>
+                        <button type="submit" aria-disabled={locked || undefined} className={`${LINE} flex-1 lg:flex-none lg:min-w-[120px]`} style={touch}>
                             {busy === "rename" && <Spin />}{en ? "Save" : "保存する"}
                         </button>
                         <button type="button" onClick={() => onRename(null)} className={`${TEXT} flex-1 lg:flex-none lg:px-5 justify-center text-base!`} style={touch}>{en ? "Cancel" : "やめる"}</button>
@@ -184,8 +186,8 @@ export default function AlbumCard({ album: a, now, en, busy, error, renaming, re
                                     {copy === "done" ? (en ? "Copied" : "コピーしました") : (en ? "Copy link" : "リンクをコピーする")}
                                 </button>
                                 <div className="flex gap-3">
-                                    <button type="button" onClick={() => setAsking("recreate")} aria-disabled={!!busy || undefined} className={TEXT} style={touch}>{busy === "issue" && <Spin />}{en ? "New link" : "作り直す"}</button>
-                                    <button type="button" onClick={() => setAsking("revoke")} aria-disabled={!!busy || undefined} className={TEXT} style={touch}>{busy === "revoke" && <Spin />}{en ? "Cancel link" : "取り消す"}</button>
+                                    <button type="button" onClick={locked ? undefined : () => setAsking("recreate")} aria-disabled={locked || undefined} className={TEXT} style={touch}>{busy === "issue" && <Spin />}{en ? "New link" : "作り直す"}</button>
+                                    <button type="button" onClick={locked ? undefined : () => setAsking("revoke")} aria-disabled={locked || undefined} className={TEXT} style={touch}>{busy === "revoke" && <Spin />}{en ? "Cancel link" : "取り消す"}</button>
                                 </div>
                             </div>
                         </div>
@@ -197,7 +199,7 @@ export default function AlbumCard({ album: a, now, en, busy, error, renaming, re
                             <p className="m-0 text-sm text-text-2">{a.inviteToken ? (en ? "The invite link has expired" : "招待リンクの期限が切れています") : (en ? "No invite link yet" : "まだ招待リンクがありません")}</p>
                             <p className="m-0 mt-1 text-xs text-text-3">{a.inviteToken ? (en ? "Make a new one and send it again." : "作り直して、もう一度送ってください。") : (en ? "People who join with the link can add photos." : "リンクから参加した人が、写真を追加できます。")}</p>
                         </div>
-                        <button type="button" onClick={onIssue} aria-disabled={!!busy || undefined} className={LINE} style={touch}>
+                        <button type="button" onClick={onIssue} aria-disabled={locked || undefined} className={LINE} style={touch}>
                             {busy === "issue" && <Spin />}
                             {a.inviteToken ? (en ? "Make a new invite link" : "招待リンクを作り直す") : (en ? "Make an invite link" : "招待リンクを作る")}
                         </button>
@@ -207,11 +209,11 @@ export default function AlbumCard({ album: a, now, en, busy, error, renaming, re
             </div> : live ? (
                 <>
                     <div className="flex flex-wrap items-center gap-x-5">
-                        <button type="button" onClick={() => void shareLink()} aria-disabled={!!busy || undefined} className={MAIN_TEXT} style={touch}>
+                        <button type="button" onClick={() => void shareLink()} aria-disabled={locked || undefined} className={MAIN_TEXT} style={touch}>
                             <ArrowUpOnSquareIcon aria-hidden="true" className="h-[18px] w-[18px]" />{en ? "Share invite link" : "招待リンクを共有"}
                         </button>
-                        <button type="button" onClick={() => setAsking("recreate")} aria-disabled={!!busy || undefined} className={TEXT} style={touch}>{busy === "issue" && <Spin />}{en ? "Recreate" : "作り直す"}</button>
-                        <button type="button" onClick={() => setAsking("revoke")} aria-disabled={!!busy || undefined} className={`${TEXT} text-danger!`} style={touch}>{busy === "revoke" && <Spin />}{en ? "Revoke" : "取り消す"}</button>
+                        <button type="button" onClick={locked ? undefined : () => setAsking("recreate")} aria-disabled={locked || undefined} className={TEXT} style={touch}>{busy === "issue" && <Spin />}{en ? "Recreate" : "作り直す"}</button>
+                        <button type="button" onClick={locked ? undefined : () => setAsking("revoke")} aria-disabled={locked || undefined} className={`${TEXT} text-danger!`} style={touch}>{busy === "revoke" && <Spin />}{en ? "Revoke" : "取り消す"}</button>
                     </div>
                     {failures}
                     {left !== null && a.inviteExpiresAt && <p className="m-0 text-xs text-text-3 tabular-nums">{en ? `Valid until ${untilLabel(a.inviteExpiresAt)}` : `リンクは${untilLabel(a.inviteExpiresAt)}まで`}</p>}
@@ -219,7 +221,7 @@ export default function AlbumCard({ album: a, now, en, busy, error, renaming, re
             ) : (
                 <>
                     {/* 期限が切れたリンクは、もう誰も開けない。確かめずに作り直す */}
-                    <button type="button" onClick={onIssue} aria-disabled={!!busy || undefined} className={MAIN_TEXT} style={touch}>
+                    <button type="button" onClick={onIssue} aria-disabled={locked || undefined} className={MAIN_TEXT} style={touch}>
                         {busy === "issue" && <Spin />}{a.inviteToken ? (en ? "Recreate invite link" : "招待リンクを作り直す") : (en ? "Create invite link" : "招待リンクを作る")}
                     </button>
                     {a.inviteToken && <p className="m-0 text-xs text-text-3">{en ? "This invite link has expired" : "招待リンクの期限が切れています"}</p>}
@@ -234,6 +236,7 @@ export default function AlbumCard({ album: a, now, en, busy, error, renaming, re
                 cancelLabel={en ? "Cancel" : "やめる"}
                 onConfirm={() => { const go = asking === "revoke" ? onRevoke : onIssue; setAsking(null); go(); }}
                 onCancel={() => setAsking(null)}
+                busy={locked}
             />
         </li>
     );

@@ -186,7 +186,7 @@ describe("ブロックした人の一覧と解除", () => {
     });
 
     // 名前が引けなかった人も解除できないと意味が無い
-    // **退会した人を「旅人」として並べない。**
+    // **退会した人を「ユーザー」として並べない。**
     // 名前が引けないのは「未設定の人」も「退会した人」も同じなので、
     // フォールバックに落ちると**生きている人に見える**。
     // サーバー側（`listBlocks`）を直しても、ここが `deleted` を読んで
@@ -201,7 +201,7 @@ describe("ブロックした人の一覧と解除", () => {
         view();
         expect(await screen.findByText("退会したユーザー")).toBeInTheDocument();
         expect(screen.queryByText("退会前の名前"), "退会した人の名前を出している").toBeNull();
-        expect(screen.queryByText("旅人"), "退会した人を「旅人」として並べている").toBeNull();
+        expect(screen.queryByText("ユーザー"), "退会した人を「ユーザー」として並べている").toBeNull();
     });
 
     // **サーバーの文言をそのまま出さない。** `DELETED_USER_NAME` は
@@ -227,6 +227,6 @@ describe("ブロックした人の一覧と解除", () => {
     it("名前が無くても行は出す", async () => {
         listOk([{ id: "u4" }]);
         view();
-        expect(await screen.findByText("旅人")).toBeInTheDocument();
+        expect(await screen.findByText("ユーザー")).toBeInTheDocument();
     });
 });

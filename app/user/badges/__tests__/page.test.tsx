@@ -184,7 +184,7 @@ describe("自分の棚", () => {
         expect(night.textContent).toContain("あと5枚で銅");
         // 総数は棚板ごとの数だけで言う。見出しは読み上げ用
         expect(screen.queryByTestId("badges-count")).toBeNull();
-        expect(screen.getByRole("heading", { level: 2, name: "手に入れたメダル" }).className).toContain("sr-only");
+        expect(screen.getByRole("heading", { level: 2, name: "手に入れたバッジ" }).className).toContain("sr-only");
         expect(within(shelf).getAllByTestId("medal-shelf-section").map((sec) => `${sec.getAttribute("aria-label")} ${within(sec).getByTestId("medal-shelf-count").textContent}`))
             .toEqual(["投稿と旅 1 / 5", "光と季節 1 / 6", "行った場所 1 / 9"]);
     });
@@ -285,7 +285,7 @@ describe("0個のとき", () => {
         serve({ userId: "me", badges: {} }, { badges: "none" });
         render(<BadgesPage />);
         expect(await screen.findByRole("link", { name: "写真を投稿する" })).toHaveAttribute("href", "/user/upload");
-        expect(screen.getByRole("heading", { name: "手に入るメダル" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "手に入るバッジ" })).toBeInTheDocument();
         expect(screen.queryByTestId("name-side-open")).toBeNull();
     });
 

@@ -103,6 +103,12 @@ afterEach(async () => {
 });
 
 describe("ストーリーを投稿として残す", () => {
+    it("押す前に、下書きに入ることを言う", async () => {
+        view(own());
+        expect(await screen.findByRole("button", { name: "投稿として残す" }))
+            .toHaveAccessibleDescription("下書きに入ります。公開するかは、あとで決められます。");
+    });
+
     it("押すと、そのストーリーを残しにいく", async () => {
         mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
             if (String(url).includes("/keep") && init?.method === "POST") {
@@ -127,7 +133,7 @@ describe("ストーリーを投稿として残す", () => {
         });
         view(own());
         await userEvent.click(await screen.findByRole("button", { name: "投稿として残す" }));
-        expect(await screen.findByText("写真にしました。下書きに入っています。")).toBeInTheDocument();
+        expect(await screen.findByText("下書きに残しました。")).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "下書きを編集する" }).getAttribute("href")).toBe("/user/edit?id=p-1");
     });
 
@@ -164,7 +170,7 @@ describe("ストーリーを投稿として残す", () => {
         view(own());
         await userEvent.click(await screen.findByRole("button", { name: "投稿として残す" }));
         expect(await screen.findByRole("alert")).toBeInTheDocument();
-        expect(screen.queryByText(/写真にしました/), "失敗したのに残したと出ている").toBeNull();
+        expect(screen.queryByText(/写真にしました|下書きに残しました/), "失敗したのに残したと出ている").toBeNull();
     });
 
     // **応答を待っている間は進めない。** 進むと、残した手応えが別の1枚に出る
@@ -192,7 +198,7 @@ describe("ストーリーを投稿として残す", () => {
         // ——本番の Deploy Site を1回落とした当のもの（下の afterEach を見よ）
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
         release();
-        await screen.findByText(/写真にしました/);
+        await screen.findByText(/写真にしました|下書きに残しました/);
     });
 
     // **実時間で待たない。** 以前はここで `setTimeout(30)` を挟んでいたが、
@@ -234,7 +240,7 @@ describe("ストーリーを投稿として残す", () => {
             // 判定とその後始末（`setKeeping(false)`）まで進める
             for (let i = 0; i < 10; i++) await Promise.resolve();
         });
-        expect(screen.queryByText(/写真にしました/), "別の1枚に手応えが出ている").toBeNull();
+        expect(screen.queryByText(/写真にしました|下書きに残しました/), "別の1枚に手応えが出ている").toBeNull();
     });
 });
 
@@ -320,7 +326,7 @@ describe("残すときに、一覧用のサムネも作って送る", () => {
         view(own());
         await userEvent.click(await screen.findByRole("button", { name: "投稿として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
-        expect(await screen.findByText(/写真にしました/)).toBeInTheDocument();
+        expect(await screen.findByText(/写真にしました|下書きに残しました/)).toBeInTheDocument();
     });
 });
 
@@ -436,7 +442,7 @@ describe("残せなかったら、上げたサムネを捨てる", () => {
         view(own());
         await userEvent.click(await screen.findByRole("button", { name: "投稿として残す" }));
         await waitFor(() => expect(keepPosts()).toHaveLength(1));
-        await screen.findByText(/写真にしました/);
+        await screen.findByText(/写真にしました|下書きに残しました/);
         expect(discards(), "使われているサムネを消している").toHaveLength(0);
     });
 });

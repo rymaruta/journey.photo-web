@@ -328,8 +328,8 @@ export function SettingsShell({ title, lead, section, notifications, guest, save
                 <div className="mt-6 lg:mt-10 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-16">
                     <SectionNav current={section} notifications={notifications} />
                     <div className="min-w-0">{body}</div>
-                    {/* 中身が出てから節を探す */}
-                    {top && !loading && <TocSpy navId={NAV_ID} fromTop />}
+                    {/* 中身が出てから節を探す。「通知」の節は後から足されるので、増えたら探し直す */}
+                    {top && !loading && <TocSpy key={String(notifications)} navId={NAV_ID} fromTop />}
                 </div>
             ) : <div className="mt-6 lg:mt-10">{body}</div>}
         </main>

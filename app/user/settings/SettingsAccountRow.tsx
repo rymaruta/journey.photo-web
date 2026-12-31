@@ -32,7 +32,7 @@ export default function SettingsAccountRow({ own, locale }: { own: OwnSettings; 
             <p className="m-0 flex-1 min-w-0">
                 <span className="sr-only">{en ? "Logged in as " : "ログイン中のアカウント、"}</span>
                 <span className="flex items-baseline gap-1.5">
-                    <span className="min-w-0 line-clamp-2 wrap-anywhere text-base font-semibold text-white">{me.name ?? (en ? "User" : "旅人")}</span>
+                    <span className="min-w-0 line-clamp-2 wrap-anywhere text-base font-semibold text-white">{me.name ?? (en ? "Anonymous" : "ユーザー")}</span>
                     {own.pro && <span className="shrink-0 rounded-md border border-accent/60 px-[7px] py-px text-xs font-semibold text-accent">PRO</span>}
                 </span>
                 {me.username && <span className="block truncate text-sm text-text-2">@{me.username}</span>}

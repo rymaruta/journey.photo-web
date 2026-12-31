@@ -335,6 +335,30 @@ describe("PC は一覧と日程を並べる", () => {
         fireEvent.click(back());
         expect(window.location.pathname + window.location.search).toBe("/trips");
     });
+
+    it("🔴 部品が作り直されても（場所の頁から戻る、読み直す）、閉じると積んだ履歴を1つ戻る", async () => {
+        TWO_PLANS();
+        draw();
+        fireEvent.click(card("b"));
+        cleanup();
+        draw();
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("旅 b");
+        const spy = vi.spyOn(window.history, "back");
+        fireEvent.click(back());
+        expect(spy).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(window.location.search).toBe(""));
+        spy.mockRestore();
+    });
+
+    it("戻った先が別の頁なら、その頁の URL にプランの名前を積まない", () => {
+        TWO_PLANS();
+        window.history.replaceState(null, "", "/trips?plan=a");
+        draw();
+        fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
+        window.history.replaceState(null, "", "/map");
+        act(() => { window.dispatchEvent(new PopStateEvent("popstate")); });
+        expect(window.location.pathname + window.location.search).toBe("/map");
+    });
 });
 
 describe("塗りのボタンはいつも1つ", () => {

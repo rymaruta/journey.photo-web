@@ -241,6 +241,7 @@ export default function AlbumsPage() {
                 {made.map((a) => (
                     <AlbumCard key={a.id} album={a} now={now} en={en}
                         busy={busy?.endsWith(`:${a.id}`) ? busy.split(":")[0] as CardBusy : null}
+                        locked={busy !== null}
                         error={cardError?.id === a.id ? cardError.message : null}
                         renaming={editing?.id === a.id ? editing.title : null}
                         renameError={editing?.id === a.id ? renameError ?? (renameDirty ? signedOut : null) : null}

@@ -209,8 +209,8 @@ describe("親しい友達", () => {
     it("フォロー中の一覧に出ない人のチェックを外しても、保存するまで行は残る（押し間違えたら付け直せる）", async () => {
         serve(["gone"], [{ id: "u2", name: "佐藤" }]);
         view();
-        await userEvent.click(await pick("旅人"));
-        expect(await pick("旅人")).toHaveAttribute("aria-checked", "false");
+        await userEvent.click(await pick("ユーザー"));
+        expect(await pick("ユーザー")).toHaveAttribute("aria-checked", "false");
     });
 
     it("ログインが切れていたら、「保存する」を「ログインし直す」に替える", async () => {

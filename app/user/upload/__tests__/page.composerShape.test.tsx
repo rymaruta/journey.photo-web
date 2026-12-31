@@ -110,6 +110,17 @@ describe("投稿作成画面: モックのヘッダー", () => {
         expect(await within(bar).findByRole("button", { name: "2枚を投稿する" })).toBeInTheDocument();
     });
 
+    it("下の帯の高さを知らせ（トースト）へ伝える。背の低い画面では貼り付けない", async () => {
+        const { unmount } = await withOnePhoto();
+        const root = document.documentElement.style;
+        expect(root.getPropertyValue("--post-bar-h")).toContain("var(--mini-player-h, 0px)");
+        const cls = screen.getByTestId("upload-submit-bar").className.split(" ");
+        expect(cls).toContain("[@media(min-height:480px)]:sticky");
+        expect(cls).not.toContain("sticky");
+        unmount();
+        expect(root.getPropertyValue("--post-bar-h")).toBe("");
+    });
+
     it("写真を選ぶ前は、下書きの一覧への行を出す。選んだあとは出さない（書きかけを離れさせない）", async () => {
         const { unmount } = render(<UploadPage />);
         expect(await screen.findByRole("link", { name: "下書き" })).toHaveAttribute("href", "/user/drafts");

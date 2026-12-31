@@ -31,6 +31,8 @@ export default function CodeBoxes({ value, onValue, ...input }: {
     "data-field"?: string;
 } & Omit<React.ComponentProps<"input">, "value" | "onChange" | "className" | "type">) {
     const wrong = !!input["aria-invalid"];
+    /** 変換を始めた時の値と断り。変換の間に親の値が動くので、確定したときはこちらと比べる */
+    const before = React.useRef({ value: "", wrong: false });
     const digits = normalizeCode(value);
     // そろったあとも、欄を選んでいることが分かるよう最後の箱に印を残す
     const at = Math.min(digits.length, CODE_LENGTH - 1);
@@ -45,7 +47,8 @@ export default function CodeBoxes({ value, onValue, ...input }: {
             <input {...input} type="text" inputMode="numeric" autoComplete="one-time-code" value={value}
                 // 変換の途中で値を書き換えると、日本語の入力で数字が二重に入る。決まってから整える
                 onChange={(e) => onValue((e.nativeEvent as InputEvent).isComposing ? e.target.value : normalizeCode(e.target.value, value, wrong))}
-                onCompositionEnd={(e) => onValue(normalizeCode(e.currentTarget.value))}
+                onCompositionStart={() => { before.current = { value, wrong }; }}
+                onCompositionEnd={(e) => onValue(normalizeCode(e.currentTarget.value, before.current.value, before.current.wrong))}
                 // 字は見えないので、打つ所はいつも終わり（箱の印と同じ所）
                 onSelect={(e) => {
                     const el = e.currentTarget;

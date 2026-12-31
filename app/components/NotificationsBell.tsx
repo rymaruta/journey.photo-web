@@ -397,7 +397,7 @@ export default function NotificationsBell() {
      *
      * スマホは下から出るシートの頭（左に「閉じる」、中央に題）、PC は左に題。「すべて既読にする」は1つだけ書いて両方で使う
      */
-    const title = <h2 className="m-0 font-semibold text-white" style={{ fontSize: 17, lineHeight: "24px" }}>{locale === "en" ? "Notifications" : "お知らせ"}</h2>;
+    const title = <h2 className="m-0 min-w-0 truncate text-center font-semibold text-white" style={{ fontSize: 17, lineHeight: "24px" }}>{locale === "en" ? "Notifications" : "お知らせ"}</h2>;
     // **未読があるときだけ出す。** 開いた時点で既読にする（`toggleOpen`）ので、常に置くと「押しても何も起きないボタン」になる。
     // 出るのは「開けたまま新しい分が届いた」とき（60秒ごとの取り直し）。消えるのは鈴の点だけで、行の点は残る（`markAllRead`）
     const readAll = unread > 0 && (
@@ -407,14 +407,14 @@ export default function NotificationsBell() {
             className="inline-flex items-center justify-end gap-1 rounded font-semibold text-accent whitespace-nowrap hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             style={{ fontSize: 13, lineHeight: "18px", minHeight: 44, touchAction: "manipulation" }}
         >
-            <CheckIcon style={{ width: 16, height: 16 }} aria-hidden="true" />
+            <CheckIcon className="max-[374px]:hidden" style={{ width: 16, height: 16 }} aria-hidden="true" />
             {locale === "en" ? "Mark all read" : "すべて既読にする"}
         </button>
     );
     const header = wide ? (
         <div className="flex items-center justify-between gap-3 flex-shrink-0 px-5 pt-1" style={{ minHeight: 56 }}>{title}{readAll}</div>
     ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center flex-shrink-0 px-5" style={{ height: 44 }}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] max-[374px]:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 flex-shrink-0 px-5" style={{ height: 44 }}>
             {/* シートは**画面の中に閉じる口が要る**（ベルは後ろの暗い所に隠れる） */}
             <button
                 type="button"

@@ -194,6 +194,20 @@ describe("招待リンク", () => {
     });
 });
 
+describe("ほかの札の操作を送っている間", () => {
+    it("🔴 「取り消す」は押せず、窓も開かない（取り消したつもりにさせない）", async () => {
+        const two = { albums: [album({ inviteToken: "a".repeat(32), inviteExpiresAt: soon() }), album({ id: "alb-2", title: "夏の島" })] };
+        mockUserFetch.mockImplementation((_url: string, init?: { method?: string }) =>
+            (init?.method === "POST" ? new Promise(() => {}) : Promise.resolve({ ok: true, json: async () => two })));
+        render(<AlbumsPage />);
+        await userEvent.click(await screen.findByRole("button", { name: "招待リンクを作る" }));
+        const revoke = screen.getByRole("button", { name: "取り消す" });
+        await waitFor(() => expect(revoke).toHaveAttribute("aria-disabled", "true"));
+        await userEvent.click(revoke);
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});
+
 describe("アルバムを作る", () => {
     it("名前を入れて作ると POST /albums を叩く", async () => {
         render(<AlbumsPage />);

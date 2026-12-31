@@ -1090,6 +1090,17 @@ export default function StoriesBar() {
         }
     }, [locale, showToast, loadStories]);
 
+    /** だれもいない日の低い1行。読み込み中は、前もいなかった人だけ（いた人は輪の場所を取っておく） */
+    const quietRow = !!userId && groups.length === 0 && !loadError && !(loading && hadStoryRings(userId));
+    // この1行にフォーカスがあるまま輪に替わったら（最初の1本を載せた直後）、自分の輪へ移す
+    const quietFocused = useRef(false);
+    const ownRingRef = useRef<HTMLButtonElement>(null);
+    useEffect(() => {
+        if (quietRow || !quietFocused.current) return;
+        quietFocused.current = false;
+        if (!document.activeElement || document.activeElement === document.body) ownRingRef.current?.focus({ preventScroll: true });
+    }, [quietRow]);
+
     // ストーリーはログインユーザー限定。未ログインではバー自体を出さない
     if (!isAuthenticated) return null;
 
@@ -1097,8 +1108,6 @@ export default function StoriesBar() {
     const ownGroupIdx = userId ? groups.findIndex((g) => g.userId === userId) : -1;
     // 自分の顔の頭文字（顔写真が無いとき）。ストーリーがあればその名前、無ければ読んである自分の名前（`ownName`）
     const ownDisplayName = ownGroupIdx >= 0 ? groups[ownGroupIdx].displayName : ownName?.displayName;
-    /** だれもいない日の低い1行。読み込み中は、前もいなかった人だけ（いた人は輪の場所を取っておく） */
-    const quietRow = !!userId && groups.length === 0 && !loadError && !(loading && hadStoryRings(userId));
     const addLabel = locale === "en" ? "Add to story" : "ストーリーに載せる";
 
     const en = locale === "en";
@@ -1563,6 +1572,7 @@ export default function StoriesBar() {
                 {/* だれもいない日は、顔と名前だけの低い1行（説明の文は置かない） */}
                 {quietRow && userId && (
                     <button type="button" onClick={() => fileInputRef.current?.click()} disabled={posting} data-testid="story-quiet-row"
+                            onFocus={() => { quietFocused.current = true; }} onBlur={() => { quietFocused.current = false; }}
                             className={`flex-1 min-w-0 flex items-center gap-3 text-left rounded-field disabled:opacity-50 ${FOCUS}`}
                             style={{ minHeight: 52, touchAction: "manipulation" }}>
                         <span className="relative flex-none w-[44px] h-[44px]">
@@ -1576,6 +1586,7 @@ export default function StoriesBar() {
                 {userId && !quietRow && (
                     <div className={`relative ${CELL}`}>
                         <button
+                            ref={ownRingRef}
                             onClick={() => { if (ownGroupIdx >= 0) setViewerGroup(ownGroupIdx); else fileInputRef.current?.click(); }}
                             disabled={posting}
                             className={`disabled:opacity-50 group rounded-full ${FOCUS}`}

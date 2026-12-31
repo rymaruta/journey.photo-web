@@ -122,7 +122,7 @@ function SettingsBody({ own }: { own: OwnSettings }) {
 
             <SettingsGroup id="pro" testId="settings-pro">
                 <SettingsRowLink href={ROUTES.BADGES} title={en ? "Badge & Pro mark next to your name" : "名前の横のバッジと Pro マーク"}
-                                 detail={en ? "Choose the medal and Pro mark next to your name." : "名前の横に出すメダルと、Pro の印を選びます。"} />
+                                 detail={en ? "Choose the badge and Pro mark next to your name." : "名前の横に出すバッジと、Pro の印を選びます。"} />
             </SettingsGroup>
             {/* Pro かどうか分からないので、誰に見えてもよい1文にする */}
             {own.status === "error" && (
