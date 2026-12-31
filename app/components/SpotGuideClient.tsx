@@ -26,9 +26,9 @@ import SaveSpotButton from "./SaveSpotButton";
 import { AreaAllLink, SpotAppCard, SpotTopics, type SpotTopic } from "./SpotNext";
 import SpotPhotosSection from "./SpotPhotosSection";
 import SpotHero, { SampleMonths, SampleNote } from "./SpotHero";
-import { NightSky, SpotLightSection, TIME_LABEL } from "./SpotGuideLight";
+import { NightSky, SpotLightSection, TIME_LABEL, TIME_LABEL_EN } from "./SpotGuideLight";
 import { VisitAccessRows, VisitHoursFees, VisitPhotoRules, VisitSeasons, hasHoursOrFees } from "./SpotVisitFacts";
-import { AddressLine, CARD_BOX, COLS, DashList, Eyebrow, FactList, Head, LG_CARD, PROSE, PairList, SOURCE_LINK, SourceLines, SubHead, TEXT_LINK, WRAP, dayLabel } from "./SpotParts";
+import { AddressLine, CARD_BOX, COLS, DashList, Eyebrow, FactList, Head, LG_CARD, NumberList, PROSE, SOURCE_LINK, SeasonList, SourceLines, SubHead, TEXT_LINK, TimeList, WRAP, dayLabel } from "./SpotParts";
 import { BTN_LINE } from "./buttonStyles";
 import { SpotWantsLine } from "./SpotWants";
 
@@ -51,9 +51,10 @@ import { SpotWantsLine } from "./SpotWants";
  *           魅力 → 見頃 → 撮影ガイド → 日の出と日の入り ｜ アクセス、時間と料金、地図 → 注意 → 決まり → 星空 → アプリ → 載っている一覧
  *           みんなの写真 ｜ 投稿の札
  *           近く、県の一覧（3列）→ 出典と確認日
- *     スマホ 写真 → パンくず → 名前、主ボタン、説明 → 魅力 → 見頃 → 撮影ガイド → アクセス → 時間と料金 → 地図 → 注意 → 決まり
- *           → 日の出と日の入り → 星空 → アプリ → みんなの写真 → 近く、県の一覧 → 載っている一覧 → 出典と確認日
- *     写真の無い頁は、みんなの写真を説明のすぐ下に、PC では県の一覧を右の列に、日の出と日の入りを下の段に幅いっぱいで置く
+ *     スマホ 写真 → パンくず → 名前、主ボタン、説明 → 日の出と日の入り → みんなの写真（1枚以上） → 魅力 → 見頃
+ *           → アクセス → 時間と料金 → 地図 → 注意 → 決まり → 撮影ガイド → 星空 → アプリ → 写真が0枚の札
+ *           → 近く、県の一覧 → 載っている一覧 → 出典と確認日（iOS の頁の順・2026-12-31）
+ *     写真の無い頁の PC は、みんなの写真を説明のすぐ下に、県の一覧を右の列に、日の出と日の入りを下の段に幅いっぱいで置く
  *
  * 2つの並びは**1つの HTML を CSS で並べ替える**（スマホでは2つの列の箱を `contents` で解き、`order` で並べる）。
  * 同じ中身を2度書かない（検索にも読み上げにも1回だけ）
@@ -132,10 +133,6 @@ type Props = {
     visit?: SpotVisitFactsView | null;
 };
 
-const SEASON_LABEL: Record<string, string> = {
-    spring: "春", summer: "夏", autumn: "秋", winter: "冬",
-};
-
 /** 項目の出典（1行に1つ）。**変わりやすい情報には必ず付く** */
 function Sources({ spot, field, isJa, className }: { spot: Spot; field: string; isJa: boolean; className?: string }) {
     return <SourceLines isJa={isJa} className={className}
@@ -176,7 +173,9 @@ export function addNew(prev: ReadonlySet<string>, items: readonly string[]): Rea
 
 /** パンくずのリンク。**高さ 44px の押せる面** */
 const CRUMB = "inline-flex min-h-[44px] items-center px-1 text-text-2 hover:text-white rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
-/** 主ボタンの下の線のボタン2つ */
+/** 主ボタンの下の小さい札（経路、地図、共有）。印を上に、字を下に（iOS の「行動の札」） */
+const TILE = "flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-surface px-1 text-sm font-semibold text-white hover:bg-white/10 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition";
+/** 線のボタン（アクセスの節の経路） */
 const SUB_BTN = `${BTN_LINE} inline-flex items-center justify-center gap-2 hover:bg-white/5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.98] transition`;
 /** アクセスの節の ID（説明の下の頁内のリンクの行き先） */
 export const ACCESS_SECTION_ID = "spot-access";
@@ -295,23 +294,30 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
         <p className="m-0 max-w-[680px] text-[17px] leading-7 text-white" data-testid="spot-summary">{spot.summary}</p>
     );
     /**
-     * 主ボタン「行きたい場所に入れる」（**本物**。`spots#<uid>` か端末に入る）と、線の「地図で見る」「共有する」。
+     * 主ボタン「行きたい」（**本物**。`spots#<uid>` か端末に入る）と、小さい札の「経路」「地図で見る」「共有する」。
      * 「地図で見る」は Web ではサイトの撮影地マップなので英語は Map（端末の地図アプリとは名乗らない）。
-     * 写真の無い頁の PC は幅があるので3つを横に並べる
+     * 座標の無い頁は経路を出さず2つ。写真の無い頁の PC は幅があるので横に並べる
      */
     const actions = (
-        <div className={hasPhotos ? "" : "lg:flex lg:flex-wrap lg:items-end lg:gap-2"} data-testid="spot-actions">
+        <div className={hasPhotos ? "" : "lg:flex lg:flex-wrap lg:items-center lg:gap-2"} data-testid="spot-actions">
             <SaveSpotButton slug={spot.slug} name={spot.name} locale={isJa ? "ja" : "en"} kind="spot" variant="primary"
                 tone={hasPhotos && !unreadable ? "white" : "brass"} className={hasPhotos ? "w-full" : "w-full lg:w-[280px]"}
                 image={cover?.src} place={region || undefined} />
-            <div className={`mt-2 grid grid-cols-2 gap-2 ${hasPhotos ? "lg:mt-3" : "lg:mt-0 lg:flex"}`}>
-                <Link href={mapHref} prefetch={false} className={`${SUB_BTN} ${hasPhotos ? "" : "lg:min-h-[50px]"}`} style={{ touchAction: "manipulation" }}>
-                    <MapIcon className="h-5 w-5 flex-shrink-0" aria-hidden />
-                    <span className="whitespace-nowrap">{isJa ? "地図で見る" : "Map"}</span>
+            <div className={`mt-2 grid ${directionsHref ? "grid-cols-3" : "grid-cols-2"} gap-2 ${hasPhotos ? "lg:mt-3" : "lg:mt-0 lg:w-[360px]"}`} data-testid="spot-action-tiles">
+                {directionsHref && (
+                    <a href={directionsHref} target="_blank" rel="noopener noreferrer" className={TILE}
+                       aria-label={isJa ? "経路を開く（Google マップ）" : "Open directions in Google Maps"}>
+                        <ArrowTopRightOnSquareIcon className="h-[18px] w-[18px]" aria-hidden />
+                        {isJa ? "経路" : "Directions"}
+                    </a>
+                )}
+                <Link href={mapHref} prefetch={false} className={TILE}>
+                    <MapIcon className="h-[18px] w-[18px]" aria-hidden />
+                    {isJa ? "地図で見る" : "Map"}
                 </Link>
-                <button type="button" onClick={handleShare} className={`${SUB_BTN} ${hasPhotos ? "" : "lg:min-h-[50px]"}`} style={{ touchAction: "manipulation" }}>
-                    <ArrowUpOnSquareIcon className="h-5 w-5 flex-shrink-0" aria-hidden />
-                    <span className="whitespace-nowrap">{isJa ? "共有する" : "Share"}</span>
+                <button type="button" onClick={handleShare} className={TILE}>
+                    <ArrowUpOnSquareIcon className="h-[18px] w-[18px]" aria-hidden />
+                    {isJa ? "共有する" : "Share"}
                 </button>
             </div>
             {/* みんなの「行きたい」（2026-11-11）。今月の数が10以上のときだけ */}
@@ -336,8 +342,10 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
             {jump && <div className="order-4">{jump}</div>}
         </div>
     );
+    /** スマホの並び: 1枚でもあれば魅力の前、0枚の札（投稿のお願い）は本文のあと */
+    const photosOrder = photos.length > 0 ? "order-3 lg:order-none" : "order-11 lg:order-none";
     const photosSection = (className: string) => (
-        <SpotPhotosSection photos={photos} creators={creators} autoNote={autoNote} uploadHref={uploadHref}
+        <SpotPhotosSection photos={photos} fill={hasPhotos && !unreadable ? "white" : "brass"} creators={creators} autoNote={autoNote} uploadHref={uploadHref}
                            justPosted={justPosted} locale={locale} locationPath={locationPath} className={className} />
     );
     /* 近く（手で選んだもの）と、同じ県のほかの観光スポット（公開済みだけ）。見出しは関係を名乗らない */
@@ -372,10 +380,10 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
 
     /* ── 左の列: 魅力、見頃、撮影ガイド ── */
     const charm = (spot.description || (spot.highlights ?? []).length > 0 || aliases.length > 0) && (
-        <section className="order-1 lg:order-none" aria-labelledby="spot-charm">
+        <section className="order-4 lg:order-none" aria-labelledby="spot-charm">
             <Head id="spot-charm" eyebrow={isJa ? "見どころ" : "HIGHLIGHTS"}>{isJa ? "この観光スポットの魅力" : "What makes it special"}</Head>
             {spot.description && <p className={`m-0 ${PROSE}`}>{spot.description}</p>}
-            {(spot.highlights ?? []).length > 0 && <DashList items={spot.highlights!} className={spot.description ? "mt-4 lg:mt-5" : ""} />}
+            {(spot.highlights ?? []).length > 0 && <NumberList items={spot.highlights!} className={spot.description ? "mt-4 lg:mt-5" : ""} />}
             {/* ほかの呼び名、関連する言葉（2026-12-15・`spotPageAliases`）。「清水の舞台」「千本鳥居」のような
                 ふつうの言葉で調べた人が当たるように。中の名所や関連する言葉も混ざるので「別名」とは名乗らない */}
             {aliases.length > 0 && (
@@ -388,26 +396,27 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
     );
     /* 撮影ガイド。**事実ではなく運営のアドバイス**なので出典は求めない（見出しで事実と分ける） */
     const guide = (guideLead || (spot.seasonalGuide ?? []).length > 0 || guideTimeList.length > 0 || (spot.compositionTips ?? []).length > 0) && (
-        <section className="order-3 lg:order-none" aria-labelledby="spot-guide">
+        <section className="order-9 lg:order-none" aria-labelledby="spot-guide">
             <Head id="spot-guide" eyebrow={isJa ? "撮る前に" : "BEFORE YOU SHOOT"}>{isJa ? "撮影ガイド" : "Shooting guide"}</Head>
             <div className="flex flex-col gap-6 lg:gap-8">
                 {guideLead && <p className={`m-0 ${PROSE}`} data-testid="spot-guide-lead">{guideLead}</p>}
                 {(spot.seasonalGuide ?? []).length > 0 && (
                     <div>
                         <SubHead>{isJa ? "季節ごとの景色" : "By season"}</SubHead>
-                        <PairList testId="spot-guide-seasons" rows={spot.seasonalGuide!.map((s) => ({ label: SEASON_LABEL[s.season] ?? s.season, text: s.text }))} />
+                        <SeasonList testId="spot-guide-seasons" items={spot.seasonalGuide!} isJa={isJa} lat={spot.coords?.lat} />
                     </div>
                 )}
                 {guideTimeList.length > 0 && (
                     <div>
                         <SubHead>{isJa ? "時間帯" : "By time of day"}</SubHead>
-                        <PairList testId="spot-guide-times" rows={guideTimeList.map((t) => ({ label: TIME_LABEL[t.time] ?? t.time, text: t.text }))} />
+                        <TimeList testId="spot-guide-times" rows={guideTimeList.map((t) => ({ label: (isJa ? TIME_LABEL : TIME_LABEL_EN)[t.time] ?? t.time, text: t.text }))} />
                     </div>
                 )}
                 {(spot.compositionTips ?? []).length > 0 && (
                     <div>
                         <SubHead>{isJa ? "構図のヒント" : "Composition"}</SubHead>
                         <DashList items={spot.compositionTips!} />
+                        <Link href={ROUTES.COMPOSITION} prefetch={false} className={`${TEXT_LINK} mt-1`}>{isJa ? "構図一覧を見る" : "Composition guides"}</Link>
                     </div>
                 )}
             </div>
@@ -479,7 +488,7 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
     );
     /* 注意は**出典が無ければ出さない**（`showsField`）。立入禁止・撮影制限を推測で書くと、人が入ってはいけない所へ入る */
     const safety = showsField(spot, "safetyNotes") && (spot.safetyNotes ?? []).length > 0 && (
-        <section className={`${CARD_BOX} order-5 -mt-4 p-4 lg:order-none lg:mt-0 lg:p-6`} aria-labelledby="spot-safety">
+        <section className={`${CARD_BOX} order-7 -mt-4 p-4 lg:order-none lg:mt-0 lg:p-6`} aria-labelledby="spot-safety">
             <h2 id="spot-safety" className="m-0 mb-3 flex items-center gap-2 text-base font-semibold text-white">
                 <ExclamationTriangleIcon className="h-5 w-5 flex-shrink-0 text-accent" aria-hidden />
                 {isJa ? "撮影時の注意" : "Before you shoot"}
@@ -533,19 +542,20 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
             <div className={`${WRAP} flex flex-col gap-10 ${hasPhotos ? "mt-10 lg:mt-16" : "mt-1 lg:mt-3"} lg:gap-16`}>
                 <div className={`contents ${COLS} lg:items-start`}>
                     <div className={`${COLUMN} lg:gap-16`}>
-                        {!hasPhotos && <div className="flex flex-col gap-7 lg:gap-16">{intro}{photosSection("")}</div>}
+                        {!hasPhotos && <div className="order-1 lg:order-none">{intro}</div>}
+                        {!hasPhotos && photosSection(photosOrder)}
                         {charm}
                         {/* 見頃（公式の頁の事実・出典つき）は撮影ガイドの前 */}
-                        {visit && <VisitSeasons facts={visit} isJa={isJa} className="order-2 lg:order-none" />}
+                        {visit && <VisitSeasons facts={visit} isJa={isJa} className="order-5 lg:order-none" />}
                         {guide}
-                        {hasPhotos && light_("order-7 lg:order-none", false)}
+                        {hasPhotos && light_("order-2 lg:order-none", false)}
                         {/* 0枚のときは札が1つだけなので、段を分けず左の列に続ける（右の列が長い頁で左の下が大きく空かない） */}
-                        {hasPhotos && photos.length === 0 && photosSection("order-9 lg:order-none")}
+                        {hasPhotos && photos.length === 0 && photosSection(photosOrder)}
                     </div>
                     <div className={`${COLUMN} lg:gap-6`}>
                         {(access || map || hasHoursOrFees(visit)) && (
                             <aside aria-label={isJa ? "行く前に見る" : "Before you go"} data-testid="spot-before-you-go"
-                                   className={`order-4 flex flex-col gap-10 lg:order-none lg:gap-6 lg:[&>section+section]:border-t lg:[&>section+section]:border-line lg:[&>section+section]:pt-6 ${LG_CARD}`}>
+                                   className={`order-6 flex flex-col gap-10 lg:order-none lg:gap-6 lg:[&>section+section]:border-t lg:[&>section+section]:border-line lg:[&>section+section]:pt-6 ${LG_CARD}`}>
                                 {access}
                                 {visit && <VisitHoursFees facts={visit} isJa={isJa} />}
                                 {map}
@@ -553,19 +563,19 @@ export default function SpotGuideClient({ spot, coverLarge, photos, creators = [
                         )}
                         {safety}
                         {/* 撮影の決まり（三脚・自撮り棒・ドローン・撮影禁止の範囲）。公式の頁に書いてあることだけ */}
-                        {visit && <VisitPhotoRules facts={visit} isJa={isJa} inJapan={spot.region?.country === "日本"} className="order-6 -mt-4 lg:order-none lg:mt-0" />}
-                        {!hasPhotos && near("order-10 lg:order-none", 1)}
-                        {sky && <NightSky sky={sky} isJa={isJa} className="order-8 lg:order-none" />}
-                        <SpotAppCard slug={spot.slug} hasSamples={samples.length > 0} isJa={isJa} className="order-8 lg:order-none" />
-                        <SpotTopics topics={topics} isJa={isJa} className="order-11 lg:order-none" />
+                        {visit && <VisitPhotoRules facts={visit} isJa={isJa} inJapan={spot.region?.country === "日本"} className="order-8 -mt-4 lg:order-none lg:mt-0" />}
+                        {!hasPhotos && near("order-12 lg:order-none", 1)}
+                        {sky && <NightSky sky={sky} isJa={isJa} className="order-10 lg:order-none" />}
+                        <SpotAppCard slug={spot.slug} hasSamples={samples.length > 0} isJa={isJa} className="order-10 lg:order-none" />
+                        <SpotTopics topics={topics} isJa={isJa} className="order-13 lg:order-none" />
                     </div>
                 </div>
-                {!hasPhotos && light_("order-7 lg:order-none", true)}
-                {hasPhotos && photos.length > 0 && photosSection("order-9 lg:order-none")}
-                {hasPhotos && near("order-10 lg:order-none", 3)}
+                {!hasPhotos && light_("order-2 lg:order-none", true)}
+                {hasPhotos && photos.length > 0 && photosSection(photosOrder)}
+                {hasPhotos && near("order-12 lg:order-none", 3)}
 
                 {/* ── 出典と確認日 ── */}
-                <section className="order-12 lg:order-none" aria-label={isJa ? "出典と確認日" : "Sources and dates"} data-testid="spot-sources">
+                <section className="order-14 lg:order-none" aria-label={isJa ? "出典と確認日" : "Sources and dates"} data-testid="spot-sources">
                     <Eyebrow>{isJa ? "出典と確認日" : "SOURCES AND DATES"}</Eyebrow>
                     <div className={`mt-3 flex flex-col gap-2 ${COLS}`}>
                         <div className="flex min-w-0 flex-col gap-2">

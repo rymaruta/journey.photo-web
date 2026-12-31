@@ -99,7 +99,7 @@ export default function SpotPostJoin({ uploadHref, isJa, className = "", lead, c
             : children;
         return (
             <div ref={box}>
-                <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <div className="flex flex-col items-center gap-4">
                     {lead}
                     {/* 押す前に段を出せるときだけ、移動を止めて段を開く（`Link` は止めた押下では移らない） */}
                     <span className="contents" data-testid="spot-post-join-trigger"

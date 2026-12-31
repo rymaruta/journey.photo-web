@@ -114,7 +114,7 @@ describe("観光スポットのページの頭", () => {
         expect(screen.getByTestId("spot-hero-count").textContent).toBe("写真 1 / 2");
     });
 
-    it("主ボタンは全幅で1つ。その下に「地図で見る」「共有する」が2等分。公式サイトはアクセスの節", async () => {
+    it("主ボタンは全幅で1つ。その下に「経路」「地図で見る」「共有する」の札が3等分。公式サイトはアクセスの節", async () => {
         view();
         const wish = await screen.findByRole("button", { name: "行きたい場所に入れる" });
         const map = screen.getByRole("link", { name: "地図で見る" });
@@ -124,12 +124,24 @@ describe("観光スポットのページの頭", () => {
         const row = map.parentElement!;
         expect(shareBtn.parentElement).toBe(row);
         expect(row.contains(wish)).toBe(false);
-        expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid", "grid-cols-2"]));
-        for (const el of [map, shareBtn]) expect(el.querySelector("svg")!.getAttribute("class"), el.textContent!).toContain("flex-shrink-0");
+        expect(row.className.split(/\s+/)).toEqual(expect.arrayContaining(["grid", "grid-cols-3"]));
+        const route = screen.getByRole("link", { name: "経路を開く（Google マップ）" });
+        expect([...row.children]).toEqual([route, map, shareBtn]);
+        // 外へ出る札は新しいタブで。どれも高さ 64 以上、印が字の上
+        expect(route.getAttribute("target")).toBe("_blank");
+        for (const el of [route, map, shareBtn]) expect(el.className.split(/\s+/)).toEqual(expect.arrayContaining(["min-h-[64px]", "flex-col"]));
+        expect(wish.textContent).toBe("行きたい");
         // 塗りのボタンはこの頁の頭に1つだけ
         expect(screen.getByTestId("spot-actions").querySelectorAll(".bg-primary, .bg-accent-fill")).toHaveLength(1);
         const site = screen.getByRole("link", { name: "公式サイトを見る" });
         expect(site.closest("section")!.getAttribute("aria-labelledby")).toBe("spot-access");
+    });
+
+    it("座標が無い場所は経路の札を出さず、2等分", () => {
+        view({ ...SPOT, coords: undefined } as Spot);
+        const row = screen.getByTestId("spot-action-tiles");
+        expect(row.children).toHaveLength(2);
+        expect(row.className.split(/\s+/)).toContain("grid-cols-2");
     });
 
     it("🔴 主ボタンの色: 写真のある頁は白、写真の無い頁は真鍮", () => {
@@ -152,10 +164,13 @@ describe("観光スポットのページの頭", () => {
         }
     });
 
-    it("入れたあとは線のボタンと「行きたい場所に入っています」（塗りのままだと、まだ押す物に見える）", async () => {
+    it("入れたあとも字は「行きたい」のまま、暗い真鍮の地と塗りの旗（白や真鍮の塗りのままだと、まだ押す物に見える）", async () => {
         fetchMock.mockResolvedValue({ ok: true, json: async () => ({ slugs: ["SPOT-takaya-jinja"] }) });
         view();
-        const saved = await screen.findByRole("button", { name: "行きたい場所に入っています" });
+        const saved = await screen.findByRole("button", { name: "行きたい場所に入っています。押すと外します" });
+        expect(saved.textContent).toBe("行きたい");
+        expect(saved.className.split(/\s+/)).toEqual(expect.arrayContaining(["bg-accent-soft", "text-accent", "ring-accent/55"]));
+        expect(saved.querySelector("svg")!.getAttribute("data-icon")).toBe("want-flag-filled");
         expect(saved.className).not.toMatch(/bg-(primary|accent-fill)/);
         expect(saved.style.minHeight).toBe("50px");
         // ハートは使わない（写真の「いいね」と紛れる）
@@ -220,6 +235,8 @@ describe("観光スポットのページの頭", () => {
         view();
         const invite = screen.getByTestId("spot-photos-invite");
         expect(invite.textContent).toContain("まだ写真がありません");
+        expect(invite.textContent).toContain("あなたの1枚が、この観光スポットの最初の写真になります");
+        expect(invite.className).toContain("border-dashed");
         expect(screen.getAllByRole("link", { name: "最初の1枚を投稿する" })).toHaveLength(1);
         expect(screen.queryByTestId("spot-photos-count")).toBeNull();
         expect(document.body.textContent).not.toMatch(/まだ投稿されていません|写真（0）|0枚/);
