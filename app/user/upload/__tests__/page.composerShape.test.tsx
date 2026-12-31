@@ -1,7 +1,7 @@
 import { currentUnsavedWork } from "../../../../lib/utils/unsavedWork";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 /**
@@ -94,23 +94,41 @@ async function withOnePhoto() {
 describe("投稿作成画面: モックのヘッダー", () => {
     it("題、閉じる、投稿、下書き保存が並ぶ", async () => {
         await withOnePhoto();
-        expect(screen.getByRole("heading", { name: "写真を投稿", level: 1 })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "閉じる" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "旅に投稿する" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: "新規投稿", level: 1 })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "キャンセル" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "下書きに保存する" })).toBeInTheDocument();
+    });
+
+    // iOS の `UploadSubmitBar`: 主ボタンは下の帯に1つ。上の行には置かない
+    it("投稿のボタンは下の帯に1つだけで、枚数を言う", async () => {
+        const { container } = await withOnePhoto();
+        const bar = screen.getByTestId("upload-submit-bar");
+        expect(screen.getAllByRole("button", { name: /投稿する/ })).toHaveLength(1);
+        expect(within(bar).getByRole("button", { name: "投稿する" }).className).toContain("w-full");
+        await userEvent.upload(container.querySelector('input[type="file"]') as HTMLInputElement, new File(["y"], "b.jpg", { type: "image/jpeg" }));
+        expect(await within(bar).findByRole("button", { name: "2枚を投稿する" })).toBeInTheDocument();
+    });
+
+    it("写真を選ぶ前は、下書きの一覧への行を出す。選んだあとは出さない（書きかけを離れさせない）", async () => {
+        const { unmount } = render(<UploadPage />);
+        expect(await screen.findByRole("link", { name: "下書き" })).toHaveAttribute("href", "/user/drafts");
+        unmount();
+        await withOnePhoto();
+        expect(screen.queryByRole("link", { name: "下書き" })).toBeNull();
     });
 
     // 押しても何も起きないボタンを見せない
     it("写真を選ぶ前は、投稿と下書き保存を出さない", async () => {
         render(<UploadPage />);
-        expect(await screen.findByRole("heading", { name: "写真を投稿", level: 1 })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "新規投稿", level: 1 })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /投稿する|下書き/ })).toBeNull();
     });
 
     it("「閉じる」は前の画面へ戻す（履歴があるとき）", async () => {
         setHistoryLength(2);
         render(<UploadPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "閉じる" }));
+        await userEvent.click(await screen.findByRole("button", { name: "キャンセル" }));
         expect(mockBack).toHaveBeenCalled();
         expect(mockPush, "戻れるのに行き先を作っている").not.toHaveBeenCalled();
     });
@@ -119,7 +137,7 @@ describe("投稿作成画面: モックのヘッダー", () => {
     // このページを新しいタブで開くので、`router.back()` はどこへも行かない
     it("履歴が無ければトップへ逃がす", async () => {
         render(<UploadPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "閉じる" }));
+        await userEvent.click(await screen.findByRole("button", { name: "キャンセル" }));
         expect(mockBack, "行き先の無い back を呼んでいる").not.toHaveBeenCalled();
         expect(mockPush).toHaveBeenCalledWith("/");
     });
@@ -128,18 +146,18 @@ describe("投稿作成画面: モックのヘッダー", () => {
 describe("投稿作成画面: 未完了投稿の終了確認", () => {
     it("まだ投稿していない写真があるときは確かめ、「投稿を続ける」なら画面を保つ", async () => {
         await withOnePhoto();
-        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+        await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
         expect(await screen.findByText("投稿がまだ終わっていません")).toBeInTheDocument();
         await userEvent.click(screen.getByRole("button", { name: "投稿を続ける" }));
         await waitFor(() => expect(screen.queryByText("投稿がまだ終わっていません")).toBeNull());
         expect(mockBack).not.toHaveBeenCalled();
         expect(mockPush).not.toHaveBeenCalled();
-        expect(screen.getByRole("button", { name: "旅に投稿する" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
     });
 
     it("「投稿せずに閉じる」なら離れる", async () => {
         await withOnePhoto();
-        await userEvent.click(screen.getByRole("button", { name: "閉じる" }));
+        await userEvent.click(screen.getByRole("button", { name: "キャンセル" }));
         await userEvent.click(await screen.findByRole("button", { name: "投稿せずに閉じる" }));
         expect(mockPush).toHaveBeenCalledWith("/");
     });
@@ -149,7 +167,7 @@ describe("投稿作成画面: 未完了投稿の終了確認", () => {
 describe("投稿作成画面: 書きかけを画面の外へ知らせる", () => {
     it("上げていない写真があるときだけ知らせる", async () => {
         const { unmount } = render(<UploadPage />);
-        await screen.findByRole("heading", { name: "写真を投稿" });
+        await screen.findByRole("heading", { name: "新規投稿" });
         expect(currentUnsavedWork()).toBeNull();
         unmount();
         const utils = await withOnePhoto();
@@ -160,19 +178,16 @@ describe("投稿作成画面: 書きかけを画面の外へ知らせる", () =>
 });
 
 describe("投稿作成画面: 文字数カウンタ", () => {
-    it("題と説明のカウンタは、この実装の上限を出す（モックの絵を写さない）", async () => {
+    // iOS の `PostLimits.shouldShowCount`: いつも出すと、書ける文を短く削らせる
+    it("上限の2割を切るまで出さず、切ったら実装の上限で出す", async () => {
         await withOnePhoto();
-        expect(screen.getByText("0/200"), "題のカウンタが無い").toBeInTheDocument();
-        expect(screen.getByText("0/2000"), "説明のカウンタが無い").toBeInTheDocument();
-        // モックの数字（50 / 500）は絵。焼き付けない
-        expect(screen.queryByText("0/50")).toBeNull();
-        expect(screen.queryByText("0/500")).toBeNull();
-    });
-
-    it("打った字の数について回る", async () => {
-        await withOnePhoto();
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "夕日");
-        expect(screen.getByText("2/200")).toBeInTheDocument();
+        const title = screen.getByLabelText(/枚目の題/);
+        fireEvent.change(title, { target: { value: "あ".repeat(159) } });
+        expect(screen.queryByText(/\/200/), "余っているのに数を出している").toBeNull();
+        fireEvent.change(title, { target: { value: "あ".repeat(160) } });
+        expect(screen.getByText("160/200")).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/枚目の説明/), { target: { value: "あ".repeat(1600) } });
+        expect(screen.getByText("1600/2000")).toBeInTheDocument();
     });
 });
 
@@ -202,6 +217,8 @@ describe("投稿作成画面: 実装の無い設定は出さない（owner 指�
      */
     it("公開範囲はサーバーにある三択だけ（「自分のみ」は出さない）", async () => {
         await withOnePhoto();
+        await userEvent.click(screen.getByRole("button", { name: /^詳しい設定/ }));
+        await userEvent.click(screen.getByRole("button", { name: /^公開範囲/ }));
         expect(screen.getAllByRole("radio").map((r) => (r as HTMLInputElement).value).filter((v) => ["everyone", "followers", "closeFriends"].includes(v)))
             .toEqual(["everyone", "followers", "closeFriends"]);
         expect(screen.queryByText(/自分のみ/)).toBeNull();
@@ -236,12 +253,12 @@ describe("投稿作成画面: まとめる回は、保存に使われる1枚の�
 
         // 2枚目を選んでから「まとめる」を入れる
         await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
-        expect(screen.getByLabelText("2枚目のタイトル（任意）")).toBeInTheDocument();
+        expect(screen.getByLabelText("2枚目の題")).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole("switch", { name: /1件の投稿にまとめる/ }));
-        expect(screen.getByLabelText("1枚目のタイトル（任意）"),
+        expect(screen.getByLabelText("1枚目の題"),
             "まとめる回なのに、保存されない写真の欄を出している").toBeInTheDocument();
-        expect(screen.queryByLabelText("2枚目のタイトル（任意）")).toBeNull();
+        expect(screen.queryByLabelText("2枚目の題")).toBeNull();
         // ヒーローは選んだままの2枚目（写真は見比べられる）
         expect(screen.getByText("2枚中 2枚目")).toBeInTheDocument();
     });

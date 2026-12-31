@@ -52,6 +52,8 @@ describe("/user/edit: 日常の写真", () => {
     it("旅の写真の欄は今までどおり", async () => {
         mount({});
         await screen.findByDisplayValue("夕焼け");
+        // スマホではカテゴリを「詳しい設定」に畳んである
+        fireEvent.click(screen.getByRole("button", { name: /^詳しい設定/ }));
         for (const id of ["edit-title", "edit-location", "edit-category", "edit-tags", "edit-map-position"]) {
             expect(document.getElementById(id), id).not.toBeNull();
         }

@@ -131,7 +131,7 @@ async function publish() {
 }
 
 async function typePlace(text: string) {
-    const input = await screen.findByLabelText("1枚目の撮影地（任意）");
+    const input = await screen.findByLabelText("1枚目の撮影地");
     await userEvent.clear(input);
     await userEvent.type(input, text);
 }
@@ -259,7 +259,7 @@ describe("アップロード画面: 観光スポットの帯で「外す」", ()
 });
 
 async function typePlace2(text: string) {
-    const input = await screen.findByLabelText("2枚目の撮影地（任意）");
+    const input = await screen.findByLabelText("2枚目の撮影地");
     await userEvent.clear(input);
     await userEvent.type(input, text);
 }

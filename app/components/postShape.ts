@@ -10,6 +10,8 @@ export const BACK_BTN = `inline-flex items-center gap-1.5 min-h-[44px] px-2 lg:-
 const WHITE = `flex-none inline-flex items-center justify-center rounded-full font-semibold bg-primary text-ink hover:brightness-110 active:scale-[0.98] transition disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS_RING}`;
 /** 主の操作（スマホの上の行、PC の貼り付いた行） */
 export const WHITE_BTN = `${WHITE} min-h-[44px] px-5 text-[15px]`;
+/** 主の操作（スマホの下の帯。幅いっぱい、高さ 50） */
+export const WHITE_BTN_BAR = `${WHITE} w-full min-h-[50px] px-6 text-[16px]`;
 /** 主の操作（PC の題の行） */
 export const WHITE_BTN_WIDE = `${WHITE} min-h-[50px] min-w-[160px] px-6 text-[16px]`;
 /** 貼り付く行。上の塗りは、ホーム画面から開いたときの時計のぶん */

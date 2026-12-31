@@ -104,13 +104,27 @@ describe("編集画面の写真が取れないとき", () => {
 
     // **枠の高さを予約していること自体を見る。** 文言の有無しか見ていないと、
     // `h-40` を消して（＝また潰れる形に戻して）も緑のままだった（レビュー実測）
-    it("置き換えの枠は高さを予約している", async () => {
+    it("置き換えの枠は高さを予約している（スマホは小さい写真の枠が残る）", async () => {
         render(<EditPage />);
         await screen.findByDisplayValue("湖");
         await failPhoto();
+        const thumb = screen.getByTestId("edit-thumb");
+        expect(thumb.className, "高さを予約していない（また潰れる）").toContain("h-[140px]");
+        expect(thumb.querySelector("img")).toBeNull();
+        expect(screen.queryByRole("button", { name: "切り出す範囲を決める" }), "取れない写真の枠を開かせている").toBeNull();
+    });
 
-        const box = screen.getByText("画像を読み込めません").closest("div");
-        expect(box?.className, "高さを予約していない（また潰れる）").toMatch(/\bh-40\b/);
+    it("PC の幅では大きい写真の枠のまま、高さを予約する", async () => {
+        vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("min-width"), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+        try {
+            render(<EditPage />);
+            await screen.findByDisplayValue("湖");
+            expect(screen.queryByTestId("edit-thumb"), "PC まで小さい写真にしている").toBeNull();
+            expect(screen.getByLabelText("カテゴリ（1つ）"), "PC でカテゴリを畳んでいる").toBeInTheDocument();
+            await failPhoto();
+            const box = screen.getByText("画像を読み込めません").closest("div");
+            expect(box?.className, "高さを予約していない（また潰れる）").toMatch(/\bh-40\b/);
+        } finally { vi.unstubAllGlobals(); }
     });
 
     // **前の写真の失敗を持ち越さない。** この画面はクエリだけが変わる遷移で

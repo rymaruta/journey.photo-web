@@ -7,14 +7,14 @@ import { render, fireEvent } from "@testing-library/react";
  *
  * 写真ごとのタイトル・説明・撮影地には `<label>` が無く placeholder だけ。
  * placeholder は名前の最後の受け皿なので「無名」ではないが、2枚選ぶと
- * **「タイトル（任意）」という同じ名前の欄が2つ**になり、読み上げでは
+ * **「題」という同じ名前の欄が2つ**になり、読み上げでは
  * どちらがどの写真か分からない（`/user/edit` の罪として挙げたのと同じ形が、
  * 枚数ぶんに増えた形）。取り消しボタンも全部「削除」で同じだった。
  *
  * 実測（この差分の前・jsdom で2枚選んで数えた）:
  *
  *     入力欄 8 → うち placeholder だけが名前 5
- *     「タイトル（任意）」が **2つ**（＝写真の枚数ぶん）
+ *     「題」が **2つ**（＝写真の枚数ぶん）
  *     aria-describedby は **0件**
  *
  * **見た目は変えない**（属性だけ）。見えるラベルを足すのはデザインの変更で、
@@ -106,16 +106,16 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
     });
 
     // **欄は「いま選んでいる1枚」ぶんだけ描く**（2026-09-22・最終版モック）。
-    // 以前は枚数ぶん縦に積んでいたので、5枚選ぶと「タイトル（任意）」が5つ
+    // 以前は枚数ぶん縦に積んでいたので、5枚選ぶと「題」が5つ
     // 並んだ。番号を名前に入れて見分けていたが、モックは1枚ぶんしか持たない。
     // **番号は残す**——どの写真の欄なのかは、名前でしか分からない。
     it("題・説明・撮影地は、いま選んでいる写真の番号を名乗る", async () => {
         const container = await withPhotos(2);
         const names = () => [...container.querySelectorAll("input,textarea")].map(accName);
-        for (const n of ["1枚目のタイトル（任意）", "1枚目の説明（任意）", "1枚目の撮影地（任意）"]) {
+        for (const n of ["1枚目の題", "1枚目の説明", "1枚目の撮影地"]) {
             expect(names(), `${n} が無い`).toContain(n);
         }
-        expect(names(), "選んでいない写真の欄まで描いている").not.toContain("2枚目のタイトル（任意）");
+        expect(names(), "選んでいない写真の欄まで描いている").not.toContain("2枚目の題");
     });
 
     it("サムネを押すと、欄がその写真のものに変わる", async () => {
@@ -125,10 +125,10 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
         expect(second, "2枚目を選ぶボタンが無い").toBeDefined();
         fireEvent.click(second!);
         const names = [...container.querySelectorAll("input,textarea")].map(accName);
-        for (const n of ["2枚目のタイトル（任意）", "2枚目の説明（任意）", "2枚目の撮影地（任意）"]) {
+        for (const n of ["2枚目の題", "2枚目の説明", "2枚目の撮影地"]) {
             expect(names, `${n} が無い`).toContain(n);
         }
-        expect(names, "前に選んでいた写真の欄が残っている").not.toContain("1枚目のタイトル（任意）");
+        expect(names, "前に選んでいた写真の欄が残っている").not.toContain("1枚目の題");
     });
 
     // 記入例は打つと消えるので、欄の名前は見えるラベルで持つ（例文だけの欄を作らない）
@@ -164,6 +164,9 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
     // タグの上限（最大30個）も読み上げに届いていなかった
     it("カテゴリとタグの欄は、見えている見出しで名前が付く", async () => {
         const container = await withPhotos(1);
+        for (const row of ["詳しい設定", "カテゴリ"]) {
+            fireEvent.click([...container.querySelectorAll("button")].find((b) => b.textContent?.startsWith(row))!);
+        }
         const named = (label: string) => [...container.querySelectorAll("label")]
             .find((l) => l.textContent?.trim() === label) as HTMLLabelElement | undefined;
         const cat = named("カテゴリ（1つ）")?.control as HTMLInputElement | null | undefined;
@@ -203,7 +206,7 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
         const group = container.querySelector('[role="group"][aria-labelledby="post-find"]');
         expect(group, "共通設定が名前の付いた集まりになっていない").not.toBeNull();
         const id = group!.getAttribute("aria-labelledby")!;
-        expect(container.querySelector(`#${CSS.escape(id)}`)?.textContent).toBe("カテゴリとタグ");
+        expect(container.querySelector(`#${CSS.escape(id)}`)?.textContent).toBe("詳しい設定とタグ");
         const note = group!.getAttribute("aria-describedby")!;
         expect(container.querySelector(`#${CSS.escape(note)}`)?.textContent).toContain("選んだ写真すべてに付きます");
     });
@@ -212,7 +215,7 @@ describe("/user/upload: 写真ごとの欄は、何枚目かまで名乗る", ()
     it("1枚でも番号を付ける", async () => {
         const container = await withPhotos(1);
         const names = [...container.querySelectorAll("input,textarea")].map(accName);
-        expect(names).toContain("1枚目のタイトル（任意）");
+        expect(names).toContain("1枚目の題");
     });
 
     // 検出器の自己確認: 同じ名前が並べば拾えること

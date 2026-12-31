@@ -76,10 +76,17 @@ beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200 })));
 });
 
+/** 畳んである「詳しい設定」の中の行を開く */
+async function openDetail(row: "公開範囲" | "カテゴリ") {
+    await userEvent.click(await screen.findByRole("button", { name: /^詳しい設定/ }));
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${row}`) }));
+}
+
 /** 写真を選ぶ（公開範囲の欄は写真を選んでから出る） */
 async function pickPhoto(container: HTMLElement) {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+    await openDetail("公開範囲");
     await screen.findByRole("radio", { name: /全体に公開/ });
 }
 
@@ -125,6 +132,23 @@ describe("アップロード画面: 公開範囲（iOS の新規投稿と同じ�
         const { container, getAllByText } = render(<UploadPage />);
         await pickPhoto(container);
         expect(getAllByText(/ウェブサイトには載りません/)).toHaveLength(2);
+    });
+
+    /** 畳んだまま送っても、だれに見えるかは読める（iOS の `UploadDetails.summary` と `audienceNote`） */
+    it("既定は畳んであり、いまの値と1行の説明だけを出す", async () => {
+        const { container } = render(<UploadPage />);
+        const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+        await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
+        const fold = await screen.findByRole("button", { name: /^詳しい設定/ });
+        expect(fold).toHaveAttribute("aria-expanded", "false");
+        expect(fold).toHaveTextContent("全体に公開");
+        expect(screen.queryByRole("radio", { name: /全体に公開/ }), "大きい札を開いたままにしている").toBeNull();
+        expect(screen.getByTestId("upload-audience-note")).toHaveTextContent("検索から見つけてもらえます");
+        await openDetail("公開範囲");
+        await userEvent.click(screen.getByRole("radio", { name: /フォロワーのみ/ }));
+        await userEvent.click(fold);
+        expect(fold, "畳むと、選んだ値が分からない").toHaveTextContent("フォロワーのみ");
+        expect(screen.getByTestId("upload-audience-note")).toHaveTextContent("ウェブサイトには載りません");
     });
 
     /**

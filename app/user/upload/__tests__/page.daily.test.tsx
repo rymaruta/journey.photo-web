@@ -79,11 +79,11 @@ beforeEach(() => {
 async function pickPhoto(container: HTMLElement) {
     const input = container.querySelector('input[type="file"]') as HTMLInputElement;
     await userEvent.upload(input, new File(["x"], "a.jpg", { type: "image/jpeg" }));
-    await screen.findByRole("radio", { name: /全体に公開/ });
+    await screen.findByTestId("upload-audience-note");
 }
 
 async function uploadOne(container: HTMLElement) {
-    if (!container.querySelector('input[name="audience"]')) await pickPhoto(container);
+    if (!screen.queryByTestId("upload-audience-note")) await pickPhoto(container);
     const publish = await screen.findByRole("button", { name: /投稿する/ }, { timeout: 4000 });
     await waitFor(() => expect(publish).not.toBeDisabled());
     await userEvent.click(publish);
@@ -109,6 +109,9 @@ describe("アップロード画面: 旅と日常", () => {
         await userEvent.click(screen.getByRole("radio", { name: "日常" }));
         await pickPhoto(container);
         for (const id of ["post-title", "post-location", "post-category", "post-tags"]) expect(document.getElementById(id), id).toBeNull();
+        expect(screen.queryByRole("button", { name: /^(詳しい設定|カテゴリ)/ }), "日常にカテゴリの行がある").toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: /^公開範囲/ }));
+        expect(screen.getByRole("radio", { name: /全体に公開/ })).toBeChecked();
         expect(screen.queryByText(/検索から見つけてもらえます/), "日常は検索に出ない").toBeNull();
         await userEvent.type(screen.getByRole("textbox", { name: /ひとこと/ }), "朝の光");
         expect(screen.getByRole("button", { name: "日常に投稿する" })).toBeInTheDocument();

@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useId } from "react";
-import { CheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CheckIcon, ChevronDownIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { CATEGORY_CHOICES, isChosenCategory, toggleCategory } from "../../lib/utils/categoryChoices";
 import { TAG_CHOICES } from "../../lib/utils/tagChoices";
 import { dropFragment, hasTag, suggestTags, toggleTag, typingFragment, uniqueTags } from "../../lib/utils/ownValues";
 import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_ROW, CHIP_SIZE } from "./chipStyles";
 import { FIELD_LABEL_CLASS, SETTINGS_INPUT_CLASS } from "./accountFormStyles";
+import SectionHead from "./SectionHead";
 import ToggleSwitch from "./ToggleSwitch";
 
 /**
@@ -23,6 +24,32 @@ export const POST_FIELD_STYLE: React.CSSProperties = { fontSize: "16px", lineHei
 export const HELP_CLASS = "m-0 mt-1.5 text-xs leading-4 text-text-3 [word-break:auto-phrase] [text-wrap:pretty]";
 const HELP_ERROR_CLASS = "m-0 mt-1.5 text-xs leading-4 text-danger whitespace-pre-line [word-break:auto-phrase]";
 
+/** 字数は上限の2割を切ってから出す（iOS の `PostLimits.shouldShowCount`。いつも出すと文を削らせる） */
+const nearLimit = (count: number, max: number) => count >= Math.floor(max * 0.8);
+
+/** 欄の並びの見出し。スマホは欄名だけを見せ、見出しは読み上げに残す（iOS と同じ） */
+export function FieldHead({ wide, id, eyebrow, title, className }: { wide: boolean; id: string; eyebrow: string; title: string; className?: string }) {
+    return wide ? <SectionHead id={id} eyebrow={eyebrow} title={title} className={className} /> : <h2 id={id} className="sr-only">{title}</h2>;
+}
+
+/** 「詳しい設定」の札の行。押すと下が開く。閉じていても、いまの値を右に出す */
+export function FoldRow({ id, label, value, open, onToggle, children }: {
+    id: string; label: string; value: string; open: boolean; onToggle: () => void; children: React.ReactNode;
+}) {
+    return (
+        <div>
+            <button type="button" onClick={onToggle} aria-expanded={open} aria-controls={open ? `${id}-body` : undefined}
+                    className="flex w-full items-center gap-3 min-h-[52px] px-4 py-2 text-left rounded-2xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                    style={{ touchAction: "manipulation" }}>
+                <span id={id} className="flex-none text-[15px] leading-5 text-white">{label}</span>
+                <span className="min-w-0 flex-1 text-right text-sm leading-[18px] text-text-3 break-words">{value}</span>
+                <ChevronDownIcon aria-hidden="true" className={`flex-none w-4 h-4 text-text-3 transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`} />
+            </button>
+            {open && <div id={`${id}-body`}>{children}</div>}
+        </div>
+    );
+}
+
 /** 見出し、右の字数、欄、欄の下の注記 */
 export function PostField({ id, label, count, max, help, error, children }: {
     id: string;
@@ -38,7 +65,7 @@ export function PostField({ id, label, count, max, help, error, children }: {
         <div>
             <div className="flex items-end justify-between gap-3">
                 <label htmlFor={id} className={FIELD_LABEL_CLASS}>{label}</label>
-                {count !== undefined && <span className={`mb-1.5 text-xs leading-4 tabular-nums ${error ? "text-danger" : "text-text-3"}`}>{count}/{max}</span>}
+                {count !== undefined && max !== undefined && nearLimit(count, max) && <span className={`mb-1.5 text-xs leading-4 tabular-nums ${error ? "text-danger" : "text-text-3"}`}>{count}/{max}</span>}
             </div>
             {children}
             {error && <p id={`${id}-error`} role="status" className={HELP_ERROR_CLASS}>{error}</p>}

@@ -44,7 +44,9 @@ beforeEach(() => {
             : { ok: true, json: async () => [WITH_FP, WITHOUT_FP] }));
 });
 
-const photoImg = () => document.querySelector('img[src="https://cdn/a.jpg"]') as HTMLImageElement;
+const photoImg = () => document.querySelector('img[data-crop-image][src="https://cdn/a.jpg"]') as HTMLImageElement;
+/** スマホでは切り出す枠を畳んである */
+const openCrop = async () => fireEvent.click(await screen.findByRole("button", { name: "切り出す範囲を決める" }));
 const putBody = () => {
     const call = mockUserFetch.mock.calls.find((c) => (c[1] as { method?: string })?.method === "PUT");
     return call ? JSON.parse((call[1] as { body: string }).body) : null;
@@ -66,6 +68,7 @@ function sizeAsLandscape(img: HTMLImageElement) {
 describe("編集画面の切り抜き位置", () => {
     it("枠を動かすと、保存で focalPoint が送られる", async () => {
         render(<EditPage />);
+        await openCrop();
         await waitFor(() => expect(photoImg()).toBeTruthy());
         sizeAsLandscape(photoImg());
         fireEvent.pointerDown(photoImg(), { clientX: 120, clientY: 100, pointerId: 1 });
@@ -75,10 +78,21 @@ describe("編集画面の切り抜き位置", () => {
         expect(putBody().focalPoint.x).toBeCloseTo(0.3, 5);
     });
 
+    // iOS の `photoHeader`: 写真は 112×140。枠は押してから開き、小さい写真に結果が出る
+    it("開くまで枠を出さず、小さい写真に今の位置が出る", async () => {
+        render(<EditPage />);
+        const thumb = (await screen.findByTestId("edit-thumb")).querySelector("img")!;
+        expect(thumb.style.objectPosition).toBe("80% 50%");
+        expect(photoImg(), "開く前から大きい写真を出している").toBeNull();
+        await openCrop();
+        expect(photoImg()).not.toBeNull();
+    });
+
     // **触っていない項目は送らない**（このリポジトリが差分送信で守っているもの
     // ——2タブで開いて片方だけ直したとき、もう片方の保存が上書きしないように）
     it("動かさなければ送らない", async () => {
         render(<EditPage />);
+        await openCrop();
         await waitFor(() => expect(photoImg()).toBeTruthy());
         sizeAsLandscape(photoImg());
         save();
@@ -90,6 +104,7 @@ describe("編集画面の切り抜き位置", () => {
     // 近づけるしかない
     it("「中央に戻す」を押すと null を送る（＝属性を落とす）", async () => {
         render(<EditPage />);
+        await openCrop();
         await waitFor(() => expect(photoImg()).toBeTruthy());
         sizeAsLandscape(photoImg());
         fireEvent.click(screen.getByRole("button", { name: "中央に戻す" }));
@@ -102,6 +117,7 @@ describe("編集画面の切り抜き位置", () => {
     it("もともと中央の写真には「中央に戻す」を出さない", async () => {
         q.id = "p2";
         render(<EditPage />);
+        await openCrop();
         await waitFor(() => expect(document.querySelector('img[src="https://cdn/b.jpg"]')).toBeTruthy());
         expect(screen.queryByRole("button", { name: "中央に戻す" })).toBeNull();
     });

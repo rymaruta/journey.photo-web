@@ -281,7 +281,7 @@ describe("1件の投稿にまとめる", () => {
         const { container } = render(<UploadPage />);
         await pick(container, 3);
         await userEvent.click(groupBox()!);
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "1枚目に書いた題");
+        await userEvent.type(screen.getByLabelText(/枚目の題/), "1枚目に書いた題");
         const btn = await screen.findByRole("button", { name: /投稿する/ });
         await waitFor(() => expect(btn).not.toBeDisabled());
         await userEvent.click(btn);
@@ -310,8 +310,8 @@ describe("1件の投稿にまとめる", () => {
         const { container } = render(<UploadPage />);
         await pick(container, 3);
         await userEvent.click(groupBox()!);
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "残したい題");
-        await userEvent.type(screen.getByLabelText(/枚目の説明（任意）/), "残したい説明");
+        await userEvent.type(screen.getByLabelText(/枚目の題/), "残したい題");
+        await userEvent.type(screen.getByLabelText(/枚目の説明/), "残したい説明");
         await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
         await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
@@ -331,7 +331,7 @@ describe("1件の投稿にまとめる", () => {
         await userEvent.upload(input, Array.from({ length: PHOTO_IMAGES_MAX - 1 },
             (_, i) => new File(["x"], `more${i}.jpg`, { type: "image/jpeg" })));
         await userEvent.click(screen.getByRole("button", { name: "1枚目を選ぶ" }));
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "1枚目だけの題");
+        await userEvent.type(screen.getByLabelText(/枚目の題/), "1枚目だけの題");
         await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
         await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
@@ -343,7 +343,7 @@ describe("1件の投稿にまとめる", () => {
         const { container } = render(<UploadPage />);
         await pick(container, 2);
         await userEvent.click(groupBox()!);
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "2枚のときの題");
+        await userEvent.type(screen.getByLabelText(/枚目の題/), "2枚のときの題");
         await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
         await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();
@@ -356,11 +356,11 @@ describe("1件の投稿にまとめる", () => {
         await pick(container, 3);
         // まとめる前に、2枚目に自分の題を書いておく
         await userEvent.click(screen.getByRole("button", { name: "2枚目を選ぶ" }));
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "2枚目の題");
+        await userEvent.type(screen.getByLabelText(/枚目の題/), "2枚目の題");
         await userEvent.click(groupBox()!);
         // まとめた欄（表紙＝1枚目）に書く
-        await userEvent.type(screen.getByLabelText(/枚目のタイトル（任意）/), "表紙の題");
-        await userEvent.type(screen.getByLabelText(/枚目の説明（任意）/), "表紙の説明");
+        await userEvent.type(screen.getByLabelText(/枚目の題/), "表紙の題");
+        await userEvent.type(screen.getByLabelText(/枚目の説明/), "表紙の説明");
         await userEvent.click(await screen.findByRole("button", { name: "1枚目を選ぶ" }));
         await userEvent.click(screen.getByRole("button", { name: "この写真を外す" }));
         await publish();

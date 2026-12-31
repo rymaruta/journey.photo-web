@@ -84,6 +84,16 @@ describe("/user/edit: 公開の状態", () => {
 });
 
 describe("/user/edit: 保存と欄", () => {
+    // iOS の `EditPhotoView.form` と同じ順
+    it("欄は、撮影地、題、説明、撮影日、詳しい設定、タグの順に並ぶ", async () => {
+        serve([photo()]);
+        const { container } = render(<EditPage />);
+        await screen.findByDisplayValue("夕焼け");
+        const ids = ["edit-location", "edit-title", "edit-description", "edit-date", "edit-details", "edit-tags"];
+        const seen = [...container.querySelectorAll("[id]")].map((el) => el.id).filter((id) => ids.includes(id));
+        expect(seen).toEqual(ids);
+    });
+
     it("非公開にするのに失敗したら、そのボタンの名前で次の一手を言う。押し直すと消える", async () => {
         mockUserFetch.mockImplementation(async (_u: string, init?: { method?: string }) =>
             (init?.method === "PUT" ? { ok: false, status: 500, json: async () => ({}) } : { ok: true, json: async () => [photo()] }));

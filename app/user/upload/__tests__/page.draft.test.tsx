@@ -118,6 +118,12 @@ afterEach(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
 });
 
+/** 公開範囲は畳んである */
+async function openAudience() {
+    await userEvent.click(await screen.findByRole("button", { name: /^詳しい設定/ }));
+    await userEvent.click(screen.getByRole("button", { name: /^公開範囲/ }));
+}
+
 describe("アップロード画面: 書きかけの控え", () => {
     it("画面が隠れたら、まだ上げていない写真と入力を控える", async () => {
         const { container } = render(<UploadPage />);
@@ -171,6 +177,7 @@ describe("アップロード画面: 書きかけの控え", () => {
         const { container } = render(<UploadPage />);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "IMG_0003.jpg", { type: "image/jpeg" }));
+        await openAudience();
         await userEvent.click(screen.getByRole("radio", { name: /親しい友達/ }));
         hide();
         await waitFor(() => expect(draft.save).toHaveBeenCalled());
@@ -183,7 +190,7 @@ describe("アップロード画面: 書きかけの控え", () => {
             items: [{ file: new File(["x"], "IMG_0004.jpg", { type: "image/jpeg" }), title: "", description: "", location: "" }],
         });
         const { unmount } = render(<UploadPage />);
-        await waitFor(() => expect(screen.getByRole("radio", { name: /フォロワーのみ/ })).toBeChecked());
+        await waitFor(() => expect(screen.getByRole("button", { name: /^詳しい設定/ })).toHaveTextContent("フォロワーのみ"));
         unmount();
         draft.read.mockResolvedValue({
             t: Date.now(), userId: "me", category: "", tags: "", asOnePost: false,
@@ -191,7 +198,7 @@ describe("アップロード画面: 書きかけの控え", () => {
         });
         render(<UploadPage />);
         await waitFor(() => expect(restored()).toBe(true));
-        expect(screen.getByRole("radio", { name: /全体に公開/ })).toBeChecked();
+        expect(screen.getByRole("button", { name: /^詳しい設定/ })).toHaveTextContent("全体に公開");
     });
 
     /** 控えを読んでいる間に絞った選択を、控えの「全体に公開」で広げない */
@@ -201,6 +208,7 @@ describe("アップロード画面: 書きかけの控え", () => {
         const { container } = render(<UploadPage />);
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         await userEvent.upload(input, new File(["x"], "IMG_0006.jpg", { type: "image/jpeg" }));
+        await openAudience();
         await userEvent.click(await screen.findByRole("radio", { name: /親しい友達/ }));
         await act(async () => {
             release({

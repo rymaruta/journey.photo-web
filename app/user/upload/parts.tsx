@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import {
-    ArrowPathIcon, ArrowTopRightOnSquareIcon, CameraIcon, EyeIcon, ExclamationTriangleIcon,
+    ArrowPathIcon, ArrowTopRightOnSquareIcon, CameraIcon, ChevronRightIcon, EyeIcon, ExclamationTriangleIcon,
     InformationCircleIcon, LockClosedIcon, MapPinIcon, PencilSquareIcon, PhotoIcon, PlusIcon,
 } from "@heroicons/react/24/outline";
 import type { PhotoKind } from "../../../lib/utils/photoKind";
@@ -11,7 +11,6 @@ import { ROUTES } from "../../../lib/routes";
 import { signInAskActions } from "../../../lib/auth/signupBenefits";
 import { PHOTO_LIMIT_PER_USER } from "../../../lib/utils/uploadLimits";
 import { BTN_FILL, BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
-import { POST_H1 } from "../../components/postShape";
 import { PAGE_BOX } from "../../components/spotListShape";
 import { EmptyState, StateMark } from "../../components/StateViews";
 import NoticeBand from "../../components/NoticeBand";
@@ -19,7 +18,9 @@ import NoticeBand from "../../components/NoticeBand";
 /** 写真がどう入ったか（`count` は画面に入った枚数） */
 export type Arrival = { kind: "draft" | "shared"; count: number } | { kind: "shareFailed" };
 
-export const UPLOAD_TITLE = { ja: "写真を投稿", en: "Post photos" } as const;
+export const UPLOAD_TITLE = { ja: "新規投稿", en: "New post" } as const;
+/** スマホは上の行の真ん中（17）、PC は大きい題 */
+export const UPLOAD_H1 = "m-0 font-serif font-bold text-white text-[17px] leading-6 lg:text-[32px] lg:leading-[38px]";
 
 const FOCUS = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 const NOTICE_LINK = `inline-flex items-center gap-1 min-h-[44px] font-semibold text-accent hover:text-accent-strong rounded ${FOCUS}`;
@@ -30,9 +31,9 @@ const LABEL_FOCUS = "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accen
 export function UploadBones({ locale = "ja" }: { locale?: string }) {
     return (
         <main className="min-h-screen bg-bg text-white" aria-busy="true">
-            <div className="h-14 lg:h-16" />
-            <div className={`${PAGE_BOX} pt-5 lg:pt-0`}>
-                <h1 className={POST_H1}>{UPLOAD_TITLE[locale === "en" ? "en" : "ja"]}</h1>
+            <div className="hidden h-16 lg:block" />
+            <div className={PAGE_BOX}>
+                <h1 className={`${UPLOAD_H1} flex h-14 items-center justify-center lg:block lg:h-auto`}>{UPLOAD_TITLE[locale === "en" ? "en" : "ja"]}</h1>
                 <div aria-hidden="true" className="mt-4 lg:mx-auto lg:mt-10 lg:max-w-[560px]">
                     <div className="h-[280px] rounded-2xl bg-surface-4" />
                     <div className="mt-4 h-3.5 w-[60%] rounded-sm bg-surface-4" />
@@ -126,11 +127,24 @@ export function PickCard({ onPick, disabled, isJa, full, mypageHref }: PickProps
     );
 }
 
+/** 書きかけの置き場への入口。件数は通信が増えるので出さない */
+export function DraftsRow({ isJa }: { isJa: boolean }) {
+    return (
+        <Link href={ROUTES.DRAFTS} prefetch={false}
+              className={`mt-3 flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-surface px-4 text-white no-underline ring-1 ring-inset ring-line hover:bg-white/5 transition-colors ${FOCUS}`}
+              style={{ touchAction: "manipulation" }}>
+            <PencilSquareIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-2" />
+            <span className="flex-1 text-[15px] leading-5">{isJa ? "下書き" : "Drafts"}</span>
+            <ChevronRightIcon aria-hidden="true" className="flex-none w-4 h-4 text-text-3" />
+        </Link>
+    );
+}
+
 /** 写真を選んだあとに何を書くかを、選ぶ前に見せる */
 export function WhatComesNext({ isJa, daily }: { isJa: boolean; daily: boolean }) {
     const rows = [
         daily ? { icon: PencilSquareIcon, title: isJa ? "ひとこと" : "Caption", note: isJa ? "書かなくても投稿できます。" : "Optional." }
-            : { icon: MapPinIcon, title: isJa ? "撮影地、タイトル、説明、カテゴリ、タグ" : "Place, title, description, category, tags", note: isJa ? "書かなくても投稿できます。" : "All optional." },
+            : { icon: MapPinIcon, title: isJa ? "撮影地、題、説明、カテゴリ、タグ" : "Place, title, description, category, tags", note: isJa ? "書かなくても投稿できます。" : "All optional." },
         { icon: EyeIcon, title: isJa ? "公開範囲" : "Who can see it", note: isJa ? "全体、フォロワー、親しい友達から選べます。" : "Everyone, your followers, or your close friends." },
     ];
     return (

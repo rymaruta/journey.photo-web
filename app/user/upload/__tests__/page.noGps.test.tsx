@@ -72,7 +72,7 @@ describe("アップロード画面: 位置情報の無い写真", () => {
         await waitFor(() => expect(note(), "黙っている").not.toBeNull());
         expect(note()!.textContent).toContain("位置情報が無いので、撮影地は入れていません");
         // 撮影地を書けば、もう言わない
-        await userEvent.type(screen.getByLabelText(/撮影地（任意）/), "長門市");
+        await userEvent.type(screen.getByLabelText(/枚目の撮影地/), "長門市");
         expect(note()).toBeNull();
     });
 

@@ -97,6 +97,8 @@ describe("/user/edit: 未保存のまま戻る", () => {
 
     it("説明・撮影地・タグ・撮影日を直した場合も止める", async () => {
         await loaded();
+        // スマホではカテゴリを「詳しい設定」に畳んである
+        fireEvent.click(screen.getByRole("button", { name: /^詳しい設定/ }));
         for (const [current, next] of [
             ["海の色が変わる時間", "海の色が変わる"],
             ["江ノ島", "鎌倉"],
