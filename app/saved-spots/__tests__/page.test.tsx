@@ -320,7 +320,7 @@ describe("行きたい場所の一覧", () => {
         it("単独の頁: 眉 → 明朝の題 → 一行。件数は眉の行（すべての行きたい場所 N）", async () => {
             fetchMock.mockResolvedValue(ok(["山中湖", "パリ"]));
             render(<SavedSpotsPage />);
-            const h1 = await screen.findByRole("heading", { level: 1, name: "行きたい場所" });
+            const h1 = await screen.findByRole("heading", { level: 1, name: "保存" });
             expect(h1.className).toContain("font-serif");
             expect(await screen.findByText(wholeText("すべての行きたい場所2"))).toBeTruthy();
         });
@@ -347,13 +347,10 @@ describe("行きたい場所の一覧", () => {
             expect(link.getAttribute("href")).toBe("/map");
         });
 
-        it("札の中（embedded）: 題の見出しを出さず、眉の行と地図の入口だけ", async () => {
-            fetchMock.mockResolvedValue(ok(["山中湖"]));
-            const { default: Client } = await import("../SavedSpotsClient");
-            render(<Client spots={{}} embedded />);
-            expect(await screen.findByText(wholeText("すべての行きたい場所1"))).toBeTruthy();
-            expect(screen.queryByRole("heading", { name: "行きたい場所" })).toBeNull();
-            expect(screen.getByRole("link", { name: "行きたい場所を地図で見る" })).toBeTruthy();
+        it("「保存」の中の「行きたい場所」に印", async () => {
+            render(<SavedSpotsPage />);
+            expect(screen.getByRole("link", { name: "行きたい場所" }).getAttribute("aria-current")).toBe("page");
+            expect(screen.getByRole("link", { name: "写真" }).getAttribute("href")).toBe("/saves");
         });
     });
 });

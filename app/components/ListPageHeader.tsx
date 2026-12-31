@@ -7,8 +7,7 @@ import React from "react";
  * いいね・保存・行きたい場所・アルバムの4頁が同じ型を使う。頁ごとに太字ゴシックの題へ割れていた
  * （2026-11-04 判断: 棚卸し 0-2）。
  *
- * 眉は飾り（読み上げに出さない）。題は h1 で、同じ頁の中にもう一度同じ語の見出しを置かない
- * （マイページの札の中は `embedded` で見出しごと省く）。
+ * 眉は飾り（読み上げに出さない）。題は h1 で、同じ頁の中にもう一度同じ語の見出しを置かない。
  */
 export default function ListPageHeader({ eyebrow, title, description, titleId, testId = "list-page-header", children }: {
     /** 眉（真鍮）。件数が入るなら呼ぶ側で「LIKED · 12枚」のように組んで渡す */

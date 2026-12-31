@@ -2,7 +2,7 @@
 
 import SavedPhotosContent from "./SavedPhotosContent";
 
-/** 保存した写真の単独の頁。同じ棚はマイページの「保存」の札（`embedded`）にも入っている。 */
+/** 「保存」の「写真」。入口はマイページの右上のしおり（`SavedHeader`） */
 export default function SavesPage() {
     return <SavedPhotosContent />;
 }
