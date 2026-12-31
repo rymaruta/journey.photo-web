@@ -10,6 +10,7 @@ import { shortPlace } from "../../lib/utils/editorialLayout";
 import {
     coverOf, tripBookPath, tripLine, tripLineParts, tripTitle, type Trip,
 } from "../../lib/utils/tripBook";
+import { ROUTES } from "../../lib/routes";
 import SpacedParts from "@/app/components/SpacedParts";
 
 /**
@@ -31,7 +32,7 @@ export function tripName(trip: Trip, isJa: boolean): string {
     return tripTitle(trip, isJa, display);
 }
 
-/** 説明の文（人に見える棚は公開写真だけで作る） */
+/** 説明の文（棚は公開写真だけで作る） */
 export function shelfExplanation(isJa: boolean): string {
     return isJa
         ? "同じころに撮った公開写真が2枚たまると、ひとつの旅にまとまります"
@@ -81,20 +82,12 @@ function Row({ trip, userId, isJa }: { trip: Trip; userId: string; isJa: boolean
 }
 
 /** タブ「旅」の棚（見出し、いちばん新しい一冊、行、説明）。0冊なら次の一手 */
-export function TripShelfList({ trips, userId, isJa, onShowPosts, postHref }: {
-    trips: Trip[]; userId: string; isJa: boolean;
-    /** 0冊のとき、投稿のタブへ戻す（人の頁） */
-    onShowPosts?: () => void;
-    /** 0冊のとき、写真を投稿する（本人の頁） */
-    postHref?: string;
-}) {
+export function TripShelfList({ trips, userId, isJa }: { trips: Trip[]; userId: string; isJa: boolean }) {
     if (trips.length === 0) {
         return (
             <div data-testid="trip-shelf">
                 <EmptyState title={isJa ? "まだ旅はありません" : "No trips yet"} message={shelfExplanation(isJa)} icon={BriefcaseIcon}
-                            action={postHref ? { label: isJa ? "写真を投稿する" : "Add a photo", href: postHref }
-                                : onShowPosts ? { label: isJa ? "投稿を見る" : "See posts", onClick: onShowPosts } : undefined}
-                            lineAction={postHref ? undefined : true} />
+                            action={{ label: isJa ? "写真を投稿する" : "Add a photo", href: ROUTES.UPLOAD }} />
             </div>
         );
     }
@@ -116,15 +109,12 @@ export function TripShelfList({ trips, userId, isJa, onShowPosts, postHref }: {
 }
 
 /**
- * 頭の下の**旅の記録の1行**（押すとタブ「旅」が開く）。数え方、線、国の名前、旅の棚は全部タブの中。
- *
- * 2026-12-27 owner の判断: 旅の記録と旅の札を頭に出していた形（2026-10-21・2026-10-31）を、この1行と
- * タブ「旅」に分けた。写真の格子の1段目が最初の画面に入り、旅がある事も頭で分かる。
+ * 頭の下の**旅の記録の1行**。本人は押すとタブ「旅」が開く。人のページは距離と国の数だけで、押せない（`onOpen` 無し）。
  * 最初の HTML にも出る（数だけなので軽い。写真が届いてから足すと、下の格子が押し下がる）
  */
 export function TripsSummaryLine({ distanceKm, countryCount, tripCount, isJa, onOpen }: {
     /** 旅した距離。null なら言わない */
-    distanceKm: number | null; countryCount: number; tripCount: number; isJa: boolean; onOpen: () => void;
+    distanceKm: number | null; countryCount: number; tripCount: number; isJa: boolean; onOpen?: () => void;
 }) {
     const facts = [
         distanceKm !== null && `${Math.round(distanceKm).toLocaleString("ja-JP")} km`,
@@ -133,6 +123,13 @@ export function TripsSummaryLine({ distanceKm, countryCount, tripCount, isJa, on
     ].filter((x): x is string => !!x);
     if (facts.length === 0) return null;
     const label = isJa ? "旅の記録" : "Travel log";
+    const line = (
+        <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 tabular-nums min-[360px]:gap-x-3">
+            <span className="font-semibold text-white">{label}</span>
+            {facts.map((fact) => <span key={fact} className="whitespace-nowrap">{fact}</span>)}
+        </span>
+    );
+    if (!onOpen) return <p data-testid="profile-trips-line" className="m-0 flex min-h-[44px] items-center text-sm text-text-2">{line}</p>;
     return (
         <button
             type="button"
@@ -142,10 +139,7 @@ export function TripsSummaryLine({ distanceKm, countryCount, tripCount, isJa, on
             className={`flex min-h-[44px] w-full items-center gap-3 rounded-sm text-left text-sm text-text-2 transition-colors hover:text-white ${FOCUS}`}
             style={{ touchAction: "manipulation" }}
         >
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 tabular-nums min-[360px]:gap-x-3">
-                <span className="font-semibold text-white">{label}</span>
-                {facts.map((fact) => <span key={fact} className="whitespace-nowrap">{fact}</span>)}
-            </span>
+            {line}
             <ChevronRightIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0 text-text-3" />
         </button>
     );

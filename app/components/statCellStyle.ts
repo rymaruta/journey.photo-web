@@ -9,5 +9,3 @@
 export const STAT_NUMBER_CLASS = "block text-lg leading-6 font-semibold tabular-nums text-white";
 export const STAT_LABEL_CLASS = "block text-xs text-text-3 whitespace-nowrap";
 export const STAT_CELL_CLASS = "flex flex-col justify-center text-left min-h-[44px]";
-/** 大きい数（人の頁の旅の記録の距離・iOS `JPTypeScale.figureLarge` 28） */
-export const STAT_FIGURE_LARGE_PX = 28;

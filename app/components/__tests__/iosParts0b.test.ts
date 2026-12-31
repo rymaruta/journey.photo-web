@@ -164,7 +164,7 @@ describe("C17 読み込み中・失敗", () => {
     });
 });
 
-import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS, STAT_FIGURE_LARGE_PX } from "../statCellStyle";
+import { STAT_NUMBER_CLASS, STAT_LABEL_CLASS, STAT_CELL_CLASS } from "../statCellStyle";
 
 describe("C10 節の見出し", () => {
     it("「すべて見る」は MoreLink（13・真鍮・›・当たり 44。色は 2026-12-26 に Web だけ真鍮にした）で、SectionHead もそれを使う", () => {
@@ -201,7 +201,6 @@ describe("C14 数", () => {
         expect(STAT_LABEL_CLASS).toContain("text-xs");
         expect(STAT_LABEL_CLASS).toContain("text-text-3");
         expect(STAT_CELL_CLASS).toContain("text-left");
-        expect(STAT_FIGURE_LARGE_PX).toBe(28);
         for (const f of ["app/users/UserProfileClient.tsx", "app/components/FollowButton.tsx"]) {
             expect(read(f), f).not.toContain("STAT_DIVIDER_PX");
         }
