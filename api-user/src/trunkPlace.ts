@@ -11,6 +11,7 @@
 import { PREFECTURE_NAMES, countryOfText, prefectureOfPhoto } from "./badges";
 import { isPublicListPhoto } from "./feed";
 import type { Photo } from "./types";
+import { omit } from "./omit";
 
 export type LabelPlace = { name: string; latin?: string; country?: string };
 
@@ -88,7 +89,6 @@ export function storedLabelWithPlaceOk(
         ...(typeof l.l === "string" ? { latin: l.l } : {}),
         ...(typeof l.c === "string" ? { country: l.c } : {}),
     };
-    const { o: _o, ...rest } = l;
-    void _o;
+    const rest = omit(l, "o");
     return placeOkFor(place, photo, uid) ? { ...rest, o: 1 } : rest;
 }

@@ -71,7 +71,7 @@ beforeEach(() => {
     presignSeq = 0;
     mockShowToast.mockReset();
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         if (url === "/upload/presigned-url") {
             const n = presignSeq++;
             return Promise.resolve({
@@ -361,7 +361,7 @@ describe("まとめた保存の最中にやめる", () => {
     it("失敗扱いにせず「待ち」に戻し、押し直すと同じ表紙の鍵で送る", async () => {
         let hold = true;
         mockUserFetch.mockImplementation((url: string, init?: RequestInit) => {
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             if (url === "/upload/presigned-url") {
                 const n = presignSeq++;
                 return Promise.resolve({
@@ -441,7 +441,7 @@ describe("まとめた保存が 5xx を返し、その本文を読む間にや�
     it("「保存されているかも」と言う", async () => {
         let releaseBody: (() => void) | null = null;
         mockUserFetch.mockImplementation((url: string) => {
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             if (url === "/upload/presigned-url") {
                 const n = presignSeq++;
                 return Promise.resolve({
@@ -478,7 +478,7 @@ describe("まとめた保存が 4xx を返し、その本文を読む間にや�
     it("普通の「やめました」を出す", async () => {
         let releaseBody: (() => void) | null = null;
         mockUserFetch.mockImplementation((url: string) => {
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             if (url === "/upload/presigned-url") {
                 const n = presignSeq++;
                 return Promise.resolve({

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { photoIsInLocation, sameLocation } from "../related";
 import { photosInCollection, isIndexableCollection, collectEntries } from "../collections";
+import { broaderSpots, narrowerSpots } from "../spot";
 import type { Photo } from "../../data/photos";
 
 /**
@@ -152,7 +153,20 @@ describe("撮影地は名前として含むときだけ当てる（字の途中�
         expect(photoIsInLocation("オペラ・ガルニエ（パリ）", "パリ")).toBe(true);
         expect(photoIsInLocation("香川県 観音寺市 高屋神社", "高屋神社")).toBe(true);
         expect(photoIsInLocation("オペラ座, パリ, フランス", "パリ, フランス")).toBe(true);
-        expect(photoIsInLocation("パリ, ドイツ, フランス", "パリ, フランス")).toBe(false);
+        // 住所の間の町名・郡・州は飛ばす。順が違うものは当てない
+        expect(photoIsInLocation("パリ, イル＝ド＝フランス, フランス", "パリ, フランス")).toBe(true);
+        expect(photoIsInLocation("フランス, パリ", "パリ, フランス")).toBe(false);
+    });
+
+    it("「日本」と郵便番号の有無だけが違う見出しは、同じ写真を載せる（2026-12-30）", () => {
+        const old = "富士吉田市, 山梨県, 403-8601, 日本";
+        expect(photoIsInLocation("富士吉田市（山梨県）", old)).toBe(true);
+        expect(photoIsInLocation(old, "富士吉田市（山梨県）")).toBe(true);
+        expect(photoIsInLocation("府中市（広島県）", "府中市, 東京都, 日本")).toBe(false);
+        expect(photoIsInLocation("富士吉田市（山梨県）", "日本")).toBe(false);
+        const entries = collectEntries([P("a", old), P("b", "富士吉田市（山梨県）")], "location");
+        expect(entries.map((e) => e.count)).toEqual([2, 2]);
+        expect([...broaderSpots(old, entries), ...narrowerSpots(old, entries)]).toEqual([]);
     });
 
     it("写真ページの「この場所の写真」（sameLocation）も同じ規則", () => {

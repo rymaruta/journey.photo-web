@@ -101,7 +101,3 @@ export function easeOut(u: number): number {
     return 1 - Math.pow(1 - Math.min(1, Math.max(0, u)), 3);
 }
 
-/** 地図のスクリーン上の幅（px）と viewBox から、画面の px / 単位 */
-export function pxPerUnit(widthPx: number, view: MapView): number {
-    return widthPx / view.w;
-}

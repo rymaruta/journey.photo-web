@@ -2,7 +2,7 @@ import { changedExifText, rejectBlockedText } from "./contentFilter";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyStructuredResultV2 } from "aws-lambda";
 import { UpdateCommand, GetCommand, DeleteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
+import { DAILY_KIND, dropTripFields, feedKeyOf, isDaily, parseKind } from "./dailyKind";
 import { removePhotoFromAlbum, addPhotoToAlbum, isAlbumMember } from "./albums";
 import { getUserId, isAdmin, json, jsonError, readJsonBody } from "./http";
 import { hiddenByAdminError, NOT_HIDDEN_BY_ADMIN, opensPhoto } from "./hiddenByAdmin";
@@ -113,7 +113,7 @@ async function releaseFirstPublish(id: string, t: string): Promise<void> {
  * これに触れた編集だけ `refreshLabelPlaceQuietly` を呼ぶ（触れなければ trunk も写真も読み直さない）
  */
 // `replace`（写真の差し替え）は EXIF から座標が変わりうる
-const PLACE_INPUTS = ["published", "audience", "location", "coords", "spotId", "replace"] as const;
+const PLACE_INPUTS = ["published", "audience", "kind", "location", "coords", "spotId", "replace"] as const;
 
 /** いまの行の `updatedAt`（強整合）。行や属性が無ければ undefined */
 async function currentUpdatedAt(id: string): Promise<unknown> {
@@ -174,6 +174,8 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         title?: unknown; description?: unknown; location?: unknown;
         category?: unknown; tags?: unknown; date?: unknown; coords?: unknown; focalPoint?: unknown;
         audience?: unknown; spotId?: unknown; inspiredBy?: unknown; spotAuto?: unknown;
+        /** `"daily"` で日常へ、`"trip"` か null で旅へ移す（`dailyKind.ts`） */
+        kind?: unknown;
         replace?: ReplaceBody;
     }>(event);
     if (!parsed.ok) return parsed.response;
@@ -181,6 +183,7 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
 
     const hasPublished = typeof body.published === "boolean";
     const hasAudience = "audience" in body;
+    const hasKind = "kind" in body;
     const hasSong = "song" in body;
     const hasYoutube = "songYoutubeUrl" in body;
     const hasMeta = META_KEYS.some((k) => k in body);
@@ -193,7 +196,7 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
     // 変える保存が 400「更新項目がありません」で断られていた
     // ——画面が `published` を毎回同梱しているので表に出ていなかっただけ。
     // 上の `hasReplace` のコメントが名指しで警告している罠と同じ形
-    if (!hasPublished && !hasAudience && !hasSong && !hasYoutube && !hasMeta && !hasReplace) {
+    if (!hasPublished && !hasAudience && !hasKind && !hasSong && !hasYoutube && !hasMeta && !hasReplace) {
         return jsonError(400, "更新項目がありません");
     }
 
@@ -214,6 +217,9 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
             return jsonError(400, "公開範囲の指定が不正です");
         }
     }
+
+    const kind = parseKind(body.kind);
+    if (!kind) return jsonError(400, "旅か日常かの指定が正しくありません");
 
     // フル再生MV: 有効な YouTube URL のみ保存、null/空で解除
     let youtubeUrl: string | undefined;
@@ -315,6 +321,14 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         if (existing.Item.story === true) {
             return jsonError(404, "写真が見つかりません");
         }
+        // 日常の写真では、場所も題も受け取らない（古い版は全部の欄を送ってくるので、断らずに捨てる）。
+        // 旅から移した写真の撮影地と座標は行に残す（旅へ戻せるように。外へは `hideTripFields` が落とす）
+        const wasDaily = isDaily(existing.Item);
+        const nowDaily = hasKind ? kind === "daily" : wasDaily;
+        if (nowDaily) {
+            dropTripFields(body);
+            if (body.replace) delete body.replace.coords;
+        }
         // **運営が非公開にした写真は、投稿した人が公開に戻せない**（`hiddenByAdmin.ts`）。画像を動かす前に断る
         const ownerOpens = opensPhoto(body, existing.Item) && !isAdmin(event);
         if (ownerOpens && existing.Item.hiddenByAdmin) return hiddenByAdminError();
@@ -348,7 +362,7 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
          */
         /** 確かめで読んだ元の写真（通知の判定に渡して、もう一度読まない） */
         let inspiredSource: Record<string, unknown> | null | undefined;
-        if (inspiredValue && inspiredValue !== existing.Item.inspiredBy) {
+        if (inspiredValue && !nowDaily && inspiredValue !== existing.Item.inspiredBy) {
             const source = inspiredValue === id ? null : await readVisibleSource(inspiredValue, [callerId]);
             inspiredSource = source;
             if (!source) {
@@ -406,30 +420,35 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
             sets.push("published = :p");
             values[":p"] = body.published;
         }
-        // **公開一覧用 GSI の印も一緒に動かす。** ここを忘れると、
-        // 非公開にした写真が一覧に出続ける／公開に戻した写真が
-        // 二度と一覧に出ない、という静かな壊れ方をする（索引にしか
-        // 現れないので、行を見ても分からない）。
-        //
-        // 🔴 **公開範囲だけを変えた保存でも動かす。** `published` が来たときしか
-        // 見ていなかったので、`audience` だけを送る保存では印が前のまま残り、
-        // 絞った写真が全体の仕切りに残る（読む側のふるいで落ちるので、限定の
-        // 一覧にも全体の一覧にも出ない）／全体に戻した写真が一覧に出てこなかった。
-        // 公開中かどうかは、来ていなければ保存済みの値で見る（印を付けるのは
-        // 公開中の写真だけ。下書きの範囲を変えても付けない）
         const wasPublished = existing.Item.published !== false;
+        // 今回の指定が無ければ、保存されている状態がそのまま残る
         const willBePublished = hasPublished ? body.published !== false : wasPublished;
-        if (hasPublished && !willBePublished) {
-            names["#publicFeed"] = "publicFeed";
-            removes.push("#publicFeed");
-        } else if (willBePublished && (hasPublished || hasAudience)) {
-            // 🔴 **公開範囲を見てから決める。** ここで無条件に
-            // `PUBLIC_FEED_KEY` を書いていた頃は、「フォロワーのみ」の
-            // 写真を**題を直して保存し直すだけで全体に公開**になった
-            // （編集画面は保存のたびに `published: true` を同梱する）。
-            // 索引にしか現れないので、行を見ても画面を見ても分からない。
-            sets.push("publicFeed = :pf");
-            values[":pf"] = effectiveAudience ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY;
+        if (hasPublished || hasAudience || hasKind) {
+            // **公開一覧用 GSI の印も一緒に動かす。** ここを忘れると、
+            // 非公開にした写真が一覧に出続ける／公開に戻した写真が
+            // 二度と一覧に出ない、という静かな壊れ方をする（索引にしか
+            // 現れないので、行を見ても分からない）。
+            if (!willBePublished) {
+                names["#publicFeed"] = "publicFeed";
+                removes.push("#publicFeed");
+            } else {
+                // 🔴 **公開範囲と、旅か日常かを見てから決める。** ここで無条件に
+                // `PUBLIC_FEED_KEY` を書いていた頃は、「フォロワーのみ」の
+                // 写真を**題を直して保存し直すだけで全体に公開**になった
+                // （編集画面は保存のたびに `published: true` を同梱する）。
+                // 索引にしか現れないので、行を見ても画面を見ても分からない。
+                sets.push("publicFeed = :pf");
+                values[":pf"] = feedKeyOf(nowRestricted, nowDaily);
+            }
+        }
+        if (hasKind) {
+            names["#kind"] = "kind";
+            if (nowDaily) {
+                sets.push("#kind = :kind");
+                values[":kind"] = DAILY_KIND;
+            } else {
+                removes.push("#kind");
+            }
         }
         // 公開範囲そのものの変更。**キーが来たときだけ触る**
         // （来ていない保存で既にある印を消さない）。
@@ -592,10 +611,10 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         // 倒れるので、「中央に戻す」は `focalPoint: null` を送れば足りる
         applyMeta("focalPoint", "focalPoint" in body, sanitizeFocalPoint(body.focalPoint) ?? undefined);
         applyMeta("spotId", "spotId" in body, sanitizeSpotId(body.spotId));
-        applyMeta("inspiredBy", hasInspired, inspiredValue);
+        applyMeta("inspiredBy", "inspiredBy" in body, inspiredValue);
         // 外した・戻したで静的な頁（撮影スポットの頁・写真の詳細・iOS の表）が変わるので、
         // 変わったときは `applyMeta` が作り直しを頼む（`metaChanged`）
-        applyMeta("spotAuto", hasSpotAuto, spotAutoValue ?? undefined);
+        applyMeta("spotAuto", "spotAuto" in body, spotAutoValue ?? undefined);
         const newCoords = sanitizeCoords(body.coords) ?? undefined;
         applyMeta("coords", "coords" in body, newCoords);
         // **地名から補った座標（geoApprox）は地名に付随する。**
@@ -819,8 +838,14 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         //   実体の移動に要るので、行の更新より前で導いてある）
         // **公開されていた写真を絞った**＝既に公開のページが在る
         const becameRestricted = audienceChanged && nowRestricted && wasPublished;
-        const hiding = (visibilityChanged && body.published === false) || becameRestricted;
-        const requested = visibilityChanged || metaChanged || audienceChanged;
+        // **日常には静的な頁が無い**（`sync-photos-from-ddb.js` が落とす）。日常に移すのは「隠す」、旅に移すのは
+        // 「出す」。日常のままの編集では頼まない（掃除が届いていない印が残っている間だけは頼む）
+        const pageless = wasDaily && existing.Item.staticStale !== true;
+        const becameDaily = !wasDaily && nowDaily && wasPublished && !wasRestricted;
+        const becameTrip = wasDaily && !nowDaily && willBePublished && !nowRestricted;
+        const hiding = !pageless && ((visibilityChanged && body.published === false) || becameRestricted || becameDaily);
+        const requested = becameTrip || becameDaily
+            || (!(pageless && nowDaily) && (visibilityChanged || metaChanged || audienceChanged));
         // 隠した回と、撮影地などを消した回は「掃除」。編集で上限を使い切った月でも通す
         const dispatched = requested
             ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true, cleanup: hiding || metaRemoved })
@@ -899,7 +924,7 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         // 届かなかった写真（本番では毎回そうなる）を下書きとして編集し、項目を
         // 消したときに黙ってしまう——そのページは公開されたままで、消した内容も
         // 出ている。ページが在るなら、公開状態に関係なく伝える
-        const staticPageExists = wasPublished || existing.Item.staticStale === true;
+        const staticPageExists = (wasPublished && !wasDaily) || existing.Item.staticStale === true;
         /**
          * 🔴 **差し替えは「公開のまま中身が古い」の一番きつい形。**
          *
@@ -997,7 +1022,7 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         // 下書きで付けてあとで公開した回もここで届く。**1枚につき1回**
         // ——行に控え（`inspiredNotified`）があれば何も読まない。
         // 今回付けた値なら、確かめで読んだ行を渡して読み直さない。投げない
-        const finalInspired = hasInspired ? inspiredValue : sanitizeInspiredBy(existing.Item.inspiredBy);
+        const finalInspired = nowDaily ? undefined : hasInspired ? inspiredValue : sanitizeInspiredBy(existing.Item.inspiredBy);
         if (finalInspired && willBePublished && !effectiveAudience
             && existing.Item.inspiredNotified === undefined) {
             await notifyInspiredOnce(
@@ -1211,6 +1236,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         //    非公開だった写真には静的ページが無いので頼まない（A-5d と同じ判定）。
         //    **ただしその前提は「非公開化の依頼が実際に届いた場合」だけ成り立つ。**
         //    届かなかったときは `staticStale` が立っているので、そこは頼む。
+        //    日常の写真も同じ（静的な頁が無い）
         // **共同アルバムからも取り除く**（案C）。残すと、死んだ ID が
         // 500枚の枠を食い、招待ページの直近24枚の窓を埋める。
         // 削除そのものは止めない——写真はもう消えているので、ここで 500 を
@@ -1228,7 +1254,7 @@ export const deleteMyPhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (e
         // 頼めたかどうかを画面に返す（`updatePhotoVisibility` と同じ `staticStale`）。
         // 頼まなかった場合（非公開のまま印も無い）は静的ページが無いので false
         let staticStale = false;
-        if (item.published !== false || item.staticStale === true) {
+        if ((item.published !== false && !isDaily(item)) || item.staticStale === true) {
             // **coalesce を付けてはいけない。** rebuild.ts が明記している
             // とおり「削除・退会は実データを1件消さないと起こせない → 素通し」。
             // 付けると、同じ画面の『保存』が直前にロックを取っているだけで

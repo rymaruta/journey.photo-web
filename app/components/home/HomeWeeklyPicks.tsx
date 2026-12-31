@@ -1,15 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { Photo, Locale } from "@/lib/data/photos";
-import { ROUTES } from "@/lib/routes";
-import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { weeklyPicks, type WeeklyPicks, type ShownWeeklyPicks } from "@/lib/utils/weeklyPicks";
 import SectionHead from "../SectionHead";
-import Thumb from "../Thumb";
-import { PhotoZoomSource } from "../PhotoZoom";
+import { SquarePhotoLink } from "./HomePhotoGrid";
 import { HomeTile } from "../HomeMosaic";
 
 /**
@@ -66,13 +62,7 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
                         data-testid="home-picks-row">
                         {small.map((p) => (
                             <li key={p.id} className="m-0 p-0 min-w-0">
-                                <Link href={ROUTES.PHOTO(p.id)} prefetch={false} data-photo-id={p.id}
-                                      className="relative block overflow-hidden focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                                      style={{ aspectRatio: "1 / 1", backgroundColor: p.dominantColor ?? "var(--color-surface)", touchAction: "manipulation" }}>
-                                    <PhotoZoomSource photoId={p.id}>
-                                        <Thumb photo={p} alt={photoAltText(p, locale)} sizes="(min-width: 1024px) 160px, 25vw" cellAspect={1} />
-                                    </PhotoZoomSource>
-                                </Link>
+                                <SquarePhotoLink photo={p} locale={locale} sizes="(min-width: 1024px) 160px, 25vw" />
                             </li>
                         ))}
                     </ul>

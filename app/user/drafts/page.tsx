@@ -9,6 +9,8 @@ import { ArrowLeftIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import type { Photo } from "@/lib/data/photos";
 import { getLocalized } from "@/lib/data/photos";
 import { log } from "../../../lib/utils/log";
+import { ListRetry, ListSpinner, PageSpinner } from "../../components/MemberPageParts";
+import { isDaily } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "@/lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
@@ -38,7 +40,7 @@ export default function DraftsPage() {
         setLoadError(false);
         try {
             const { userFetch } = await import("../../../lib/utils/api");
-            const res = await userFetch("/user/photos");
+            const res = await userFetch("/user/photos?kind=all");
             if (res.ok) {
                 // 読めない行は落とす（1件の巻き添えで下書きが全部消えないように）
                 const all = usablePhotoRows<Photo>(await res.json(), "GET /user/photos");
@@ -72,14 +74,7 @@ export default function DraftsPage() {
     // 権限が無い人はログイン画面へ送り返さない（/login が押し返して往復する）
     if (gate === "no-group") return <MemberOnlyNotice locale={locale} />;
     if (loading || (!isAuthenticated && loadingDrafts)) {
-        return (
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの枝**（認証を確かめる前）。
-                    JS が走る前に見えるのはここなので見出しを持たせる */}
-                <h1 className="sr-only">下書き</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        );
+        return <PageSpinner heading="下書き" />;
     }
 
     return (
@@ -111,24 +106,15 @@ export default function DraftsPage() {
                 </p>
 
                 {loadingDrafts ? (
-                    <div className="py-16 flex justify-center">
-                        <div className="w-8 h-8 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" />
-                    </div>
+                    <ListSpinner />
                 ) : loadError ? (
-                    <div className="py-16 text-center text-white/50">
-                        <p className="text-sm mb-1">{isJa ? "下書きを読み込めませんでした" : "Could not load your drafts"}</p>
-                        <p className="text-xs mb-4">
-                            {isJa ? "消えたわけではありません。通信を確かめてもう一度お試しください。"
+                    <ListRetry
+                        title={isJa ? "下書きを読み込めませんでした" : "Could not load your drafts"}
+                        detail={isJa ? "消えたわけではありません。通信を確かめてもう一度お試しください。"
                                 : "Nothing was lost. Check your connection and try again."}
-                        </p>
-                        <button
-                            onClick={() => void load()}
-                            className="inline-block px-4 py-2.5 text-sm bg-accent-fill text-ink font-semibold rounded-full hover:brightness-110 transition-colors"
-                            style={{ touchAction: "manipulation", minHeight: "44px" }}
-                        >
-                            {isJa ? "もう一度" : "Try again"}
-                        </button>
-                    </div>
+                        onRetry={() => void load()}
+                        isJa={isJa}
+                    />
                 ) : drafts.length === 0 ? (
                     <div className="py-16 text-center text-white/50">
                         <PhotoIcon className="w-12 h-12 mx-auto mb-3 text-white/20" />
@@ -176,7 +162,7 @@ export default function DraftsPage() {
                                     </div>
                                     <div className="p-2">
                                         <p className="text-xs text-white/80 truncate">
-                                            {title || (isJa ? "無題" : "Untitled")}
+                                            {title || (isDaily(p) ? (isJa ? "日常" : "Daily") : (isJa ? "無題" : "Untitled"))}
                                         </p>
                                         {(p.location || dateText) && (
                                             <p className="text-[12px] text-white/50 truncate">

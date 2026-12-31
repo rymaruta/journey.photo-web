@@ -6,6 +6,7 @@
  *    （InvocationType `Event`）頼む。届かなくてもサインインは止めない
  */
 import { InvokeCommand, LambdaClient } from "@aws-sdk/client-lambda";
+import { errName } from "./writeResult";
 
 export const noticeClientDeps: {
     invoke: (functionName: string, payload: string) => Promise<void>;
@@ -26,6 +27,6 @@ export async function requestLinkNotice(cognitoSub: string, provider: string): P
     try {
         await noticeClientDeps.invoke(fn, JSON.stringify({ cognitoSub, provider }));
     } catch (e) {
-        console.warn("federated link notice:", (e as { name?: string } | null)?.name ?? "");
+        console.warn("federated link notice:", errName(e));
     }
 }

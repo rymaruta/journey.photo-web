@@ -463,21 +463,8 @@ async function runChecks(browser, eng) {
         console.log(`\n[${eng}][2] プロフィール`);
         await gotoSettled(page, `http://localhost:${PORT}/users/${profiles[0].replace(/\.html$/, "")}`);
         check(`[${eng}] プロフィール: ハイドレーション完了`, await waitForHydration(page));
-        const clicked = await page.evaluate(() => {
-            const tabs = [...document.querySelectorAll("button[data-profile-tab][aria-pressed]")];
-            const inactive = tabs.find((t) => t.getAttribute("aria-pressed") === "false");
-            if (!inactive) return null;
-            inactive.setAttribute("data-e2e-tab", "1");
-            inactive.click();
-            return true;
-        });
-        if (clicked) {
-            const switched = await page.waitForFunction(
-                () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-pressed") === "true",
-                undefined, { timeout: 4000 },
-            ).then(() => true).catch(() => false);
-            check(`[${eng}] プロフィールのタブが切り替わる`, switched);
-        }
+        const shown = await page.locator('[data-profile-tab="map"], [data-profile-tab="trips"], a[href^="/users/trip"]').count();
+        check(`[${eng}] プロフィール: 人に旅の棚とマップを見せない`, shown === 0, `${shown}件`);
         await expectChromelessPhone(page, `[${eng}] プロフィール`, "main[data-chromeless-phone] a[href='/'][aria-label]");
     }
 
@@ -1212,6 +1199,10 @@ async function runSignedInChecks(browser, eng) {
             check(`${tag}: id が重複していない`, audit.dupIds.length === 0, audit.dupIds.slice(0, 3).join(" / "));
             check(`${tag}: 見出しが1つ`, audit.h1 === 1, `h1=${audit.h1}`);
             check(`${tag}: 横に溢れていない`, audit.overflow <= 1, `はみ出し=${audit.overflow}px`);
+            if (url === `/users/${sub}`) {
+                await page.locator('[data-profile-tab="trips"]').evaluate((el) => el.click(), undefined, { timeout: 4000 }).catch(() => {});
+                check(`${tag}: 旅の棚の札が開く`, await page.locator('[data-profile-tab="trips"][aria-selected="true"]').count() === 1);
+            }
             const real = bag.pageErrors.filter((m) => !isExpectedNetworkNoise(m));
             check(`${tag}: 実行時のJSエラーが無い`, real.length === 0, real.slice(0, 2).join(" / "));
             await page.close();
@@ -1607,7 +1598,13 @@ async function runHomeMapChecks(browser, eng) {
         await page.locator('[data-chip="全国"]').tap();
         await sleep(500);
         let stopped = 0, total = 0;
-        // 数えるのは**指が触れる直前まで送りが続いていた回だけ**。機械が混むと、触れる前に惰性が止まってふつうの
+        // 触れた瞬間に送りが続いていたか（頁の中で測る。外から見てから触れると、その間に止まることがある）
+        await page.evaluate(() => {
+            let last = -1e9;
+            addEventListener("scroll", () => { last = performance.now(); }, { capture: true, passive: true });
+            addEventListener("touchstart", () => { window.__movingAtTouch = performance.now() - last < 50; }, { capture: true, passive: true });
+        });
+        // 数えるのは**指が触れた時に送りが続いていた回だけ**。機械が混むと、触れる前に惰性が止まってふつうの
         // タップになり、地方が開くのが正しい（それを失敗と数えて、関係のない変更の検査を止めていた・2026-12-22）。
         // 続いていた回を 3 回ぶん集める（最大 9 回試す。1 回も作れなければ下の total >= 1 で落ちる）
         for (let trial = 0; trial < 9 && total < 3; trial++) {
@@ -1626,8 +1623,14 @@ async function runHomeMapChecks(browser, eng) {
             const mp = await page.evaluate(() => { const r = document.querySelector('[data-testid="home-japan-map-wrap"]').getBoundingClientRect(); return [r.top, r.bottom]; });
             const ty = Math.min(Math.max(mp[0] + 200, 120), 700);
             if (!(ty > mp[0] && ty < mp[1])) continue;
-            total++;
             await touch("touchStart", [[240, ty]]); await sleep(50); await touch("touchEnd", []);
+            if (!(await page.evaluate(() => window.__movingAtTouch))) {
+                await sleep(500);
+                await page.locator('[data-chip="全国"]').tap();
+                await sleep(500);
+                continue;
+            }
+            total++;
             await sleep(500);
             if ((await stage()) === "all") stopped++;
         }

@@ -34,7 +34,7 @@ beforeEach(() => { mockShowToast.mockReset(); mockUserFetch.mockReset(); });
 async function saveWith(err: Error) {
     mockUserFetch.mockImplementation((url: string, init?: { method?: string }) => {
         if (init?.method === "PUT") return Promise.reject(err);
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [photo] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [photo] });
         return Promise.resolve({ ok: true, json: async () => ({}) });
     });
     render(<EditPage />);

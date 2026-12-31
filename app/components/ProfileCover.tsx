@@ -11,9 +11,6 @@ const CLOUDFRONT_URL = process.env.NEXT_PUBLIC_CLOUDFRONT_URL ?? "";
  * **PC（1024px 以上）は 320**（PC の幅の決まり W6）。どちらもクラス（`COVER_HEIGHT_CLASS`）で切り替える
  */
 export const COVER_HEIGHT_PX = 240;
-export const COVER_HEIGHT_LG_PX = 320;
-/** 帯の下端へアイコンを引き上げる量（iOS の `avatarOverlap` 44・顔 88 の半分。以前は板の 50） */
-export const COVER_AVATAR_OVERLAP_PX = 44;
 /** 帯の高さのクラス（電話 240・PC 320） */
 export const COVER_HEIGHT_CLASS = "h-[240px] lg:h-[320px]";
 /**

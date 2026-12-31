@@ -17,6 +17,7 @@
 // 🔴 台帳（`SPOTS`）を値で読む。**`"use client"` から import しない**。
 
 import { SPOTS, type Spot } from "./spots";
+import { regionLine } from "../utils/dailyQuiz";
 import { visibleSpots } from "../utils/spotGuide";
 import type { SpotSearchRow } from "../utils/spots";
 import { spotCoverImage } from "./spotImages";
@@ -24,21 +25,13 @@ import { spotThumbSrc, spotThumbExists } from "./spotThumbs";
 
 export type { SpotSearchRow };
 
-export function regionLabel(spot: Spot): string {
-    const r = spot.region ?? {};
-    const parts = r.country && r.country !== "日本"
-        ? [r.country, r.prefecture, r.city]
-        : [r.prefecture, r.city];
-    return parts.filter((x): x is string => !!x && !!x.trim()).join(" ");
-}
-
 export function toSpotSearchRow(spot: Spot): SpotSearchRow {
     const row: SpotSearchRow = { s: spot.slug, n: spot.name };
     if (spot.nameEn?.trim()) row.e = spot.nameEn.trim();
     if (spot.reading?.trim()) row.r = spot.reading.trim();
     const aliases = (spot.aliases ?? []).filter((x) => x && x.trim());
     if (aliases.length > 0) row.a = aliases;
-    const g = regionLabel(spot);
+    const g = regionLine(spot.region ?? {});
     if (g) row.g = g;
     // 既存のスポットカードと同じ、確認済み代表写真・縮小版・権利表記だけを使う。
     const cover = spotCoverImage(spot);

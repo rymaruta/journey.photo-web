@@ -1,7 +1,7 @@
-import { GetCommand } from "@aws-sdk/lib-dynamodb";
-import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { deletedAmong, withUnreadAsDeleted } from "./notify";
 import { isRestrictedRow } from "./sanitize";
+import { hideTripFields } from "./dailyKind";
 
 /**
  * **写真をストーリーで紹介する**（2026-11-11 owner 承認・journey.photo-ios#541 の ①）。
@@ -80,8 +80,8 @@ function ownerOf(photo: PhotoRow): string | undefined {
 }
 
 async function readPhoto(photoId: string): Promise<PhotoRow | undefined> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: photoId } }));
-    return res.Item as PhotoRow | undefined;
+    const row = await getRow<PhotoRow>(photoId);
+    return row && hideTripFields(row);
 }
 
 export type SharedPhoto = { photoId: string; ownerId: string; thumb: string; location?: string };

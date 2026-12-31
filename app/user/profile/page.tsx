@@ -222,26 +222,10 @@ export default function ProfileEditPage() {
     const [loadFailed, setLoadFailed] = useState(false);
 
     /**
-     * 打ちかけがあるか。**送り返す前に見る。**
-     *
-     * この画面は会員ページの門を**手書きで写して**いて、
-     * `useMemberGate` が持っている「打ちかけがあるときは送り返さない」
-     * だけが抜けていた（`/user/edit` `/user/upload` `/user/drafts`
-     * `/user/albums` は本物を使っている）。自己紹介を書いている最中に
-     * **別タブでログアウト・退会**すると、`storage` イベントで
-     * `isAuthenticated` が落ち、`router.replace` が画面ごと作り直して
-     * **打った文章が消える**。
-     *
-     * 見るのは**打って入れる項目**だけ（テーマ色・曲は選び直せる）。
-     * 誤って true になっても、倒れる先は「送り返さずに理由を出す」＝安全側。
+     * 打ちかけがあるか（あるときはログイン画面へ送り返さない。別タブのログアウトで打った文章を消さないため）。
+     * 見るのは打って入れる項目だけ。誤って true でも「送り返さずに理由を出す」側に倒れる。
      */
-    //
-    // **両側とも `trim()` して比べる。** サーバーは保存時に
-    // `displayName` / `bio` / `website` を trim して返す
-    // （`api-user/src/userProfile.ts`）が、画面は打った文字をそのまま
-    // 持つ。素で比べると**末尾に空白を1つ打って保存しただけで、成功後も
-    // true のまま固まる**——「保存しました」の直後に「この内容は保存
-    // できません」と言い、以後この画面では送り返しが永久に効かない。
+    // 両側とも trim して比べる（サーバーは trim して返すので、素で比べると保存後も true のまま固まる）。
     const hasUnsavedWork = !!profile && (
         username.trim().toLowerCase().replace(/^@/, "") !== (profile.username ?? "")
         || displayName.trim() !== (profile.displayName ?? "").trim()
@@ -601,15 +585,7 @@ export default function ProfileEditPage() {
         };
         setSaving(true);
         try {
-            // PUT は部分更新なので、このページで編集する項目だけ送る。
-            // 旅アルバム・ピン留め・ひとこと・Instagram（2026-12-30 に欄を消した）は送らなければ触られない
-            // （以前は全置換で、送り忘れた項目が消えていた）。
-            //
-            // さらに **実際に変えた項目だけ**へ絞る。開いた時点の値を毎回
-            // 全部送っていたので、同じ画面を2タブで開いて片方で自己紹介を
-            // 直したあと、もう片方でテーマ色だけ変えて保存すると
-            // **自己紹介が元に戻った**（サーバーの rev は「同じ項目を送って
-            // きた側が勝つ」ので、これは rev では守れない）。
+            // PUT は部分更新。実際に変えた項目だけ送る（開いた時点の値を全部送ると、別のタブの保存を元に戻す）。
             const nextFields: Record<string, unknown> = {
                 username: username.trim().toLowerCase().replace(/^@/, ""),
                 displayName, bio, website,
@@ -671,14 +647,8 @@ export default function ProfileEditPage() {
                 body: JSON.stringify(body),
             });
             if (res.ok) {
-                // **比較元を保存後の姿に更新する。** これが無いと、同じ画面で
-                // 保存 → やっぱり元に戻す → 保存、が黙って無視された
-                // （2回目は「開いた時点の値」と比べるので差分ゼロになる）。
-                // いちばん質が悪いのは @名で、old→new の保存で old は
-                // 解放済みなのに、old に戻す保存が送られず new のまま残る。
-                //
-                // サーバーは 200 でマージ後のプロフィールをそのまま返す。
-                // 読めなかったときは、送った分だけ手元で重ねる。
+                // 比べる元を保存後の姿に更新する（しないと「保存 → 元に戻す → 保存」が差分なしで無視される）。
+                // サーバーはマージ後のプロフィールを返す。読めなければ送った分だけ手元で重ねる。
                 const saved = await res.json().catch(() => null) as UserProfile | null;
                 if (saved && typeof saved === "object") setProfile(saved);
                 else setProfile((p) => ({ ...(p ?? {}), ...body } as UserProfile));
@@ -964,13 +934,7 @@ export default function ProfileEditPage() {
                                 id="profile-username"
                                 type="text"
                                 value={username}
-                                // **変換中は書き換えない。** 毎打鍵で値を作り直すと
-                                // IME の変換が壊れ、かな入力のままだと**打っても
-                                // 画面に何も出ない**（実ブラウザで `compositionstart`
-                                // が1回であるべきところ4回になることを確認）。
-                                // 利用者からは「入力できない欄」に見える。
-                                // 変換中はそのまま見せ、確定した時点でふるいに掛ける
-                                // （使える文字は下の説明に書いてある）。
+                                // 変換中は書き換えない（IME の変換が壊れ、打っても何も出ない）。確定した時点でふるいに掛ける。
                                 onCompositionStart={() => { usernameComposing.current = true; }}
                                 onCompositionEnd={e => {
                                     usernameComposing.current = false;
@@ -1349,15 +1313,7 @@ export default function ProfileEditPage() {
                         </button>
                     </div>
 
-                    {/* 設定へ。
-                        **2026-09-21 に、ここに在った「アカウント」（メール
-                        アドレス・パスワード・全端末ログアウト）「危険な操作」
-                        （退会）「ブロックした人」を `/user/settings` へ移した。**
-                        この画面は「他人に見える自分」を作る場所で、それらは
-                        アカウントそのものの設定＝別の話（owner のモックも
-                        別の画面として描いている）。
-                        **導線は残す。** パスワードを変えたい人がまず来るのは
-                        ここなので、黙って消すと行き先を失う */}
+                    {/* 設定への導線。アカウントの設定は `/user/settings` にあるが、探しに来る人のためにここにも置く。 */}
                     <div className="mt-10 pt-6 border-t border-line">
                         <Link
                             href={ROUTES.SETTINGS}

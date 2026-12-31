@@ -5,7 +5,7 @@ import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 // **v2 の下線の札と写真の格子**（板 MyPage・UserProfile）。
 //
 // - 札は字だけ・選んでいる札は真鍮の字と真鍮の下線（黒地の上なので真鍮）
-// - 本人は iOS と同じ4つの実タブ。保存系を押すとページ遷移せず panel が開く
+// - 本人は 投稿と本棚（日常と人気は `UserProfileClient.daily.test.tsx`）
 // - 写真の格子は3列・すき間 2px・縦長 4:5（広い画面でも4列にしない）
 
 const mockUserFetch = vi.hoisted(() => vi.fn());
@@ -69,26 +69,24 @@ describe("iOS profile header parity", () => {
 });
 
 describe("下線の札（v2）", () => {
-    it("本人はiOSと同じ4タブで、保存系を押すと対応するパネルが開く", async () => {
+    it("本人は投稿と本棚（日常と人気は、中身があるときだけ）。押すと対応するパネルが開く", async () => {
         asOwner();
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("link", { name: "プロフィールを編集" });
         const tablist = screen.getByRole("tablist");
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "旅の記録", "行きたい場所", "保存"]);
-        const want = screen.getByRole("tab", { name: "行きたい場所" });
-        expect(tablist.contains(want)).toBe(true);
-        expect(want.style.height).toBe("44px");
-        fireEvent.click(want);
-        expect(want.getAttribute("aria-selected")).toBe("true");
-        expect(screen.getByTestId("profile-wishlist-panel").getAttribute("aria-labelledby")).toBe(want.id);
-        const saved = screen.getByRole("tab", { name: "保存" });
-        fireEvent.click(saved);
-        expect(saved.getAttribute("aria-selected")).toBe("true");
-        expect(screen.getByTestId("profile-favorites-panel").getAttribute("role")).toBe("tabpanel");
-        expect(screen.queryByTestId("profile-wishlist-panel")).toBeNull();
+        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "本棚"]);
+        const shelf = screen.getByRole("tab", { name: "本棚" });
+        expect(tablist.contains(shelf)).toBe(true);
+        expect(shelf.style.height).toBe("44px");
+        fireEvent.click(shelf);
+        expect(shelf.getAttribute("aria-selected")).toBe("true");
+        const panel = screen.getByTestId("profile-trips-panel");
+        expect(panel.getAttribute("role")).toBe("tabpanel");
+        expect(panel.getAttribute("aria-labelledby")).toBe(shelf.id);
+        expect(screen.queryByTestId("profile-grid")).toBeNull();
     });
 
-    it("本人のタブを横スワイプしても最後の保存タブで止まる", async () => {
+    it("本人のタブを横スワイプしても最後の本棚で止まる", async () => {
         asOwner();
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("link", { name: "プロフィールを編集" });
@@ -97,45 +95,47 @@ describe("下線の札（v2）", () => {
             fireEvent.pointerDown(area, { clientX: 220, clientY: 100 });
             fireEvent.pointerUp(area, { clientX: 50, clientY: 110 });
         }
-        expect(screen.getByRole("tab", { name: "保存" }).getAttribute("aria-selected")).toBe("true");
+        expect(screen.getByRole("tab", { name: "本棚" }).getAttribute("aria-selected")).toBe("true");
     });
 
-    it("他人のプロフィールはiOSと同じ投稿・マップの2タブ", async () => {
+    it("人のページは投稿だけなので、札の並びを出さない（旅の棚とマップは本人だけ）", async () => {
         render(<UserProfileClient userId={OWNER} />);
-        await screen.findByRole("heading", { level: 1 });
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "マップ"]);
-        expect(screen.queryByRole("tab", { name: "年表" })).toBeNull();
+        await screen.findAllByRole("link", { name: /を開く/ });
+        expect(screen.queryByRole("tablist")).toBeNull();
+        expect(screen.queryByRole("tab")).toBeNull();
+        // 指す札が無いのに tabpanel を名乗らない
+        expect(screen.queryByRole("tabpanel")).toBeNull();
     });
 
     it("他人・未ログインには出さない（本人の一覧しか取れない）", async () => {
         render(<UserProfileClient userId={OWNER} />);
         await screen.findByRole("heading", { level: 1 });
         expect(screen.queryByRole("link", { name: "行きたい場所" })).toBeNull();
-        expect(screen.queryByRole("link", { name: "保存" })).toBeNull();
+        expect(screen.queryByRole("link", { name: /保存/ })).toBeNull();
     });
 
-    it("選んでいる札は真鍮の字と真鍮の下線、ほかは灰", () => {
+    it("選んでいる札は真鍮の字と真鍮の下線、ほかは灰", async () => {
+        asOwner();
         render(<UserProfileClient userId={OWNER} />);
-        const [posts, map] = screen.getAllByRole("tab");
-        // 他人のページは「投稿・マップ」。非選択状態も確認する。
+        const [posts, trips] = await screen.findAllByRole("tab");
         expect(posts.className).toContain(TAB_ON);
         expect(posts.className).toContain("shadow-[inset_0_-2px_0_var(--color-accent)]");
-        expect(map.textContent).toBe("マップ");
-        expect(map.className).toContain(TAB_OFF);
-        expect(map.className).not.toContain("text-accent");
-        expect(map.className).not.toContain("shadow-[");
+        expect(trips.textContent).toBe("本棚");
+        expect(trips.className).toContain(TAB_OFF);
+        expect(trips.className).not.toContain("text-accent");
+        expect(trips.className).not.toContain("shadow-[");
         expect(posts.style.height).toBe("44px");
     });
 });
 
-// 行きたい場所から1か所見て「戻る」と、いつも投稿の札に戻っていた（2026-12-21）
+// 本棚から1冊見て「戻る」と、いつも投稿の札に戻っていた（2026-12-21）
 describe("1件見て戻ったときの札", () => {
     /** 端末の「戻る」。リンクを押した移動では `popstate` は来ない */
     const goBack = () => window.dispatchEvent(new PopStateEvent("popstate"));
-    const openWishlistAndLeave = async () => {
+    const openShelfAndLeave = async () => {
         const { unmount } = render(<UserProfileClient userId={OWNER} />);
-        fireEvent.click(await screen.findByRole("tab", { name: "行きたい場所" }));
-        await screen.findByTestId("profile-wishlist-panel");
+        fireEvent.click(await screen.findByRole("tab", { name: "本棚" }));
+        await screen.findByTestId("profile-trips-panel");
         unmount();
     };
     beforeEach(() => {
@@ -145,36 +145,37 @@ describe("1件見て戻ったときの札", () => {
     });
 
     it("同じ札に戻す。本人と確かめるまでは骨組みで、投稿の格子を一瞬出さない", async () => {
-        await openWishlistAndLeave();
+        await openShelfAndLeave();
         goBack();
         render(<UserProfileClient userId={OWNER} />);
         expect(screen.queryByTestId("profile-grid")).toBeNull();
-        expect(await screen.findByTestId("profile-wishlist-panel")).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "行きたい場所" }).getAttribute("aria-selected")).toBe("true");
+        expect(await screen.findByTestId("profile-trips-panel")).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "本棚" }).getAttribute("aria-selected")).toBe("true");
     });
 
     it("新しく開いたときは投稿の札から", async () => {
-        await openWishlistAndLeave();
+        await openShelfAndLeave();
         render(<UserProfileClient userId={OWNER} />);
-        await screen.findByRole("tab", { name: "行きたい場所" });
+        await screen.findByRole("tab", { name: "本棚" });
         expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
-        expect(screen.queryByTestId("profile-wishlist-panel")).toBeNull();
+        expect(screen.queryByTestId("profile-trips-panel")).toBeNull();
     });
 
     it("戻ったときにログアウトしていたら、空のままにせず投稿の札を出す", async () => {
-        await openWishlistAndLeave();
+        await openShelfAndLeave();
         mockGetCurrentSession.mockResolvedValue(null);
         goBack();
         render(<UserProfileClient userId={OWNER} />);
-        await waitFor(() => expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true"));
-        expect(screen.queryByTestId("profile-wishlist-panel")).toBeNull();
+        expect(await screen.findByTestId("profile-grid")).toBeInTheDocument();
+        expect(screen.queryByTestId("profile-trips-panel")).toBeNull();
     });
 
     it("別の人のページには持ち越さない", async () => {
-        await openWishlistAndLeave();
+        await openShelfAndLeave();
         goBack();
         render(<UserProfileClient userId="77777777-7777-4777-8777-777777777777" />);
-        expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
+        expect(document.getElementById("profile-panel-posts")).not.toBeNull();
+        expect(screen.queryByTestId("profile-tab-restoring")).toBeNull();
     });
 });
 

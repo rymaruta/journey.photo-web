@@ -25,8 +25,9 @@
  */
 
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
+import { TransactWriteCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { JSON_HEADERS, getUserId, jsonError, json, NO_STORE_ANYWHERE } from "./http";
 import { assertLiveCaller } from "./liveCaller";
 import { isValidInviteToken, newInviteToken } from "./invite";
@@ -60,8 +61,7 @@ const noStore = <T extends { headers?: Record<string, string> }>(res: T): T => (
 
 async function readCurrent(userId: string): Promise<{ token: string; issuedAt: string } | null> {
     // 強い読み: 更新の直後に古い合図を返さない
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: qrOfKey(userId) }, ConsistentRead: true }));
-    const row = res.Item as QrOfRow | undefined;
+    const row = await getRow<QrOfRow>(qrOfKey(userId), { strong: true });
     if (!row || !isValidQrToken(row.token)) return null;
     return { token: row.token, issuedAt: typeof row.issuedAt === "string" ? row.issuedAt : "" };
 }
@@ -158,8 +158,7 @@ export const rotateMyQr: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (even
 export const resolveQr: APIGatewayProxyHandlerV2 = async (event) => {
     const token = event.pathParameters?.token;
     if (!isValidQrToken(token)) return noStore(jsonError(404, QR_UNUSABLE_MESSAGE));
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: qrKey(token) } }));
-    const owner = (res.Item as { owner?: unknown } | undefined)?.owner;
+    const owner = (await getRow<{ owner?: unknown }>(qrKey(token)))?.owner;
     if (typeof owner !== "string" || owner.length === 0) return noStore(jsonError(404, QR_UNUSABLE_MESSAGE));
     return ok({ userId: owner });
 };

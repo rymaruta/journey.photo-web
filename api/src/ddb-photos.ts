@@ -11,6 +11,7 @@ import type { Photo } from "./types";
 import { requireEnv } from "./env";
 import { NOT_HIDDEN_BY_ADMIN } from "../../api-user/src/hiddenByAdmin";
 import { photoSideRowIds } from "../../api-user/src/photoRows";
+import { hideTripFields, isDaily } from "../../api-user/src/dailyKind";
 import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
 
 const TABLE = requireEnv("PHOTOS_TABLE");
@@ -66,7 +67,8 @@ export async function listPhotos(): Promise<Photo[]> {
         items.push(...((res.Items ?? []) as Photo[]));
         lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
     } while (lastKey);
-    return items.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+    // 日常は別の仕切りだが、印は行の写しなのでここでも落とす
+    return items.filter((p) => !isDaily(p)).sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
 /**
@@ -81,6 +83,7 @@ export const ADMIN_LIST_FIELDS = [
     "width", "height", "title", "description", "category", "tags", "location", "date", "exif", "song",
     "published", "hiddenByAdmin", "audience", "featured", "featuredAt", "likes", "groupId", "userId", "uploadedBy", "displayName",
     "createdAt", "updatedAt", "coords", "geoApprox", "spotId", "spotAuto", "inspiredBy", "keptFrom", "fromStory", "focalPoint",
+    "profileAt", "postOrder", "kind",
 ] as const;
 
 /**
@@ -105,7 +108,7 @@ export async function listAllPhotosForAdmin(): Promise<Photo[]> {
             // published は見ない（下書きも欲しい）。写真以外のレコードだけ除く。
             FilterExpression: "attribute_exists(src) AND attribute_not_exists(story)",
         }));
-        items.push(...((res.Items ?? []) as Photo[]));
+        items.push(...((res.Items ?? []) as Photo[]).map(hideTripFields));
         lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
     } while (lastKey);
     return items.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
@@ -218,7 +221,8 @@ export async function deletePhotoById(id: string): Promise<void> {
         .catch((e) => console.error(`deletePhotoById: 票の文書を消せませんでした（${id}）:`, e));
 }
 
-export async function listPhotosByUser(userId: string): Promise<Photo[]> {
+/** その人の、全体に公開した写真。**頼まない限り旅だけ**（`daily` なら日常だけ） */
+export async function listPhotosByUser(userId: string, daily = false): Promise<Photo[]> {
     const items: Photo[] = [];
     let lastKey: Record<string, unknown> | undefined;
     do {
@@ -235,7 +239,8 @@ export async function listPhotosByUser(userId: string): Promise<Photo[]> {
         items.push(...((res.Items ?? []) as Photo[]));
         lastKey = res.LastEvaluatedKey as Record<string, unknown> | undefined;
     } while (lastKey);
-    return items.sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
+    return items.filter((p) => isDaily(p) === daily).map(hideTripFields)
+        .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 }
 
 /**

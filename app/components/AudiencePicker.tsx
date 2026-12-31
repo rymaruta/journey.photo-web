@@ -17,6 +17,8 @@ type Props = {
     onChange: (a: Audience) => void;
     locale: string;
     disabled?: boolean;
+    /** 日常の写真か。全体に公開でも検索には出ない（2026-12-31 owner） */
+    daily?: boolean;
     /** `name` 属性（同じ画面に2つ置かないが、ラジオの組を分けるため） */
     name?: string;
 };
@@ -25,7 +27,7 @@ type Props = {
  * **公開範囲の三択**（iOS の投稿・写真の編集と同じ）。ラジオの組で、矢印キーで選べる。
  * 選択中は白の塗り（デザインシステム: 白＝選択）。
  */
-export default function AudiencePicker({ value, onChange, locale, disabled, name = "audience" }: Props) {
+export default function AudiencePicker({ value, onChange, locale, disabled, daily = false, name = "audience" }: Props) {
     const isJa = locale !== "en";
     return (
         <fieldset disabled={disabled}>
@@ -50,7 +52,7 @@ export default function AudiencePicker({ value, onChange, locale, disabled, name
                             <Icon className="w-5 h-5 flex-shrink-0 mt-0.5" aria-hidden="true" />
                             <span className="min-w-0">
                                 <span className="block text-sm font-semibold">{isJa ? a.ja : a.en}</span>
-                                <span className={`block text-xs mt-0.5 ${on ? "text-ink/70" : "text-white/60"}`}>{isJa ? a.noteJa : a.noteEn}</span>
+                                <span className={`block text-xs mt-0.5 ${on ? "text-ink/70" : "text-white/60"}`}>{daily && a.value === "everyone" ? (isJa ? "だれでも見られます。検索には出ません" : "Anyone can see it — not in search") : isJa ? a.noteJa : a.noteEn}</span>
                             </span>
                         </label>
                     );

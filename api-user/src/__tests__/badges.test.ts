@@ -133,6 +133,11 @@ describe("国（iOS の VisitedCountries と同じ）", () => {
         expect(countryOfText("ケープタウン 南アフリカ")).toBe("南アフリカ");
     });
 
+    it("県の名前があれば日本（撮影地の候補の字は「日本」を書かない・2026-12-30）", () => {
+        for (const s of ["富士吉田市（山梨県）", "Fujiyoshida, Yamanashi", "Kyoto"]) expect(countryOfText(s), s).toBe("日本");
+        expect(countryOfText("Nara Lodge")).toBeNull();
+    });
+
     it("3か国で銅（同じ国は1）", () => {
         const photos = ["パリ, フランス", "フランス ヴェルサイユ", "バルセロナ スペイン", "日本"].map((l) => photo({ location: l }));
         expect(countBadges(photos, []).countries).toBe(3);

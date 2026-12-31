@@ -174,7 +174,7 @@ describe("公開範囲とまとめる印は、どちらも生きている", () =
         expect(src, "audience を行に書いていない").toMatch(/sanitizeAudience\(body\.audience\)[^]{0,80}\{ audience: /);
         // 索引の仕切りも `audience` から決めていること
         expect(src, "publicFeed を audience から決めていない")
-            .toMatch(/publicFeed: sanitizeAudience\(body\.audience\)/);
+            .toMatch(/publicFeed: feedKeyOf\(!!sanitizeAudience\(body\.audience\), daily\)/);
     });
 });
 

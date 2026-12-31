@@ -6,9 +6,10 @@ import { useAuth } from "../auth/context";
 import { useMySaves } from "../../lib/hooks/useMySaves";
 import { useImagePreloader } from "../../lib/hooks/useImagePreloader";
 import { usePhotos } from "../../lib/hooks/usePhotos";
+import { useLoosePhotos } from "../../lib/hooks/useLoosePhotos";
 import GalleryGrid from "../components/GalleryGrid";
 import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../components/gridSizes";
-import ListPageHeader from "../components/ListPageHeader";
+import SavedHeader from "../components/SavedHeader";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useLocale } from "../i18n/context";
 import { photoCategoryMap } from "../../lib/utils/categoryMap";
@@ -19,7 +20,7 @@ import { signInAskActions } from "../../lib/auth/signupBenefits";
  * 保存した写真（/saves）。**`/favorites`（いいねした写真）とは別のページ。**
  *
  * 見分けが付くように、3つとも違えてある:
- *   - 題: 「保存した写真」／あちらは「いいねした写真」
+ *   - 題: 「保存」（中の札が「写真」と「行きたい場所」）／あちらは「いいねした写真」
  *   - 印: しおり（青）／あちらはハート（赤）
  *   - 説明: 「自分用の棚。投稿者には伝わりません」の1行を出す
  *
@@ -27,7 +28,7 @@ import { signInAskActions } from "../../lib/auth/signupBenefits";
  * ので `useFavorites` との和を出しているが、保存はログインした人だけの
  * 機能で、真値はサーバーの `saves#<uid>` 1つ。
  */
-export default function SavedPhotosContent({ embedded = false }: { embedded?: boolean } = {}) {
+export default function SavedPhotosContent() {
     const { locale, labels } = useLocale();
     const { preloadMultiple } = useImagePreloader();
     // **写真の一覧の状態も見る。** 棚が持っているのは ID だけで、中身は
@@ -41,7 +42,11 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
     const en = locale === "en";
 
     /** まだ答えが出そろっていない（棚の一覧・写真の一覧のどちらか待ち） */
-    const pending = saves.pending || (!photosLoaded && !photosFailed);
+    const listed = React.useMemo(() => new Map(allPhotos.map((p) => [p.id, p])), [allPhotos]);
+    // 保存した日常の写真は一覧に無いので、1枚ずつ読む
+    const loose = useLoosePhotos(React.useMemo(
+        () => (photosLoaded ? saves.photoIds.filter((id) => !listed.has(id)) : null), [photosLoaded, saves.photoIds, listed]));
+    const pending = saves.pending || (!photosLoaded && !photosFailed) || loose.pending;
     /** 聞きに行って失敗した。**0件と混ぜない** */
     const failed = saves.failed || photosFailed;
     /** 「もう一度」。**読めなかった方を読み直す**（棚だけ読み直すと、写真の一覧の失敗は押しても直らない） */
@@ -53,12 +58,9 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
     // 保存した写真。**新しい順はサーバーの一覧が持っている**ので、
     // `allPhotos` の並びではなくそちらに合わせて並べ直す
     // （`filter` だけだと、棚の順番がギャラリーの並びに化ける）。
-    const savedPhotos = React.useMemo(() => {
-        const byId = new Map(allPhotos.map((p) => [p.id, p]));
-        return saves.photoIds
-            .map((id) => byId.get(id))
-            .filter((p): p is NonNullable<typeof p> => !!p);
-    }, [saves.photoIds, allPhotos]);
+    const savedPhotos = React.useMemo(() => saves.photoIds
+        .map((id) => listed.get(id) ?? loose.found.get(id))
+        .filter((p): p is NonNullable<typeof p> => !!p), [saves.photoIds, listed, loose.found]);
 
     React.useEffect(() => {
         if (savedPhotos.length > 0) {
@@ -73,9 +75,8 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
         [labels, savedPhotos],
     );
 
-    const Root = embedded ? "section" : "main";
     const n = savedPhotos.length;
-    /** iOS `MyPageView.savedArea` の一文（保存の札の下）。いいねとの違いをここで言う */
+    /** いいねとの違いをここで言う */
     const note = (
         <>
             {en
@@ -94,19 +95,9 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
     );
     const loadingEl = <LoadingState kind="grid" locale={en ? "en" : "ja"} testId="saves-loading" />;
     return (
-        <Root className={embedded ? "w-full text-white" : "p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full"}>
-            {/* 見出しの型は iOS の一覧の頁と同じ（眉 → 明朝の題 → 一行）。
-                **マイページの札の中（embedded）では出さない**——札の名前「保存」がそのまま題で、
-                同じ語の見出しが中にもう一度出ていた（2026-11-04 判断・棚卸し 11）。
-                眉の件数は聞けたときだけ（「まだ」と「0件」を混ぜない） */}
-            {!embedded && (
-                <ListPageHeader
-                    titleId="site-title"
-                    eyebrow={pending || failed || n === 0 ? (en ? "SAVED" : "保存") : en ? `SAVED ${n}` : `保存 ${n}枚`}
-                    title={en ? "Saved Photos" : "保存した写真"}
-                    description={note}
-                />
-            )}
+        <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
+            <SavedHeader current="photos" locale={locale} description={note} />
+            {!pending && !failed && n > 0 && <p className="m-0 mb-2 eyebrow text-accent">{en ? `SAVED ${n}` : `保存 ${n}枚`}</p>}
 
             {/* 取りに行って失敗した回は、黙って短い一覧を出さない */}
             {failed && n > 0 && (
@@ -154,7 +145,7 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                     />
                 )
             ) : (
-                // 先頭を大きな1枚に（他の一覧と同じ `editorial`）。埋め込みのときも同じ並び
+                // 先頭を大きな1枚に（他の一覧と同じ `editorial`）
                 <GalleryGrid
                     sizes={EDITORIAL_PAIR_SIZES}
                     heroSizes={EDITORIAL_HERO_SIZES}
@@ -165,11 +156,6 @@ export default function SavedPhotosContent({ embedded = false }: { embedded?: bo
                     categoryDisplayMap={categoryDisplayMap}
                 />
             )}
-
-            {/* 札の中は一文を格子の下に（iOS `savedArea` と同じ位置）。0件・読み込み中は出さない */}
-            {embedded && n > 0 && (
-                <p className="m-0 mt-3 text-text-3" style={{ fontSize: "12px", lineHeight: 1.6 }}>{note}</p>
-            )}
-        </Root>
+        </main>
     );
 }

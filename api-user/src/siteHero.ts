@@ -1,11 +1,13 @@
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { getRow } from "./getRow";
 import { getUserId, isAdmin, json, jsonError, NO_STORE, decodeBody, parseJsonObject, BAD_REQUEST_MESSAGE } from "./http";
 import { listMyPhotos } from "./ddb-photos";
 import { requestSiteRebuild } from "./rebuild";
 import { assertLiveCaller } from "./liveCaller";
 import type { Photo } from "./types";
+import { isDaily } from "./dailyKind";
 
 /**
  * **Web のトップの大きな写真の設定**（2026-12-16 ひゃんさん「管理者だけ変更できる機能も欲しい。選択かランダムにできるのがいい」
@@ -50,7 +52,7 @@ type HeroRow = Partial<Photo> & { width?: number; height?: number; sensitive?: b
 /** 大きく出せる写真か（Web の `heroUsable` と同じ決まり。加えて、公開の一覧に出ない写真は選ばせない） */
 export function heroUsable(p: HeroRow | null | undefined): boolean {
     if (!p || p.published === false || p.sensitive === true) return false;
-    if (p.story === true || p.audience) return false;
+    if (p.story === true || p.audience || isDaily(p)) return false;
     if (!p.src || !p.srcAvif) return false;
     const w = p.width ?? 0, h = p.height ?? 0;
     if (w > 0 && h > 0 && Math.max(w, h) < HERO_MIN_LONG_EDGE) return false;
@@ -84,15 +86,15 @@ export function choiceOf(p: HeroRow & { id: string }) {
 }
 
 async function readRow(): Promise<{ setting: SiteHeroSetting; updatedAt: string | null }> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: SITE_HERO_ID }, ConsistentRead: true }));
-    const setting = readSetting(res.Item);
-    return { setting: setting ?? DEFAULT_SITE_HERO, updatedAt: setting && typeof res.Item?.updatedAt === "string" ? res.Item.updatedAt : null };
+    const row = await getRow(SITE_HERO_ID, { strong: true });
+    const setting = readSetting(row);
+    return { setting: setting ?? DEFAULT_SITE_HERO, updatedAt: setting && typeof row?.updatedAt === "string" ? row.updatedAt : null };
 }
 
 async function readPhoto(id: string): Promise<(HeroRow & { id: string }) | null> {
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
+    const row = await getRow(id);
     // 写真でない行（`src` を持たない）を写真として扱わない
-    return res.Item && typeof res.Item.src === "string" ? (res.Item as HeroRow & { id: string }) : null;
+    return row && typeof row.src === "string" ? (row as HeroRow & { id: string }) : null;
 }
 
 export const handler: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (event) => {

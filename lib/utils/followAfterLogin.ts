@@ -1,3 +1,5 @@
+import { dropUrlParam } from "./urlParam";
+
 /**
  * **ログインのあとにフォローを1回だけ済ませる印**（札 journey.photo-ios#664、2026-11-20 判断）。
  *
@@ -75,13 +77,7 @@ export function rememberFollowAfterLogin(targetUserId: string, nonce: string, no
 export function clearFollowAfterLogin(): void {
     try { store()?.removeItem(STORAGE_KEY); } catch { /* 無視 */ }
     if (typeof window === "undefined") return;
-    try {
-        const url = new URL(window.location.href);
-        if (!url.searchParams.has(FOLLOW_AFTER_LOGIN_PARAM)) return;
-        url.searchParams.delete(FOLLOW_AFTER_LOGIN_PARAM);
-        // 履歴を増やさずに外す（戻るでもう一度フォローの頁に来ない）
-        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    } catch { /* 無視 */ }
+    if (new URLSearchParams(window.location.search).has(FOLLOW_AFTER_LOGIN_PARAM)) dropUrlParam(FOLLOW_AFTER_LOGIN_PARAM);
 }
 
 /**
@@ -104,11 +100,7 @@ export function hasFollowAfterLogin(targetUserId: string, now = Date.now()): boo
     if (!ok) {
         // 外から来た合言葉は URL から外すだけ（このタブの別の相手の印は残す）
         if (!mark || mark.t !== targetUserId) {
-            try {
-                const url = new URL(window.location.href);
-                url.searchParams.delete(FOLLOW_AFTER_LOGIN_PARAM);
-                window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-            } catch { /* 無視 */ }
+            dropUrlParam(FOLLOW_AFTER_LOGIN_PARAM);
         } else {
             clearFollowAfterLogin();
         }

@@ -625,6 +625,9 @@ jobs:
         env:
           STACKS: serverless.albums.yml serverless.trips.yml serverless.notifications.yml serverless.trunk.yml serverless.stories.yml serverless.dm.yml serverless.groups.yml serverless.comments.yml serverless.site-hero.yml serverless.admin-ai-usage.yml serverless.admin-inbox.yml
           APPSTORE_ENVIRONMENTS: ${{ needs.config.outputs.appStoreEnvironments }}
+          # 絞った日常の写真の画像の署名（`serverless.comments.yml` の `dailyFeed` だけが読む）
+          CLOUDFRONT_KEY_PAIR_ID: ${{ secrets.CLOUDFRONT_KEY_PAIR_ID }}
+          CLOUDFRONT_PRIVATE_KEY: ${{ secrets.CLOUDFRONT_PRIVATE_KEY }}
           APNS_PRIVATE_KEY: ${{ secrets.APNS_PRIVATE_KEY }}
           APNS_KEY_ID: ${{ needs.config.outputs.apnsKeyId }}
           APNS_TEAM_ID: ${{ needs.config.outputs.apnsTeamId }}
@@ -645,6 +648,8 @@ jobs:
           extra=()
           # 空なら旗ごと渡さない（serverless v3 は `--param "k="` を弾く。user API の段の注記と同じ）
           if [ -n "${APPSTORE_ENVIRONMENTS:-}" ]; then extra+=(--param "appStoreEnvironments=$APPSTORE_ENVIRONMENTS"); fi
+          if [ -n "${CLOUDFRONT_KEY_PAIR_ID:-}" ]; then extra+=(--param "cloudfrontKeyPairId=$CLOUDFRONT_KEY_PAIR_ID"); fi
+          if [ -n "${CLOUDFRONT_PRIVATE_KEY:-}" ]; then extra+=(--param "cloudfrontPrivateKey=$CLOUDFRONT_PRIVATE_KEY"); fi
           # 再ビルドの鍵（user API の段と同じ渡し方。空なら旗ごと渡さない）。`${param:rebuild…}` を書いた関数だけが読む
           if [ -n "${REBUILD_REPO:-}" ]; then extra+=(--param "rebuildRepo=$REBUILD_REPO"); fi
           if [ -n "${REBUILD_TOKEN:-}" ]; then extra+=(--param "rebuildToken=$REBUILD_TOKEN"); fi

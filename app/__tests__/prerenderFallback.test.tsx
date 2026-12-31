@@ -38,6 +38,7 @@ const PAGES: ReadonlyArray<readonly [string, () => Promise<{ default: React.Comp
     ["/j", () => import("../j/page")],
     ["/t", () => import("../t/page")],
     ["/qr", () => import("../qr/page")],
+    ["/daily", () => import("../daily/page")],
     ["/users", () => import("../users/page")],
     ["/users/trip", () => import("../users/trip/page")],
     ["/user/edit", () => import("../user/edit/page")],

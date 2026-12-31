@@ -18,7 +18,8 @@ vi.mock("next/dynamic", () => ({ default: () => () => <div data-testid="dynamic-
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "en" }) }));
 vi.mock("../../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
 vi.mock("../../../lib/auth/cognito", () => {
-    const getCurrentSession = vi.fn().mockResolvedValue(null);
+    // 札が並ぶのは本人のページだけ
+    const getCurrentSession = vi.fn().mockResolvedValue({ getIdToken: () => ({ payload: { sub: "nobody" } }) });
     return { getCurrentSession, lookupSession: async () => ({ session: await getCurrentSession(), unreachable: false }) };
 });
 vi.mock("../../../lib/utils/api", async (importActual) => {
@@ -36,43 +37,50 @@ import UserProfileClient from "../UserProfileClient";
 const tabs = () => screen.getAllByRole("tab");
 const selected = () => tabs().find((t) => t.getAttribute("aria-selected") === "true");
 
+async function show() {
+    render(<UserProfileClient userId="nobody" />);
+    await screen.findByRole("tab", { name: "Bookshelf" });
+}
+
 describe("マイページのタブの意味づけ", () => {
-    it("🔴 `role=\"tablist\"` の中の `role=\"tab\"` で、選択中は `aria-selected`", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("🔴 `role=\"tablist\"` の中の `role=\"tab\"` で、選択中は `aria-selected`", async () => {
+        await show();
         expect(screen.getByRole("tablist")).toBeTruthy();
-        expect(tabs()).toHaveLength(2); // iOS と同じく人のページは 投稿・マップ
+        expect(tabs()).toHaveLength(2); // 本人のページは投稿と本棚
         expect(selected()?.textContent).toContain("Posts");
         // **`aria-pressed` は名乗らない**（押し直しても外れないので嘘になる）
         for (const t of tabs()) expect(t.hasAttribute("aria-pressed"), "`aria-pressed` が残っている").toBe(false);
     });
 
     // roving tabindex（停止点は1つ）。無いと、タブの数だけ Tab を押すことになる
-    it("止まれるのは選択中のタブだけ", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("止まれるのは選択中のタブだけ", async () => {
+        await show();
         expect(tabs().map((t) => t.getAttribute("tabindex"))).toEqual(["0", "-1"]);
     });
 
     // 🔴 `role="tab"` を名乗った以上、矢印で動かないと壊れて見える
-    it("矢印キーで隣のタブへ動き、フォーカスも移る", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("矢印キーで隣のタブへ動き、フォーカスも移る", async () => {
+        await show();
         fireEvent.keyDown(selected()!, { key: "ArrowRight" });
-        expect(selected()?.textContent).toContain("Map");
+        expect(selected()?.textContent).toContain("Bookshelf");
         expect(document.activeElement).toBe(selected());
         // 端で折り返す（`tabKeys.ts` の規則）
+        fireEvent.keyDown(selected()!, { key: "ArrowRight" });
+        fireEvent.keyDown(selected()!, { key: "ArrowRight" });
         fireEvent.keyDown(selected()!, { key: "ArrowRight" });
         expect(selected()?.textContent).toContain("Posts");
     });
 
-    it("関係ないキーは飲まない", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("関係ないキーは飲まない", async () => {
+        await show();
         const before = selected()?.textContent;
         const e = fireEvent.keyDown(selected()!, { key: "Tab" });
         expect(e, "`Tab` を飲んでいる（キーボードだけの人がタブから出られない）").toBe(true);
         expect(selected()?.textContent).toBe(before);
     });
 
-    it("タブが指す中身が実在する（`aria-controls` の行き先）", () => {
-        render(<UserProfileClient userId="nobody" />);
+    it("タブが指す中身が実在する（`aria-controls` の行き先）", async () => {
+        await show();
         const id = selected()!.getAttribute("aria-controls")!;
         const panel = document.getElementById(id);
         expect(panel, `${id} が無い`).toBeTruthy();

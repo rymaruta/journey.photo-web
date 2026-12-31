@@ -22,22 +22,6 @@ import { splitStoredDate } from "./photoDate";
 
 const isPublished = (p: Photo) => p.published !== false;
 
-/** 撮影地の「所在地」——**推測しない**。書かれている値をそのまま分ける */
-export type SpotPlace = {
-    /** 見出しに出すスポット名（＝そのページの代表表記） */
-    name: string;
-    /**
-     * 名前より広い所在地。**書かれている値から切り出すだけ**で、
-     * 国名や都道府県を当てに行くことはしない。
-     *
-     * 実データの撮影地は「香川県 観音寺市 高屋神社」「パリ, フランス」の
-     * ように**広い順・狭い順が混ざる**ので、どちらか片方に決め打つと
-     * 半分が嘘になる。**同じ一覧にある他の撮影地が、この名前を
-     * 「含んでいる」か「含まれる」か**という、既に在る関係だけを使う。
-     */
-    broader: string[];
-};
-
 /**
  * そのスポットを含む、より広い撮影地（`photoIsInLocation` の向きそのまま）。
  *
@@ -51,7 +35,8 @@ export type SpotPlace = {
  */
 export function broaderSpots(label: string, all: CollectionEntry[]): CollectionEntry[] {
     return all
-        .filter((e) => e.label !== label && photoIsInLocation(label, e.label))
+        // 互いに含むのは同じ場所の別の書き方（「富士吉田市（山梨県）」と「富士吉田市, 山梨県, 日本」）
+        .filter((e) => e.label !== label && photoIsInLocation(label, e.label) && !photoIsInLocation(e.label, label))
         // **広い順には並べられない。並べたふりもしない。**
         //
         // 一度「名前が短い方が広い」で並べたが**逆になる**——実在する
@@ -70,8 +55,8 @@ export function broaderSpots(label: string, all: CollectionEntry[]): CollectionE
         // （`relatedCollectionPhotos` と同じ理由）。
         .sort((a, b) => {
             // a が b に含まれる＝a の方が狭い → b を先に
-            if (photoIsInLocation(a.label, b.label)) return 1;
-            if (photoIsInLocation(b.label, a.label)) return -1;
+            const aInB = photoIsInLocation(a.label, b.label);
+            if (aInB !== photoIsInLocation(b.label, a.label)) return aInB ? 1 : -1;
             return b.count - a.count || a.slug.localeCompare(b.slug);
         });
 }
@@ -84,7 +69,7 @@ export function broaderSpots(label: string, all: CollectionEntry[]): CollectionE
  */
 export function narrowerSpots(label: string, all: CollectionEntry[]): CollectionEntry[] {
     return all
-        .filter((e) => e.label !== label && photoIsInLocation(e.label, label))
+        .filter((e) => e.label !== label && photoIsInLocation(e.label, label) && !photoIsInLocation(label, e.label))
         .sort((a, b) => b.count - a.count || a.slug.localeCompare(b.slug));
 }
 

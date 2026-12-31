@@ -1,13 +1,12 @@
 import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
-import { GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
+import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { requireEnv } from "./env";
+import { getUser } from "./getUser";
 import { PUBLIC_INDEX, PUBLIC_FEED_KEY } from "./publicFeed";
 import { jsonError, json } from "./http";
 import { stripForPublicList } from "./privateFields";
 import { isRestrictedRow } from "./sanitize";
-
-const USERS_TABLE = requireEnv("USERS_TABLE");
+import { isDaily } from "./dailyKind";
 
 /**
  * GET /feed?limit=&cursor= — 公開写真の一覧を、新しい順に**ページで**返す（認証なし）。
@@ -55,7 +54,7 @@ const MAX_CURSOR_LENGTH = 512;
 
 /**
  * 公開一覧に載せてよい行か。**写真（`src` を持つ）・公開中（`published !== false`）・
- * ストーリーでない・公開範囲を絞っていない**。
+ * ストーリーでない・公開範囲を絞っていない・日常でない**。
  *
  * 公開範囲は `sanitize.ts` の `isRestrictedRow` で見る（写しを作らない。
  * `api/src/photos.ts` の `isRestricted` とは `restrictedRuleParity.test.ts` が突き合わせる）。
@@ -71,6 +70,7 @@ export function isPublicListPhoto(item: Record<string, unknown>): boolean {
     if (!item.src) return false;
     if (item.published === false) return false;
     if (item.story === true) return false;
+    if (isDaily(item)) return false;
     if (isRestrictedRow(item)) return false;
     if (typeof item.audience === "string" && item.audience !== "") return false;
     return true;
@@ -173,12 +173,7 @@ export async function withCurrentDisplayNames(photos: Record<string, unknown>[])
     const names = new Map<string, string | undefined>();
     await Promise.all(ids.map(async (userId) => {
         try {
-            const res = await ddb.send(new GetCommand({
-                TableName: USERS_TABLE,
-                Key: { userId },
-                ProjectionExpression: "displayName, deletedAt",
-            }));
-            const item = res.Item as { displayName?: unknown; deletedAt?: unknown } | undefined;
+            const item = await getUser<{ displayName?: unknown; deletedAt?: unknown }>(userId, { fields: "displayName, deletedAt" });
             if (!item || item.deletedAt) return;
             const name = typeof item.displayName === "string" ? item.displayName.trim() : "";
             names.set(userId, name || undefined);

@@ -199,7 +199,7 @@ export function MedalsButton({ badges, ownerName, locale }: {
                 onClick={() => setOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                // 2026-10-31 束 1 U9: 人のページの切り替えの札の右端の字のボタン（13・text-3・右に ›・当たり 44）。
+                // 2026-10-31 束 1 U9: 人のページの写真の格子の上、右端の字のボタン（13・text-3・右に ›・当たり 44）。
                 // 以前は名前の下の中央に「メダル N →」（14・白60%）
                 className="inline-flex items-center justify-end gap-1 text-text-3 hover:text-white transition-colors tabular-nums whitespace-nowrap"
                 style={{ minHeight: 44, minWidth: 44, fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}

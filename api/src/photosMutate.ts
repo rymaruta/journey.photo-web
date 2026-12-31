@@ -2,7 +2,6 @@ import type { APIGatewayProxyHandlerV2WithJWTAuthorizer, APIGatewayProxyStructur
 import { S3Client, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { getPhotoById, updatePhotoFields, deletePhotoById, unmarkKeptStory } from "./ddb-photos";
 import { removePhotoFromAlbum } from "./albumCleanup";
-import { PUBLIC_FEED_KEY, RESTRICTED_FEED_KEY } from "./publicFeed";
 import { isAdmin, getCallerUserId } from "./auth";
 import { requestSiteRebuild } from "./rebuild";
 import { invalidateUploads } from "./cdnInvalidate";
@@ -17,6 +16,7 @@ import {
     sanitizeTitle, sanitizeDescription, sameStoredValue,
 } from "./sanitize";
 import { json, jsonError, readJsonBody } from "../../api-user/src/http";
+import { dropTripFields, feedKeyOf, hideTripFields, isDaily } from "../../api-user/src/dailyKind";
 import { hiddenByAdminError, opensPhoto } from "../../api-user/src/hiddenByAdmin";
 
 const s3 = new S3Client({ region: process.env.AWS_REGION ?? "ap-northeast-1" });
@@ -164,6 +164,9 @@ export const updatePhoto = retryOnConflict(async (event) => {
         if (othersPhoto && OWNER_ONLY_KEYS.some((k) => k in body && body[k] !== undefined)) {
             return jsonError(403, "ほかの人の写真は、公開とおすすめだけ変えられます");
         }
+        const daily = isDaily(photo);
+        // 日常の写真では、場所も題も受け取らない（`api-user/src/photoUpdate.ts` と同じ）
+        if (daily) dropTripFields(body);
         const fields = pickEditableFields(body, { admin: isAdmin(event) });
         // **運営が非公開にした写真は、投稿した人が公開に戻せない**（`api-user/src/hiddenByAdmin.ts`。この口は持ち主も叩ける）
         const ownerOpens = opensPhoto(fields, photo) && !isAdmin(event);
@@ -194,7 +197,7 @@ export const updatePhoto = retryOnConflict(async (event) => {
             const restricted = audience === "followers" || audience === "closeFriends";
             updates.publicFeed = fields.published === false
                 ? undefined
-                : (restricted ? RESTRICTED_FEED_KEY : PUBLIC_FEED_KEY);
+                : feedKeyOf(restricted, daily);
             // 運営の印: ほかの人の写真を非公開にしたら付ける（もう非公開の写真でも、もう一度送れば付く＝
             // 前に隠した写真に後から付ける口）。公開に戻したら消す。ここで他人の写真に触れるのは管理者だけ
             if (othersPhoto && fields.published === false) updates.hiddenByAdmin = true;
@@ -264,8 +267,10 @@ export const updatePhoto = retryOnConflict(async (event) => {
         // **presign が3か所あったのと同じで、ここだけ抜けていた。**
         // おすすめの出し入れもトップの静的HTMLに焼かれる（今週の5枚と大きな写真）。非公開の写真は載らないので数えない
         const featuredShows = featuredChanged && (fields.published ?? photo.published) !== false;
-        const hiding = visibilityChanged && fields.published === false;
-        const dispatched = (visibilityChanged || metaChanged || featuredShows)
+        // 日常には静的な頁が無い（掃除が届いていない印が残っている間だけは頼む・`api-user/src/photoUpdate.ts` と同じ）
+        const pageless = daily && stored.staticStale !== true;
+        const hiding = !pageless && visibilityChanged && fields.published === false;
+        const dispatched = !pageless && (visibilityChanged || metaChanged || featuredShows)
             ? await requestSiteRebuild(`photo updated: ${id}`, { coalesce: true, cleanup: hiding || metaRemoved })
             : false;
         if (hiding && !dispatched) {
@@ -290,12 +295,13 @@ export const updatePhoto = retryOnConflict(async (event) => {
         // ——本文や撮影地を消した回は今までどおり黙っていた。
         // 判定と順番は `api-user/src/photoUpdate.ts` に揃える
         // （両方立つときは強い方＝隠せていない方を出す）。
-        const staticPageExists = stored.published !== false || stored.staticStale === true;
+        const staticPageExists = (stored.published !== false && !daily) || stored.staticStale === true;
         const staticOutdated = metaRemoved && staticPageExists && !dispatched;
+        const shown = updated && hideTripFields(updated);
         return json(200,
-            hiding && !dispatched ? { success: true, photo: updated, staticStale: true }
-                : staticOutdated ? { success: true, photo: updated, staticOutdated: true }
-                    : { success: true, photo: updated });
+            hiding && !dispatched ? { success: true, photo: shown, staticStale: true }
+                : staticOutdated ? { success: true, photo: shown, staticOutdated: true }
+                    : { success: true, photo: shown });
     } catch (e) {
         console.error("updatePhoto error:", e);
         return jsonError(500, "更新に失敗しました");
@@ -506,7 +512,7 @@ export const deletePhoto: APIGatewayProxyHandlerV2WithJWTAuthorizer = async (eve
         // たびに8分のビルドが1本走る（トークンを登録した日から）。
         // あちらは**依頼そのものを飛ばして**いる。揃える
         let staticStale = false;
-        if ((photo as Record<string, unknown>).published !== false
+        if (((photo as Record<string, unknown>).published !== false && !isDaily(photo))
             || (photo as Record<string, unknown>).staticStale === true) {
             // **戻り値を捨てない。** 捨てていたので「頼めたか」を返しようが
             // なく、管理画面は削除のたびに「削除しました。」とだけ言っていた

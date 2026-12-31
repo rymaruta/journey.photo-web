@@ -1,7 +1,9 @@
-import { PutCommand, QueryCommand, GetCommand, BatchGetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, QueryCommand, BatchGetCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE, USER_INDEX } from "./dynamodb";
+import { getRow } from "./getRow";
 import { NOT_HIDDEN_BY_ADMIN } from "./hiddenByAdmin";
 import type { Photo } from "./types";
+import { isDaily } from "./dailyKind";
 
 /**
  * 新規写真を保存する。既存の id には絶対に書き込まない。
@@ -129,8 +131,7 @@ export async function markStaticStale(id: string): Promise<void> {
 
 export async function getPhotoById(id: string): Promise<Photo | undefined> {
     if (!id || id.includes("#")) return undefined;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id } }));
-    return res.Item as Photo | undefined;
+    return getRow<Photo>(id);
 }
 
 export async function countUserPhotos(userId: string): Promise<number> {
@@ -155,7 +156,8 @@ export async function countUserPhotos(userId: string): Promise<number> {
 
 // 自分の写真を新しい順で全件取得（下書き=非公開も含む）。
 // 公開一覧と違い published フィルタを付けないのが肝（本人だけが自分の下書きを見られる）。
-export async function listMyPhotos(userId: string): Promise<Photo[]> {
+// **頼まない限り旅だけ**（メダル、硬貨、トップの写真、古い版は日常を知らない）
+export async function listMyPhotos(userId: string, kind: "trip" | "daily" | "all" = "trip"): Promise<Photo[]> {
     const items: Photo[] = [];
     let lastKey: Record<string, unknown> | undefined;
     do {
@@ -172,7 +174,7 @@ export async function listMyPhotos(userId: string): Promise<Photo[]> {
             ScanIndexForward: false, // createdAt ソートキーの降順（新しい順）
             ExclusiveStartKey: lastKey,
         }));
-        items.push(...((res.Items ?? []) as Photo[]));
+        items.push(...((res.Items ?? []) as Photo[]).filter((p) => kind === "all" || isDaily(p) === (kind === "daily")));
         lastKey = res.LastEvaluatedKey;
     } while (lastKey);
     return items;

@@ -1,5 +1,6 @@
 import { spotBodies, spotBodyJson } from "@/lib/data/spotBody";
 import { withPlaceholderParam, EMPTY_PARAM_PLACEHOLDER } from "@/lib/server/staticParams";
+import { placeholderJson, staticJson } from "@/lib/server/staticJson";
 
 /**
  * **アプリが撮影スポットの画面で読む本文**（`/app/data/spots/<slug>.json`）。
@@ -20,15 +21,8 @@ export function generateStaticParams(): { file: string }[] {
 export async function GET(_request: Request, { params }: { params: Promise<{ file: string }> }): Promise<Response> {
     const { file } = await params;
     // 仮の1件（公開済みが0件の回）は中身の無い JSON。アプリはこの名前を読みに行かない
-    if (file === EMPTY_PARAM_PLACEHOLDER) {
-        return new Response("null", { headers: { "Content-Type": "application/json; charset=utf-8" } });
-    }
+    if (file === EMPTY_PARAM_PLACEHOLDER) return placeholderJson();
     const json = spotBodyJson(file);
     if (json === undefined) return new Response("Not Found", { status: 404 });
-    return new Response(json, {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(json);
 }

@@ -14,6 +14,8 @@ import type { Photo, LocalizedParagraphs } from "@/lib/data/photos";
 import { sourceStoryIdOf, findOwnStory, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
 import { log } from "../../../lib/utils/log";
+import { PageSpinner } from "../../components/MemberPageParts";
+import { isDaily, photoHref } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { toastWithStaticPage } from "../../../lib/utils/staticPage";
 import { sessionErrorMessage } from "../../../lib/utils/api";
@@ -44,13 +46,8 @@ import SpacedParts from "@/app/components/SpacedParts";
 const inputCls = "w-full bg-surface-2 border border-line-strong rounded-field px-3.5 py-2.5 text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-white/30 focus:bg-white/[0.08] transition-colors";
 const labelCls = "block text-sm text-white/60 mb-1";
 
-// title/description は string か {ja,en}/{ja:[],en:[]} の両対応。
-// 編集欄は日本語だけを扱うが、保存時に英語側を残す（消すと JSON-LD と
-// sr-only の英語併記まで失われるため）。
-//
-// **旧い既定値の「無題」/ Untitled は入力欄に入れない**（題なし＝空の欄）。入れると、
-// 本人は自分で付けた題だと思ってそのまま保存し、「無題」が題として残り続ける
-// （サーバーは題の無い投稿に `{ ja: "無題" }` を入れていた・`photoTitle.ts`）
+// title/description は string か {ja,en}/{ja:[],en:[]} の両対応。編集欄は日本語だけを扱い、保存時に英語側を残す。
+// **旧い既定値の「無題」/ Untitled は入力欄に入れない**（自分で付けた題だと思って保存し、残り続ける）
 export function titleToText(t: Photo["title"]): string {
     if (!t) return "";
     const keep = (v: unknown) => (typeof v === "string" && !isPlaceholderTitle(v) ? v : "");
@@ -59,23 +56,14 @@ export function titleToText(t: Photo["title"]): string {
     return keep(o.ja) || keep(o.en);
 }
 /**
- * その項目が「英語しか無い」状態か。
- *
- * `titleToText` は `ja || en` なので、日本語が無い写真を開くと**英語が
- * 日本語欄に入る**。そのまま保存すると、英語がそのまま日本語タイトルとして
- * 定着する（本人は「元からこう入っていた」と思っている）。欄を空にすると
- * 中身が画面から見えなくなり、英語を消す手段はどこにも無いので、
- * **見せたうえで注記する**。
+ * その項目が「英語しか無い」状態か。日本語が無い写真を開くと英語が日本語欄に入り、そのまま保存すると
+ * 日本語として定着する。英語を消す手段はほかに無いので、**見せたうえで注記する**
  */
 function isEnglishOnly(v: Photo["title"] | Photo["description"], isTitle = false): boolean {
     if (!v || typeof v === "string") return false;
     const o = v as Record<string, unknown>;
-    // **`titleToText` / `descToText` と同じ数え方にする。** あちらは
-    // `o.ja || o.en` で、空白だけの `ja` は truthy なので**日本語として
-    // 採用される**。ここだけ `trim()` して見ていたので、欄には空白が
-    // 入っているのに「英語しか持っていません」という**事実と違う注記**が
-    // 出ていた。
-    // 題の「無題」は無いものとして数える（`titleToText` が欄に入れないのと同じ）
+    // **`titleToText` / `descToText` と同じ数え方にする**（`o.ja || o.en`。空白だけの `ja` も日本語として採用される）。
+    // 題の「無題」は無いものとして数える
     const has = (x: unknown) => (Array.isArray(x) ? x.length > 0
         : typeof x === "string" && x.length > 0 && !(isTitle && isPlaceholderTitle(x)));
     return !has(o.ja) && has(o.en);
@@ -91,19 +79,8 @@ function descToText(d: Photo["description"]): string {
 
 /**
  * 日本語だけ差し替え、英語側は元のまま残す。
- *
- * **ただし日本語を空にしたら、英語ごと消す。** 残していた頃は
- * `{ en: "Morning Sea" }` が保存され、表示は `getLocalized` の
- * フォールバックで**英語が出た**（`lib/data/photos.ts`。日本語が無ければ
- * 英語に落ちる）。消したつもりの説明が英訳のまま出続けるので、
- * 個人情報を消す目的だと実害になる。しかも**英語を編集・削除する画面は
- * どこにも無い**（この画面も /admin/edit も日本語欄しか描かない）ので、
- * 利用者には直す手段が無かった。
- *
- * 言語切替の UI は `6d72bfb` で削除済み。英語が出るのは
- * **写真ページの `sr-only` ブロックと、JSON-LD の `alternateName`（題）だけ**
- * ——説明の日英併記は JSON-LD からも画像サイトマップからも外した
- * （`8644e451`）。「消した」の方を優先する、の判断は変わらない。
+ * **ただし日本語を空にしたら、英語ごと消す**——残すと消したつもりの説明が英訳のまま出続け、
+ * 英語を編集・削除する画面はどこにも無い
  */
 export function mergeLocalizedTitle(original: Photo["title"], ja: string): Photo["title"] {
     if (!ja) return "";   // 空にした＝消したい（サーバーは空を REMOVE に倒す）
@@ -115,10 +92,8 @@ export function mergeLocalizedTitle(original: Photo["title"], ja: string): Photo
 }
 
 /**
- * サーバーが黙って切る分があれば、その文言を返す（無ければ null）。
- *
- * **送る形に効く上限だけを見る。** 文字列は全体2000字（段落数は見ない）、
- * 配列は50段落。`api-user/src/sanitize.ts` の `sanitizeDescription` と対。
+ * サーバーが黙って切る分があれば、その文言を返す（無ければ null）。**送る形に効く上限だけを見る**:
+ * 文字列は全体2000字、配列は50段落（`api-user/src/sanitize.ts` の `sanitizeDescription` と対）
  */
 export function describeOverLimit(
     tags: string[] | undefined,
@@ -132,13 +107,7 @@ export function describeOverLimit(
         return say(`タグは${TAGS_MAX}個までです（${tags.length}個）`,
             `Up to ${TAGS_MAX} tags (${tags.length})`);
     }
-    // **タグ1つの長さも切られる。** 件数（30）だけ見ていたので、長いタグを
-    // 1つ書くと**警告なしで 50 字に切られていた**（`sanitizeTags` の
-    // `truncate(..., 50)`）。欄には `maxLength` を置けない——上限は
-    // **タグ1つあたり**で、カンマ区切りの1入力に当てると
-    // 「サーバーは受け付けるのに入力できない」に倒れる。
-    // だから「黙って切られる上限のうち、画面に出す先が無いもの」として
-    // ここで告げる（件数・説明の文字数と同じ扱い）
+    // タグ1つの長さも切られる。欄には `maxLength` を置けないので（上限はタグ1つあたり）、ここで告げる
     if (tags) {
         const longest = tags.reduce((n, t) => Math.max(n, t.trim().length), 0);
         if (longest > TAG_LEN_MAX) {
@@ -182,39 +151,13 @@ export function mergeLocalizedDescription(original: Photo["description"], ja: st
     return { ja: lines, en };
 }
 
-// **サーバーの上限と同じ数字を入れる。** 入れないと、超えた分は
-// `sanitizeText` / `sanitizeTitle` が黙って切る——保存は成功したように見えて、
-// あとで開くと末尾が無い。上限を告げる文言も出していなかった。
+// **サーバーの上限と同じ数字**（`api-user/src/sanitize.ts`・`scripts/__tests__/limitParity.test.ts` が見張る）。
+// 超えた分は保存時に黙って切られる。
 //
-// 説明とタグには入れていない。タグはカンマ区切りの1入力で、上限は
-// **タグ1つあたり** 50 なので、欄全体に入れると
-// 「サーバーは受け付けるのに入力できない」が生まれる。
-//
-// 説明は**送る形で上限が変わる**ので、`maxLength` を1つ選べない
-// （文字列＝全体2000字 / `{ja,en}`＝段落ごと2000字・50段落まで）。
-// 英語説明を持つ写真では 2000 を入れると短すぎる。
-// **ここは `describeOverLimit` が保存の前に告げる側で受けている。**
-// **黙って切られる上限のうち、画面に出す先が無いもの。**
-//
-// すぐ上のコメントは「説明とタグに `maxLength` を入れない」理由を書いて
-// いるが、それは**1件あたりの文字数**（タグ50字）の話。件数と全体量の
-// 上限は別にあり、そちらは画面側に対応物も警告も無かった。
-//
-// **説明の上限は、送る形で変わる**（`sanitizeDescription`）:
-//   文字列で送る       → **全体で 2000字**（段落数は一切見ない）
-//   {ja:[],en:[]} で送る → 段落ごと2000字 かつ **50段落まで**
-// `mergeLocalizedDescription` は、元の写真に英語説明が無ければ**文字列を
-// そのまま返す**。日本語だけの写真（このサイトの大半）は文字列経路。
-//
-// **一度ここを取り違えた。** 文字列経路にも50段落が効くと思い込んで
-// 「50段落まで」と警告を出したが、文字列では段落数を見ていないので
-// **ほぼ常に誤報**で、しかも本物の上限（全体2000字）は野放しのままだった
-// ——直したかった形をそのまま残して、嘘の警告を足していた。
-//
-// 入力は塞がない（塞ぐと「サーバーは受け付けるのに入力できない」に倒れる）。
-// **送る形を見てから、その形に効く上限だけ**を告げる。値は
-// `api-user/src/sanitize.ts` と対で、`scripts/__tests__/limitParity.test.ts`
-// がずれを止める。
+// 説明とタグには `maxLength` を置かず、`describeOverLimit` が保存の前に告げる:
+//   - タグの上限は**1つあたり**で、カンマ区切りの欄全体に掛けると受け付けるものまで入力できない
+//   - 説明の上限は**送る形で変わる**——文字列なら全体で2000字（段落数は見ない）、
+//     `{ja:[],en:[]}` なら段落ごと2000字 かつ 50段落まで。日本語だけの写真は文字列で送る
 const TAGS_MAX = 30;
 const TAG_LEN_MAX = 50;
 const DESC_PARAGRAPHS_MAX = 50;
@@ -238,15 +181,8 @@ function EditContent() {
     const photoId = searchParams.get("id");
 
     /**
-     * 取得の effect が **`router` / `showToast` の同一性に依存しないようにする。**
-     *
-     * どちらもフックが返す値で、参照が変わりうる（Next の useRouter は
-     * 実際には安定だが、それに寄りかかっている状態だった）。deps に入れたまま
-     * effect の中で「毎回新しいオブジェクト」を state に入れると、
-     * **再描画 → deps が変わる → 再取得 → …** で回り続ける。
-     * 入力候補（collectOwnValues）を足したときに実際に踏んだ
-     * （既存の staleResponse テストは router を安定なオブジェクトに固定して
-     *  いて、それで避けていただけだった）。
+     * 取得の effect が **`router` / `showToast` の同一性に依存しないようにする**
+     * （参照が変わると、再描画 → 再取得 → … で回り続ける）
      */
     const routerRef = useRef(router);
     const showToastRef = useRef(showToast);
@@ -267,12 +203,8 @@ function EditContent() {
     const [imageError, setImageError] = useState(false);
     const [replacing, setReplacing] = useState(false);
     const replaceInputRef = React.useRef<HTMLInputElement>(null);
-    // **入るたびに下ろす。** 「止める印」を足したら「入るたびに下ろす」も
-    // 一緒に書く（台帳の型0の派生。`StoryViewer` の `mediaError` が手本）。
-    // この画面はクエリ（`?id=`）だけが変わる遷移でも作り直されないので、
-    // 下ろさないと**次に開いた正常な写真が「読み込めません」に固定**される。
-    // 一時的な失敗（電波の瞬断・機内モード）から回線が戻っても同じ。
-    // 見るのは実際に出す src——保存で写真が差し替わる経路にも効く
+    // **入るたびに下ろす**——クエリだけが変わる遷移では作り直されないので、
+    // 下ろさないと次に開いた正常な写真が「読み込めません」に固定される
     const shownSrc = photo?.thumbSrc || photo?.src;
     useEffect(() => { setImageError(false); }, [shownSrc]);
     // 読み込んだ元データ。編集欄に出していない項目（英語のタイトル・説明、
@@ -289,30 +221,15 @@ function EditContent() {
     const [description, setDescription] = useState("");
     const [location, setLocation] = useState("");
     /**
-     * **地図に出す位置。撮影者本人が選ぶ。**
-     *
-     * 地名は自由入力なので、機械では「福岡」が福岡市か富山県の福岡町か
-     * 決められない（実測でどちらも起きた）。当てに行くのをやめて、
-     * **地名で候補を出して本人に選んでもらう**。選んだものは「おおよそ」では
-     * なく本人の指定なので、写真ページの「地図で見る」もそのまま出る。
-     * 精度は約1km に丸めたまま（サーバー側で丸める）。
+     * **地図に出す位置。撮影者本人が選ぶ**（地名の自由入力から機械では決められない）。候補を出して選んでもらう。
+     * 精度は約1km に丸めたまま（サーバー側で丸める）
      */
     const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
-    /**
-     * 一覧（正方形）での切り抜き位置。**`null` は「中央」**（属性を持たない）。
-     * アップロード時だけでなくここでも直せないと、既にある写真は一生
-     * 中央のままになる——読む側は前からこれを見ていたのに、書く口が
-     * どこにも無かったのが元の状態
-     */
+    /** 一覧（正方形）での切り抜き位置。**`null` は「中央」**（属性を持たない） */
     const [focalPoint, setFocalPoint] = useState<FocalPoint | null>(null);
     /**
-     * **本人がこの画面で位置を触ったか。**
-     *
-     * 触ったなら、値が保存済みと同じでも送る。機械が当てた座標
-     * （`geoApprox: true`）と**同じ候補を本人が選んだとき**、値が等しいので
-     * 差分が出ず、サーバーは「おおよそ」の印を落とす分岐に入らない
-     * ——「機械の当て推量を本人が確定する」という、この機能が一番効く場面が
-     * 丸ごと無効になっていた（レビューが実測）。
+     * **本人がこの画面で位置を触ったか。** 触ったなら、値が保存済みと同じでも送る——機械が当てた座標と
+     * 同じ候補を本人が選んだとき、サーバーが「おおよそ」の印を落とせるように
      */
     const [coordsTouched, setCoordsTouched] = useState(false);
     /**
@@ -385,7 +302,7 @@ function EditContent() {
             setLoadingPhoto(true);
             try {
                 const { userFetch } = await import("../../../lib/utils/api");
-                const res = await userFetch("/user/photos");
+                const res = await userFetch("/user/photos?kind=all");
                 if (res.ok) {
                     const all = await res.json() as Photo[];
                     if (aborted) return;
@@ -395,12 +312,7 @@ function EditContent() {
                     // 編集画面が開かなくなるのを防ぐ。
                     const rows = usablePhotoRows<Photo>(all, "GET /user/photos");
                     if (!rows) {
-                        // **「配列でない」から「写真が無い」は言えない。**
-                        // 一度ここを `found = null` に流して、下の
-                        // 「写真が見つかりません」＋下書き一覧への `replace`
-                        // に落としてしまった——取得の失敗なのに**存在しない**と
-                        // 言い切り、しかも画面から追い出す（`replace` なので
-                        // 戻れない）。取得の失敗は失敗として出す。
+                        // **「配列でない」から「写真が無い」は言えない。** 取得の失敗は失敗として出す（画面から追い出さない）
                         showToastRef.current(isJa ? "読み込みに失敗しました" : "Failed to load", "error");
                         setLoadFailed(true);
                         return;
@@ -482,16 +394,9 @@ function EditContent() {
     }, [photoId, original, userId, isJa, showToast, router]);
 
     /**
-     * 保存で送る値と、開いた時点の値。
-     *
-     * **保存と「未保存か」の判定で同じものを使う。** 別々に組むと、片方だけ
-     * 直したときに「変えていないのに毎回聞く」（読まずに押すようになる）か
-     * 「変えたのに黙って捨てる」のどちらかへ静かにずれる。
-     *
-     * **実際に変えた項目だけ送る**理由: 開いた時点の値を毎回全部送っていたので、
-     * 同じ写真を2タブで開いて片方で直したあと、もう片方で保存すると
-     * **先の編集が黙って消えた**（サーバーは部分更新だが、こちらが全項目を
-     * 送れば同じこと）。published はボタンの選択そのものなので常に送る。
+     * 保存で送る値と、開いた時点の値。**保存と「未保存か」の判定で同じものを使う**。
+     * **実際に変えた項目だけ送る**——全部送ると、2タブで開いたとき先の編集が黙って消える。
+     * published はボタンの選択そのものなので常に送る
      */
     const buildFields = useCallback(() => {
         const tags = splitTags(tagsInput);
@@ -510,15 +415,8 @@ function EditContent() {
             // 外したときだけ null が差分として送られる（サーバーは REMOVE する）
             inspiredBy,
         };
-        // **比較先も同じ道を通す。** `changedFields` の相手は「保存されている姿」
-        // ではなく「触らなかったらこの画面が送る姿」でなければならない。
-        // `mergeLocalizedDescription` は英語が空なら**素の文字列**を返すので、
-        // `{ja:[…], en:[]}` で保存されている写真（実データ30枚のうち2枚）は
-        // 直接比べると**毎回「変わった」**になり、触っていない説明を毎回
-        // 送っていた——差分送信が防いでいたもの（2タブで開いて片方で説明を
-        // 直したあと、もう片方でタイトルだけ直して保存すると、先に書いた
-        // 説明が古い写しで上書きされる）がそこだけ効いていなかった。
-        // タイトルも同じ形（`en: ""` を持つ行）で起きうる——今の30枚には無い。
+        // **比較先も同じ道を通す。** 相手は「保存されている姿」ではなく「触らなかったらこの画面が送る姿」。
+        // 直接比べると、`{ja:[…], en:[]}` で保存されている写真が毎回「変わった」になる
         const originalFields: Record<string, unknown> = {
             title: mergeLocalizedTitle(original?.title, titleToText(original?.title)),
             description: mergeLocalizedDescription(original?.description, descToText(original?.description)),
@@ -533,23 +431,12 @@ function EditContent() {
         return { tags, nextDescription, nextFields, originalFields };
     }, [original, title, description, location, category, date, tagsInput, coords, focalPoint, inspiredBy]);
 
-    /**
-     * 保存していない変更があるか。
-     *
-     * この画面には未保存を知らせる仕組みが1つも無く、左上の矢印を押すと
-     * 黙って捨てていた（「保存する」は画面のいちばん下、矢印は上）。
-     * 座標は**触ったなら値が同じでも**未保存に数える——同じ候補を選び直すと
-     * サーバーが「おおよそ」の印を落とすので、保存の有無で結果が変わる。
-     */
+    /** 保存していない変更があるか。座標は**触ったなら値が同じでも**未保存に数える（保存の有無で結果が変わる） */
     const dirty = React.useMemo(() => {
         if (!original) return false;
         if (coordsTouched) return true;
-        // **日付だけは「欄に出した値と、いま欄にある値」で見る。**
-        // 保存の側は `mergeDate` を通すが、あれは捏造の UTC 0時（C-12）を
-        // わざと日付だけへ移行するので、**移行が要る行は開いた瞬間から
-        // 「変わった」**になる。触っていないのに毎回聞かれると、利用者は
-        // 読まずに押すようになり、確認そのものが意味を失う。
-        // 「送るべきか」と「触ったか」は別の問いなので、ここだけ分ける。
+        // **日付だけは「欄に出した値と、いま欄にある値」で見る**——保存の側の `mergeDate` は捏造の UTC 0時を
+        // わざと移行するので、移行が要る行は開いた瞬間から「変わった」になる
         if (date !== toDateInputValue(original.date)) return true;
         const { nextFields, originalFields } = buildFields();
         const changed = changedFields(nextFields, originalFields);
@@ -580,18 +467,8 @@ function EditContent() {
     useSignedOutNotice(gate, dirty, locale);
 
     /**
-     * **写真の差し替え。** 消して投稿し直さずに実体だけ入れ替える。
-     *
-     * 消して投稿し直すと `/photo/<id>` の URL が変わり（検索の評価がリセット）、
-     * いいね・コメント・投稿日・アルバム所属が全部消える。差し替えなら残る。
-     *
-     * **座標は送らない。** この画面には「地図に出す位置」という明示の操作が
-     * あり、そこは本人が選ぶもの。差し替えでピンが黙って動くのは驚きが大きい
-     * （位置情報の扱いは、このサイトがいちばん慎重にしているところ）。
-     * サーバー側は受け取れるので、要ると分かったら送る側を足せばよい。
-     *
-     * **サムネ・代表色・ぼかしも送らない。** サーバーが消して、次のビルドが
-     * 元画像から作り直す。ここで作ると同じものが2か所にできる。
+     * **写真の差し替え。** 投稿し直すと URL・いいね・コメント・投稿日・アルバムが消えるので、実体だけ入れ替える。
+     * **座標は送らない**（ピンが黙って動く）。サムネ・代表色・ぼかしも送らない（サーバーが消し、次のビルドが作り直す）
      */
     const replacePhoto = useCallback(async (file: File) => {
         if (!photoId || replacing) return;
@@ -646,7 +523,7 @@ function EditContent() {
             // **打ちかけがあれば、この頁に残る。** 写真の頁へ移ると、保存していない題や説明が
             // 何も聞かずに消える。写真だけ読み直して、保存は本人に任せる
             if (dirtyRef.current && before?.id === photoId) {
-                const latest = await userFetch("/user/photos")
+                const latest = await userFetch("/user/photos?kind=all")
                     .then(async (r) => (r.ok ? usablePhotoRows<Photo>(await r.json(), "GET /user/photos") : null))
                     .then((rows) => rows?.find((p) => p.id === photoId) ?? null)
                     .catch(() => null);
@@ -664,7 +541,7 @@ function EditContent() {
                 return;
             }
             // 差し替えた姿を見せる（撮影情報も入れ替わっている）
-            router.push(ROUTES.PHOTO(photoId));
+            router.push(photoHref(photo ?? { id: photoId }));
         } catch (e) {
             log.error("replace photo error:", e);
             const known = sessionErrorMessage(e);
@@ -672,7 +549,7 @@ function EditContent() {
         } finally {
             setReplacing(false);
         }
-    }, [photoId, replacing, applyLoaded, isJa, router, showToast]);
+    }, [photoId, photo, replacing, applyLoaded, isJa, router, showToast]);
 
     const save = useCallback(async (published: boolean) => {
         if (!photoId) return;
@@ -688,14 +565,7 @@ function EditContent() {
             if (coordsTouched) changed.coords = coords;
             const body = { published, ...changed };
 
-            // **黙って切られる前に告げる。**
-            //
-            // **送る項目についてだけ言う。** `changedFields` は変えた項目しか
-            // 送らないので、説明を触っていない保存で「超えた分は保存されません」
-            // と出すのは嘘になる（タイトルだけ直しても毎回出ていた）。
-            //
-            // 見る上限は**送る形で変わる**（上の定数のコメントを見よ）。
-            // 保存は止めない——伝えたうえで、残す分はサーバーが決める。
+            // 黙って切られる前に告げる。**送る項目についてだけ言う**（触っていない説明について言うのは嘘になる）。保存は止めない
             const over = describeOverLimit(
                 "tags" in changed ? tags : undefined,
                 "description" in changed ? nextDescription : undefined,
@@ -725,7 +595,7 @@ function EditContent() {
                 toastWithStaticPage(showToast, base, await res.json().catch(() => null), isJa);
                 // 公開したままの保存は写真ページへ戻す。下書き一覧へ落とすと、
                 // 直したものを確かめられない（そこには公開写真が出ない）。
-                router.push(published && photoId ? ROUTES.PHOTO(photoId) : ROUTES.DRAFTS);
+                router.push(published && photoId ? photoHref(original ?? { id: photoId }) : ROUTES.DRAFTS);
             } else {
                 // readApiError に寄せる。自前で本文を読むと、API Gateway の
                 // {"message":"Unauthorized"} を拾えず「保存に失敗しました」になる
@@ -746,10 +616,8 @@ function EditContent() {
     }, [photoId, buildFields, original, coords, coordsTouched, isJa, router, showToast]);
 
     /**
-     * 地名から位置の候補を出す。**押したときだけ1回投げる**——Nominatim は
-     * 打鍵ごとの検索を規約で禁じている。サーバー越しに叩くのは、利用者の IP を
-     * 相手に渡さず、規約が求める User-Agent をこちらで名乗るため
-     * （`api-user/src/geocodeSearch.ts`）。
+     * 地名から位置の候補を出す。**押したときだけ1回投げる**（Nominatim は打鍵ごとの検索を規約で禁じている）。
+     * 利用者の IP を相手に渡さないよう、サーバー越しに叩く
      */
     const searchPlaces = useCallback(async () => {
         const q = location.trim();
@@ -830,7 +698,9 @@ function EditContent() {
     // しか来ない前提で作られていたが、写真ページからも来るようになった。
     // 公開写真を編集したあと「（空かもしれない）下書き一覧」に落とされると、
     // 直したものを確かめられない。
-    const backHref = isDraft ? ROUTES.DRAFTS : ROUTES.PHOTO(photo.id);
+    const backHref = isDraft ? ROUTES.DRAFTS : photoHref(photo);
+    /** 日常の写真は、ひとことと撮影日だけ（題、場所、カテゴリ、タグ、地図の位置は無い・2026-12-31 owner） */
+    const daily = isDaily(photo);
     const ex = photo.exif ?? {};
     // 撮影日時は生の保存値ではなく整形して出す（他の3か所と同じ）。
     // ここだけ抜けていて "2024-11-01T07:30:00" がそのまま並んでいた。
@@ -883,24 +753,10 @@ function EditContent() {
                 )}
 
                 {photo.src && (
-                    // **取れなかったときに枠ごと消えないようにする。**
-                    // `w-full max-h-64 object-contain` は高さを予約しないので、
-                    // 画像が 403/404 になると**高さが 0 に潰れる**（Chromium 実測・
-                    // 390x844: 成功 358x256 → 失敗 358x0。`alt=""` の失敗画像は
-                    // 何も表さないので、幅が残るかは周りの指定で変わる——
-                    // 高さが 0 になる方は `w-full` の有無に関わらず同じだった）。
-                    // 編集画面から「どの写真を触っているか」の手がかりが消える。
-                    // 文言は写真ページ・モーダル・ストーリーと同じ
+                    // **取れなかったときに枠ごと消えないようにする**（高さが 0 に潰れて、どの写真を触っているか分からなくなる）
                     <div className="rounded-lg overflow-hidden mb-3">
-                        {/* **一覧に出る範囲をここで直せるようにした。**
-                            アップロード画面と同じ部品（`CropFramePicker`）。
-                            既にある写真は、ここが無いと一生中央のまま
-                            ——読む側は前からこの値を見ていたのに、書く口が
-                            どこにも無かった。
-
-                            **原本ではなくサムネを掴ませる。** 位置は割合で
-                            持つので、どちらを見ても結果は同じ。原本は数MB
-                            あり、編集画面を開くたびに落とすのは重い */}
+                        {/* 一覧に出る範囲をここで直す（投稿の画面と同じ部品）。**原本ではなくサムネを掴ませる**
+                            ——位置は割合で持つので結果は同じで、原本は数MB ある */}
                         <CropFramePicker
                             // **同一オリジンに寄せる**（`develop` で入った扱い）。
                             // 別オリジンのままだと、控えの掃除も種別の確認も効かない
@@ -935,13 +791,8 @@ function EditContent() {
                     <p className="text-xs text-white/50 mb-2">{isJa ? "撮影情報（自動）: " : "EXIF (auto): "}<SpacedParts parts={exifSummary} /></p>
                 )}
 
-                {/* **写真の差し替え。** 撮影情報だけのために消して投稿し直すと、
-                    URL・いいね・コメント・投稿日・アルバム所属が全部消える。
-                    実体だけ入れ替えれば全部残る。
-
-                    **入力欄は隠さない**（`display:none` にするとキーボードだけで
-                    選べない——`f83da94` で一度踏んだ）。`sr-only` で置き、
-                    見えるボタンは `<label>` で結ぶ */}
+                {/* 写真の差し替え。**入力欄は隠さない**（`display:none` だとキーボードで選べない）。
+                    `sr-only` で置き、見えるボタンは `<label>` で結ぶ */}
                 {photo.src && (
                     <div className="mb-6">
                         <input
@@ -973,14 +824,14 @@ function EditContent() {
                         </label>
                         <p className="mt-1.5 text-[12px] text-white/50">
                             {isJa
-                                ? "タイトル、説明、いいね、コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。"
+                                ? `${daily ? "ひとこと" : "タイトル、説明"}、いいね、コメントはそのまま。撮影情報と撮影日は新しい写真から読み直します。位置情報は上げる前に端末で取り除きます。`
                                 : "Title, description, likes and comments are kept. EXIF and the date are re-read from the new photo. Location data is stripped on your device before upload."}
                         </p>
                     </div>
                 )}
 
                 <form onSubmit={(e) => { e.preventDefault(); void save(true); }} className="space-y-5">
-                    <div>
+                    {!daily && <div>
                         <label className={labelCls} htmlFor="edit-title">{isJa ? "タイトル" : "Title"}</label>
                         {isEnglishOnly(photo?.title, true) && (
                             <p className="text-[12px] text-white/80 mb-1 flex items-start gap-1">
@@ -994,10 +845,10 @@ function EditContent() {
                             maxLength={TITLE_MAX}
                             className={inputCls} style={{ fontSize: "16px" }}
                             placeholder={isJa ? "任意" : "Optional"} />
-                    </div>
+                    </div>}
 
                     <div>
-                        <label className={labelCls} htmlFor="edit-description">{isJa ? "説明" : "Description"}</label>
+                        <label className={labelCls} htmlFor="edit-description">{daily ? (isJa ? "ひとこと" : "A few words") : (isJa ? "説明" : "Description")}</label>
                         {isEnglishOnly(photo?.description) && (
                             <p className="text-[12px] text-white/80 mb-1 flex items-start gap-1">
                                 <ExclamationTriangleIcon className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />
@@ -1008,11 +859,11 @@ function EditContent() {
                         )}
                         <textarea id="edit-description" value={description} onChange={(e) => setDescription(e.target.value)}
                             rows={5} className={inputCls + " resize-y"} style={{ fontSize: "16px" }}
-                            placeholder={isJa ? "任意（改行で段落）" : "Optional (newline = paragraph)"} />
+                            placeholder={daily ? (isJa ? "書かなくてもかまいません" : "Optional") : (isJa ? "任意（改行で段落）" : "Optional (newline = paragraph)")} />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4 [&>div]:min-w-0">
-                        <div>
+                        {!daily && <div>
                             <label className={labelCls} htmlFor="edit-location">{isJa ? "場所" : "Location"}</label>
                             <input id="edit-location" type="text" value={location}
                                 // **地名を変えたら候補を捨てる。** 残すと「福岡」で出した
@@ -1025,7 +876,7 @@ function EditContent() {
                             <datalist id="own-locations">
                                 {ownValues.locations.map((v) => <option key={v} value={v} />)}
                             </datalist>
-                        </div>
+                        </div>}
                         <div>
                             <label className={labelCls} htmlFor="edit-date">{isJa ? "撮影日" : "Date"}</label>
                             {/* カレンダーの選択肢を絞るだけ（打てば範囲外も入る）。断るのはサーバー
@@ -1034,16 +885,9 @@ function EditContent() {
                             <input id="edit-date" type="date" min={PHOTO_DATE_MIN} max={todayForDateInput()} value={date} onChange={(e) => setDate(e.target.value)}
                                 className={inputCls} style={{ fontSize: "16px" }} />
                         </div>
-                        {/* **カテゴリは決まった選択肢から選ぶ**（owner の
-                            「風景、建築、人物、動物など狭めた選択肢にしたい」）。
-                            タグのチップと同じ形（`role="switch"`・選択中は白地・
-                            押し直すと外れる）だが、**カテゴリは1つしか持てない**ので
-                            別のチップを押すと置き換わる。
-                            **自由入力は残す**（owner の判断）——一覧に無い語は
-                            今までどおり打てる。チップは打たなくて済む道。
-                            2列ぶん使うのはタグと同じ理由（半分の幅だと7個が
-                            3行に伸びて右の列だけ縦に長くなる） */}
-                        <div className="col-span-2">
+                        {/* **カテゴリは決まった選択肢から選ぶ**（owner の指示）。1つしか持てないので、別のチップを押すと置き換わる。
+                            自由入力は残す（owner の判断）。2列ぶん使うのは、半分の幅だとチップが3行に伸びるため */}
+                        {!daily && <div className="col-span-2">
                             <label className={labelCls} htmlFor="edit-category">{isJa ? "カテゴリ" : "Category"}</label>
                             <div className="flex flex-wrap gap-2 mb-2" role="group" aria-label={isJa ? "カテゴリを選ぶ" : "Choose a category"}>
                                 {CATEGORY_CHOICES.map((c) => {
@@ -1076,14 +920,9 @@ function EditContent() {
                             <datalist id="own-categories">
                                 {ownValues.categories.map((v) => <option key={v} value={v} />)}
                             </datalist>
-                        </div>
-                        {/* **タグだけ2列ぶん使う。** 候補チップは10個以上並ぶので、
-                            半分の幅（実測 175px）だと**5行に伸びて右の列だけ縦に長くなり、
-                            左が空く**——owner の「飛び出してるレイアウトが気になる」。
-                            全幅（363px）にすると実測 **5行 → 2行**。
-                            入力欄そのものは元から列に収まっている（横あふれ 0px を実測）ので、
-                            直したのは**チップの畳まれ方**。 */}
-                        <div className="col-span-2">
+                        </div>}
+                        {/* タグだけ2列ぶん使う（半分の幅だと候補チップが5行に伸びて、左が空く） */}
+                        {!daily && <div className="col-span-2">
                             <label className={labelCls} htmlFor="edit-tags">{isJa ? "タグ（カンマ区切り）" : "Tags (comma separated)"}</label>
                             <input id="edit-tags" type="text" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)}
                                 autoCapitalize="none" autoCorrect="off" spellCheck={false}
@@ -1111,7 +950,7 @@ function EditContent() {
                                     })}
                                 </div>
                             )}
-                        </div>
+                        </div>}
                     </div>
 
                     {/* 「この写真を見て撮影」。**付けるのは投稿のとき（編集では外すだけ）**。
@@ -1142,7 +981,7 @@ function EditContent() {
                         地名は自由入力なので、機械では「福岡」が福岡市か富山県の
                         福岡町か決められない（実測でどちらも起きた）。候補を出して
                         選んでもらう */}
-                    <div>
+                    {!daily && <div>
                         {/* **ここは `<label>` にしない。** 中身は1つの入力ではなく
                             ボタンと状態表示の集まりで、`<label>` は単一の部品にしか
                             結べない（結べない `<label>` は読み上げに何も渡さない）。
@@ -1207,7 +1046,7 @@ function EditContent() {
                                     : "Saved rounded to about 1 km — the neighbourhood, not the exact spot."}
                             </p>
                         </div>
-                    </div>
+                    </div>}
                 </form>
             </div>
 
@@ -1223,16 +1062,10 @@ function EditContent() {
             {/* 削除確認。取り消せない操作なので、装飾を減らして文字で選ばせる
                 （app/components/stories/StoryViewer.tsx と同じ形） */}
             {/* safe-area は**クラスで**足す（下の `pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)]`）。
-                インライン style にするとどの utility より強く、`sm:pb-0` が
-                効かなくなって 640px 以上で中央寄せのカードが 6px ずれる。
-
-                🔴 **ここに中身を省いた形（`env(…)` の三点リーダ）を書かないこと。**
-                Tailwind は**コメントの中も走査して**クラスの候補を拾うので、
-                省略形がそのまま `calc(env(...))` という**壊れた CSS**として
-                出力に入る。`next build`（lightningcss）は警告だけで通すが、
-                `next dev`（turbopack）は解析に失敗して**リポジトリ全体が
-                500 になる**——実測でトップページが開かなかった。
-                見張りは `app/__tests__/tailwindArbitrary.test.ts`。 */}
+                インライン style だと `sm:pb-0` が効かない。
+                
+                🔴 **ここに中身を省いた形（`env(…)` の三点リーダ）を書かないこと。** Tailwind はコメントの中も走査するので、
+                壊れた CSS が出力に入り、`next dev` が全体で 500 になる（見張りは `app/__tests__/tailwindArbitrary.test.ts`） */}
             {sourceOpen && sourceStory?.story && userId && (
                 <StoryViewer
                     groups={[{ userId, displayName: sourceStory.story.displayName ?? "", items: [sourceStory.story] }]}
@@ -1317,22 +1150,10 @@ function EditContent() {
             )}
 
             {/* 固定アクションバー: 削除 / 下書き保存 / 公開する */}
-            {/* 🔴 **下部タブバー（`BottomNav`・z-40）の上へ逃がす。**
-                `bottom-0` ＋ 同じ z-40 だったので、**あとから描かれるタブバーが
-                覆いかぶさり、この帯の操作（削除・保存系）が押せなかった**
-                （実測: 「削除」の座標をクリックすると書き込みは1件も飛ばず、
-                390px では `/`、1280px では `/search` へ遷移した）。
-
-                **`z-50` で覆い返すだけにはしない。** 隠れたタブの5つのボタンが
-                **フォーカスだけ受け取れる**状態になる（WCAG 2.4.11）。
-                `app/user/upload/page.tsx` が同じ不具合を先に直しているので、
-                **その形に揃える**——`--bottom-bar-h` のぶん上へ逃がす。
-
-                ⚠️ **この画面からは `--bottom-bar-h` に書かない**（`useBottomBarHeight`
-                を外した）。タブバーと両方が書くと、**あとから描いた方の高さで
-                `MiniPlayer` が浮く**——upload 側のコメントが名指ししている形で、
-                書き手が2つ在ったのはこの画面だけだった。
-                safe-area はその変数に含まれるので、`paddingBottom` で二重に空けない。 */}
+            {/* 🔴 **下部タブバー（`BottomNav`）の上へ逃がす。** `z-50` で覆い返すだけにはしない——隠れたタブのボタンが
+                フォーカスだけ受け取れる（WCAG 2.4.11）。
+                ⚠️ **この画面からは `--bottom-bar-h` に書かない**——2人が書くと `MiniPlayer` が浮く。
+                safe-area はその変数に含まれるので、`paddingBottom` で二重に空けない */}
             <div ref={pageBarRef} className="fixed left-0 right-0 z-50 bg-black/90 backdrop-blur-md border-t border-line p-4"
                 style={{ bottom: "var(--bottom-bar-h, env(safe-area-inset-bottom, 0px))" }}>
                 <div className="max-w-2xl mx-auto flex items-center gap-2">
@@ -1379,15 +1200,7 @@ function EditContent() {
 
 export default function UserEditPage() {
     return (
-        <Suspense fallback={
-            <main className="min-h-screen bg-bg flex items-center justify-center">
-                {/* **事前描画で焼かれるのはこの fallback。** JS が走る前に見えるのは
-                    ここなので、ランドマークと見出しを持たせる
-                    （`sr-only` は position:absolute で描画に影響しない） */}
-                <h1 className="sr-only">写真を編集</h1>
-                <div className="w-8 h-8 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            </main>
-        }>
+        <Suspense fallback={<PageSpinner heading="写真を編集" />}>
             <EditContent />
         </Suspense>
     );

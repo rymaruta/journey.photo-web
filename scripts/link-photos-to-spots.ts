@@ -15,7 +15,7 @@
  *   - **既に `spotId` を持つ行は触らない**（`attribute_not_exists(spotId)`）
  *   - 公開・非公開の状態は一切変えない
  *
- * 判定そのものは `lib/utils/spots.ts` の `suggestSpotLinks` に一本化してある
+ * 判定そのものは `lib/utils/spots.ts` の `linkStates` に一本化してある
  * （ここに写経しない。画面・アプリ・この道具が同じ規則で動く）。
  */
 
@@ -68,7 +68,8 @@ export function splitItems(items: Array<Record<string, unknown>>): Loaded {
             continue;
         }
         // 写真の目印は `src`（マーカーや文書には無い）。sync-photos-from-ddb.js と同じ見方
-        if (item.src) photos.push(item as unknown as Photo);
+        // 日常の写真は観光スポットに結ばない（`api-user/src/dailyKind.ts`）
+        if (item.src && item.kind !== "daily") photos.push(item as unknown as Photo);
     }
     return { photos, spots };
 }

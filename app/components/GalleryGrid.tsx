@@ -7,7 +7,7 @@ import { useFavorites } from "../../lib/hooks/useFavorites";
 import { useLocalFavoritesShown } from "../../lib/hooks/useLocalFavoritesShown";
 import { HeartIcon } from "@heroicons/react/24/solid";
 import { HeartIcon as HeartOutlineIcon, Square2StackIcon } from "@heroicons/react/24/outline";
-import { ROUTES } from "../../lib/routes";
+import { photoHref } from "../../lib/utils/photoKind";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
 import { photoAltText } from "../../lib/utils/photoAlt";
@@ -26,37 +26,13 @@ type Props = {
      */
     onOpenPhoto?: (photoId: string) => boolean;
     /**
-     * **静的ページのある写真も、その場で開く**（既定は false ＝今までどおり）。
-     *
-     * `onOpenPhoto` は元々「静的ページの無い新着写真」専用だった
-     * （`/?photo=<id>` へ遷移しても今いる URL なので何も起きない、という
-     * 不具合の受け皿）。撮影スポット詳細のモック⑧は
-     * 「タップで拡大表示に切り替わる」なので、**ページのある写真でも
-     * その場で開きたい**。
-     *
-     * **`<Link href="/photo/<id>">` はそのまま残る。** 消すと
-     * `/location/*`（検索に載っている14ページ）から写真の個別ページへの
-     * 内部リンクが丸ごと消える——出しているのは同じ `<a href>` で、
-     * 変えるのは「押したときに遷移を止めるか」だけ。
-     *
-     * **既定を false にしてあるので、既存の呼び出し側の振る舞いは1つも
-     * 変わらない**（ホーム・お気に入り・保存・他の集約ページ）。
+     * **静的ページのある写真も、その場で開く**（既定は false）。
+     * `<Link href="/photo/<id>">` はそのまま残る（内部リンクを消さない）。変えるのは「押したときに遷移を止めるか」だけ
      */
     openInPlace?: boolean;
     /**
-     * **先に読む枚数**（既定 8 ＝今までどおり）。
-     *
-     * この格子が**画面の最初のものでない**画面が渡す。撮影スポット詳細は
-     * 上に代表画像（ヒーロー）が在り、**格子の1枚目は折り返しのずっと下**
-     * ——実測（Chromium 390x844）で **y=1064 / 画面 844**。それでも先頭8枚を
-     * `priority`（eager ＋ fetchpriority high）で取っていたので、
-     * **画面に出ていない8枚が、LCP であるヒーローと帯域を奪い合っていた**。
-     *
-     * しかも1枚目はヒーローと**同じ写真**なので、箱の大きさが違うぶん
-     * **512w と 256w を両方**取っていた（390px で実測）。
-     *
-     * **既定は 8 のまま**なので、ホーム・お気に入り・保存・他の集約ページは
-     * 1つも変わらない。
+     * **先に読む枚数**（既定 8）。この格子が画面の最初のものでない画面は小さくする
+     * ——画面に出ていない写真が、LCP の1枚と帯域を奪い合う
      */
     priorityCount?: number;
     /**
@@ -65,33 +41,16 @@ type Props = {
      */
     searchTiles?: boolean;
     /**
-     * `<picture>` の `sizes`。**画面の容器ごとに違うので呼ぶ側が必ず渡す。**
-     *
-     * **既定値は置かない。** 置くと、容器の違う画面に足したときに黙って
-     * 間違った値が使われる（実際、集約ページが渡すのをやめる変異が
-     * テストを素通りした——箱 276px に 236px と申告して小さすぎる候補を選ぶ）。
-     * 必須にすれば型検査が落とす＝「設定ミスは動かないに倒す」という
-     * このリポジトリの方針どおりになる。
+     * `<picture>` の `sizes`。**画面の容器ごとに違うので呼ぶ側が必ず渡す。既定値は置かない**
+     * ——容器の違う画面で黙って間違った値が使われる
      */
     sizes: string;
-    /**
-     * 列数のクラス。**`sizes` と必ず対で変える。**
-     *
-     * 既定は「スマホ2列・`sm:`3列・`lg:`4列」で、`GRID_SIZES_5XL` /
-     * `GRID_SIZES_6XL` はこの列数で計算されている。「さがす」だけは
-     * PC で左に柱を置くぶん `lg:` を3列のままにし、`xl:` で4列にする
-     * （`GRID_SIZES_SEARCH`）。
-     *
-     * ⚠️ **片方だけ変えない。** 列数を変えて `sizes` を据え置くと、
-     * 申告と実寸がずれてブラウザが違う候補を落とす（`gridSizes.ts` の doc）。
-     */
+    /** 列数のクラス。⚠️ **`sizes` と必ず対で変える**（申告と実寸がずれると、違う候補を落とす・`gridSizes.ts`） */
     columnsClassName?: string;
     /**
-     * **並べ方**（2026-10-31 束 2）。既定の `grid` は今までの 4:3 の格子。
-     * `editorial` は iOS の `PhotoGrid`（板 12・タグ・カテゴリ・機材の頁）と同じ
-     * **大きく1枚（16:10）→ 2枚（1:1）→ 2枚**・隙間 10・角 18・白8%の縁。768px 以上は4列で大きい1枚を 2×2 に置く。
-     * 列は自分で決めるので `columnsClassName` は読まない。`sizes` は2枚の段の1枚、`heroSizes` は大きい1枚
-     * （`EDITORIAL_PAIR_SIZES` / `EDITORIAL_HERO_SIZES`）
+     * **並べ方**。`grid` は 4:3 の格子。`editorial` は iOS の `PhotoGrid`（板 12）と同じ
+     * **大きく1枚（16:10）→ 2枚（1:1）→ 2枚**で、768px 以上は4列・大きい1枚は 2×2。
+     * `editorial` では `columnsClassName` は読まない。`sizes` は2枚の段の1枚、`heroSizes` は大きい1枚
      */
     layout?: "grid" | "editorial";
     /** `editorial` の大きい1枚の `sizes`（`layout="editorial"` のときは必ず渡す） */
@@ -99,10 +58,8 @@ type Props = {
 };
 
 /**
- * 大きい1枚の形。スマホは 16:10（iOS の `PhotoGrid`）、768px 以上は **2×2 のマスを正方形**で取る
- * （幅 = 2枚 + 隙間 10 = 高さ）。2026-10-31 判断（束 2 の確かめ）: 以前は PC で `aspect-auto h-full` にして
- * 隣の2枚の段2つに高さを任せていたので、隣に段が無い並び（写真1枚・2枚・最後に大きい1枚が残る並び）では
- * 高さがほぼ 0 になっていた
+ * 大きい1枚の形。スマホは 16:10、768px 以上は 2×2 のマスを**正方形**で取る
+ * （隣の段に高さを任せると、隣に段が無い並びで高さがほぼ 0 になる）
  */
 export const HERO_ASPECT = "aspect-[16/10] md:aspect-square";
 /**
@@ -117,22 +74,9 @@ const EDITORIAL_RADIUS = 18;
 
 
 /**
- * 最初に描く枚数と、下端に近づいたときに足す枚数。
- *
- * **一覧は全部を一度に DOM へ置いていた。** 枚数に比例して重くなり、
- * Chromium で実測（390x844・CPU 4倍遅い＝中位のスマホ相当・画像はモック）:
- *
- *   枚数   要素数    描き終わるまで   いちばん長い詰まり
- *     30     465          632ms              248ms
- *    300   3,165        1,231ms              739ms
- *  1,000  10,165        2,226ms            2,704ms   ← 2.7秒 何も反応しない
- *  3,000  30,165        3,585ms            8,778ms   ← 8.8秒
- *
- * `content-visibility: auto` も試したが 1割ほどしか効かない（重いのは
- * 描画ではなく DOM を作ること）。**作らない**のが唯一効く。
- *
- * 60 は スマホ2列で30行・タブレット3列で20行・PC4列で15行＝どの幅でも数画面ぶん
- * （いちばん広い `lg:grid-cols-4` でも約2,730px で、下端800px手前の番兵には届かない）。
+ * 最初に描く枚数と、下端に近づいたときに足す枚数。全部を一度に DOM へ置くと、中位のスマホで
+ * 1,000枚なら約3秒何も反応しない。重いのは DOM を作ることなので、`content-visibility` ではなく**作らない**。
+ * 60 はどの幅でも数画面ぶん
  */
 export const GRID_INITIAL_VISIBLE = 60;
 export const GRID_STEP = 60;
@@ -296,14 +240,9 @@ const GalleryItem = React.memo(function GalleryItem({
     // 分類の表示名。**帯を出すかどうかの判定と同じ値で描く**——別々に書くと
     // 片方だけの変異がどちらも観測できなくなる（`2bba4291` の型）
     const categoryLabel = categoryDisplayMap?.[photo.category ?? ""] ?? "";
-    const href = ROUTES.PHOTO(photo.id);
-    // 静的ページが無い写真は /?photo=<id> を指す。ホームで開いている場合、
-    // これは「今いるURLへの遷移」なので Next のルーターが何もせず、
-    // タップしても無反応だった。同じ画面で開けるならその場で開く。
-    // **その場で開く条件は2つ。** (1) 静的ページが無い写真（`/?photo=<id>` は
-    // 今いる URL なので遷移しても何も起きない・元からの受け皿）。
-    // (2) 呼ぶ側が `openInPlace` を立てた画面（撮影スポット詳細のモック⑧）。
-    // どちらでも `<Link href>` は残るので、内部リンクは消えない
+    const href = photoHref(photo);
+    // **その場で開く条件は2つ。** (1) 静的ページが無い写真（`/?photo=<id>` は今いる URL なので、遷移しても何も起きない）。
+    // (2) 呼ぶ側が `openInPlace` を立てた画面。どちらでも `<Link href>` は残る
     const opensHere = !!onOpenPhoto && (openInPlace || href.startsWith("/?photo="));
 
     if (tile !== "grid") {
@@ -321,44 +260,11 @@ const GalleryItem = React.memo(function GalleryItem({
 
     return (
         <div className="w-full m-0 p-0">
-            {/* タップで個別ページへ直接遷移する。まだ静的ページが無い新着写真は
-                ROUTES.PHOTO が /?photo=<id> を返し、ホームがモーダルで表示する。
-
-                **先読みはしない（`prefetch={false}`）。**
-                Next の `<Link>` は既定で「画面に入ったら先読み」で、一覧は
-                カードが30枚ある。**先読みが引くのは行き先のHTML（1本およそ55KB）と
-                セグメントの `.txt` 数本**——静的書き出しなので RSC の口が無く、
-                文書そのものを取りに行く（重いのはHTMLの方で、実測でトップの
-                先読みの86%）。しかも **`deploy-static-site.js` はどちらも
-                `no-cache`（毎回たしかめる） で配る**（`isHtmlOrTxt`）——つまりカードが
-                画面に出入りするたびに**毎回落とし直す**。
-
-                実測（`out/` を手元に配り、往復80msを足して5回の中央値）:
-
-                    先読みあり  1訪問あたり 142要求 / **1.74 MB**（生）  タップ→表示 150ms
-                    先読みなし  1訪問あたり   1要求 /    18 KB          タップ→表示 233ms
-
-                **1.72 MB を落とさなくなる代わりに、最初のタップが +83ms。**
-                1枚も開かずに帰る人にも毎回 1.7MB 掛かっていたので、
-                写真そのものと帯域を奪い合う方が高くつく（このサイトの優先度は
-                表示速度）。写真が増えるほど差は開く。
-
-                ⚠️ **この +83ms は「速い回線で、しばらく置いてから押した」ときの数字。**
-                回線を絞って（1.6Mbps）**すぐ押す**と符号が逆転し、
-                **先読みなしの方が 94ms 速い**（先読みの要求が先に並んでいて、
-                タップの取得がその後ろに付くため）。条件によっては代償ですらない。
-
-                ⚠️ **JS が減るのは初回訪問だけ。** `_next/**` は
-                `max-age=31536000, immutable` で配られ、Service Worker も
-                キャッシュ優先で持つ。毎回効くのは `no-cache` の HTML と
-                `.txt` のぶん（写真ページで約1MB）。
-
-                ⚠️ **`prefetch={false}` は hover / touchstart の先読みも止める**
-                （`next/dist/client/app-dir/link.js` の `prefetchEnabled`）。
-                タップの手前で温める形（`router.prefetch` を `onTouchStart` で）
-                にすれば 83ms の大半は取り戻せるはずだが、**この環境では
-                実機のタップ間隔を作れないので測れない**——測れないものを
-                入れない。遷移が遅いと感じたらそこが次の一手。 */}
+            {/* タップで個別ページへ直接遷移する。静的ページが無い新着写真は、ホームがモーダルで表示する。
+                
+                **先読みはしない（`prefetch={false}`）**——先読みは行き先の HTML そのものを取りに行き、カードが画面に
+                出入りするたびに毎回たしかめに行く。写真そのものと帯域を奪い合う（実測は `CLAUDE.md` の表示速度の節）。
+                遷移が遅いと感じたら `router.prefetch` を `onTouchStart` で撃つのが次の一手 */}
             <Link
                 href={href}
                 prefetch={false}
@@ -402,14 +308,7 @@ const GalleryItem = React.memo(function GalleryItem({
                                     </div>
                                 )}
 
-                                {/* **複数枚なら枚数を出す**（owner のモックの「1/5」）。
-                                    これが無いと、一覧では1枚の投稿と見分けが付かない
-                                    ——開いて初めて「他にもある」と分かる。
-                                    **お気に入りと重ならないよう左上に置く**（あちらは右上）。
-                                    寸法と字は px（以前は 640px 未満で root が 14px に落ちていた（2026-10-30 束 0a で外した））。
-                                    数字は `aria-hidden`——読み上げにはカードの名前
-                                    （`aria-label`）で伝える方が筋が良いが、そちらは
-                                    別の仕事なので、ここでは**目で見る人にだけ**出す */}
+                                {/* **複数枚なら枚数を出す**（モックの「1/5」）。お気に入り（右上）と重ならないよう左上に置く */}
                                 {extraCount > 0 && (
                                     <p
                                         className="absolute top-2 left-2 z-10 rounded-full bg-black/60 backdrop-blur-sm text-white pointer-events-none"
@@ -462,14 +361,13 @@ const GalleryItem = React.memo(function GalleryItem({
 });
 
 /**
- * **集約の頁の1枚**（iOS の `PhotoTile`／先頭は `LeadCaption`・板 12・2026-10-31 束 2）。
+ * **集約の頁の1枚**（iOS の `PhotoTile`／先頭は `LeadCaption`・板 12）。
  *
- *   形     大きい1枚 16:10（768px 以上は 2×2 のマスいっぱい）・2枚の段 1:1・角 18・白8%の縁
- *   字     先頭の1枚: 撮影地（明朝 22）・@撮った人（12）・右にいいね（印＋等幅 12、0 のときは出さない）
- *          ほか: 分類（眉 11・白75%）・題（17 semibold・2行まで）。どちらも写真の上なので白だけ
- *   印     複数枚は右上の重なった四角（iOS の `square.on.square`）。お気に入りは左上の黒い丸の白いハート
+ *   形     大きい1枚 16:10（768px 以上は 2×2）・2枚の段 1:1・角 18・白8%の縁
+ *   字     先頭の1枚: 撮影地・@撮った人・右にいいね（0 のときは出さない）／ほか: 分類・題。写真の上なので白だけ
+ *   印     複数枚は右上の重なった四角。お気に入りは左上
  *
- * リンク・その場で開く・先読みしないの決まりは格子の札（`GalleryItem`）と同じ。題も分類も無ければ帯を出さない
+ * リンク・その場で開く・先読みしないの決まりは `GalleryItem` と同じ
  */
 function EditorialTile({
     photo, tile, lead, locale, localizedTitle, localizedAlt, placeholderColor, objectPosition, category,

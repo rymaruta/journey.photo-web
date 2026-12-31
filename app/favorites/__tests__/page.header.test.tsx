@@ -36,7 +36,7 @@ describe("いいねした写真: 見出しの型", () => {
         const h1 = screen.getByRole("heading", { level: 1, name: "いいねした写真" });
         expect(h1.className).toContain("font-serif");
         expect(screen.getByText(/ハートを押した写真。作者に届き/)).toBeTruthy();
-        expect(screen.getByText(/しおりで保存した写真はマイページの「保存」に/)).toBeTruthy();
+        expect(screen.getByText(/しおりで保存した写真は、マイページの右上のしおりの中に/)).toBeTruthy();
     });
 
     it("聞いている間は枚数を言わない（眉は数なし）。灰の骨格を出す", () => {

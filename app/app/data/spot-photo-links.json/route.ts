@@ -1,5 +1,6 @@
 import { loadAllPhotos } from "@/lib/server/photos";
 import { spotPhotoLinksJson } from "@/lib/server/spotAutoLinks";
+import { staticJson } from "@/lib/server/staticJson";
 
 /**
  * **写真を撮影スポットに自動で結んだ表**（`/app/data/spot-photo-links.json`・2026-10-31・journey.photo-ios#425）。
@@ -16,10 +17,5 @@ import { spotPhotoLinksJson } from "@/lib/server/spotAutoLinks";
 export const dynamic = "force-static";
 
 export async function GET(): Promise<Response> {
-    return new Response(spotPhotoLinksJson(await loadAllPhotos()), {
-        headers: {
-            "Content-Type": "application/json; charset=utf-8",
-            "Cache-Control": "public, max-age=3600",
-        },
-    });
+    return staticJson(spotPhotoLinksJson(await loadAllPhotos()));
 }

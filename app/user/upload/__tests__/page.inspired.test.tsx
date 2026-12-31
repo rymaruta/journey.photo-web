@@ -98,7 +98,7 @@ beforeEach(() => {
     }));
     let n = 0;
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         if (url === "/upload/presigned-url") {
             n++;
             return Promise.resolve({

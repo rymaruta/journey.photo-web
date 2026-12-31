@@ -4,6 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { APP_STORE_URL } from "./AppInstallCard";
 import { canInstallAppUA } from "../../lib/utils/appBanner";
 import { subscribeToUrl } from "../../lib/hooks/useUrlSearch";
+import { dropUrlParam } from "../../lib/utils/urlParam";
 
 /**
  * **観光スポットの頁から、アプリのその観光スポットの画面を開く**（2026-11-18・札 rymaruta/journey.photo-ios#545 の段2
@@ -133,14 +134,12 @@ export function isIPhone(ua: string): boolean {
  */
 export function useAppFallback() {
     useEffect(() => {
-        const url = new URL(window.location.href);
-        if (url.searchParams.get(APP_PARAM) !== APP_PARAM_SAVE) return;
+        if (new URL(window.location.href).searchParams.get(APP_PARAM) !== APP_PARAM_SAVE) return;
         if (isIPhone(navigator.userAgent)) {
             window.location.replace(APP_STORE_URL);
             return;
         }
-        url.searchParams.delete(APP_PARAM);
-        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+        dropUrlParam(APP_PARAM);
     }, []);
 }
 

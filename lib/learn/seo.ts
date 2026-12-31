@@ -10,7 +10,7 @@
 //   政府・医療の権威あるサイトに限っていて、このサイトでは出ない
 
 import type { Metadata } from "next";
-import { appItunes, fitTitle, siteConfig, shareOgImage, shareImageUrl, INDEXABLE_ROBOTS, ORGANIZATION_ID, SITE_SHORT_NAME } from "@/lib/utils/seo";
+import { appItunes, fitTitle, siteConfig, shareImageUrl, INDEXABLE_ROBOTS, ORGANIZATION_ID, SITE_SHORT_NAME, openGraphOf } from "@/lib/utils/seo";
 
 export function learnMetadata(path: string, title: string, description: string, type: "website" | "article"): Metadata {
     const url = `${siteConfig.url}${path}`;
@@ -20,15 +20,7 @@ export function learnMetadata(path: string, title: string, description: string, 
         alternates: { canonical: url },
         itunes: appItunes(url),
         robots: INDEXABLE_ROBOTS,
-        openGraph: {
-            type,
-            locale: siteConfig.locale.ja,
-            url,
-            siteName: siteConfig.name,
-            title,
-            description,
-            images: [shareOgImage()],
-        },
+        openGraph: openGraphOf({ url, title, description, type }),
         twitter: {
             card: "summary_large_image",
             title,

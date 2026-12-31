@@ -1,11 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { BatchGetCommand, DeleteCommand, GetCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
+import { BatchGetCommand, DeleteCommand, PutCommand, UpdateCommand, type BatchGetCommandOutput } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
+import { errName, isConditionFailed, wrote } from "./writeResult";
+import { getRow } from "./getRow";
 import { albumKey, albumMemberKey, ALBUM_TITLE_MAX, PHOTOS_PER_ALBUM, photoOwnerOf, stringList } from "./invite";
 import { removePhotosFromAlbum } from "./albumCleanup";
 import { hiddenUserIds } from "./blockCheck";
 import { canViewPhoto } from "./restrictedFeed";
 import { isRestrictedRow } from "./sanitize";
+import { hideTripFields } from "./dailyKind";
 
 /**
  * グループの写真（共同アルバム）（2026-12-11・札 journey.photo-ios#875 の 6。owner 承認 2026-12-11）。
@@ -62,8 +65,6 @@ export type GroupAlbumPhoto = {
     createdAt?: string;
 };
 
-const errName = (e: unknown) => (e as { name?: string })?.name ?? "Error";
-const isCcf = (e: unknown) => errName(e) === "ConditionalCheckFailedException";
 
 /** アルバムの ID の形（`randomUUID`）。任意の文字列を行の鍵にさせない */
 export const isAlbumId = (v: unknown): v is string =>
@@ -80,8 +81,7 @@ export const GROUP_ALBUM_SCAN = 240;
 
 export async function readGroupAlbum(albumId: string): Promise<GroupAlbumRow | null> {
     if (!isAlbumId(albumId)) return null;
-    const res = await ddb.send(new GetCommand({ TableName: PHOTOS_TABLE, Key: { id: albumKey(albumId) }, ConsistentRead: true }));
-    const item = res.Item as Record<string, unknown> | undefined;
+    const item = await getRow(albumKey(albumId), { strong: true });
     if (!item) return null;
     return {
         albumId,
@@ -184,7 +184,7 @@ export async function syncGroupAlbumMembers(
                 },
             }));
         } catch (e) {
-            if (!isCcf(e)) throw e;
+            if (!isConditionFailed(e)) throw e;
             continue;
         }
         await settleMarks(albumId, [...added, ...gone]);
@@ -207,12 +207,12 @@ async function settleMarks(albumId: string, uids: readonly string[]): Promise<vo
     const at = new Date().toISOString();
     for (const uid of new Set(uids)) {
         if (inside.has(uid)) {
-            await ddb.send(new PutCommand({
+            await wrote(ddb.send(new PutCommand({
                 TableName: PHOTOS_TABLE,
                 Item: { id: albumMemberKey(albumId, uid), albumId, userId: uid, joinedAt: at },
                 // 前からある印は書き直さない（入った日時を動かさない）
                 ConditionExpression: "attribute_not_exists(id)",
-            })).catch((e) => { if (!isCcf(e)) throw e; });
+            })));
         } else {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: { id: albumMemberKey(albumId, uid) } }));
         }
@@ -244,8 +244,8 @@ export async function groupAlbumPhotos(
     const hidden = await hiddenUserIds(viewer);
     while (out.length < GROUP_ALBUM_PAGE && pos < all.length && scanned < GROUP_ALBUM_SCAN) {
         const ids = all.slice(pos, pos + Math.min(GROUP_ALBUM_PAGE, GROUP_ALBUM_SCAN - scanned));
-        const rows = await readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt");
-        const checked = await Promise.all(ids.map((id) => visiblePhoto(id, rows.get(id), viewer, members, hidden)));
+        const rows = await readPhotoRows(ids, "#id, src, thumbSrc, width, height, blurDataURL, published, story, userId, uploadedBy, audience, title, createdAt, kind");
+        const checked = await Promise.all(ids.map((id) => visiblePhoto(id, hideTripFields(rows.get(id) ?? {}), viewer, members, hidden)));
         for (let i = 0; i < ids.length; i++) {
             pos++;
             scanned++;
