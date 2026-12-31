@@ -43,7 +43,7 @@ async function loadPhotos(): Promise<Photo[]> {
         lastKey = res.LastEvaluatedKey as never;
     } while (lastKey);
     // テーブルには like#/notifs#/comments# などが同居する。写真は `src` を持つ
-    return items.filter((i) => typeof i.src === "string" && i.story !== true) as unknown as Photo[];
+    return items.filter((i) => typeof i.src === "string" && i.story !== true && i.kind !== "daily") as unknown as Photo[];
 }
 
 function main(photos: Photo[]): void {

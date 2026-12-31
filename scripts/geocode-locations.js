@@ -101,7 +101,7 @@ function planTargets(items) {
     const out = [];
     for (const it of items) {
         if (!it || typeof it.src !== "string") continue;
-        if (it.story === true) continue;
+        if (it.story === true || it.kind === "daily") continue;   // 日常に場所は足さない
         if (it.coords && typeof it.coords === "object") continue;   // 正確な座標を上書きしない
         const name = normalizeLocationName(it.location);
         if (!name) continue;
