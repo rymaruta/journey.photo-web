@@ -68,7 +68,8 @@ export function splitItems(items: Array<Record<string, unknown>>): Loaded {
             continue;
         }
         // 写真の目印は `src`（マーカーや文書には無い）。sync-photos-from-ddb.js と同じ見方
-        if (item.src) photos.push(item as unknown as Photo);
+        // 日常の写真は観光スポットに結ばない（`api-user/src/dailyKind.ts`）
+        if (item.src && item.kind !== "daily") photos.push(item as unknown as Photo);
     }
     return { photos, spots };
 }

@@ -46,6 +46,7 @@ import { COUNTED_BADGE_KEYS, MAX_TIER, sanitizeBadges } from "./badgeKeys";
 import type { BadgeMap, CountedBadgeKey, FixedBadgeKey } from "./badgeKeys";
 import { supporterYearNext, supporterYearTier } from "./proBadges";
 import type { Photo } from "./types";
+import { isDaily } from "./dailyKind";
 import { sunTimes } from "./sunTimes";
 
 /** 段の線（銅・銀・金・虹）。`first` は1段だけ */
@@ -428,9 +429,10 @@ export function countBooks(photos: Photo[]): number {
 
 // ─── まとめ ─────────────────────────────────────────────────
 
-/** 数えてよい写真（公開・ストーリーでない・実体がある） */
+/** 数えてよい写真（公開・ストーリーでない・日常でない・実体がある）。メダルのほか、硬貨と車の部品もこの線 */
 export function isCountablePhoto(p: Photo): boolean {
-    return !!p && typeof p.src === "string" && p.src !== "" && p.published !== false && (p as { story?: unknown }).story !== true;
+    return !!p && typeof p.src === "string" && p.src !== "" && p.published !== false && (p as { story?: unknown }).story !== true
+        && !isDaily(p);
 }
 
 /** 「行きたい」に入れたスポットのうち、写真を撮ったものの数 */

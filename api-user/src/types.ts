@@ -32,6 +32,8 @@ export type Photo = {
     category?: string;
     tags?: string[];
     location?: string;
+    /** `"daily"` は日常の写真。無ければ旅（`api-user/src/dailyKind.ts`） */
+    kind?: string;
     published?: boolean;
     /** 運営が非公開にした印（`hiddenByAdmin.ts`）。本人の「自分の写真」と管理の一覧にだけ出す */
     hiddenByAdmin?: boolean;

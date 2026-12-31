@@ -92,11 +92,13 @@ function createIndexInput(tableName) {
  * ——このリポジトリはどこもその規則で揃っている（`api-user/src/upload.ts` の
  * `isPublished`・photoUpdate・account・userProfile・sync スクリプト）。
  * ストーリーは対象外。写真は必ず `src` を持つ。
+ * **日常と、公開範囲を絞った写真も対象外**（仕切りが違う。`"1"` に書き直すと旅の公開一覧に混ざる・
+ * `api-user/src/dailyKind.ts` の `feedKeyOf`）。
  */
 function isPublicPhoto(item) {
     if (!item || typeof item !== "object") return false;
     if (!item.src) return false;
-    if (item.story === true) return false;
+    if (item.story === true || item.kind === "daily" || item.audience) return false;
     return item.published !== false;
 }
 
@@ -142,7 +144,7 @@ async function main() {
             TableName: TABLE,
             ExclusiveStartKey: lastKey,
             // ふるいはコード側で見る（`published` の規則を1か所に保つため）
-            ProjectionExpression: "id, src, published, story, createdAt, publicFeed",
+            ProjectionExpression: "id, src, published, story, createdAt, publicFeed, kind, audience",
         }));
         scanned += res.ScannedCount ?? 0;
         for (const item of res.Items ?? []) {
@@ -172,8 +174,9 @@ async function main() {
                     ConditionExpression:
                         "attribute_exists(id) AND attribute_exists(src) "
                         + "AND (attribute_not_exists(published) OR published <> :f) "
-                        + "AND (attribute_not_exists(story) OR story <> :t)",
-                    ExpressionAttributeValues: { ":k": PUBLIC_FEED_KEY, ":f": false, ":t": true },
+                        + "AND (attribute_not_exists(story) OR story <> :t) "
+                        + "AND (attribute_not_exists(kind) OR kind <> :d) AND (attribute_not_exists(audience) OR audience = :e)",
+                    ExpressionAttributeValues: { ":k": PUBLIC_FEED_KEY, ":f": false, ":t": true, ":d": "daily", ":e": "" },
                 }));
                 updated++;
             } catch (e) {

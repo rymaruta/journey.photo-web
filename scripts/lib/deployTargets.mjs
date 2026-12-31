@@ -50,6 +50,9 @@ export const SHARED = [
     "api-user/src/hiddenByAdmin.ts",
     // 写真と一緒に消す行の一覧（管理者の削除・`api/src/ddb-photos.ts` が読む）。種類を足したら両方に配る
     "api-user/src/photoRows.ts",
+    // 旅か日常かの見分けと、公開一覧の印（`api` が一覧と編集で読む）。`publicFeed.ts` はその中で読む
+    "api-user/src/dailyKind.ts",
+    "api-user/src/publicFeed.ts",
 ];
 
 /**
