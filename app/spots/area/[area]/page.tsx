@@ -112,6 +112,20 @@ export async function generateMetadata({ params }: { params: Promise<{ area: str
     };
 }
 
+/** その県のスポットが、だいたい画面に入る地図（`/map#縮尺/緯度/経度`）。座標が無ければ出さない */
+function areaMapHref(spots: ReturnType<typeof visibleSpotsInArea>): string | undefined {
+    const at = spots.flatMap((s) => (s.coords ? [s.coords] : []));
+    if (at.length === 0) return undefined;
+    // 離島だけに引かれないよう、真ん中の値と、端の1割を除いた幅で決める
+    const sorted = (k: "lat" | "lng") => at.map((c) => c[k]).sort((a, b) => a - b);
+    const mid = (v: number[]) => v[Math.floor(v.length / 2)];
+    const span = (v: number[]) => v[Math.ceil((v.length - 1) * 0.9)] - v[Math.floor((v.length - 1) * 0.1)];
+    const lat = sorted("lat"), lng = sorted("lng");
+    // 幅 390 の画面に入る経度は、縮尺 z でおよそ 548÷2^z 度
+    const zoom = Math.min(12, Math.max(6, Math.floor(Math.log2(548 / Math.max(span(lat), span(lng), 0.05)))));
+    return `${ROUTES.MAP}#${zoom}/${mid(lat).toFixed(2)}/${mid(lng).toFixed(2)}`;
+}
+
 export default async function SpotAreaPage({ params }: { params: Promise<{ area: string }> }) {
     const { area } = await params;
     // 🔴 **海外は国の一覧にする**（2026-10-11）。814件を1頁に並べると約1.3MB で、HTML は
@@ -137,6 +151,7 @@ export default async function SpotAreaPage({ params }: { params: Promise<{ area:
                 area={found ? { name: found.name, nameEn: found.nameEn } : undefined}
                 // その県の台帳から数えた事実の導入文（2026-11-11・#527）
                 intro={found ? areaIntro(inArea) : undefined}
+                mapHref={areaMapHref(inArea)}
                 // 市区町村の頁へ（2026-11-05・5件以上の市区町村の頁）。畳まずに出す
                 cities={cityLinks}
                 // 郷土料理の頁へ（建っている県だけ）。料理の名前は頁の先頭の4品

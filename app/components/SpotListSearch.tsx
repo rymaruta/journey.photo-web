@@ -6,6 +6,7 @@ import { ChevronDownIcon, ChevronRightIcon, MagnifyingGlassIcon, MapPinIcon, XMa
 import { ROUTES } from "@/lib/routes";
 import { OVERSEAS_SLUG } from "@/lib/data/prefectures";
 import { SEARCH_FIELD, SEARCH_FIELD_STYLE, SEARCH_ICON, SEARCH_ICON_STYLE } from "./fieldStyles";
+import { JUMP_STICKY } from "./SpotJumpBand";
 import OfflineBand from "./OfflineBand";
 import { SpotLineRows, type SpotRow } from "./SpotRows";
 import { LoadingState, STATE_LAYOUT, STATE_RETRY_CLASS, StateMark, StateMessage, StateTitle } from "./StateViews";
@@ -198,8 +199,9 @@ export default function SpotListSearch({ areas, isJa, head, jump, shelf, credits
 
     return (
         <>
-            <div className="lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start xl:grid-cols-[minmax(0,1fr)_560px] xl:gap-x-16">
-                <div className="min-w-0">
+            {/* スマホは2つの箱を解く（跳ぶチップの帯が、下の一覧を流しているあいだも上に残る） */}
+            <div className="max-lg:contents lg:grid lg:grid-cols-2 lg:gap-x-10 lg:items-start xl:grid-cols-[minmax(0,1fr)_560px] xl:gap-x-16">
+                <div className="min-w-0 max-lg:contents">
                     {head}
                     <form role="search" aria-label={label} className="mt-4 lg:mt-5" data-testid="spots-search"
                           onSubmit={(e) => { e.preventDefault(); inputRef.current?.blur(); }}>
@@ -283,7 +285,7 @@ export default function SpotListSearch({ areas, isJa, head, jump, shelf, credits
                             {areaList}
                         </div>
                     )}
-                    {jump && <div hidden={covering} className={empty ? "mt-8" : failed ? "mt-6" : "mt-3 lg:mt-4"}>{jump}</div>}
+                    {jump && <div hidden={covering} className={`${JUMP_STICKY} ${empty ? "mt-8" : failed ? "mt-6" : "mt-3 lg:mt-4"}`}>{jump}</div>}
                 </div>
                 {shelf && <div className={`min-w-0 mt-8 lg:mt-0 ${covering ? "max-lg:hidden" : ""}`} data-testid="spots-shelf-column">{shelf}</div>}
             </div>
@@ -321,7 +323,7 @@ export default function SpotListSearch({ areas, isJa, head, jump, shelf, credits
             )}
 
             {/* 静的HTMLの一覧。**消さずに隠す**（クローラー向けのリンクを HTML に残す）。結果があるあいだだけ隠す */}
-            <div hidden={covering} data-testid="spots-default-list" className="[&_h2]:scroll-mt-[calc(var(--header-h)+40px)]">
+            <div hidden={covering} data-testid="spots-default-list" className="[&_h2]:scroll-mt-[calc(var(--header-h)+84px)] lg:[&_h2]:scroll-mt-[calc(var(--header-h)+40px)]">
                 {children}
             </div>
             {credits && <div className={covering ? "max-lg:hidden" : undefined} data-testid="spots-credits">{credits}</div>}

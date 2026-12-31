@@ -137,7 +137,17 @@ export const layoutFor = (n: number): TileLayout => (n >= TWO_COLUMN_FROM ? "two
 
 export const tileGrid = (layout: TileLayout) =>
     `grid ${layout === "two" ? "grid-cols-2 gap-x-3 gap-y-3" : "grid-cols-1 gap-y-5"} sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-5 m-0 p-0`;
-const tileSizes = (layout: TileLayout) => `(min-width: 64rem) 262px, (min-width: 40rem) 33vw, ${layout === "two" ? "50vw" : "100vw"}`;
+/**
+ * スマホの県の一覧の行（iOS の `PlaceSpotRow`: 56 の写真、名前、場所と種類、下に線・高さ 72 以上）。
+ * 札と同じ HTML を、**並びを包む箱に1回だけ付ける組み替え**で行にする（行ごとに書くと、数百か所の頁の HTML が太る）。
+ * 種類は `data-kind` を2行目の後ろに出す
+ */
+export const SPOT_ROWS_NARROW = "max-sm:[&_[data-testid=spot-grid]]:grid-cols-1 max-sm:[&_[data-testid=spot-grid]]:gap-0 max-sm:[&_article]:border-b max-sm:[&_article]:border-line "
+    + "max-sm:[&_article>.group]:grid max-sm:[&_article>.group]:grid-cols-[56px_minmax(0,1fr)] max-sm:[&_article>.group]:content-center max-sm:[&_article>.group]:gap-x-3 max-sm:[&_article>.group]:min-h-[72px] max-sm:[&_article>.group]:py-2 max-sm:[&_article>.group:not(:last-child)]:pr-12 "
+    + "max-sm:[&_article>.group>:first-child]:row-span-2 max-sm:[&_article>.group>:first-child]:aspect-square max-sm:[&_article>.group>:first-child]:rounded-lg "
+    + "max-sm:[&_article_h2]:mt-0 max-sm:[&_article_h2]:self-end max-sm:[&_article_h2]:line-clamp-2 max-sm:[&_article_h2+span]:min-h-0 max-sm:[&_article_h2+span]:block max-sm:[&_article_h2+span]:pr-0 max-sm:[&_article_h2+span]:text-xs! max-sm:[&_article_h2+span]:text-text-3 "
+    + "max-sm:[&_[data-kind]]:after:ml-3 max-sm:[&_[data-kind]]:after:content-[attr(data-kind)] max-sm:[&_article_p]:hidden max-sm:[&_article>a+a]:absolute max-sm:[&_article>a+a]:inset-y-0 max-sm:[&_article>a+a]:right-0";
+const tileSizes = (layout: TileLayout, rows: boolean) => `(min-width: 64rem) 262px, (min-width: 40rem) 33vw, ${rows ? "84px" : layout === "two" ? "50vw" : "100vw"}`;
 
 type HeadingTag = "h2" | "h3" | "h4";
 const NAME = "m-0 font-serif font-bold text-white wrap-anywhere [word-break:auto-phrase] group-hover:underline underline-offset-4";
@@ -165,7 +175,7 @@ function Note({ note, className }: { note: NonNullable<SpotTileItem["note"]>; cl
 }
 
 /** 写真のある所の札。読めない写真は、同じ大きさの枠（名前は下に 1 回だけ。壊れた画像の印を出さない） */
-export function SpotTile({ s, layout, as: Name = "h2" }: { s: SpotTileItem; layout: TileLayout; as?: HeadingTag }) {
+export function SpotTile({ s, layout, as: Name = "h2", rows = false }: { s: SpotTileItem; layout: TileLayout; as?: HeadingTag; rows?: boolean }) {
     const [failed, fail] = usePhotoFailed(s.cover?.src);
     const two = layout === "two";
     const photo = !!s.cover && !failed;
@@ -178,13 +188,13 @@ export function SpotTile({ s, layout, as: Name = "h2" }: { s: SpotTileItem; layo
                   className="group block rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent">
                 <span className={`relative flex items-center justify-center w-full aspect-[3/2] overflow-hidden rounded-xl bg-surface-2 ${photo ? "" : "ring-1 ring-inset ring-line"}`}>
                     {photo && s.cover
-                        ? <SpotPhoto src={s.cover.src} alt={s.cover.alt} sizes={tileSizes(layout)} cell={3 / 2} onFail={fail}
+                        ? <SpotPhoto src={s.cover.src} alt={s.cover.alt} sizes={tileSizes(layout, rows)} cell={3 / 2} onFail={fail}
                                      className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-[1.02] motion-reduce:transition-none" />
                         : <PhotoIcon aria-hidden="true" className="text-text-3" style={{ width: 24, height: 24 }} />}
                 </span>
                 <Name className={`${NAME} mt-2.5`} style={NAME_SIZE}>{breakable(s.name)}</Name>
-                {(s.sub || inline) && (
-                    <span className={`text-text-2 ${inline ? `max-lg:flex max-lg:items-center max-lg:min-h-[44px] ${credit ? "max-lg:pr-12" : ""} lg:block lg:mt-1` : "block mt-1"}`}
+                {(s.sub || s.kind || inline) && (
+                    <span data-kind={s.kind} className={`text-text-2 ${inline ? `max-lg:flex max-lg:items-center max-lg:min-h-[44px] ${credit ? "max-lg:pr-12" : ""} lg:block lg:mt-1` : "block mt-1"}`}
                           style={{ fontSize: "13px", lineHeight: "18px" }}>{s.sub && breakable(s.sub)}</span>
                 )}
                 {/* 狭い画面で隠すのは `max-lg:hidden`。`hidden lg:block` だと `line-clamp-2` の display を上書きして切れない */}
@@ -200,13 +210,13 @@ export function SpotTile({ s, layout, as: Name = "h2" }: { s: SpotTileItem; layo
 }
 
 /** 札の並び。`insert` は `at` 枚目のあとに段をまるごと使ってはさむ物（3 列でも 4 列でも行が欠けない数を渡す） */
-export function SpotTiles({ items, layout, as, insert }: { items: readonly SpotTileItem[]; layout: TileLayout; as?: HeadingTag; insert?: { at: number; node: React.ReactNode } | null }) {
+export function SpotTiles({ items, layout, as, insert, rows }: { items: readonly SpotTileItem[]; layout: TileLayout; as?: HeadingTag; /** 箱に `SPOT_ROWS_NARROW` を付けた所（写真の大きさの申告を行に合わせる） */ rows?: boolean; insert?: { at: number; node: React.ReactNode } | null }) {
     return (
         <ul className={tileGrid(layout)} style={{ listStyle: "none", ...BODY }} data-testid="spot-grid">
             {items.map((s, i) => (
                 <React.Fragment key={s.slug}>
                     {insert && i === insert.at && insert.node}
-                    <li><SpotTile s={s} layout={layout} as={as} /></li>
+                    <li><SpotTile s={s} layout={layout} as={as} rows={rows} /></li>
                 </React.Fragment>
             ))}
         </ul>
