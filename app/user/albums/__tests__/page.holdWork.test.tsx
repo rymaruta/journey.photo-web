@@ -47,10 +47,16 @@ beforeEach(() => {
     mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => ({ albums: [] }) });
 });
 
+/** スマホは、名前の欄をシートで開く */
+async function openName() {
+    await userEvent.click(await screen.findByRole("button", { name: "アルバムを作る" }));
+    return screen.getByPlaceholderText("例: 北欧の冬");
+}
+
 /** 読み込み終わりまで待って、新しいアルバム名を打つ */
 async function typeNewAlbumName() {
     const { rerender } = render(<AlbumsPage />);
-    const input = await screen.findByPlaceholderText("例: 北欧の冬");
+    const input = await openName();
     await userEvent.type(input, "石垣島の3日間");
     return rerender;
 }
@@ -124,7 +130,8 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
             ok: true, json: async () => ({ albums: [{ id: "a1", title: "北欧の冬", photoIds: [], memberIds: [] }] }),
         });
         const { rerender } = render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の操作" }));
+        await userEvent.click(screen.getByRole("menuitem", { name: "名前を変える" }));
         const input = await screen.findByDisplayValue("北欧の冬");
         await userEvent.clear(input);
         await userEvent.type(input, "北欧の冬 2026");
@@ -143,7 +150,8 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
             ok: true, json: async () => ({ albums: [{ id: "a1", title: "北欧の冬", photoIds: [], memberIds: [] }] }),
         });
         const { rerender } = render(<AlbumsPage />);
-        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の名前を変える" }));
+        await userEvent.click(await screen.findByRole("button", { name: "「北欧の冬」の操作" }));
+        await userEvent.click(screen.getByRole("menuitem", { name: "名前を変える" }));
         await screen.findByDisplayValue("北欧の冬");
 
         authState.current = { ...authState.current, isAuthenticated: false };
@@ -186,7 +194,7 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
     // 「保存できません」と言われる
     it("空白だけ打っても、打ちかけには数えない", async () => {
         const { rerender } = render(<AlbumsPage />);
-        const input = await screen.findByPlaceholderText("例: 北欧の冬");
+        const input = await openName();
         await userEvent.type(input, "   ");
 
         authState.current = { ...authState.current, isAuthenticated: false };
@@ -200,7 +208,7 @@ describe("共同アルバム: ログインが切れたときに打ちかけを�
     // **留めすぎない。** 打ちかけが無ければ案内を出す（黙ってログインの頁へは送らない）
     it("打ちかけが無ければ、案内に替わる", async () => {
         const { rerender } = render(<AlbumsPage />);
-        await screen.findByPlaceholderText("例: 北欧の冬");
+        await screen.findByRole("button", { name: "アルバムを作る" });
 
         authState.current = { ...authState.current, isAuthenticated: false };
         rerender(<AlbumsPage />);
