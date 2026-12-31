@@ -2,22 +2,25 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowPathIcon, CalendarIcon, ChevronDownIcon, ChevronUpIcon, PlusIcon, TrashIcon, UsersIcon } from "@heroicons/react/24/outline";
+import { ArrowDownIcon, ArrowPathIcon, ArrowUpIcon, CalendarIcon, ChevronDownIcon, MinusCircleIcon, PlusIcon, TrashIcon, UsersIcon } from "@heroicons/react/24/outline";
 import ConfirmSheet from "../components/ConfirmSheet";
+import MoreMenu, { type MoreMenuItem } from "../components/MoreMenu";
 import { MoreLink } from "../components/SectionHead";
+import SheetFrame, { SheetTitle } from "../components/SheetFrame";
 import { RetryButton } from "../components/StateViews";
-import { BTN_FILL, BTN_LINE, INLINE_BTN, INLINE_LINE } from "../components/buttonStyles";
+import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
 import { useAuth } from "../auth/context";
-import { usePhotos } from "../../lib/hooks/usePhotos";
-import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
+import type { usePhotos } from "../../lib/hooks/usePhotos";
+import type { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import type { TripDay, TripPlan } from "../../lib/hooks/useTripPlans";
 import { ROUTES } from "../../lib/routes";
 import { collectEntries } from "../../lib/utils/collections";
 import { parseSavedKey, dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
-import { tripDayText } from "../../lib/utils/tripDates";
+import { tripDayText, tripPeriodText } from "../../lib/utils/tripDates";
 import { planDayDate } from "../../lib/utils/tripLight";
 import { itemHref, itemLabel, itemThumb, splitChoice, type SpotRefs } from "./tripItems";
 import { Failure, PlacePicture, PlanMeta } from "./tripParts";
+import { fitDays, moveTargets, moveToDay, stayText } from "./tripText";
 
 /** 並べている途中の日程。保存を押すまでサーバーへ送らない */
 export type PlanDraft = { days: TripDay[]; start: string; end: string };
@@ -50,10 +53,10 @@ function useStuck(): [React.RefObject<HTMLDivElement | null>, boolean] {
 }
 
 /**
- * **開いているプラン**（板 Trips_plan の1・3〜6・11）。スマホは一覧の行の代わりの札、PC は右の札。
+ * **開いているプラン**（板 Trips_plan の1・3〜6・11）。スマホは日程だけの1画面（iOS と同じ）、PC は右の札。
  * プランの名前と「保存する」の行は、開いたプランの終わりまで上に付いて来る
  */
-export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving, busy, primary, saveError, removeError, onChange, onSave, onClose, onRemove }: {
+export default function PlanEditor({ en, wide, plan, draft, dirty, spots, today, photoList, saved, saving, busy, primary, saveError, removeError, onChange, onSave, onRemove }: {
     en: boolean;
     /** PC の右の札 */
     wide: boolean;
@@ -62,6 +65,11 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
     draft: PlanDraft;
     dirty: boolean;
     spots: SpotRefs;
+    /** 今日（"YYYY-MM-DD"）。今日の日の見出しに「今日」を付ける */
+    today: string;
+    /** 一覧と同じ1回の読み込みを使い回す（ここでもう一度取りに行かない） */
+    photoList: ReturnType<typeof usePhotos>;
+    saved: ReturnType<typeof useSavedSpots>;
     /** このプランを保存している */
     saving: boolean;
     /** 何かを書き込んでいる（どのプランでも） */
@@ -72,12 +80,11 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
     removeError: string | null;
     onChange: (next: PlanDraft) => void;
     onSave: () => void;
-    onClose: () => void;
     onRemove: () => Promise<boolean>;
 }) {
-    const { isAuthenticated, userId, loading: authLoading } = useAuth();
-    const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = usePhotos();
-    const { slugs, pending: savedPending, failed: savedFailed, retry: retrySaved } = useSavedSpots(isAuthenticated, authLoading);
+    const { userId } = useAuth();
+    const { photos, loaded: photosLoaded, failed: photosFailed, retry: retryPhotos } = photoList;
+    const { slugs, pending: savedPending, failed: savedFailed, retry: retrySaved } = saved;
     const { days, start, end } = draft;
     const setDays = (next: TripDay[]) => onChange({ ...draft, days: next });
 
@@ -117,21 +124,20 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                     ? (en ? "None of your saved places can be added" : "いま並べられる場所がありません")
                     : (en ? "No saved places yet" : "まだ行きたい場所がありません");
 
-    /** 動かしたあと、同じ場所のボタンへフォーカスを連れて行く（置き去りにすると、続けて押したとき別の場所が動く） */
+    /** 動かしたあと、同じ場所の「…」へフォーカスを連れて行く（置き去りにすると、続けて押したとき別の場所が動く） */
     const rootRef = React.useRef<HTMLDivElement>(null);
     const focusNext = React.useRef<string[] | null>(null);
     React.useEffect(() => {
         const keys = focusNext.current;
         focusNext.current = null;
         for (const key of keys ?? []) {
-            const btn = rootRef.current?.querySelector<HTMLButtonElement>(`[data-move="${key}"]`);
-            if (btn && !btn.disabled) { btn.focus(); return; }
+            const el = rootRef.current?.querySelector<HTMLElement>(`[data-place="${key}"] button, [data-add="${key}"]:not(:disabled)`);
+            if (el) { el.focus(); return; }
         }
     }, [days]);
     const moveItem = (di: number, ii: number, step: -1 | 1) => {
         const to = ii + step;
-        // 端まで動いたら、押していた側は押せなくなるので反対側へ
-        focusNext.current = step < 0 ? [`${di}-${to}-up`, `${di}-${to}-down`] : [`${di}-${to}-down`, `${di}-${to}-up`];
+        focusNext.current = [`${di}-${to}`];
         setDays(days.map((d, i) => {
             if (i !== di || to < 0 || to >= d.items.length) return d;
             const items = [...d.items];
@@ -139,6 +145,24 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
             return { ...d, items };
         }));
     };
+    const sendItem = (di: number, ii: number, to: number) => {
+        focusNext.current = [`${to}-${days[to].items.length}`];
+        setDays(moveToDay(days, di, ii, to));
+    };
+    const removeItem = (di: number, ii: number) => {
+        // 外した所の次、無ければ前、それも無ければその日の足す欄へ
+        focusNext.current = [`${di}-${ii}`, `${di}-${ii - 1}`, `${di}`];
+        setDays(days.map((d, i) => (i !== di ? d : { ...d, items: d.items.filter((_, k) => k !== ii) })));
+    };
+    /** 移す先の日を選んでいる場所（移せる日が2つ以上あるとき） */
+    const [sending, setSending] = React.useState<{ di: number; ii: number } | null>(null);
+    /** 消すか聞いている日（場所の入った日だけ聞く） */
+    const [dropping, setDropping] = React.useState<number | null>(null);
+    const addDayRef = React.useRef<HTMLButtonElement>(null);
+    const dropDay = (di: number) => { setDropping(null); setDays(days.filter((_, i) => i !== di)); addDayRef.current?.focus({ preventScroll: true }); };
+    const dayName = (di: number) => (en ? `Day ${di + 1}` : `${di + 1}日目`);
+    /** 日をまたいだ通しの番号（その日の最初の1つ前まで） */
+    const before = days.map((_, di) => days.slice(0, di).reduce((n, d) => n + d.items.length, 0));
     const addItem = (dayIndex: number, value: string) => {
         const [kind, id] = splitChoice(value);
         if (!kind) return;
@@ -174,10 +198,10 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
             {saveError || (en ? "Couldn't save your trip.\nThe days you arranged are still on this screen." : "保存できませんでした。\n並べた日程は、この画面に残してあります。")}
         </Failure>
     );
-    const stickyBox = `sticky top-[var(--header-h)] z-20 bg-surface border-b ${stuck ? "border-line-strong" : "border-transparent"}`;
+    const stickyBox = `sticky top-[var(--header-h)] z-20 ${wide ? "bg-surface" : "bg-bg"} border-b ${stuck ? "border-line-strong" : "border-transparent"}`;
 
     return (
-        <div ref={rootRef} className={`rounded-2xl bg-surface ring-1 ring-line ${wide ? "p-8" : "px-3 pt-1 pb-3"}`} aria-busy={saving || undefined}>
+        <div ref={rootRef} className={wide ? "rounded-2xl bg-surface ring-1 ring-line p-8" : undefined} aria-busy={saving || undefined}>
             {wide && <p aria-hidden="true" className="m-0 eyebrow eyebrow-line text-accent">{en ? "Open trip" : "開いているプラン"}</p>}
             <div ref={mark} aria-hidden="true" className="h-px -mb-px" />
             {wide ? (
@@ -192,22 +216,16 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                     {failure && <div className="pt-3 -mb-3">{failure}</div>}
                 </div>
             ) : (
-                <div className={`${stickyBox} -mx-3 px-3 ${stuck ? "" : "rounded-t-2xl"}`}>
-                    <div className="flex items-center gap-2 min-h-[60px]">
-                        <button type="button" onClick={onClose} disabled={saving} aria-expanded="true"
-                                className={`flex-1 min-w-0 min-h-[44px] text-left font-serif font-bold text-white text-[20px] leading-[26px] wrap-anywhere rounded ${FOCUS}`} style={TOUCH}>
-                            {plan.title}
-                        </button>
+                <div className={`${stickyBox} -mx-4 px-4 sm:-mx-6 sm:px-6`}>
+                    <div className="flex items-center gap-3 min-h-[60px]">
+                        {/* 日程だけの画面なので、これが頁の題。開いたらここへフォーカスを移す */}
+                        <h1 tabIndex={-1} data-testid="trip-plan-title" className="m-0 flex-1 min-w-0 font-serif font-bold text-white text-[26px] leading-[32px] wrap-anywhere [word-break:auto-phrase] focus:outline-hidden">{plan.title}</h1>
                         {save}
-                        <button type="button" onClick={onClose} disabled={saving} aria-label={en ? `Close ${plan.title}` : `「${plan.title}」を閉じる`}
-                                className={`flex-none -mr-3 inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-white hover:bg-white/10 ${FOCUS}`} style={TOUCH}>
-                            <ChevronUpIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
-                        </button>
                     </div>
                     {failure}
                 </div>
             )}
-            {!wide && <PlanMeta plan={plan} en={en} className="gap-x-2 text-xs text-text-3" />}
+            {!wide && <PlanMeta plan={plan} en={en} period={false} className="gap-x-2 text-[13px] leading-[18px] text-text-2" />}
 
             {/* **保存している間は、日程を触らせない**（送った後の直しは、返ってきた一覧に置き換わって消える） */}
             <fieldset disabled={saving} className={`m-0 p-0 border-0 min-w-0 transition-opacity${saving ? " opacity-50" : ""}`}>
@@ -223,10 +241,15 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                         </p>
                     </div>
                 )}
-                <div className={`flex max-[374px]:flex-col gap-3 ${wide ? "mt-6" : plan.shared ? "" : "mt-4"}`}>
-                    <DateField en={en} wide={wide} id={`start-${plan.planId}`} label={en ? "From" : "出発"} value={start} onChange={(v) => onChange({ ...draft, start: v })} />
-                    <DateField en={en} wide={wide} id={`end-${plan.planId}`} label={en ? "To" : "帰着"} value={end} onChange={(v) => onChange({ ...draft, end: v })} />
-                </div>
+                {wide ? <div className="mt-6 flex gap-3">
+                    <DateField en={en} id={`start-${plan.planId}`} label={en ? "From" : "出発"} value={start} onChange={(v) => onChange({ ...draft, start: v })} />
+                    <DateField en={en} id={`end-${plan.planId}`} label={en ? "To" : "帰着"} value={end} onChange={(v) => onChange({ ...draft, end: v })} />
+                </div> : (
+                    <div className={plan.shared ? "" : "mt-4"}>
+                        <PeriodField en={en} start={start} end={end}
+                                     onChange={(s, e) => onChange({ days: fitDays(days, s, e), start: s, end: e })} />
+                    </div>
+                )}
 
                 {days.length === 0 ? (
                     <p className="m-0 mt-5 text-[13px] leading-[18px] text-text-2 [word-break:auto-phrase]">
@@ -235,23 +258,29 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                 ) : (
                     <ol className="m-0 mt-6 p-0 list-none flex flex-col gap-6">
                         {days.map((day, di) => {
-                            const date = tripDayText(planDayDate(di, day, start, end), en);
-                            const name = en ? `Day ${di + 1}` : `${di + 1}日目`;
+                            const ymd = planDayDate(di, day, start, end);
+                            const date = tripDayText(ymd, en);
+                            const name = dayName(di);
+                            const targets = moveTargets(days, di);
                             return (
                                 <li key={di}>
-                                    <div className="flex items-center justify-between gap-3 border-b border-line">
-                                        <h3 className="m-0 min-w-0 font-semibold text-white text-[17px] leading-[24px]">
-                                            {name}
-                                            {date && <span className="ml-2 inline-block font-normal text-[13px] leading-[18px] text-text-2 tabular-nums">{date}</span>}
+                                    <div className="flex items-center gap-1 -mr-3">
+                                        <h3 className="m-0 min-w-0 flex-1 eyebrow eyebrow-line text-accent">
+                                            <span className="flex flex-wrap gap-x-2">
+                                                {ymd === today && <span>{en ? "Today" : "今日"}</span>}
+                                                <span>{name}</span>
+                                                {date && <span>{date}</span>}
+                                            </span>
                                         </h3>
-                                        <button type="button" onClick={() => setDays(days.filter((_, i) => i !== di))}
-                                                aria-label={en ? `Delete day ${di + 1}` : `${name}を削除する`} className={`flex-none ${QUIET}`} style={TOUCH}>
-                                            {en ? "Delete this day" : "この日を削除する"}
-                                        </button>
+                                        <MoreMenu label={en ? `Day ${di + 1} actions` : `${name}の操作`} locale={en ? "en" : "ja"} buttonSize={44} className="flex-none"
+                                                  items={[{
+                                                      key: "delete", label: en ? "Delete this day" : "この日を削除", icon: TrashIcon, danger: true,
+                                                      onSelect: () => (day.items.length > 0 ? setDropping(di) : dropDay(di)),
+                                                  }]} />
                                     </div>
                                     {day.items.length === 0 ? (
-                                        <p className="m-0 my-3 text-[13px] leading-[18px] text-text-2 [word-break:auto-phrase]">
-                                            {en ? "No places yet. Add one from your saved places." : "まだ場所がありません。行きたい場所から追加します。"}
+                                        <p className="m-0 mt-1 mb-3 text-[13px] leading-[18px] text-text-2 [word-break:auto-phrase]">
+                                            {en ? "Nothing here yet." : "まだ何も入っていません。"}
                                         </p>
                                     ) : (
                                         <ul className="m-0 mb-1 p-0 list-none">
@@ -263,10 +292,14 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                                                     note={item.kind === "location" ? (en ? "Photo location" : "撮影地") : null}
                                                     href={itemHref(item, spots, locations)}
                                                     src={itemThumb(item, spots)}
-                                                    moveKey={`${di}-${ii}`}
+                                                    number={before[di] + ii + 1}
+                                                    placeKey={`${di}-${ii}`}
                                                     onUp={ii > 0 ? () => moveItem(di, ii, -1) : null}
                                                     onDown={ii < day.items.length - 1 ? () => moveItem(di, ii, 1) : null}
-                                                    onRemove={() => setDays(days.map((d, i) => (i !== di ? d : { ...d, items: d.items.filter((_, k) => k !== ii) })))}
+                                                    move={targets.length === 0 ? null : targets.length === 1
+                                                        ? { label: en ? `Move to day ${targets[0] + 1}` : `${dayName(targets[0])}へ移す`, go: () => sendItem(di, ii, targets[0]) }
+                                                        : { label: en ? "Move to another day" : "別の日へ移す", go: () => setSending({ di, ii }) }}
+                                                    onRemove={() => removeItem(di, ii)}
                                                 />
                                             ))}
                                         </ul>
@@ -275,6 +308,7 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                                         ——綴りの違う地名を増やすと `/location/*` と噛み合わなくなる */}
                                     <div className="relative">
                                         <select
+                                            data-add={di}
                                             aria-label={en ? `Add a saved place to day ${di + 1}` : `${name}に行きたい場所から追加する`}
                                             value=""
                                             onChange={(e) => { addItem(di, e.target.value); e.currentTarget.value = ""; }}
@@ -304,7 +338,7 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
 
                 <div className={days.length === 0 ? "mt-4" : "mt-6"}>
                     <div className="lg:flex lg:items-center lg:justify-between lg:gap-3">
-                        <button type="button" onClick={() => setDays([...days, { items: [] }])}
+                        <button ref={addDayRef} type="button" onClick={() => setDays([...days, { items: [] }])}
                                 className={`w-full lg:w-auto inline-flex items-center justify-center gap-2 transition ${FOCUS} ${
                                     days.length === 0 && !dirty ? `${BTN_FILL} ${primary}` : `${BTN_LINE} min-h-[50px]! px-[24px]! text-[16px]! hover:bg-white/5`}`}
                                 style={TOUCH}>
@@ -346,6 +380,34 @@ export default function PlanEditor({ en, wide, plan, draft, dirty, spots, saving
                 busy={confirming && busy}
                 openerRef={removeRef}
             />
+            <ConfirmSheet
+                open={dropping !== null}
+                title={dropping === null ? "" : en ? `Delete day ${dropping + 1}?` : `${dayName(dropping)}を削除しますか`}
+                message={dropping === null ? undefined : en
+                    ? `The ${days[dropping]?.items.length === 1 ? "place" : `${days[dropping]?.items.length ?? 0} places`} in this day will be removed too.`
+                    : `この日に入れた${days[dropping]?.items.length ?? 0}か所も、日程から消えます。`}
+                confirmLabel={en ? "Delete" : "削除する"}
+                cancelLabel={en ? "Cancel" : "やめる"}
+                onConfirm={() => { if (dropping !== null) dropDay(dropping); }}
+                onCancel={() => setDropping(null)}
+            />
+            {sending && (
+                <SheetFrame labelledBy="trip-move-title" onClose={() => setSending(null)}>
+                    <SheetTitle id="trip-move-title">{en ? "Move to another day" : "別の日へ移す"}</SheetTitle>
+                    <ul className="m-0 mt-2 p-0 list-none divide-y divide-line">
+                        {moveTargets(days, sending.di).map((to) => (
+                            <li key={to}>
+                                <button type="button" onClick={() => { setSending(null); sendItem(sending.di, sending.ii, to); }}
+                                        className={`flex w-full min-h-[52px] items-center gap-3 text-left text-base text-white rounded ${FOCUS}`} style={TOUCH}>
+                                    {dayName(to)}
+                                    <span className="text-xs text-text-3 tabular-nums">{tripDayText(planDayDate(to, days[to], start, end), en)}</span>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    <button type="button" onClick={() => setSending(null)} className={`mt-3 w-full ${BTN_LINE} hover:bg-white/5 ${FOCUS}`} style={TOUCH}>{en ? "Cancel" : "やめる"}</button>
+                </SheetFrame>
+            )}
         </div>
     );
 }
@@ -370,24 +432,32 @@ function NextStep({ en, failed, unnamed, onRetry }: { en: boolean; failed: boole
     );
 }
 
-/** 日程の1か所。写真と名前（頁があればリンク）、上へ、下へ、外す。どれも押せる所は 44 */
-function ItemRow({ en, label, note, href, src, moveKey, onUp, onDown, onRemove }: {
+/** 日程の1か所。通しの番号、写真と名前（頁があればリンク）、右に「…」（上へ、下へ、別の日へ、外す）。どれも押せる所は 44 */
+function ItemRow({ en, number, label, note, href, src, placeKey, onUp, onDown, move, onRemove }: {
     en: boolean;
+    number: number;
     label: string;
     /** 名前の下の小さい字（撮影地） */
     note: string | null;
     href: string | null;
     src?: string;
     /** 動かしたあとにフォーカスを連れて行くための印（`moveItem`） */
-    moveKey: string;
-    /** 先頭と末尾は、動かせない側が `null`（押せない） */
+    placeKey: string;
+    /** 先頭と末尾は、動かせない側が `null`（項目ごと出さない） */
     onUp: (() => void) | null;
     onDown: (() => void) | null;
+    move: { label: string; go: () => void } | null;
     onRemove: () => void;
 }) {
-    const move = `flex-none inline-flex items-center justify-center w-[44px] h-[44px] rounded-full text-white enabled:hover:bg-white/10 disabled:opacity-30 transition ${FOCUS}`;
-    const place = "flex-1 max-[359px]:basis-full min-w-0 flex items-center gap-3 min-h-[72px] py-2";
+    const items: MoreMenuItem[] = [
+        ...(onUp ? [{ key: "up", label: en ? "Move up" : "上へ", icon: ArrowUpIcon, onSelect: onUp }] : []),
+        ...(onDown ? [{ key: "down", label: en ? "Move down" : "下へ", icon: ArrowDownIcon, onSelect: onDown }] : []),
+        ...(move ? [{ key: "day", label: move.label, icon: CalendarIcon, onSelect: move.go }] : []),
+        { key: "remove", label: en ? "Remove from this trip" : "この日程から外す", icon: MinusCircleIcon, danger: true, onSelect: onRemove },
+    ];
+    const place = "flex-1 min-w-0 flex items-center gap-3 min-h-[60px] py-2";
     const body = <>
+        <span className="flex-none inline-flex items-center justify-center w-[24px] h-[24px] rounded-full ring-1 ring-inset ring-accent text-xs font-bold text-accent tabular-nums">{number}</span>
         <PlacePicture src={src} />
         <span className="flex-1 min-w-0">
             <span className="block font-serif font-bold text-white text-[17px] leading-[24px] wrap-anywhere [word-break:auto-phrase]">{label}</span>
@@ -395,27 +465,58 @@ function ItemRow({ en, label, note, href, src, moveKey, onUp, onDown, onRemove }
         </span>
     </>;
     return (
-        // 幅 360 に満たない画面では、名前が1字ずつ折れるので、操作を次の段の右へ送る
-        <li className="flex max-[359px]:flex-wrap max-[359px]:justify-end max-[359px]:pb-2 items-center gap-1 border-b border-line last:border-b-0">
+        <li className="flex items-center gap-1 -mr-3" data-testid="trip-place" data-place={placeKey}>
             {href
                 ? <Link href={href} prefetch={false} aria-label={label} className={`${place} no-underline rounded hover:bg-white/5 ${FOCUS}`} style={TOUCH}>{body}</Link>
                 : <span className={place}>{body}</span>}
-            <span className="flex flex-none">
-                <button type="button" onClick={onUp ?? undefined} disabled={!onUp} data-move={`${moveKey}-up`}
-                        aria-label={en ? `Move ${label} up` : `「${label}」を上へ`} className={move} style={TOUCH}>
-                    <ChevronUpIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
-                </button>
-                <button type="button" onClick={onDown ?? undefined} disabled={!onDown} data-move={`${moveKey}-down`}
-                        aria-label={en ? `Move ${label} down` : `「${label}」を下へ`} className={move} style={TOUCH}>
-                    <ChevronDownIcon aria-hidden="true" style={{ width: 20, height: 20 }} />
-                </button>
-            </span>
-            <button type="button" onClick={onRemove} aria-label={en ? `Remove ${label}` : `「${label}」を外す`}
-                    className={`flex-none ${INLINE_BTN} ${INLINE_LINE}`}
-                    style={{ ...TOUCH, minHeight: "36px", minWidth: "56px", fontSize: "13px", lineHeight: "18px", paddingLeft: "12px", paddingRight: "12px" }}>
-                {en ? "Remove" : "外す"}
-            </button>
+            <MoreMenu label={en ? `Actions for ${label}` : `「${label}」の操作`} locale={en ? "en" : "ja"} buttonSize={44} className="flex-none" items={items} />
         </li>
+    );
+}
+
+/** スマホの日付の欄。出発と帰着を1つにまとめ、押すとシートで決める（iOS の `dateField`） */
+function PeriodField({ en, start, end, onChange }: { en: boolean; start: string; end: string; onChange: (start: string, end: string) => void }) {
+    const [open, setOpen] = React.useState(false);
+    const ref = React.useRef<HTMLButtonElement>(null);
+    const period = tripPeriodText(start, end, en);
+    return (
+        <>
+            <button ref={ref} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}
+                    className={`block w-full min-h-[52px] px-[14px] py-1.5 text-left rounded-field bg-surface-2 ring-1 ring-inset ring-line ${FOCUS}`} style={TOUCH}>
+                <span className="flex gap-2 text-xs text-text-3 tabular-nums">
+                    <span>{en ? "Dates" : "日付"}</span>
+                    {stayText(start, end, en) && <span>{stayText(start, end, en)}</span>}
+                </span>
+                <span className={`block text-[15px] leading-[20px] tabular-nums ${period ? "text-white" : "text-text-2"}`}>{period || (en ? "Set dates" : "日付を入れる")}</span>
+            </button>
+            {open && <DatesSheet en={en} start={start} end={end} openerRef={ref} onClose={() => setOpen(false)}
+                                 onDone={(s, e) => { setOpen(false); if (s !== start || e !== end) onChange(s, e); }} />}
+        </>
+    );
+}
+
+function DatesSheet({ en, start, end, openerRef, onClose, onDone }: {
+    en: boolean; start: string; end: string; openerRef: React.RefObject<HTMLButtonElement | null>; onClose: () => void; onDone: (start: string, end: string) => void;
+}) {
+    const [from, setFrom] = React.useState(start);
+    const [to, setTo] = React.useState(end);
+    return (
+        <SheetFrame labelledBy="trip-dates-title" onClose={onClose} openerRef={openerRef}>
+            <SheetTitle id="trip-dates-title">{en ? "Dates" : "日付"}</SheetTitle>
+            {/* 帰着が出発より前にならないよう、出発を後ろへ動かしたら帰着も一緒に動かす */}
+            <div className="mt-4 flex flex-col gap-3">
+                <DateField en={en} id="trip-dates-from" label={en ? "From" : "出発"} value={from} onChange={(v) => { setFrom(v); if (to && v > to) setTo(v); }} />
+                <DateField en={en} id="trip-dates-to" label={en ? "To" : "帰着"} value={to} onChange={(v) => setTo(v && from && v < from ? from : v)} />
+            </div>
+            <button type="button" onClick={() => onDone(from, to)} className={`mt-6 w-full ${BTN_FILL} bg-accent-fill text-ink hover:brightness-110 transition ${FOCUS}`} style={TOUCH}>
+                {en ? "Done" : "決める"}
+            </button>
+            {(start || end) && (
+                <button type="button" onClick={() => onDone("", "")} className={`mt-2 mx-auto flex justify-center ${QUIET}`} style={TOUCH}>
+                    {en ? "Remove dates" : "日付を外す"}
+                </button>
+            )}
+        </SheetFrame>
     );
 }
 
@@ -423,19 +524,17 @@ function ItemRow({ en, label, note, href, src, moveKey, onUp, onDown, onRemove }
  * 出発と帰着。**サイトの日付の形（曜日つき）で見せる**ため、ブラウザの日付の欄は透明にして上に重ねる。
  * 押せば選ぶ画面が開く。キーで打つ人には、打っている数字が見えるようにブラウザの欄をそのまま見せる
  */
-function DateField({ en, wide, id, label, value, onChange }: { en: boolean; wide: boolean; id: string; label: string; value: string; onChange: (v: string) => void }) {
+function DateField({ en, id, label, value, onChange }: { en: boolean; id: string; label: string; value: string; onChange: (v: string) => void }) {
     const [typing, setTyping] = React.useState(false);
-    // スマホの欄は幅が 160 ほどで年まで入らない。年は、すぐ上の期間の行が言う。
-    // 2桁の月日（12月26日（土））でも曜日が切れないよう、スマホは字と印を小さくし、幅 375 に満たなければ縦に積む
-    const text = tripDayText(value, en, wide ? undefined : Number(value.slice(0, 4)));
+    const text = tripDayText(value, en);
     return (
         <div className="flex-1 min-w-0">
             <label htmlFor={id} className={LABEL}>{label}</label>
             <div className={`relative h-[48px] focus-within:ring-2 focus-within:ring-accent ${FIELD_LOOK}`}>
                 {!typing && (
-                    <span aria-hidden="true" className={`absolute inset-0 px-[10px] lg:px-[14px] flex items-center lg:gap-2 text-[15px] lg:text-[16px] leading-[22px] tabular-nums ${text ? "text-white" : "text-text-3"}`}>
+                    <span aria-hidden="true" className={`absolute inset-0 px-[14px] flex items-center gap-2 text-[16px] leading-[22px] tabular-nums ${text ? "text-white" : "text-text-3"}`}>
                         <span className="flex-1 min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{text || (en ? "Pick a date" : "日付を選ぶ")}</span>
-                        <CalendarIcon className="flex-none w-[18px] h-[18px] lg:w-[20px] lg:h-[20px]" />
+                        <CalendarIcon className="flex-none w-[20px] h-[20px]" />
                     </span>
                 )}
                 <input

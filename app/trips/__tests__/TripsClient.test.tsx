@@ -1,7 +1,7 @@
 import { currentUnsavedWork } from "../../../lib/utils/unsavedWork";
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import type { SpotRef } from "../../../lib/data/spotLink";
 
 /**
@@ -38,6 +38,7 @@ vi.mock("../../../lib/hooks/usePhotos", () => ({ usePhotos: () => hooks.photos }
 
 const TripsClient = (await import("../TripsClient")).default;
 const { splitChoice, itemLabel, itemHref } = await import("../tripItems");
+const { bookOf, departureText, fitDays, isBackHome, moveToDay, moveTargets, stayText } = await import("../tripText");
 
 const SPOTS: Record<string, SpotRef> = {
     sp_0123456789ab: { slug: "takaya-jinja", name: "高屋神社" },
@@ -56,6 +57,18 @@ const asWide = () => vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query === "(min-width: 64rem)", media: query, addEventListener: () => {}, removeEventListener: () => {},
 }));
 
+/** 一覧の札（`data-trip`）。スマホは押すと日程だけの画面へ進む */
+const card = (id: string) => document.querySelector<HTMLButtonElement>(`[data-trip="${id}"]`)!;
+const tapFirst = () => fireEvent.click(document.querySelector("[data-trip]")!);
+/** 「…」を開いて項目を押す（jsdom では PC の一覧で開く） */
+const choose = (menu: string, item: string) => {
+    fireEvent.click(screen.getByRole("button", { name: menu }));
+    fireEvent.click(screen.getByRole("menuitem", { name: item }));
+};
+const back = () => screen.getByRole("button", { name: "旅行プラン" });
+/** 今日から n 日後（端末の暦） */
+const inDays = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
 const draw = () => render(<TripsClient spots={SPOTS} />);
 
 const plan = (planId: string, over: Record<string, unknown> = {}) =>
@@ -73,6 +86,7 @@ beforeEach(() => {
     hooks.saved = { slugs: [], pending: false, failed: false, retry: vi.fn() };
     hooks.photos = { photos: [], loaded: true, failed: false, retry: vi.fn() };
     hooks.push = vi.fn();
+    window.history.replaceState(null, "", "/trips");
 });
 
 describe("状態を混ぜない", () => {
@@ -111,13 +125,29 @@ describe("状態を混ぜない", () => {
         expect(screen.getByRole("link", { name: "行きたい場所を見る" }).getAttribute("href")).toBe("/saved-spots");
     });
 
-    it("ログインしていれば「マイページに戻る」があり、説明は件数が分かっても消えない", () => {
+    it("ログインしていれば「マイページに戻る」があり、題の下は数の1行。眉と2つ目の見出しは見せない", () => {
         hooks.auth = { isAuthenticated: true, loading: false, userId: "me" } as never;
         hooks.trips.plans = [plan("a"), plan("b")];
+        hooks.saved.slugs = ["SPOT-takaya-jinja", "SPOT-nophoto", "パリ"];
         draw();
         expect(screen.getByRole("link", { name: "マイページに戻る" })).toBeTruthy();
-        expect(screen.getByText("行きたい場所を、いつ、どの順で回るかに並べます。")).toBeTruthy();
-        expect(screen.getByText("2件")).toBeTruthy();
+        expect(screen.getByText("旅行プラン2件").parentElement!.textContent).toBe("旅行プラン2件行きたい場所3か所");
+        expect(screen.queryByText("次の旅へ")).toBeNull();
+        expect(screen.getAllByText("旅行プラン"), "題をもう一度見せている").toHaveLength(1);
+        expect(screen.getByRole("heading", { level: 2, name: "あなたのプラン" }).className).toContain("sr-only");
+        expect(screen.getByRole("link", { name: "行きたい場所を見る" })).toBeTruthy();
+    });
+
+    it("数が分からない間は、何の頁かを言う（行きたい場所を聞けなかったら、その数だけ出さない）", () => {
+        hooks.trips.failed = true;
+        draw();
+        expect(screen.getByText("行きたい場所を、いつ、どの順で回るかに並べる。")).toBeTruthy();
+        cleanup();
+        hooks.trips.failed = false;
+        hooks.trips.plans = [plan("a")];
+        hooks.saved = { slugs: ["パリ"], pending: false, failed: true, retry: vi.fn() };
+        draw();
+        expect(screen.getByText("旅行プラン1件").parentElement!.textContent).toBe("旅行プラン1件");
     });
 });
 
@@ -179,15 +209,30 @@ describe("一覧と削除", () => {
         expect(screen.queryByText(/-12-24/), "保存されている生の値がそのまま出ている").toBeNull();
     });
 
-    /**
-     * **日付を書いていないプランに、こちらで作った言葉を置かない。**
-     * 「日程未定」のような字を足すと、書いたのか書いていないのかが
-     * 画面から読めなくなる（`/saved-spots` の「不明な場所」と同じ判断）。
-     */
-    it("🔴 日付が無い、読めないときは、期間を出さない（作り話の日付を作らない）", () => {
+    it("🔴 日付が無い、読めないときは「日付未定」（作り話の日付を作らない）", () => {
         hooks.trips.plans = [plan("a", { startDate: "こわれ", endDate: "2026-13-99" }), plan("b")];
         draw();
-        expect(screen.queryByText(/こわれ|2026|未定|〜/)).toBeNull();
+        expect(screen.queryByText(/こわれ|2026|〜|出発|帰着/)).toBeNull();
+        expect(screen.getAllByText("日付未定")).toHaveLength(2);
+    });
+
+    it("出発が近い旅は眉、帰った旅は「帰着済み」と灰の題。期間の重なる一冊があれば、その道も出す", () => {
+        hooks.auth = { isAuthenticated: true, loading: false, userId: "me" } as never;
+        const shot = (id: string, date: string, userId = "me") => ({ id, src: `https://cdn/${id}.jpg`, title: id, location: "金沢", published: true, userId, date });
+        hooks.photos.photos = [shot("k1", "2020-05-02"), shot("k2", "2020-05-03"), shot("x1", "2021-06-02", "you"), shot("x2", "2021-06-02", "you")];
+        hooks.trips.plans = [
+            plan("soon", { startDate: inDays(3), endDate: inDays(4) }), plan("now", { startDate: inDays(0) }), plan("far", { startDate: inDays(15) }),
+            plan("done", { startDate: "2020-05-01", endDate: "2020-05-03" }), plan("nobook", { startDate: "2021-06-01", endDate: "2021-06-03" }),
+        ];
+        draw();
+        expect(card("soon").textContent).toContain("出発まで3日");
+        expect(card("now").textContent).toContain("今日出発");
+        expect(card("far").textContent).not.toMatch(/出発/);
+        expect(card("done").textContent).toContain("帰着済み");
+        expect(screen.getByText("旅 done").className).toContain("text-text-2");
+        expect(card("now").textContent).not.toContain("帰着済み");
+        // 人の写真から作った一冊へは送らない
+        expect(screen.getAllByRole("link", { name: "旅の一冊を見る" }).map((a) => a.getAttribute("href"))).toEqual(["/users/trip?id=me&p=k1"]);
     });
 
     it("片方だけの日付は、その1つを出す", () => {
@@ -200,14 +245,14 @@ describe("一覧と削除", () => {
         const spot = (spotId: string) => ({ days: [{ items: [] }, { items: [{ kind: "spot", spotId }] }] });
         hooks.trips.plans = [plan("a", spot("sp_0123456789ab")), plan("b", spot("sp_nophoto00000")), plan("c")];
         draw();
-        const rows = screen.getAllByRole("button", { expanded: false });
+        const rows = ["a", "b", "c"].map(card);
         expect(rows.map((r) => r.querySelector("img")?.getAttribute("src") ?? null)).toEqual(["/images/spots/thumb/takaya-jinja.jpg", null, null]);
         expect(screen.getByText(/写真の出典は/)).toBeTruthy();
         expect(rows[0].querySelector("img")!.getAttribute("loading")).toBe("lazy");
     });
 
     const openAndAsk = () => {
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
         fireEvent.click(screen.getByRole("button", { name: "このプランを削除する" }));
     };
 
@@ -260,19 +305,35 @@ describe("PC は一覧と日程を並べる", () => {
         expect(screen.queryByRole("region", { name: "旅 a" })).toBeNull();
     });
 
-    it("スマホは、押すまで何も開かない", () => {
+    it("🔴 スマホは、押すと日程だけの1画面へ進み、URL に残る。戻る行で一覧へ帰り、押した札に居る", async () => {
         TWO_PLANS();
         draw();
-        expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+        expect(screen.queryByRole("button", { name: PLUS_DAY }), "押す前から開いている").toBeNull();
+        fireEvent.click(card("b"));
+        expect(window.location.search).toBe("?plan=b");
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("旅 b");
+        expect(document.activeElement).toBe(screen.getByRole("heading", { level: 1 }));
+        expect(document.querySelector("[data-trip]"), "一覧が残っている").toBeNull();
+        expect(screen.queryByLabelText("新しい旅行プランの名前"), "作る欄が残っている").toBeNull();
+        expect(back().className).toContain("min-h-[44px]");
+        fireEvent.click(back());
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("旅行プラン");
+        expect(document.activeElement).toBe(card("b"));
+        await waitFor(() => expect(window.location.search).toBe(""));
     });
 
-    it("スマホで開いた行は札に替わり、写真の行を二重に出さない", () => {
-        hooks.trips.plans = [plan("a", { days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }] }] })];
-        const { container } = draw();
-        fireEvent.click(screen.getByRole("button", { name: /旅 a/ }));
-        expect(container.querySelectorAll("img")).toHaveLength(1);
-        fireEvent.click(screen.getByRole("button", { name: "「旅 a」を閉じる" }));
-        expect(screen.queryByRole("button", { expanded: true })).toBeNull();
+    it("ブラウザの戻るで一覧へ帰る。`?plan=` で開いた人は、その日程から始まる", async () => {
+        TWO_PLANS();
+        draw();
+        fireEvent.click(card("a"));
+        act(() => window.history.back());
+        await waitFor(() => expect(card("a")).not.toBeNull());
+        cleanup();
+        window.history.replaceState(null, "", "/trips?plan=b");
+        draw();
+        expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("旅 b");
+        fireEvent.click(back());
+        expect(window.location.pathname + window.location.search).toBe("/trips");
     });
 });
 
@@ -283,8 +344,9 @@ describe("塗りのボタンはいつも1つ", () => {
         hooks.trips.plans = [plan("a", DAY)];
         draw();
         expect(filled()).toEqual(["作る"]);
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
-        expect(filled()).toEqual(["作る"]);
+        // スマホの日程の画面には作る欄が無い。変えるまで塗りは出さない
+        tapFirst();
+        expect(filled()).toEqual([]);
         fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
         expect(filled()).toEqual([SAVE]);
     });
@@ -292,7 +354,7 @@ describe("塗りのボタンはいつも1つ", () => {
     it("日が1つも無いプランは「日を追加する」。押したら「保存する」", () => {
         hooks.trips.plans = [plan("a")];
         draw();
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
         expect(filled()).toEqual([PLUS_DAY]);
         fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
         expect(filled()).toEqual([SAVE]);
@@ -327,7 +389,7 @@ describe("日程の編集", () => {
     const open = (over: Record<string, unknown> = {}) => {
         hooks.trips.plans = [plan("a", over)];
         draw();
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
     };
 
     it("ひらくまで編集は出ない", () => {
@@ -360,8 +422,9 @@ describe("日程の編集", () => {
      */
     it("🔴 日の見出しの日付も同じ形。その日の日付が無ければ、出発から数える", () => {
         open({ startDate: "2001-12-24", endDate: "2001-12-25", days: [{ items: [] }, { items: [] }, { items: [] }] });
-        expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent))
-            .toEqual(["1日目2001年12月24日（月）", "2日目2001年12月25日（火）", "3日目"]);
+        const heads = screen.getAllByRole("heading", { level: 3 });
+        expect(heads.map((h) => h.textContent)).toEqual(["1日目2001年12月24日（月）", "2日目2001年12月25日（火）", "3日目"]);
+        for (const h of heads) expect(h.className).toContain("eyebrow eyebrow-line text-accent");
         expect(screen.queryByText(/2001-12-24/), "保存されている生の値がそのまま出ている").toBeNull();
     });
 
@@ -370,9 +433,37 @@ describe("日程の編集", () => {
         expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("1日目");
     });
 
-    it("出発と帰着は曜日つきで見せ、選んだ日を保存する", async () => {
-        open({ startDate: "2001-12-24" });
-        expect(screen.getByLabelText("出発").parentElement!.textContent).toBe("12月24日（月）");
+    it("今日の日は、頭に「今日」", () => {
+        open({ startDate: inDays(-1), endDate: inDays(1), days: [{ items: [] }, { items: [] }, { items: [] }] });
+        expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent!.startsWith("今日"))).toEqual([false, true, false]);
+    });
+
+    it("スマホの日付は1つの欄。押すとシートで決め、泊数が出て、日の数がそろう", async () => {
+        open({ days: [{ items: [{ kind: "location", slug: "パリ" }] }] });
+        fireEvent.click(screen.getByRole("button", { name: "日付 日付を入れる" }));
+        const sheet = screen.getByRole("dialog", { name: "日付" });
+        expect(screen.queryByRole("button", { name: "日付を外す" }), "外す日付が無い").toBeNull();
+        fireEvent.change(screen.getByLabelText("帰着"), { target: { value: "2001-12-24" } });
+        fireEvent.change(screen.getByLabelText("出発"), { target: { value: "2001-12-24" } });
+        fireEvent.change(screen.getByLabelText("帰着"), { target: { value: "2001-12-25" } });
+        expect(sheet.textContent).toContain("2001年12月25日（火）");
+        fireEvent.click(screen.getByRole("button", { name: "決める" }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.getByRole("button", { name: /^日付/ }).textContent).toBe("日付1泊2日2001年12月24日（月）〜25日（火）");
+        fireEvent.click(screen.getByRole("button", { name: SAVE }));
+        await waitFor(() => expect(hooks.trips.update).toHaveBeenCalledWith("a", {
+            days: [{ items: [{ kind: "location", slug: "パリ" }] }, { items: [] }], startDate: "2001-12-24", endDate: "2001-12-25",
+        }));
+        fireEvent.click(screen.getByRole("button", { name: /^日付/ }));
+        fireEvent.click(screen.getByRole("button", { name: "日付を外す" }));
+        expect(screen.getByRole("button", { name: "日付 日付を入れる" })).toBeTruthy();
+    });
+
+    it("PC の出発と帰着は2つの欄。曜日つきで見せ、選んだ日を保存する", async () => {
+        asWide();
+        hooks.trips.plans = [plan("a", { startDate: "2001-12-24" })];
+        draw();
+        expect(screen.getByLabelText("出発").parentElement!.textContent).toBe("2001年12月24日（月）");
         expect(screen.getByLabelText("帰着").parentElement!.textContent).toBe("日付を選ぶ");
         fireEvent.change(screen.getByLabelText("帰着"), { target: { value: "2001-12-25" } });
         fireEvent.click(screen.getByRole("button", { name: SAVE }));
@@ -383,7 +474,7 @@ describe("日程の編集", () => {
         hooks.trips.update = vi.fn(async () => { hooks.trips.error = ""; return false; });
         hooks.trips.plans = [plan("a")];
         const { rerender } = draw();
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
         fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
         fireEvent.click(screen.getByRole("button", { name: SAVE }));
         rerender(<TripsClient spots={SPOTS} />);
@@ -419,20 +510,19 @@ describe("日程の編集", () => {
         hooks.saved.slugs = ["SPOT-takaya-jinja"];
         open({ days: [{ items: [] }] });
         // **名前で数えない**——同じ字が候補の `<option>` にも出る。
-        // 日程に入ったことは「外す」ボタンの有無で見る
-        expect(screen.queryByRole("button", { name: "「高屋神社」を外す" })).toBeNull();
+        // 日程に入ったことは「…」の有無で見る
+        expect(screen.queryByRole("button", { name: "「高屋神社」の操作" })).toBeNull();
         fireEvent.change(screen.getByLabelText(ADD(1)), { target: { value: "spot:sp_0123456789ab" } });
-        const remove = screen.getByRole("button", { name: "「高屋神社」を外す" });
         expect(screen.getAllByText("高屋神社"), "候補と日程の2か所に出る").toHaveLength(2);
-        fireEvent.click(remove);
-        expect(screen.queryByRole("button", { name: "「高屋神社」を外す" })).toBeNull();
+        choose("「高屋神社」の操作", "この日程から外す");
+        expect(screen.queryByRole("button", { name: "「高屋神社」の操作" })).toBeNull();
         expect(screen.getAllByText("高屋神社"), "候補からは消えない").toHaveLength(1);
     });
 
     it("🔴 開き直したらサーバーの姿に戻る（打ちかけを持ち越さない）", () => {
         hooks.trips.plans = [plan("a", { days: [] })];
         const { rerender } = draw();
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
         fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
         expect(screen.getByText("1日目")).toBeTruthy();
         // サーバーが別の姿を返した（別のタブで直した）
@@ -450,11 +540,17 @@ describe("日程の並べ替えとリンク", () => {
     const openPlan = (over: Record<string, unknown> = TWO) => {
         hooks.trips.plans = [plan("a", over)];
         const view = draw();
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
         return view;
     };
     const button = (name: string) => screen.getByRole("button", { name }) as HTMLButtonElement;
-    const order = () => screen.getAllByRole("button", { name: /を外す$/ }).map((b) => b.getAttribute("aria-label"));
+    const order = () => screen.getAllByTestId("trip-place").map((li) => li.textContent);
+    const itemsOf = (menu: string) => {
+        fireEvent.click(button(menu));
+        const names = screen.getAllByRole("menuitem").map((m) => m.textContent);
+        fireEvent.click(button(menu));
+        return names;
+    };
 
     it("名前は頁へのリンク（観光スポットは slug、撮影地は集約の頁）", () => {
         hooks.photos.photos = [PARIS];
@@ -471,33 +567,52 @@ describe("日程の並べ替えとリンク", () => {
             .toBe(`/location/${encodeURIComponent("パリ")}`);
     });
 
-    it("「上へ」「下へ」で入れ替わり、先頭と末尾は押せない。押せる所は 44", () => {
+    it("行の操作は「…」1つ（44）。先頭に「上へ」、末尾に「下へ」は出さず、動かした場所の「…」に居続ける", () => {
         openPlan();
-        expect(order()).toEqual(["「パリ」を外す", "「高屋神社」を外す"]);
-        expect(button("「パリ」を上へ").disabled).toBe(true);
-        expect(button("「パリ」を下へ").disabled).toBe(false);
-        expect(button("「高屋神社」を下へ").disabled).toBe(true);
-        for (const b of [button("「パリ」を下へ"), button("「高屋神社」を上へ")]) expect(b.className).toContain("w-[44px] h-[44px]");
+        expect(order()).toEqual(["1パリ撮影地", "2高屋神社"]);
+        expect(itemsOf("「パリ」の操作")).toEqual(["下へ", "この日程から外す"]);
+        expect(itemsOf("「高屋神社」の操作")).toEqual(["上へ", "この日程から外す"]);
+        expect(button("「パリ」の操作").style.width).toBe("44px");
 
-        fireEvent.click(button("「高屋神社」を上へ"));
-        expect(order()).toEqual(["「高屋神社」を外す", "「パリ」を外す"]);
-        expect(button("「高屋神社」を上へ").disabled).toBe(true);
-        // 続けて押したときに別の場所が動かないよう、動かした場所のボタンに残る
-        expect(document.activeElement).toBe(button("「高屋神社」を下へ"));
+        choose("「高屋神社」の操作", "上へ");
+        expect(order()).toEqual(["1高屋神社", "2パリ撮影地"]);
+        expect(document.activeElement).toBe(button("「高屋神社」の操作"));
     });
 
-    it("幅 360 に満たない画面では、名前が1段を使い切り、操作は次の段へ回る（名前が1字ずつ折れない）", () => {
-        openPlan();
-        const row = button("「高屋神社」を外す").closest("li") as HTMLElement;
-        expect(row.className).toContain("max-[359px]:flex-wrap");
-        expect((row.firstElementChild as HTMLElement).className).toContain("max-[359px]:basis-full");
-        // 出発と帰着も、曜日が切れる幅では縦に積む
-        expect(document.querySelector("[class*='max-[374px]:flex-col']")?.contains(screen.getByLabelText("出発"))).toBe(true);
+    it("番号は日をまたいで続く。移せる日が1つならその日へ、2つ以上なら日を選んで移す", () => {
+        openPlan({ days: [...TWO.days, { items: [{ kind: "spot", spotId: "sp_nophoto00000" }] }] });
+        expect(order()).toEqual(["1パリ撮影地", "2高屋神社", "3写真の無い所"]);
+        choose("「パリ」の操作", "2日目へ移す");
+        expect(order()).toEqual(["1高屋神社", "2写真の無い所", "3パリ撮影地"]);
+        expect(document.activeElement).toBe(button("「パリ」の操作"));
+
+        fireEvent.click(button(PLUS_DAY));
+        choose("「高屋神社」の操作", "別の日へ移す");
+        const sheet = screen.getByRole("dialog", { name: "別の日へ移す" });
+        expect([...sheet.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["2日目", "3日目"]);
+        fireEvent.click(button("3日目"));
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(order()).toEqual(["1写真の無い所", "2パリ撮影地", "3高屋神社"]);
+    });
+
+    it("日の削除は「…」の中。空の日はそのまま、場所の入った日は聞いてから消す", () => {
+        openPlan({ days: [...TWO.days, { items: [] }] });
+        expect(screen.getByText("まだ何も入っていません。")).toBeTruthy();
+        choose("2日目の操作", "この日を削除");
+        expect(screen.queryByText("2日目")).toBeNull();
+        choose("1日目の操作", "この日を削除");
+        expect(screen.getByRole("dialog", { name: "1日目を削除しますか" }).textContent).toContain("この日に入れた2か所も");
+        fireEvent.click(button("やめる"));
+        expect(order()).toHaveLength(2);
+        choose("1日目の操作", "この日を削除");
+        fireEvent.click(button("削除する"));
+        expect(screen.queryAllByTestId("trip-place")).toHaveLength(0);
+        expect(screen.queryByText("1日目")).toBeNull();
     });
 
     it("並べ替えた順で保存する", async () => {
         openPlan();
-        fireEvent.click(button("「パリ」を下へ"));
+        choose("「パリ」の操作", "下へ");
         fireEvent.click(button(SAVE));
         await waitFor(() => expect(hooks.trips.update).toHaveBeenCalledWith("a", expect.objectContaining({
             days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }, { kind: "location", slug: "パリ" }] }],
@@ -509,7 +624,7 @@ describe("行きたい場所の様子を混ぜない", () => {
     const openPlan = () => {
         hooks.trips.plans = [plan("a", { days: [{ items: [] }, { items: [] }] })];
         draw();
-        fireEvent.click(screen.getByRole("button", { expanded: false }));
+        tapFirst();
         return screen.getAllByLabelText(/に行きたい場所から追加する$/) as HTMLSelectElement[];
     };
 
@@ -540,51 +655,68 @@ describe("行きたい場所の様子を混ぜない", () => {
 });
 
 describe("保存していない日程を、黙って消さない", () => {
-    const openAndEdit = () => {
-        hooks.trips.plans = [plan("a", { days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }] }] }), plan("b")];
-        const view = draw();
-        fireEvent.click(screen.getByRole("button", { name: /旅 a/, expanded: false }));
+    const TWO_PLANS = () => { hooks.trips.plans = [plan("a", { days: [{ items: [{ kind: "spot", spotId: "sp_0123456789ab" }] }] }), plan("b")]; };
+    const edit = () => {
         fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
         expect(screen.getByText("2日目")).toBeInTheDocument();
+    };
+    const openAndEdit = () => {
+        TWO_PLANS();
+        const view = draw();
+        fireEvent.click(card("a"));
+        edit();
         return view;
     };
-    const toggle = (id: string) => screen.getAllByRole("button").find((b) => b.hasAttribute("aria-expanded") && b.textContent?.includes(`旅 ${id}`))!;
+    /** PC は、一覧と作る欄が横に出たまま直せる */
+    const editWide = () => { asWide(); TWO_PLANS(); draw(); edit(); };
     const sheet = () => screen.queryByRole("dialog", { name: "保存していない変更があります" });
 
-    it("閉じる前に聞く。「編集を続ける」で残り、「保存せずに閉じる」で閉じる", () => {
+    it("一覧へ戻る前に聞く。「編集を続ける」で残り、「保存せずに戻る」で帰る", () => {
         openAndEdit();
-        fireEvent.click(toggle("a"));
+        fireEvent.click(back());
         expect(sheet()).not.toBeNull();
         fireEvent.click(screen.getByRole("button", { name: "編集を続ける" }));
         expect(sheet()).toBeNull();
         expect(screen.getByText("2日目"), "続けると言ったのに消えている").toBeInTheDocument();
 
-        fireEvent.click(toggle("a"));
-        fireEvent.click(screen.getByRole("button", { name: "保存せずに閉じる" }));
-        expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
+        fireEvent.click(back());
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに戻る" }));
+        expect(card("a")).not.toBeNull();
     });
 
-    it("変えていなければ聞かずに閉じる", () => {
+    it("🔴 ブラウザの戻るでも聞き、答えるまで日程の画面に留まる", async () => {
+        openAndEdit();
+        act(() => window.history.back());
+        await waitFor(() => expect(sheet()).not.toBeNull());
+        expect(window.location.search).toBe("?plan=a");
+        expect(screen.getByText("2日目")).toBeInTheDocument();
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに戻る" }));
+        expect(card("a")).not.toBeNull();
+        await waitFor(() => expect(window.location.search).toBe(""));
+        expect(card("a")).not.toBeNull();
+    });
+
+    it("変えていなければ聞かずに帰る", () => {
         hooks.trips.plans = [plan("a")];
         draw();
-        fireEvent.click(toggle("a"));
-        fireEvent.click(toggle("a"));
+        tapFirst();
+        fireEvent.click(back());
         expect(sheet()).toBeNull();
-        expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
+        expect(card("a")).not.toBeNull();
     });
 
     it("別のプランを開く前にも聞く", () => {
-        openAndEdit();
-        fireEvent.click(toggle("b"));
-        expect(toggle("b").getAttribute("aria-expanded")).toBe("false");
+        editWide();
+        fireEvent.click(card("b"));
+        expect(card("b").getAttribute("aria-expanded")).toBe("false");
         fireEvent.click(screen.getByRole("button", { name: "保存せずに進む" }));
-        expect(toggle("b").getAttribute("aria-expanded")).toBe("true");
-        expect(toggle("a").getAttribute("aria-expanded")).toBe("false");
+        expect(card("b").getAttribute("aria-expanded")).toBe("true");
+        expect(card("a").getAttribute("aria-expanded")).toBe("false");
     });
 
     it("新しく作る前にも聞く（聞くまで作らない）", async () => {
         hooks.trips.create = vi.fn(async () => plan("new1"));
-        openAndEdit();
+        editWide();
         fireEvent.change(screen.getByLabelText("新しい旅行プランの名前"), { target: { value: "北欧の冬" } });
         fireEvent.click(screen.getByRole("button", { name: /作る/ }));
         expect(hooks.trips.create).not.toHaveBeenCalled();
@@ -597,10 +729,10 @@ describe("保存していない日程を、黙って消さない", () => {
         const { unmount } = openAndEdit();
         expect(currentUnsavedWork()).toBe("edits");
         // 画面に居るまま捨てたら、知らせも消える
-        fireEvent.click(toggle("a"));
-        fireEvent.click(screen.getByRole("button", { name: "保存せずに閉じる" }));
+        fireEvent.click(back());
+        fireEvent.click(screen.getByRole("button", { name: "保存せずに戻る" }));
         expect(currentUnsavedWork()).toBeNull();
-        fireEvent.click(toggle("a"));
+        fireEvent.click(card("a"));
         fireEvent.click(screen.getByRole("button", { name: PLUS_DAY }));
         expect(currentUnsavedWork()).toBe("edits");
         unmount();
@@ -624,19 +756,60 @@ describe("保存していない日程を、黙って消さない", () => {
         expect(screen.getByText("2日目"), "並べた日が黙って消えている").toBeInTheDocument();
     });
 
-    it("保存の通信中は、日程も開け閉めも触れない", () => {
+    it("保存の通信中は、日程も戻る行も触れない", () => {
         const { rerender } = openAndEdit();
         fireEvent.click(screen.getByRole("button", { name: SAVE }));
         hooks.trips.busy = "a";
         rerender(<TripsClient spots={SPOTS} />);
         expect((screen.getByRole("group", { name: "日程" }) as HTMLFieldSetElement).disabled).toBe(true);
-        expect((toggle("a") as HTMLButtonElement).disabled).toBe(true);
+        expect((back() as HTMLButtonElement).disabled).toBe(true);
         // 字は替えず、前に回る印を足す
         const save = screen.getByRole("button", { name: SAVE });
         expect(off(save)).toBe(true);
         expect(save.querySelector("svg")).not.toBeNull();
         expect(fireEvent.click(screen.getByRole("link", { name: "高屋神社" }))).toBe(false);
         expect(sheet()).toBeNull();
+    });
+});
+
+describe("日付の決まり（iOS と同じ）", () => {
+    it("出発までの日数は、今日から14日以内だけ", () => {
+        const say = (startDate?: string, en = false) => departureText({ startDate }, "2026-12-01", en);
+        expect([say("2026-11-30"), say("2026-12-01"), say("2026-12-02"), say("2026-12-15"), say("2026-12-16"), say()])
+            .toEqual([null, "今日出発", "出発まで1日", "出発まで14日", null, null]);
+        expect([say("2026-12-01", true), say("2026-12-02", true), say("2026-12-03", true)]).toEqual(["Leaving today", "1 day to go", "2 days to go"]);
+    });
+    it("帰着の日のうちは、まだ帰っていない。日付が無ければ帰ったと言わない", () => {
+        expect(isBackHome({ startDate: "2026-11-29", endDate: "2026-12-01" }, "2026-12-01")).toBe(false);
+        expect(isBackHome({ startDate: "2026-11-29", endDate: "2026-11-30" }, "2026-12-01")).toBe(true);
+        expect(isBackHome({ startDate: "2026-11-30" }, "2026-12-01")).toBe(true);
+        expect(isBackHome({}, "2026-12-01")).toBe(false);
+    });
+    it("一冊は、期間がいちばん長く重なる物。同じなら終わりが新しい方", () => {
+        const DAY0 = Date.UTC(2026, 4, 1) / 86_400_000;
+        const trip = (id: string, start: number, end: number) => ({ id, place: "", start: DAY0 + start, end: DAY0 + end, photos: [], isPrivate: false });
+        const pick = (...shelf: ReturnType<typeof trip>[]) => bookOf({ startDate: "2026-05-01", endDate: "2026-05-05" }, shelf)?.id ?? null;
+        expect(pick(trip("short", 4, 9), trip("long", 0, 2))).toBe("long");
+        expect(pick(trip("old", 0, 1), trip("new", 3, 4))).toBe("new");
+        expect(pick(trip("off", 5, 9))).toBeNull();
+        expect(bookOf({}, [trip("x", 0, 9)])).toBeNull();
+    });
+    it("泊数と、日付に合わせた日の数。場所のある日は落とさない", () => {
+        expect([stayText("2026-05-01", "2026-05-02", false), stayText("2026-05-01", "", false), stayText("", "", false), stayText("2026-05-02", "2026-05-01", false)])
+            .toEqual(["1泊2日", "日帰り", "", ""]);
+        expect(stayText("2026-05-01", "2026-05-03", true)).toBe("2 nights, 3 days");
+        const full = { items: [{ kind: "location" as const, slug: "x" }] };
+        const empty = { items: [] };
+        expect(fitDays([full], "2026-05-01", "2026-05-03")).toHaveLength(3);
+        expect(fitDays([full, empty, empty], "2026-05-01", "2026-05-01")).toEqual([full]);
+        expect(fitDays([empty, full, empty], "2026-05-01", "2026-05-01")).toEqual([empty, full]);
+        expect(fitDays([empty, empty], "2026-05-01", "")).toHaveLength(2);
+    });
+    it("いっぱいの日へは移さない（サーバーが21か所目を黙って落とす）", () => {
+        const item = { kind: "location" as const, slug: "x" };
+        const days = [{ items: [item] }, { items: Array(20).fill(item) }, { items: [] }];
+        expect(moveTargets(days, 0)).toEqual([2]);
+        expect(moveToDay(days, 0, 0, 2).map((d) => d.items.length)).toEqual([0, 20, 1]);
     });
 });
 
@@ -675,6 +848,7 @@ describe("仲間と共有したプラン（2026-11-12）", () => {
         fireEvent.click(screen.getByRole("button", { name: "抜ける" }));
         expect(hooks.trips.remove).toHaveBeenCalledWith("a");
         cleanup();
+        window.history.replaceState(null, "", "/trips");
         draw();
         fireEvent.click(screen.getByRole("button", { name: /能登/ }));
         fireEvent.click(screen.getByRole("button", { name: "このプランを削除する" }));

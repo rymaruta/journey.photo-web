@@ -1,26 +1,43 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowPathIcon, BriefcaseIcon, ChevronDownIcon, ChevronRightIcon, PlusIcon } from "@heroicons/react/24/outline";
+import { ArrowPathIcon, BriefcaseIcon, ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "@heroicons/react/24/outline";
 import BackToMyPage from "../components/BackToMyPage";
 import LeaveUnsavedSheet, { type LeaveKind } from "../components/LeaveUnsavedSheet";
 import ListPageHeader from "../components/ListPageHeader";
-import SectionHead, { MoreLink } from "../components/SectionHead";
+import { MoreLink } from "../components/SectionHead";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { BTN_FILL, BTN_LINE } from "../components/buttonStyles";
+import { CARD } from "../components/rowStyles";
+import SpacedParts from "../components/SpacedParts";
 import { PAGE_BOX } from "../components/spotListShape";
 import { useAuth } from "../auth/context";
 import { useLocale } from "../i18n/context";
 import { signInAskActions } from "../../lib/auth/signupBenefits";
 import { useIsWide } from "../../lib/hooks/useIsWide";
+import { usePhotos } from "../../lib/hooks/usePhotos";
+import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useTripPlans, type TripPlan } from "../../lib/hooks/useTripPlans";
 import { ROUTES } from "../../lib/routes";
+import { dedupeSavedKeys } from "../../lib/utils/savedSpotKey";
+import { profileTripPhotos, shelfTrips, tripBookPath, type TripPhoto } from "../../lib/utils/tripBook";
 import { useUnsavedWork } from "../../lib/utils/unsavedWork";
 import PlanEditor, { type PlanDraft } from "./PlanEditor";
 import TripLightCard from "./TripLightCard";
 import { firstItem, itemThumb, type SpotRefs } from "./tripItems";
 import { Failure, PlacePicture, PlanMeta } from "./tripParts";
+import { bookOf, departureText, isBackHome, localToday } from "./tripText";
+
+/** 開いているプランを URL に書く名前（スマホ。ブラウザの戻るで一覧へ帰れる） */
+const PLAN_PARAM = "plan";
+const planInUrl = () => new URLSearchParams(window.location.search).get(PLAN_PARAM);
+const urlOf = (id: string | null) => {
+    const q = new URLSearchParams(window.location.search);
+    if (id) q.set(PLAN_PARAM, id); else q.delete(PLAN_PARAM);
+    return `${window.location.pathname}${q.size > 0 ? `?${q}` : ""}`;
+};
 
 /**
  * 旅行プラン——**行きたい場所を「いつ・どの順で回るか」に並べる**画面。
@@ -52,11 +69,37 @@ import { Failure, PlacePicture, PlanMeta } from "./tripParts";
 export default function TripsClient({ spots }: { spots: SpotRefs }) {
     const { locale } = useLocale();
     const en = locale === "en";
+    const { isAuthenticated, loading } = useAuth();
+    // ログインしていない人には案内だけ（写真の一覧も行きたい場所も読みに行かない）
+    if (loading || isAuthenticated) return <MyTrips spots={spots} />;
+    return (
+        <Shell en={en}>
+            <EmptyState
+                icon={BriefcaseIcon}
+                className="pt-12 pb-6 px-2!"
+                title={en ? "Log in to plan trips" : "ログインすると見られます"}
+                message={en
+                    ? "Name a trip and arrange the places you want to visit day by day.\nFrom the day before you leave, you'll see sunrise and sunset times.\nYou can also plan with companions."
+                    : "旅に名前を付けて、行きたい場所を\n日ごとに並べられます。\n旅の前日からは、日の出と日の入りの時刻が出ます。\n仲間と一緒に使うこともできます。"}
+                // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主。写真の無い頁なので真鍮の塗り）
+                {...signInAskActions(locale, ROUTES.TRIPS)}
+                testId="trips-signin"
+            />
+        </Shell>
+    );
+}
+
+function MyTrips({ spots }: { spots: SpotRefs }) {
+    const { locale } = useLocale();
+    const en = locale === "en";
     const L = en ? "en" : "ja";
     const wide = useIsWide();
-    const { isAuthenticated, loading: authLoading } = useAuth();
+    const { isAuthenticated, userId, loading: authLoading } = useAuth();
+    const photoList = usePhotos();
+    const saved = useSavedSpots(isAuthenticated, authLoading);
     const { plans, pending, failed, retry, busy, create, update, remove, error } = useTripPlans(isAuthenticated, authLoading);
-    const [picked, setPicked] = React.useState<string | null>(null);
+    // 観光スポットの頁などから戻ってきた人は、開いていたプランから
+    const [picked, setPicked] = React.useState<string | null>(() => (typeof window === "undefined" ? null : planInUrl()));
     const [newTitle, setNewTitle] = React.useState("");
     const titleRef = React.useRef<HTMLInputElement>(null);
     /** 直近の書き込みがどこから始まったか。失敗の理由を、起きた所のすぐ近くに出す */
@@ -78,7 +121,47 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
     const [held, setHeld] = React.useState<{ from: string; draft: PlanDraft } | null>(null);
     const draft = held?.from === from ? held.draft : server;
     const dirty = JSON.stringify(draft) !== JSON.stringify(server);
-    const open = (id: string | null) => { setHeld(null); setWrote(null); setPicked(id); };
+    const show = (id: string | null) => { setHeld(null); setWrote(null); setPicked(id); };
+
+    /**
+     * **スマホは、開くと日程だけの1画面へ進む**（iOS と同じ）。`?plan=<id>` を履歴に積むので、ブラウザの戻るで一覧へ帰る。
+     * 積んだのが自分なら閉じるときに1つ戻り、直にこの URL を開いた人には URL だけ直す（サイトの外へ出さない）
+     */
+    const pushed = React.useRef(false);
+    /** 自分で1つ戻った回。もう閉じてあるので、下の「ブラウザの戻る」では聞かない */
+    const closing = React.useRef(false);
+    /** 一覧へ帰ったときに戻す所（押したプランと、一覧の送り位置） */
+    const back = React.useRef<{ id: string; y: number } | null>(null);
+    const open = (id: string) => {
+        if (!wide) {
+            back.current = { id, y: window.scrollY };
+            window.history.pushState(null, "", urlOf(id));
+            pushed.current = true;
+        }
+        show(id);
+    };
+    const close = () => {
+        show(null);
+        if (pushed.current) { pushed.current = false; closing.current = true; window.history.back(); }
+        else if (planInUrl()) window.history.replaceState(null, "", urlOf(null));
+    };
+    const phoneOpen = !wide && openPlan !== undefined;
+    const shownPhone = phoneOpen ? openId : null;
+    // 画面が入れ替わるので、開いたら題へ、帰ったら押した札へフォーカスを移す
+    const wasOpen = React.useRef<string | null>(null);
+    React.useEffect(() => {
+        if (wasOpen.current === shownPhone) return;
+        wasOpen.current = shownPhone;
+        if (shownPhone) {
+            document.querySelector<HTMLElement>('[data-testid="trip-plan-title"]')?.focus({ preventScroll: true });
+            window.scrollTo?.(0, 0);
+        } else if (back.current) {
+            const { id, y } = back.current;
+            back.current = null;
+            document.querySelector<HTMLElement>(`[data-trip="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+            window.scrollTo?.(0, y);
+        }
+    }, [shownPhone]);
 
     /**
      * **並べた日程を、保存しないまま黙って消さない**（2026-12-21）。閉じる、別のプランを開く、作る、
@@ -94,6 +177,25 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
         if (dirty) setAsking({ kind, go });
         else go();
     };
+    // ブラウザの戻る、進む。並べた日程があれば、いまの画面に留めてから一度聞く
+    React.useEffect(() => {
+        if (wide) return;
+        const onPop = () => {
+            if (closing.current) { closing.current = false; return; }
+            const id = planInUrl();
+            if (id === picked) return;
+            if (picked !== null && (dirty || saving)) {
+                window.history.pushState(null, "", urlOf(picked));
+                pushed.current = true;
+                if (!saving) setAsking({ kind: "back", go: close });
+                return;
+            }
+            pushed.current = id !== null;
+            show(id);
+        };
+        window.addEventListener("popstate", onPop);
+        return () => window.removeEventListener("popstate", onPop);
+    });
     // **離れるリンクは、場所の名前だけではない**（光の時刻の札、上のメニュー、下のタブ）。1つずつ包むと
     // 必ず漏れるので、この頁の外へ出るリンクを押したところでまとめて受ける
     React.useEffect(() => {
@@ -113,24 +215,6 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
         return () => document.removeEventListener("click", onClick, true);
     }, [dirty, saving, router]);
 
-    if (!authLoading && !isAuthenticated) {
-        return (
-            <Shell en={en}>
-                <EmptyState
-                    icon={BriefcaseIcon}
-                    className="pt-12 pb-6 px-2!"
-                    title={en ? "Log in to plan trips" : "ログインすると見られます"}
-                    message={en
-                        ? "Name a trip and arrange the places you want to visit day by day.\nFrom the day before you leave, you'll see sunrise and sunset times.\nYou can also plan with companions."
-                        : "旅に名前を付けて、行きたい場所を\n日ごとに並べられます。\n旅の前日からは、日の出と日の入りの時刻が出ます。\n仲間と一緒に使うこともできます。"}
-                    // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主。写真の無い頁なので真鍮の塗り）
-                    {...signInAskActions(locale, ROUTES.TRIPS)}
-                    testId="trips-signin"
-                />
-            </Shell>
-        );
-    }
-
     const onCreate = () => {
         const title = newTitle.trim();
         if (busy !== null) return;
@@ -145,6 +229,19 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
 
     const known = !pending && !failed;
     const none = known && plans.length === 0;
+    const today = localToday();
+    // 帰った旅の一冊。自分の公開写真だけから、旅の棚と同じ規則で探す
+    const shelf = React.useMemo(
+        () => (userId ? shelfTrips(profileTripPhotos((photoList.photos as TripPhoto[]).filter((p) => p.userId === userId), false)) : []),
+        [photoList.photos, userId],
+    );
+    const wanted = saved.pending || saved.failed ? 0 : dedupeSavedKeys(saved.slugs).length;
+    // 頭の1行は数。聞けていない間は、数ではなく何の頁かを言う
+    const line = known && !none ? (
+        <SpacedParts parts={en
+            ? [`${plans.length} ${plans.length === 1 ? "trip" : "trips"}`, wanted > 0 && `${wanted} saved ${wanted === 1 ? "place" : "places"}`]
+            : [`旅行プラン${plans.length}件`, wanted > 0 && `行きたい場所${wanted}か所`]} />
+    ) : undefined;
     /** 一覧の行。開いているプランは、並べている途中の姿で言う */
     const shown = (p: TripPlan): TripPlan => (p.planId === openId
         ? { ...p, days: draft.days, startDate: draft.start, endDate: draft.end } : p);
@@ -210,6 +307,9 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
             draft={draft}
             dirty={dirty}
             spots={spots}
+            today={today}
+            photoList={photoList}
+            saved={saved}
             saving={saving}
             busy={busy !== null}
             primary={primary}
@@ -218,13 +318,43 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
             // 直し始めたら、そのプランを開いたままにする（PC で選ばずに直し始めた人も）
             onChange={(next) => { setPicked(openPlan.planId); setHeld({ from, draft: next }); }}
             onSave={() => { setWrote("save"); void update(openPlan.planId, { days: draft.days, startDate: draft.start, endDate: draft.end }); }}
-            onClose={() => guard("close", () => open(null))}
-            onRemove={() => { setWrote("remove"); return remove(openPlan.planId); }}
+            onRemove={async () => {
+                setWrote("remove");
+                const ok = await remove(openPlan.planId);
+                if (ok) close();
+                return ok;
+            }}
         />
     );
 
+    const leaveSheet = (
+        <LeaveUnsavedSheet
+            open={asking !== null}
+            kind={asking?.kind}
+            locale={L}
+            onLeave={() => { const go = asking?.go; setAsking(null); go?.(); }}
+            onStay={() => setAsking(null)}
+        />
+    );
+
+    // スマホで開いている間は、題も作る欄も一覧も出さず、日程だけ
+    if (phoneOpen) {
+        return (
+            <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
+                <button type="button" onClick={() => guard("back", close)} disabled={saving}
+                        className="-ml-1 inline-flex min-h-[44px] items-center gap-1.5 rounded-md pr-2 text-base text-white hover:text-white/80 disabled:opacity-50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        style={{ touchAction: "manipulation" }}>
+                    <ChevronLeftIcon aria-hidden="true" className="h-5 w-5 flex-none" />
+                    {en ? "Trip plans" : "旅行プラン"}
+                </button>
+                {editor}
+                {leaveSheet}
+            </main>
+        );
+    }
+
     return (
-        <Shell en={en}>
+        <Shell en={en} line={line}>
             {known && plans.length > 0 && <TripLightCard plans={plans} spots={spots} en={en} />}
             {none ? (
                 <>
@@ -247,23 +377,20 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
                         {form}
                         {pending && <LoadingState kind="places" locale={L} className="mt-8 border-y border-line" />}
                         {known && (
-                            <section className="mt-8" aria-labelledby="trips-list">
-                                <SectionHead
-                                    id="trips-list"
-                                    eyebrow={en ? "Your trips" : "あなたのプラン"}
-                                    title={en ? "Trip plans" : "旅行プラン"}
-                                    count={en ? `${plans.length} trip${plans.length !== 1 ? "s" : ""}` : `${plans.length}件`}
-                                    action={savedLink}
-                                />
-                                <ul className={`m-0 p-0 list-none ${!wide && plans[0].planId === openId ? "" : "border-t border-line"}`} data-testid="trips-list">
+                            <section className="mt-4" aria-labelledby="trips-list">
+                                <div className="flex justify-end">{savedLink}</div>
+                                <h2 id="trips-list" className="sr-only">{en ? "Your trips" : "あなたのプラン"}</h2>
+                                <ul className="m-0 mt-1 p-0 list-none flex flex-col gap-2.5" data-testid="trips-list">
                                     {plans.map((p) => {
-                                        const isOpen = p.planId === openId;
-                                        if (isOpen && !wide) return <OpenCard key={p.planId}>{editor}</OpenCard>;
+                                        const plan = shown(p);
+                                        const home = isBackHome(plan, today);
+                                        const book = home ? bookOf(plan, shelf) : null;
                                         return (
-                                            <li key={p.planId} className={`border-b border-line ${isOpen ? "-mx-3 px-3 bg-surface-2" : ""}`}>
-                                                <PlanRow en={en} wide={wide} plan={shown(p)} src={itemThumb(firstItem(shown(p)), spots)} open={isOpen} disabled={saving}
-                                                         onOpen={() => { if (!isOpen) guard("continue", () => open(p.planId)); }} />
-                                            </li>
+                                            <PlanCard key={p.planId} en={en} plan={plan} src={itemThumb(firstItem(plan), spots)} disabled={saving} home={home}
+                                                      eyebrow={departureText(plan, today, en)}
+                                                      bookHref={book && userId ? tripBookPath(userId, book) : null}
+                                                      open={wide ? p.planId === openId : undefined}
+                                                      onOpen={() => { if (p.planId !== openId) guard("continue", () => open(p.planId)); }} />
                                         );
                                     })}
                                 </ul>
@@ -289,55 +416,52 @@ export default function TripsClient({ spots }: { spots: SpotRefs }) {
                     {wide && editor && <section aria-label={openPlan.title}>{editor}</section>}
                 </div>
             )}
-            <LeaveUnsavedSheet
-                open={asking !== null}
-                kind={asking?.kind}
-                locale={L}
-                onLeave={() => { const go = asking?.go; setAsking(null); go?.(); }}
-                onStay={() => setAsking(null)}
-            />
+            {leaveSheet}
         </Shell>
     );
 }
 
-/** 一覧の行（最初の場所の写真、名前、期間と数）。スマホは下に開くので下向き、PC は右に出るので右向き */
-function PlanRow({ en, wide, plan, src, open, disabled, onOpen }: {
-    en: boolean; wide: boolean; plan: TripPlan; src?: string; open: boolean; disabled: boolean; onOpen: () => void;
+/** 一覧の1件（iOS の `TripPlansView` の札）。押すと日程へ。帰った旅に一冊があれば、下の行から開ける */
+function PlanCard({ en, plan, src, eyebrow, home, bookHref, open, disabled, onOpen }: {
+    en: boolean; plan: TripPlan; src?: string; eyebrow: string | null; home: boolean; bookHref: string | null;
+    /** PC の右に開いているか。スマホは次の画面へ進むので渡さない */
+    open?: boolean;
+    disabled: boolean; onOpen: () => void;
 }) {
-    const Arrow = wide ? ChevronRightIcon : ChevronDownIcon;
+    const focus = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent";
     return (
-        <button type="button" onClick={onOpen} disabled={disabled} aria-expanded={open}
-                className="flex items-center gap-3 w-full min-h-[72px] py-2 text-left rounded focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-                style={{ touchAction: "manipulation" }}>
-            <PlacePicture src={src} empty={!firstItem(plan)} />
-            <span className="flex-1 min-w-0">
-                <span className={`block font-serif font-bold text-[17px] leading-[24px] wrap-anywhere [word-break:auto-phrase] ${open ? "text-accent" : "text-white"}`}>{plan.title}</span>
-                <PlanMeta plan={plan} en={en} className="mt-0.5 gap-x-2 text-xs text-text-3" />
-            </span>
-            <Arrow aria-hidden="true" className={`flex-none ${open ? "text-accent" : "text-text-3"}`} style={{ width: 20, height: 20 }} />
-        </button>
+        <li className={`${CARD} ${open ? "bg-surface-2! ring-line-strong!" : ""}`}>
+            <button type="button" onClick={onOpen} disabled={disabled} aria-expanded={open} data-trip={plan.planId}
+                    className={`flex items-center gap-[14px] w-full p-[14px] text-left rounded-2xl hover:bg-white/5 transition-colors ${focus}`}
+                    style={{ touchAction: "manipulation" }}>
+                <PlacePicture large src={src} empty={!firstItem(plan)} />
+                <span className="flex-1 min-w-0">
+                    {eyebrow && <span className="block mb-1 eyebrow text-accent">{eyebrow}</span>}
+                    <span className={`font-serif font-bold text-[17px] leading-[24px] wrap-anywhere [word-break:auto-phrase] line-clamp-2 ${home ? "text-text-2" : "text-white"}`}>{plan.title}</span>
+                    <PlanMeta plan={plan} en={en} home={home} className="mt-1 gap-x-2 text-xs text-text-3" />
+                </span>
+                <ChevronRightIcon aria-hidden="true" className="flex-none text-text-3" style={{ width: 16, height: 16 }} />
+            </button>
+            {bookHref && (
+                <Link href={bookHref} prefetch={false}
+                      className={`flex min-h-[44px] items-center justify-between gap-3 border-t border-line px-[14px] text-[13px] leading-[18px] font-semibold text-accent no-underline hover:bg-white/5 rounded-b-2xl ${focus}`}
+                      style={{ touchAction: "manipulation" }}>
+                    {en ? "See the trip book" : "旅の一冊を見る"}
+                    <ChevronRightIcon aria-hidden="true" className="flex-none" style={{ width: 14, height: 14 }} />
+                </Link>
+            )}
+        </li>
     );
 }
 
-/** スマホで開いた札。上で開いていた長い札が閉じると、押したプランが画面の上へ外れるので、見える所まで戻す */
-function OpenCard({ children }: { children: React.ReactNode }) {
-    const ref = React.useRef<HTMLLIElement>(null);
-    React.useEffect(() => {
-        const el = ref.current;
-        if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView?.({ block: "start" });
-    }, []);
-    return <li ref={ref} className="mb-2 not-first:mt-2 scroll-mt-[calc(var(--header-h)_+_8px)]">{children}</li>;
-}
-
-function Shell({ en, children }: { en: boolean; children: React.ReactNode }) {
+function Shell({ en, line, children }: { en: boolean; line?: React.ReactNode; children: React.ReactNode }) {
     return (
         <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
             <BackToMyPage />
             <ListPageHeader
                 className="pt-2 lg:pt-0"
-                eyebrow={en ? "Next trip" : "次の旅へ"}
                 title={en ? "Trip plans" : "旅行プラン"}
-                description={en ? "Arrange the places you want to visit, by day and in order." : "行きたい場所を、いつ、どの順で回るかに並べます。"}
+                description={line ?? (en ? "Plan where to go, and when." : "行きたい場所を、いつ、どの順で回るかに並べる。")}
             />
             {children}
         </main>
