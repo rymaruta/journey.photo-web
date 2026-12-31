@@ -236,6 +236,8 @@ describe("本人が並べた順", () => {
             [...container.querySelectorAll('a[href*="p1"], a[href*="p2"], a[href*="p3"]')]
                 .map((a) => /p[123]/.exec(a.getAttribute("href")!)![0]),
         ).toEqual(["p2", "p3", "p1"]));
+        // 本人の並びに「新しい順」と名乗らない
+        expect(screen.queryByText("新しい順")).toBeNull();
     });
 });
 
