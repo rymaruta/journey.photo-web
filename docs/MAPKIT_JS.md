@@ -2,7 +2,7 @@
 
 札: rymaruta/journey.photo-ios#798
 
-Web の地図（/map、人のページの「マップ」、行きたい場所の地図）は、鍵を入れると Apple の地図（MapKit JS）で出ます。
+Web の地図（/map と、行きたい場所の地図）は、鍵を入れると Apple の地図（MapKit JS）で出ます。
 鍵が入るまでは、今の予備の地図（MapLibre と OpenFreeMap）で出ます。鍵を入れる前に Web を出しても困りません。
 
 **鍵（.p8 の中身）は、会話やチャット、Issue、メールに貼らないでください。** 入れる所は GitHub の Secrets だけです。

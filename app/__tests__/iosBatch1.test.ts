@@ -37,15 +37,6 @@ describe("P1・U1: スマホではサイトの見出しを外す頁", () => {
     });
 });
 
-describe("U6: 人のページの訪れた場所のチップは外し、マップの札へ", () => {
-    it("チップの節（visited-places）を描かない・マップの札を持つ", () => {
-        const src = read("app/users/UserProfileClient.tsx");
-        expect(src).not.toContain('data-testid="visited-places"');
-        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map"];');
-        expect(src).toContain("<ProfileMapTab photos={visiblePhotos}");
-    });
-});
-
 describe("S1: スモークのさがすは、対象の「写真」でチップを出してからカテゴリで絞る", () => {
     it("発見の面の丸や札（aria-pressed）を絞り込みのチップと取り違えない", () => {
         const smoke = read("scripts/e2e-smoke.mjs");
@@ -55,9 +46,6 @@ describe("S1: スモークのさがすは、対象の「写真」でチップを
 });
 
 describe("束 1 の確かめの直し", () => {
-    it("本人のページにもマップの札（訪れた場所を見る手立てを失わない）", () => {
-        expect(read("app/users/UserProfileClient.tsx")).toContain('const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];');
-    });
     it("人のページの読み込み失敗の札も、時計の帯のぶん下げる", () => {
         expect(read("app/users/UserProfileClient.tsx")).toMatch(/pt-\[calc\(12px\+env\(safe-area-inset-top,0px\)\)\] lg:pt-3" data-testid="profile-load-error"/);
     });

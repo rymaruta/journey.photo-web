@@ -143,7 +143,7 @@ export default function PhotoMap({
     /**
      * URL のハッシュも控えも無いときに、最初に合わせる範囲。
      * `japan`（既定・2026-12-02 owner「開いたときは世界全体ではなく日本全体に合わせる」）か、
-     * `pins`（人のページ・行きたい場所の地図。その人の写真・保存した場所が全部入る範囲）
+     * `pins`（行きたい場所の地図。保存した場所が全部入る範囲）
      */
     initialFit?: "japan" | "pins";
     /** 動き終わるたびに、見ている所を親へ渡す（一覧を近い順に並べる・`sortByViewport`） */
@@ -375,7 +375,7 @@ export default function PhotoMap({
             && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
         // **最初に見せる場所。** 写真ページから飛んできた（URL のハッシュ）か、このタブで前に見ていた場所（控え）。
-        // 無ければ日本全体（`/map`）か、全部のピンが収まる範囲（人のページ・行きたい場所）
+        // 無ければ日本全体（`/map`）か、全部のピンが収まる範囲（行きたい場所）
         const firstView = (): InitialView => {
             const chosen = chooseInitialView(window.location.hash, readSavedView());
             if (chosen) return { view: chosen };

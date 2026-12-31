@@ -100,11 +100,13 @@ describe("下線の札（v2）", () => {
         expect(screen.getByRole("tab", { name: "保存" }).getAttribute("aria-selected")).toBe("true");
     });
 
-    it("他人のプロフィールはiOSと同じ投稿・マップの2タブ", async () => {
+    it("人のページは投稿だけなので、札の並びを出さない（旅の棚とマップは本人だけ）", async () => {
         render(<UserProfileClient userId={OWNER} />);
-        await screen.findByRole("heading", { level: 1 });
-        expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["投稿", "マップ"]);
-        expect(screen.queryByRole("tab", { name: "年表" })).toBeNull();
+        await screen.findAllByRole("link", { name: /を開く/ });
+        expect(screen.queryByRole("tablist")).toBeNull();
+        expect(screen.queryByRole("tab")).toBeNull();
+        // 指す札が無いのに tabpanel を名乗らない
+        expect(screen.queryByRole("tabpanel")).toBeNull();
     });
 
     it("他人・未ログインには出さない（本人の一覧しか取れない）", async () => {
@@ -114,16 +116,16 @@ describe("下線の札（v2）", () => {
         expect(screen.queryByRole("link", { name: "保存" })).toBeNull();
     });
 
-    it("選んでいる札は真鍮の字と真鍮の下線、ほかは灰", () => {
+    it("選んでいる札は真鍮の字と真鍮の下線、ほかは灰", async () => {
+        asOwner();
         render(<UserProfileClient userId={OWNER} />);
-        const [posts, map] = screen.getAllByRole("tab");
-        // 他人のページは「投稿・マップ」。非選択状態も確認する。
+        const [posts, trips] = await screen.findAllByRole("tab");
         expect(posts.className).toContain(TAB_ON);
         expect(posts.className).toContain("shadow-[inset_0_-2px_0_var(--color-accent)]");
-        expect(map.textContent).toBe("マップ");
-        expect(map.className).toContain(TAB_OFF);
-        expect(map.className).not.toContain("text-accent");
-        expect(map.className).not.toContain("shadow-[");
+        expect(trips.textContent).toBe("旅の記録");
+        expect(trips.className).toContain(TAB_OFF);
+        expect(trips.className).not.toContain("text-accent");
+        expect(trips.className).not.toContain("shadow-[");
         expect(posts.style.height).toBe("44px");
     });
 });
@@ -166,7 +168,7 @@ describe("1件見て戻ったときの札", () => {
         mockGetCurrentSession.mockResolvedValue(null);
         goBack();
         render(<UserProfileClient userId={OWNER} />);
-        await waitFor(() => expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true"));
+        expect(await screen.findByTestId("profile-grid")).toBeInTheDocument();
         expect(screen.queryByTestId("profile-wishlist-panel")).toBeNull();
     });
 
@@ -174,7 +176,8 @@ describe("1件見て戻ったときの札", () => {
         await openWishlistAndLeave();
         goBack();
         render(<UserProfileClient userId="77777777-7777-4777-8777-777777777777" />);
-        expect(screen.getByRole("tab", { name: "投稿" }).getAttribute("aria-selected")).toBe("true");
+        expect(document.getElementById("profile-panel-posts")).not.toBeNull();
+        expect(screen.queryByTestId("profile-tab-restoring")).toBeNull();
     });
 });
 

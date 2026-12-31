@@ -6,9 +6,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
  * **旅の記録**（v2 の板 MyPage・案 H1「星図」。iOS の `TravelRecordView` と同じ形）。
  *
  * 以前は「総移動距離」の1行だった。いまは真鍮の眉ラベル「旅の記録」・旅した距離（2026-12-02 まで「写真をつないだ距離」）・
- * 訪れた国と地域・写真をつないだ線。押した先は撮影地マップ（`/map`）＝**全員の写真**なので、
- * 他人のページで押せると「この人の旅の続き」に見えて別のものへ連れて行く——
- * **押せるのは本人のページだけ**（2026-10-21 から人のページにも出す。押せない塊として）。
+ * 訪れた国と地域・写真をつないだ線。**押せるのは本人のページだけ**（人のページは `UserProfileClient.trips.test.tsx`）。
  *
  * あわせて「数字の行」の字の大きさが2つのファイルでずれないことも見る
  * ——投稿は `UserProfileClient`、フォロワー／フォロー中は `FollowButton` が
@@ -108,22 +106,6 @@ describe("旅の記録", () => {
         const km = value.nextElementSibling as HTMLElement;
         expect(km.textContent).toBe("km");
         expect(km.className).toContain("text-text-2");
-    });
-
-    // 2026-10-21: 人のページにも出す（iOS の `ProfileTravelRecord`）。ただし押せない
-    // ——押した先の撮影地マップは全員の写真で、「この人の旅の続き」に見えて別のものへ連れて行く
-    // （公開写真だけで数えること・ブロックの関係なら出さないことは `UserProfileClient.trips.test.tsx`）
-    it("他人のページにも出すが、全員の地図へは連れて行かない（押せない）", async () => {
-        await show("55555555-5555-4555-8555-555555555555");
-        const block = await screen.findByTestId("travel-record");
-        expect(block.querySelector("a")).toBeNull();
-        expect(screen.queryByRole("link", { name: /撮影地マップを開く/ })).toBeNull();
-    });
-
-    it("未ログインでも同じ（出すが押せない）", async () => {
-        await show(null);
-        const block = await screen.findByTestId("travel-record");
-        expect(block.querySelector("a")).toBeNull();
     });
 });
 
