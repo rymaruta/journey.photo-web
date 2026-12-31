@@ -69,7 +69,7 @@ async function show(viewer: string | null) {
     await screen.findByText("2");
 }
 
-/** 2026-12-27: 旅の記録の中身はタブ「旅」の中 */
+/** 2026-12-27: 旅の記録の中身はタブ「本棚」の中 */
 const openTrips = async () => {
     fireEvent.click(screen.getByRole("tab", { name: "本棚" }));
     return screen.findByTestId("travel-record");

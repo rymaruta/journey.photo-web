@@ -28,7 +28,6 @@ vi.mock("../../../../lib/utils/api", async (importOriginal) => ({
 // 写真ページの脇役は描かない（それぞれ自分のテストを持っている）
 vi.mock("../../../components/CommentSection", () => ({ default: () => null }));
 vi.mock("../../../components/RelatedPhotos", () => ({ default: () => null }));
-vi.mock("../../../components/ProfileLink", () => ({ default: () => null }));
 vi.mock("../../../components/MusicCard", () => ({ default: () => null }));
 const mockLikeToggle = vi.hoisted(() => vi.fn(async (): Promise<{ ok: boolean; message?: string }> => ({ ok: true })));
 vi.mock("../../../../lib/hooks/usePhotoLikes", () => ({

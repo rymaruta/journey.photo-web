@@ -423,28 +423,27 @@ export const updatePhotoVisibility = retryOnConflict(async (event, seenKeys) => 
         const wasPublished = existing.Item.published !== false;
         // 今回の指定が無ければ、保存されている状態がそのまま残る
         const willBePublished = hasPublished ? body.published !== false : wasPublished;
-        if (hasPublished || hasAudience || hasKind) {
-            // **公開一覧用 GSI の印も一緒に動かす。** ここを忘れると、
-            // 非公開にした写真が一覧に出続ける／公開に戻した写真が
-            // 二度と一覧に出ない、という静かな壊れ方をする（索引にしか
-            // 現れないので、行を見ても分からない）。
-            //
-            // 🔴 **公開範囲や旅と日常だけを変えた保存でも動かす。** `published` が
-            // 来たときしか見ないと、`audience` だけを送る保存で印が前のまま残り、
-            // 一覧に出ない・出るべきでない一覧に残る。
-            // 公開中かどうかは、来ていなければ保存済みの値で見る（下書きには付けない）
-            if (!willBePublished) {
-                names["#publicFeed"] = "publicFeed";
-                removes.push("#publicFeed");
-            } else {
-                // 🔴 **公開範囲と、旅か日常かを見てから決める。** ここで無条件に
-                // `PUBLIC_FEED_KEY` を書いていた頃は、「フォロワーのみ」の
-                // 写真を**題を直して保存し直すだけで全体に公開**になった
-                // （編集画面は保存のたびに `published: true` を同梱する）。
-                // 索引にしか現れないので、行を見ても画面を見ても分からない。
-                sets.push("publicFeed = :pf");
-                values[":pf"] = feedKeyOf(nowRestricted, nowDaily);
-            }
+        // **公開一覧用 GSI の印も一緒に動かす。** ここを忘れると、
+        // 非公開にした写真が一覧に出続ける／公開に戻した写真が
+        // 二度と一覧に出ない、という静かな壊れ方をする（索引にしか
+        // 現れないので、行を見ても分からない）。
+        //
+        // 🔴 **公開範囲や、旅と日常だけを変えた保存でも動かす。** `published` が来たときしか
+        // 見ていなかったので、`audience` だけを送る保存では印が前のまま残り、
+        // 絞った写真が全体の仕切りに残る（読む側のふるいで落ちるので、限定の
+        // 一覧にも全体の一覧にも出ない）／全体に戻した写真が一覧に出てこなかった。
+        // 印を付けるのは公開中の写真だけ（下書きの範囲や種類を変えても触らない）
+        if (hasPublished && !willBePublished) {
+            names["#publicFeed"] = "publicFeed";
+            removes.push("#publicFeed");
+        } else if (willBePublished && (hasPublished || hasAudience || hasKind)) {
+            // 🔴 **公開範囲と、旅か日常かを見てから決める。** ここで無条件に
+            // `PUBLIC_FEED_KEY` を書いていた頃は、「フォロワーのみ」の
+            // 写真を**題を直して保存し直すだけで全体に公開**になった
+            // （編集画面は保存のたびに `published: true` を同梱する）。
+            // 索引にしか現れないので、行を見ても画面を見ても分からない。
+            sets.push("publicFeed = :pf");
+            values[":pf"] = feedKeyOf(nowRestricted, nowDaily);
         }
         if (hasKind) {
             names["#kind"] = "kind";

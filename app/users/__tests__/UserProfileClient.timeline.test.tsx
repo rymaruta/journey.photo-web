@@ -68,7 +68,7 @@ describe("旅した距離（つなぐ順）", () => {
             date: "2024-11-02", createdAt: "2026-01-01T00:00:00.000Z", published: true, coords: { lat: 43.06, lng: 141.35 } },
     ];
 
-    // 距離は本人のページの「旅の記録」（タブ「旅」）に出る。
+    // 距離は本人のページの「旅の記録」（タブ「本棚」）に出る。
     // 本人の写真は自分の一覧（`userFetch`）から来る
     const asOwner = (photos: unknown[]) => {
         mockGetCurrentSession.mockResolvedValue({ getIdToken: () => ({ payload: { sub: OWNER } }) });

@@ -37,7 +37,7 @@ describe("/daily", () => {
         fetchPhotoById.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ id: "d1", src: "s", kind: "daily" });
         render(<DailyPage />);
         await screen.findByRole("heading", { level: 1, name: "写真を読み込めませんでした" });
-        fireEvent.click(screen.getByRole("button", { name: "もう一度" }));
+        fireEvent.click(screen.getByRole("button", { name: "もう一度読み込む" }));
         expect(await screen.findByTestId("photo")).toBeInTheDocument();
     });
 });

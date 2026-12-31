@@ -6,7 +6,7 @@ import { render, screen, fireEvent, within, waitFor, act } from "@testing-librar
  * **旅の記録と旅の一冊**（2026-12-31 owner「本棚は自分しか見えないようにね」「マップが他人見れるのいらないな」）。
  *
  * - 人のページに出すのは、頭の下の1行の**その人の公開写真だけで数えた距離と国の数**。押せない。旅の冊数も言わない
- * - 本人は1行を押すとタブ「旅」が開き、旅の記録と旅の棚が並ぶ。3日空くまでを1つの旅・2枚から一冊
+ * - 本人は1行を押すとタブ「本棚」が開き、旅の記録と旅の棚が並ぶ。3日空くまでを1つの旅・2枚から一冊
  * - **ブロックの関係なら、数も出さない**
  */
 /** ビルド時の写真（最初の HTML に入る分） */
@@ -99,12 +99,12 @@ describe("人のページの旅の記録", () => {
 });
 
 describe("本人のページの旅の一冊", () => {
-    it("頭の下は1行だけ。押すとタブ「旅」が開き、フォーカスもタブへ移る", async () => {
+    it("頭の下は1行だけ。押すとタブ「本棚」が開き、フォーカスもタブへ移る", async () => {
         await show(OWNER);
         // 本人の数は自分の写真すべて（フォロワー限定も入る）
         const line = screen.getByTestId("profile-trips-line");
         expect(line.textContent).toMatch(/^旅の記録[\d,]+ km3の国と地域旅2冊$/);
-        expect(line.getAttribute("aria-label")).toMatch(/^旅の記録、[\d,]+ km、3の国と地域、旅2冊。タブ「旅」を開く$/);
+        expect(line.getAttribute("aria-label")).toMatch(/^旅の記録、[\d,]+ km、3の国と地域、旅2冊。タブ「本棚」を開く$/);
         expect(line.className).toContain("min-h-[44px]");
         fireEvent.click(line);
         const tab = screen.getByRole("tab", { name: "本棚" });

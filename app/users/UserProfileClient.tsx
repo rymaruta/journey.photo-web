@@ -696,7 +696,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // タイムゾーンで変わりえた。**日時を読めない写真は入れない**（つなぐ順が決まらない
     // 写真を、いちばん古い場所として数えると1脚ぶん距離が増える）。
     //
-    // **中身は本人のタブ「旅」の中だけ**。人のページは、頭の下の1行に距離と国の数だけを出す。数は
+    // **中身は本人のタブ「本棚」の中だけ**。人のページは、頭の下の1行に距離と国の数だけを出す。数は
     // **その人の公開写真だけ**から作り（`profileTripPhotos`）、**ブロックの関係なら何も作らない**。
     const tripPhotos = useMemo(
         () => profileTripPhotos(publishedPhotos, !isOwner && blocked),
