@@ -19,6 +19,9 @@
 #    🔴 CLAUDE.md の「先に別スタックを消してから user API に戻す」は、user API へ口を移し戻すときの話で、この口には当てはまらない
 #       （この口は user API に戻さない。user API が流量の設定でこの経路を指しているので、user API を先に直す）。
 #    Web は口が無い（404）と予備の地図で描くので、Web を先に戻す必要は無い。
+#
+# 旅の一冊のリンクの口（`tripLink`・2027-01-01）もここに置く。印を作る鍵を、この鍵から作るため
+# （`src/tripLink.ts`）。スタックを消すと、送った一冊のリンクも開けなくなる。
 service: photo-gallery-mapkit
 
 frameworkVersion: '3'
@@ -56,6 +59,9 @@ provider:
   versionFunctions: false
   environment:
     PHOTOS_TABLE: ${param:photosTable}
+    # 鍵の置き場（鍵そのものではない）。2つの関数が読む
+    MAPKIT_KEY_PARAM: /journey-photo/${sls:stage}/mapkit/private-key
+    MAPKIT_KEY_ID_PARAM: /journey-photo/${sls:stage}/mapkit/key-id
   httpApi:
     # user API の HTTP API に経路を足す（新しい API は作らない）
     id:
@@ -82,8 +88,6 @@ functions:
     memorySize: 256
     environment:
       MAPKIT_TEAM_ID: ${param:mapkitTeamId}
-      MAPKIT_KEY_PARAM: /journey-photo/${sls:stage}/mapkit/private-key
-      MAPKIT_KEY_ID_PARAM: /journey-photo/${sls:stage}/mapkit/key-id
       MAPKIT_ALLOWED_ORIGINS: ${param:mapkitAllowedOrigins}
       MAPKIT_DAILY_TOKEN_CAP: ${param:mapkitDailyTokenCap}
       MAPKIT_TOKEN_TTL_SEC: ${param:mapkitTokenTtlSec}
@@ -91,6 +95,35 @@ functions:
     events:
       - httpApi:
           path: /mapkit/token
+          method: GET
+
+  # 旅の一冊のリンクの印を作る口（本人）と、確かめる口（ログインなし・あり）。
+  # 流量は段の既定（秒 20・瞬間 40）と、関数の中の回線ごとの数
+  tripLink:
+    handler: src/tripLink.handler
+    role: TripLinkRole
+    timeout: 6
+    memorySize: 256
+    environment:
+      # 送る人が退会していないかを見る（`src/liveCaller.ts`）
+      USERS_TABLE: ${param:usersTable}
+    events:
+      - httpApi:
+          path: /user/trip-link
+          method: POST
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /user/trip-link
+          method: GET
+          authorizer:
+            type: jwt
+            id:
+              Fn::ImportValue: sls-photo-gallery-user-api-${sls:stage}-CognitoAuthorizerId
+      - httpApi:
+          path: /trip-link
           method: GET
 
 resources:
@@ -130,6 +163,40 @@ resources:
                       dynamodb:LeadingKeys:
                         - mapkit#*
                 # 鍵（SecureString は AWS の既定の鍵 `aws/ssm` で暗号化。その復号は SSM を通すので KMS の許可は要らない）
+                - Effect: Allow
+                  Action:
+                    - ssm:GetParameters
+                  Resource:
+                    - arn:aws:ssm:${aws:region}:${aws:accountId}:parameter/journey-photo/${sls:stage}/mapkit/*
+    # ログインなしでも呼べるので、読むだけ（写真の行とブロックの印、送る人の行、鍵）。何も書けない
+    TripLinkRole:
+      Type: AWS::IAM::Role
+      Properties:
+        RoleName: ${self:service}-${sls:stage}-tripLink
+        AssumeRolePolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: lambda.amazonaws.com
+              Action: sts:AssumeRole
+        Policies:
+          - PolicyName: tripLink
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action:
+                    - logs:CreateLogStream
+                    - logs:PutLogEvents
+                  Resource:
+                    - arn:aws:logs:${aws:region}:${aws:accountId}:log-group:/aws/lambda/${self:service}-${sls:stage}*:*
+                - Effect: Allow
+                  Action:
+                    - dynamodb:GetItem
+                  Resource:
+                    - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}
+                    - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:usersTable}
                 - Effect: Allow
                   Action:
                     - ssm:GetParameters
