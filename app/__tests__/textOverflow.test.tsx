@@ -54,8 +54,8 @@ describe("長い文字列で横に流れない", () => {
 
     it("通知の本文", () => {
         const src = read("app/components/NotificationsBell.tsx");
-        // 目印は文の色。言葉の切れ目で折る指定（`auto-phrase`）だけでは、空白の無い長い名前は折れない
-        const line = src.split("\n").find((l) => l.includes('className="m-0 text-white/90 '));
+        // 目印は文の行。言葉の切れ目で折る指定（`auto-phrase`）だけでは、空白の無い長い名前は折れない
+        const line = src.split("\n").find((l) => l.includes('data-testid="notif-line"'));
         expect(line, "通知の本文を描く行が見つからない").toBeDefined();
         expect(line, "break-words が無い（長い表示名がパネルの外へ出て読めない）").toContain("break-words");
     });

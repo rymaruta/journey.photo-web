@@ -6,13 +6,14 @@ import { useCloseOnHeaderPress } from "../../lib/hooks/useCloseOnHeaderPress";
 import { useIsWide } from "../../lib/hooks/useIsWide";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { BellIcon, ChatBubbleOvalLeftIcon, HeartIcon, UserPlusIcon, CheckIcon, CameraIcon, PhotoIcon } from "@heroicons/react/24/outline";
+import { BellIcon, ChatBubbleOvalLeftIcon, HeartIcon, UserPlusIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { userFetch } from "../../lib/utils/api";
 import { useLocale } from "../i18n/context";
 import { useAuth } from "../auth/context";
 import { ROUTES, hasPhotoPage } from "../../lib/routes";
 import UserAvatar from "./UserAvatar";
 import { FollowAction } from "./FollowButton";
+import ChipCheck from "./ChipCheck";
 import { CHIP_ON, CHIP_OFF, CHIP_SIZE, CHIP_HIT } from "./chipStyles";
 import { publicImageUrl } from "@/lib/utils/seo";
 import { useEscapeKey } from "../../lib/hooks/useEscapeKey";
@@ -20,7 +21,7 @@ import { HEADER_ICON_BTN, HEADER_ICON_BTN_STYLE, HEADER_ICON_STYLE } from "./hea
 import { useFocusTrap } from "../../lib/hooks/useFocusTrap";
 import { lockBodyScroll, unlockBodyScroll } from "../../lib/utils/scrollLock";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
-import { calendarDaysAgo, pastDay } from "../../lib/utils/relativeTime";
+import { calendarDaysAgo, relativeTime } from "../../lib/utils/relativeTime";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
 import OfflineBand from "./OfflineBand";
 import { badgeImage, badgeLabel, isBadgeKey } from "../../lib/data/badges";
@@ -51,7 +52,7 @@ type Notif = {
      * どちらも押すとそのコメントの位置へ（`commentReplyHref`）
      */
     commentId?: string;
-    /** `comment` だけ（2026-11-18 から・案 B4）: 本文の抜粋（サーバーが 80 字で切る）。行に「：「…」」で出す */
+    /** `comment` だけ（2026-11-18 から・案 B4）: 本文の抜粋（サーバーが 80 字で切る）。文の下に出す */
     text?: string;
     t: string;
 };
@@ -100,23 +101,64 @@ export function inTab(type: string, tab: NotifTab): boolean {
 }
 
 /**
- * 行の文と、時刻の左に置く種類の印（板 Notify の6・2026-12-27）。「<名前>さんが」の後ろに続ける。
- * 印は**どれも灰の線**——真鍮は「新着」と選んだ種類だけ。メダルは左の絵で分かるので印を付けない（文も別の形）。
+ * 行の文（iOS `NotificationText.line`）。太字の名前のすぐ後ろに続けるので、頭に空白を持つ。メダルは文の形が違う。
  * ここに無い種類は文を出さない（以前は知らない種類が全部「旅立たせました！」になっていた）
  */
-type LineIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
-const LINE: Partial<Record<Notif["type"], { icon: LineIcon; ja: string; en: string }>> = {
-    follow: { icon: UserPlusIcon, ja: "あなたをフォローしました", en: "followed you" },
-    like: { icon: HeartIcon, ja: "あなたの写真にいいねしました", en: "liked your photo" },
-    comment: { icon: ChatBubbleOvalLeftIcon, ja: "あなたの写真にコメントしました", en: "commented on your photo" },
-    storyreply: { icon: ChatBubbleOvalLeftIcon, ja: "あなたのストーリーに返信しました", en: "replied to your story" },
-    storymention: { icon: ChatBubbleOvalLeftIcon, ja: "ストーリーであなたをメンションしました", en: "mentioned you in a story" },
-    commentreply: { icon: ChatBubbleOvalLeftIcon, ja: "あなたのコメントに返信しました", en: "replied to your comment" },
-    commentmention: { icon: ChatBubbleOvalLeftIcon, ja: "コメントであなたをメンションしました", en: "mentioned you in a comment" },
-    inspired: { icon: CameraIcon, ja: "あなたの写真を見て撮影しました", en: "took a photo inspired by yours" },
-    storyshare: { icon: PhotoIcon, ja: "あなたの写真をストーリーで紹介しました", en: "shared your photo in a story" },
+const LINE: Partial<Record<Notif["type"], { ja: string; en: string }>> = {
+    follow: { ja: " があなたをフォローしました", en: " followed you" },
+    like: { ja: " があなたの写真にいいねしました", en: " liked your photo" },
+    comment: { ja: " がコメントしました", en: " commented on your photo" },
+    storyreply: { ja: " がストーリーに返信しました", en: " replied to your story" },
+    storymention: { ja: " がストーリーであなたをメンションしました", en: " mentioned you in a story" },
+    commentreply: { ja: " があなたのコメントに返信しました", en: " replied to your comment" },
+    commentmention: { ja: " がコメントであなたをメンションしました", en: " mentioned you in a comment" },
+    inspired: { ja: " があなたの写真を見て撮影しました", en: " took a photo inspired by yours" },
+    storyshare: { ja: " があなたの写真をストーリーで紹介しました", en: " shared your photo in a story" },
 };
 
+/** 名前の後ろの文。まとめたいいねは「 ほか3人がいいねしました」 */
+function restOf(type: Notif["type"], others: number, en: boolean): string {
+    if (type === "like" && others > 0) {
+        return en ? ` and ${others} ${others === 1 ? "other" : "others"} liked your photo` : ` ほか${others}人がいいねしました`;
+    }
+    return LINE[type]?.[en ? "en" : "ja"] ?? "";
+}
+
+type Row = { n: Notif; key: string; unread: boolean };
+/** 一覧の1行。`n` はまとめた中でいちばん新しい1件、`others` は残りの人数、`second` は2人目 */
+type Entry = Row & { others: number; second?: Notif };
+
+/**
+ * **同じ写真へのいいねを1行にまとめる**（iOS `NotificationText.collapse`）。時期の区分の中で掛ける——昨日のいいねを今日の行に入れない。
+ * 並びは変えず、まとめた行はいちばん新しい1件の位置に出る。まとめた中に未読が1つでもあれば未読。
+ * 人は `byId`、無ければ名前で数え、どちらも無ければ別の人とみなす。写真の分からないいいねはまとめない
+ */
+export function collapseLikes(rows: Row[]): Entry[] {
+    const out: Entry[] = [];
+    const byPhoto = new Map<string, { entry: Entry; people: Set<string> }>();
+    for (const row of rows) {
+        const { n } = row;
+        if (n.type !== "like" || !n.photoId) { out.push({ ...row, others: 0 }); continue; }
+        const person = n.byId ? `id:${n.byId}` : n.byName ? `name:${n.byName}` : `row:${row.key}`;
+        const met = byPhoto.get(n.photoId);
+        if (!met) {
+            // いいねが増えても同じ行のままにする（鍵に時刻を入れると作り直しになる）
+            const entry: Entry = { ...row, key: `like-${n.photoId}`, others: 0 };
+            byPhoto.set(n.photoId, { entry, people: new Set([person]) });
+            out.push(entry);
+            continue;
+        }
+        if (!met.people.has(person)) {
+            met.people.add(person);
+            met.entry.others++;
+            met.entry.second ??= n;
+        }
+        met.entry.unread ||= row.unread;
+    }
+    return out;
+}
+
+type LineIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 /** その種類だけ0件のときの案内（印はその種類の物・板 Notify_sheet_sp_empty） */
 const TAB_EMPTY: Record<Exclude<NotifTab, "all">, { icon: LineIcon; ja: [string, string]; en: [string, string] }> = {
     like: { icon: HeartIcon, ja: ["まだいいねは届いていません", "写真にいいねが付くと、ここに並びます。"], en: ["No likes yet", "Likes on your photos will show up here."] },
@@ -125,22 +167,13 @@ const TAB_EMPTY: Record<Exclude<NotifTab, "all">, { icon: LineIcon; ja: [string,
 };
 
 /**
- * 時間の区分。モック 05 の注釈⑤（「今日」「昨日」「今週」）と対。
- *
- * **「昨日」はモックに在って実装に無かった。** 1日前の通知が「今週」に
- * 落ちていたので、前日ぶんが2〜7日前と同じ束に混ざっていた。
- * `t` から暦日で出せる＝**サーバーに何も足さずに作れる**区分なので入れる。
- *
- * 「新着」と「それ以前」はモックに無いが**消さない**——前者は
- * 「開いたときに何が新しかったか」を出す唯一の手段（バッジは開いた瞬間に
- * 0 になる）、後者は 50件の輪に8日以上前が残るときの行き先。
+ * 時間の区分（iOS `NotificationGroups`）。**何が新しかったかは、見出しではなく行の頭の真鍮の点で示す**
  */
-export type NotifBucket = "new" | "today" | "yesterday" | "week" | "older";
+export type NotifBucket = "today" | "yesterday" | "week" | "older";
 
-export const BUCKET_ORDER: readonly NotifBucket[] = ["new", "today", "yesterday", "week", "older"] as const;
+export const BUCKET_ORDER: readonly NotifBucket[] = ["today", "yesterday", "week", "older"] as const;
 
 const BUCKET_LABEL: Record<NotifBucket, { ja: string; en: string }> = {
-    new: { ja: "新着", en: "New" },
     today: { ja: "今日", en: "Today" },
     yesterday: { ja: "昨日", en: "Yesterday" },
     week: { ja: "今週", en: "This week" },
@@ -150,19 +183,16 @@ const BUCKET_LABEL: Record<NotifBucket, { ja: string; en: string }> = {
 // 暦日の差は `lib/utils/relativeTime.ts`（コメントの「何分前」と共用・2026-11-30）
 
 /**
- * どの見出しの下に置くか。
- * 🔴 **「新着」は位置ではなく時刻の境界で決める。** 未読は「先頭 N 件」という位置の数なので、タブで絞ったあとの
- * 並びに当てると食い違う。**絞る前の全件**から境界の時刻を取り出し（`newSince`）、それ以降を新着とする。
+ * どの見出しの下に置くか。暦の日で数え、先の時刻（端末の時計のずれ）は今日に入れる。
  * 読めない時刻は**末尾**へ（先頭に混ぜると、壊れた行が毎回一番上に出る）
  */
-export function bucketOf(t: string, now: number, newSince: number | null): NotifBucket {
+export function bucketOf(t: string, now: number): NotifBucket {
     const at = Date.parse(t);
     if (isNaN(at)) return "older";
-    if (newSince !== null && at >= newSince) return "new";
     const days = calendarDaysAgo(at, now);
     if (days <= 0) return "today";
     if (days === 1) return "yesterday";
-    if (days <= 7) return "week";
+    if (days < 7) return "week";
     return "older";
 }
 
@@ -182,7 +212,8 @@ export default function NotificationsBell() {
     const [now, setNow] = useState(0);
     const [tab, setTab] = useState<NotifTab>("all");
     /**
-     * 「新着」の境界（この時刻以降が新着）。**バッジ（`unread`）とは別に持つ**——バッジは開いた瞬間に 0 になる。
+     * 未読の点の境界（この時刻以降の行に点を付ける）。**バッジ（`unread`）とは別に持つ**——バッジは開いた瞬間に 0 になる。
+     * 🔴 位置ではなく時刻で持つ。未読は「先頭 N 件」という位置の数なので、タブで絞ったあとの並びに当てると食い違う。
      * 開いている間は**下げない**（下の `load` の `Math.min`）
      */
     const [newSince, setNewSince] = useState<number | null>(null);
@@ -195,7 +226,7 @@ export default function NotificationsBell() {
     // `fetchSeqRef` … 取得の世代。**追い越された応答は丸ごと捨てる**（未読数だけ捨てると、一覧が古い方で上書きされる）
     // `readSeqRef` … 既読化の世代。取得中に既読化したら、返ってきた unread は既に古い（消えたバッジが復活する）
     // `panelSeqRef` … 開閉の世代。閉じた直後に着地した古い GET に `newSince` を据え直させない
-    //   （読み終わった通知が永久に「新着」に出続ける）
+    //   （読み終わった通知に、点が付き続ける）
     const fetchSeqRef = useRef(0);
     const readSeqRef = useRef(0);
     const panelSeqRef = useRef(0);
@@ -223,8 +254,8 @@ export default function NotificationsBell() {
             }
             setItems(rows);
             setUnread(readAt === readSeqRef.current && typeof data.unread === "number" ? data.unread : 0);
-            // **見出しの境界は、既読化の世代で捨てない**（「開いたときに何が新しかったか」なので、生の `unread` から作る）。
-            // 先頭 N 件のうち、**読める時刻の最小**を取る（1件だけを見ると、その行が壊れているだけで見出しが消える）。
+            // **点の境界は、既読化の世代で捨てない**（「開いたときに何が新しかったか」なので、生の `unread` から作る）。
+            // 先頭 N 件のうち、**読める時刻の最小**を取る（1件だけを見ると、その行が壊れているだけで全部の点が消える）。
             //
             // 🔴 **数えるのは `rows` ではなく生の `data.items`。** `unread` はサーバーの並びでの「先頭 N 件」で、
             // `usableRows` は読めない行を抜くので、`rows` の先頭 N 件には既読の行が混ざる
@@ -242,7 +273,7 @@ export default function NotificationsBell() {
                 // 閉じている間は素直に入れ替える（次に開いたときの正解）
                 if (!openRef.current) return bound;
                 // 開いている間は下げない。`Math.min` なので、開いたあとに
-                // 届いたぶん（より新しい `t`）は境界より後ろ＝新着に入る
+                // 届いたぶん（より新しい `t`）は境界より後ろ＝点が付く
                 if (prev === null) return bound;
                 if (bound === null) return prev;
                 return Math.min(prev, bound);
@@ -272,7 +303,7 @@ export default function NotificationsBell() {
         panelSeqRef.current++;
         openRef.current = false;
         setOpen(false);
-        // 🔴 **閉じたら境界を捨てる**——すぐ開き直したときに、読み終わった通知が「新着」に出続ける
+        // 🔴 **閉じたら境界を捨てる**——すぐ開き直したときに、読み終わった通知に点が付き続ける
         setNewSince(null);
     }, []);
 
@@ -332,28 +363,6 @@ export default function NotificationsBell() {
         }
     };
 
-    /**
-     * 行の時刻。**見出しと同じ語を行に書かない**: 今日・昨日 → 時刻 ／ 6日前まで → 「3日前」 ／ それ以前 → 日付。
-     * 🔴 区分を足したら、ここも合わせること
-     */
-    const fmtTime = (iso: string, bucket: NotifBucket) => {
-        const t = Date.parse(iso);
-        if (isNaN(t) || !now) return "";
-        // **見出しと同じ物差し**（暦日）で数える。転がる24時間のままだと
-        // 午前1時に「今日 23:00」＝まだ来ていない時刻に見える
-        const days = calendarDaysAgo(t, now);
-        const d = new Date(t);
-        const clock = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
-        // 🔴 **暦日の語を落としてよいのは、その見出しが暦日を言う区分（今日・昨日）だけ。** 「新着」の下に昨夜の「23:00」を
-        // 時刻だけで並べると、まだ来ていない今日の23時に読める
-        if (bucket === "today" || bucket === "yesterday") return clock;
-        // 先の時刻（端末の時計がずれている）も「今日」側に倒す
-        if (days <= 0) return clock;
-        // 昨日より前は iOS と同じ書き方（2026-11-30 判断・`pastDay`）: 6日前までは「3日前」、それより前は
-        // 「10月9日」、去年より前は「2025年10月9日」。前は7日前まで「N日前」、それより前は年の無い「10/9」だった
-        return pastDay(t, days, locale, now);
-    };
-
     /** タブのキーボード操作（WAI-ARIA）。タブストップは tablist 全体で1つ（roving tabindex） */
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
         // 計算は `lib/utils/tabKeys.ts`（`SpotPageClient` と共有）。
@@ -369,19 +378,18 @@ export default function NotificationsBell() {
         document.getElementById(`notif-tab-${next}`)?.focus();
     };
 
-    // タブで絞る → 区分でまとめる、の順（区分は絞る前の `newSince` で決まる）。
+    // 未読はタブで絞る前の全件に付ける → タブで絞る → 区分に分ける → 区分の中でいいねをまとめる、の順。
     // **key に並びの番号を混ぜない**——先頭に1件入ると全部の行が作り直され、フォーカスが `<body>` へ落ちる
-    const shownRows = items
-        .map((n) => ({ n, key: `${n.type}-${n.byId ?? ""}-${n.photoId || n.targetUserId || ""}-${n.t}` }))
-        .filter(({ n }) => inTab(n.type, tab));
+    const allRows: Row[] = items.map((n) => ({
+        n, key: `${n.type}-${n.byId ?? ""}-${n.photoId || n.targetUserId || ""}-${n.t}`,
+        unread: newSince !== null && Date.parse(n.t) >= newSince,
+    }));
+    const shownRows = allRows.filter(({ n }) => inTab(n.type, tab));
     const groups = BUCKET_ORDER
-        .map((bucket) => ({ bucket, rows: shownRows.filter(({ n }) => bucketOf(n.t, now, newSince) === bucket) }))
+        .map((bucket) => ({ bucket, rows: collapseLikes(shownRows.filter(({ n }) => bucketOf(n.t, now) === bucket)) }))
         .filter((g) => g.rows.length > 0);
-
-    // **寸法は PC とスマホで同じ**（板 Notify の5・2026-12-27）。文 15・時刻 12・見出し 13・顔 44・写真 56・左右の余白 20。
-    // 以前は2つの表を持ち、PC は文 13・時刻 11・写真 40 だった
-    const AVATAR = "w-[44px] h-[44px]";
-    const AVATAR_ICON = "w-6 h-6";
+    /** チップに添える未読の数（「すべて」には出さない） */
+    const unreadIn = (key: NotifTab) => (key === "all" ? 0 : allRows.filter((r) => r.unread && inTab(r.n.type, key)).length);
     const lang = locale === "en" ? "en" : "ja";
 
     /**
@@ -391,7 +399,7 @@ export default function NotificationsBell() {
      */
     const title = <h2 className="m-0 font-semibold text-white" style={{ fontSize: 17, lineHeight: "24px" }}>{locale === "en" ? "Notifications" : "お知らせ"}</h2>;
     // **未読があるときだけ出す。** 開いた時点で既読にする（`toggleOpen`）ので、常に置くと「押しても何も起きないボタン」になる。
-    // 出るのは「開けたまま新しい分が届いた」とき（60秒ごとの取り直し）。消えるのは点だけで「新着」の見出しは残る（`markAllRead`）
+    // 出るのは「開けたまま新しい分が届いた」とき（60秒ごとの取り直し）。消えるのは鈴の点だけで、行の点は残る（`markAllRead`）
     const readAll = unread > 0 && (
         <button
             type="button"
@@ -435,6 +443,7 @@ export default function NotificationsBell() {
         >
             {NOTIF_TABS.map((key) => {
                 const selected = tab === key;
+                const count = unreadIn(key);
                 return (
                     <button
                         key={key}
@@ -447,15 +456,21 @@ export default function NotificationsBell() {
                         tabIndex={selected ? 0 : -1}
                         onClick={() => setTab(key)}
                         onKeyDown={onTabKeyDown}
-                        // 選択中は真鍮の塗りに墨（共通のチップ・36・当たり 44）。上下の当たり 4 は並びの余白に収まる
-                        className={`${CHIP_HIT} flex-shrink-0 inline-flex items-center rounded-full transition ${selected ? CHIP_ON : CHIP_OFF}`}
+                        // 共通のチップ（36・当たり 44）。上下の当たり 4 は並びの余白に収まる
+                        className={`${CHIP_HIT} flex-shrink-0 inline-flex items-center gap-1 rounded-full transition ${selected ? CHIP_ON : CHIP_OFF}`}
                         style={{
                             ...CHIP_SIZE,
                             touchAction: "manipulation",
                             WebkitTapHighlightColor: "transparent",
                         }}
                     >
+                        {selected && <ChipCheck />}
                         {TAB_LABEL[key][lang]}
+                        {count > 0 && (
+                            <span className={`tabular-nums font-normal ${selected ? "text-accent" : "text-text-3"}`} style={{ fontSize: 12 }}>
+                                <span className="sr-only">{locale === "en" ? ", unread " : "、未読 "}</span>{count}
+                            </span>
+                        )}
                     </button>
                 );
             })}
@@ -550,13 +565,12 @@ export default function NotificationsBell() {
                     {/* 見出しは貼り付ける（繰ると、いま何の区分を見ているか
                         分からなくなる）。**透けない下地**を敷かないと行が裏を通る */}
                     <h3
-                        className={`m-0 sticky top-0 z-10 bg-surface-5 px-5 pt-2 pb-1 font-semibold ${bucket === "new" ? "text-accent" : "text-text-2"}`}
-                        style={{ fontSize: 13, lineHeight: "18px" }}
+                        className="m-0 sticky top-0 z-20 bg-surface-5 px-5 pt-3 pb-1 eyebrow eyebrow-line normal-case! text-accent"
                     >
                         {BUCKET_LABEL[bucket][lang]}
                     </h3>
                     <ul className="m-0 p-0" style={{ listStyle: "none" }}>
-                        {rows.map(({ n, key }) => {
+                        {rows.map(({ n, key, unread: isNew, others, second }) => {
                             // 退会した人のフォロー通知は、開く先が墓石になるのでリンクを外す。
                             // **判定は1か所で作る。** 迷ったら伏せる側（truthy 判定）
                             const isDeleted = !!n.deleted;
@@ -576,7 +590,7 @@ export default function NotificationsBell() {
                             // **フォローバック**（モック 05 の注釈③）。`FollowAction` をそのまま使う。
                             // 退会した人・相手が分からない行には出さない
                             const canFollowBack = n.type === "follow" && !isDeleted && !!byUser;
-                            const line = LINE[n.type];
+                            const who = n.byName || (locale === "en" ? "Someone" : "だれか");
                             const body = (
                                 <>
                                     <div className="min-w-0 flex-1">
@@ -584,30 +598,26 @@ export default function NotificationsBell() {
                                             空白の無い名前だと枠の外に出て**丸ごと読めなくなる**
                                             （実測: 名前の右端896px に対しパネル右端320px） */}
                                         {/* 文は言葉の切れ目で折る（使えないブラウザは今までどおり）。名前だけを太く白く */}
-                                        <p className="m-0 text-white/90 break-words [word-break:auto-phrase]" style={{ fontSize: 15, lineHeight: "22px" }}>
+                                        <p data-testid="notif-line" className="m-0 text-text-2 break-words [word-break:auto-phrase]" style={{ fontSize: 15, lineHeight: "22px" }}>
+                                            {isNew && <span className="sr-only">{locale === "en" ? "Unread, " : "未読、"}</span>}
                                             {n.type === "badge" ? (
                                                 // 名前は画面の表から（言語に合わせる）。知らない鍵はサーバーが入れた名前
                                                 locale === "en"
                                                     ? <>You earned the <b className="font-semibold text-white">{badgeKey ? badgeLabel(badgeKey, badgeTier, "en") : n.byName}</b> medal</>
                                                     : <><b className="font-semibold text-white">{badgeKey ? badgeLabel(badgeKey, badgeTier, "ja") : n.byName}</b>のメダルを手に入れました</>
-                                            ) : line && (
-                                                locale === "en"
-                                                    ? <><b className="font-semibold text-white">{n.byName}</b> {line.en}</>
-                                                    : <><b className="font-semibold text-white">{n.byName}</b>さんが{line.ja}</>
+                                            ) : LINE[n.type] && (
+                                                <><b className="font-semibold text-white">{who}</b>{restOf(n.type, others, locale === "en")}</>
                                             )}
                                         </p>
-                                        {/* 本文の抜粋（80字まで）は次の行に。古い行（抜粋を持たない）と消されたコメントは文だけ。
+                                        {/* 本文の抜粋（80字まで）は次の行に、3行まで。古い行（抜粋を持たない）と消されたコメントは文だけ。
                                             鉤括弧の左の空きの分だけ内へ寄せ、文の左端とそろえる */}
                                         {n.type === "comment" && typeof n.text === "string" && n.text.trim() !== "" && (
-                                            <p data-testid="notif-comment-excerpt" className="m-0 mt-0.5 text-text-2 break-words"
-                                               style={{ fontSize: 13, lineHeight: "18px", textIndent: locale === "en" ? undefined : "-0.5em" }}>
+                                            <p data-testid="notif-comment-excerpt" className="m-0 mt-0.5 text-text-2 break-words line-clamp-3"
+                                               style={{ fontSize: 15, lineHeight: "22px", textIndent: locale === "en" ? undefined : "-0.5em" }}>
                                                 {locale === "en" ? `“${n.text}”` : `「${n.text}」`}
                                             </p>
                                         )}
-                                        <p className="m-0 mt-1 flex items-center gap-1 text-text-3 tabular-nums" style={{ fontSize: 12, lineHeight: "16px" }}>
-                                            {line && <line.icon aria-hidden="true" data-testid="notif-kind" className="flex-shrink-0" strokeWidth={1.6} style={{ width: 14, height: 14 }} />}
-                                            {fmtTime(n.t, bucket)}
-                                        </p>
+                                        <p className="m-0 mt-0.5 text-text-3 tabular-nums" style={{ fontSize: 12, lineHeight: "16px" }}>{now ? relativeTime(n.t, lang, now) : ""}</p>
                                     </div>
                                     {/* どの写真のことかが分かるよう、右端にその写真を出す */}
                                     {/* **ストーリーのサムネは出さない。** 返信の通知が持つ
@@ -616,15 +626,16 @@ export default function NotificationsBell() {
                                         なる。写真の通知は消えない限り出し続けてよい */}
                                     {n.type !== "follow" && n.type !== "storyreply" && n.type !== "storymention" && n.photoSrc && byUser && (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className="w-[56px] h-[56px] rounded-lg object-cover bg-white/10 flex-shrink-0" />
+                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className="w-[44px] h-[44px] rounded-md object-cover bg-white/10 flex-shrink-0" />
                                     )}
                                 </>
                             );
                             return (
                                 <li
                                     key={key}
-                                    className="relative flex items-start gap-3 px-5 py-3 hover:bg-white/5 transition-colors after:absolute after:inset-x-5 after:bottom-0 after:h-px after:bg-line after:content-[''] last:after:hidden"
+                                    className="relative flex items-center gap-3 px-5 py-1 min-h-[68px] hover:bg-white/5 transition-colors"
                                 >
+                                    {isNew && <span aria-hidden="true" data-testid="notif-unread" className="absolute left-2 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent" />}
                                     {/* 左のアイコンは相手のプロフィールへ。
                                         名前だけだと、名前未設定の人は既定名で表示されて
                                         誰なのか辿れず、フォローしに行けないため */}
@@ -632,38 +643,32 @@ export default function NotificationsBell() {
                                         // メダルの通知は、相手の顔の代わりにメダルの絵
                                         medalSrc ? (
                                             // eslint-disable-next-line @next/next/no-img-element
-                                            <img src={medalSrc} alt="" loading="lazy" className={`${AVATAR} flex-shrink-0 object-contain`} data-testid="notif-medal" />
+                                            <img src={medalSrc} alt="" loading="lazy" className="w-[44px] h-[44px] flex-shrink-0 object-contain" data-testid="notif-medal" />
                                         ) : (
-                                            <span className="flex-shrink-0">
-                                                <UserAvatar userId="" className={AVATAR} iconClassName={AVATAR_ICON} />
-                                            </span>
+                                            <Faces lead={{ ...n, deleted: true }} />
                                         )
                                     ) : isDeleted ? (
                                         // 退会した人。名前は既にサーバーが伏せてある
-                                        <span className="flex-shrink-0">
-                                            <UserAvatar userId="" className={AVATAR} iconClassName={AVATAR_ICON} />
-                                        </span>
+                                        <Faces lead={n} second={second} />
                                     ) : byUser ? (
                                         <Link
                                             href={ROUTES.USER_PROFILE(byUser)}
                                             onClick={closePanel}
-                                            aria-label={locale === "en" ? `Open ${n.byName}'s profile` : `${n.byName}さんのプロフィール`}
+                                            aria-label={locale === "en" ? `Open ${who}'s profile` : `${who}さんのプロフィール`}
                                             className="flex-shrink-0 rounded-full active:scale-95 transition"
                                             style={{ touchAction: "manipulation" }}
                                         >
-                                            <UserAvatar userId={byUser} name={n.byName} className={AVATAR} iconClassName={AVATAR_ICON} />
+                                            <Faces lead={n} second={second} />
                                         </Link>
                                     ) : n.photoSrc ? (
                                         // eslint-disable-next-line @next/next/no-img-element
-                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className={`${AVATAR} rounded-lg object-cover bg-white/10 flex-shrink-0`} />
+                                        <img src={publicImageUrl(n.photoSrc)} alt="" loading="lazy" className="w-[44px] h-[44px] rounded-md object-cover bg-white/10 flex-shrink-0" />
                                     ) : (
                                         // **空の `src` を出さない**（灰色の四角が黙って残る）。人型のアイコンに落とす
-                                        <span className="flex-shrink-0">
-                                            <UserAvatar userId="" className={AVATAR} iconClassName={AVATAR_ICON} />
-                                        </span>
+                                        <Faces lead={n} second={second} />
                                     )}
                                     {goesNowhere ? (
-                                        <div className="flex items-start gap-3 min-w-0 flex-1">{body}</div>
+                                        <div className="flex items-center gap-3 min-w-0 flex-1">{body}</div>
                                     ) : (
                                         <Link
                                             href={n.type === "badge" && myId ? ROUTES.USER_PROFILE(myId)
@@ -671,7 +676,7 @@ export default function NotificationsBell() {
                                                 : n.type === "storymention" && byUser ? ROUTES.USER_PROFILE(byUser)
                                                 : n.type === "commentreply" || n.type === "commentmention" || n.type === "comment" ? commentReplyHref(n.photoId, n.commentId) : ROUTES.PHOTO(n.photoId)}
                                             onClick={closePanel}
-                                            className="flex items-start gap-3 min-w-0 flex-1 active:opacity-80 transition"
+                                            className="flex items-center gap-3 min-w-0 flex-1 min-h-[60px] active:opacity-80 transition"
                                             style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
                                         >
                                             {body}
@@ -708,6 +713,8 @@ export default function NotificationsBell() {
                     </ul>
                 </section>
             ))}
+            {/* サーバーは新しい方から50件だけ持つ。下まで見た人に、続きがあるのか分からないままにしない */}
+            {groups.length > 0 && <p className="m-0 px-5 pt-6 text-center text-xs text-text-3">{locale === "en" ? "No earlier activity" : "これより前のお知らせはありません"}</p>}
         </div>
     );
 
@@ -799,7 +806,26 @@ export default function NotificationsBell() {
     );
 }
 
-/** 読み込み中の骨組み（種類のチップ4つと、顔の丸、文2行、時刻、右の写真を4行）。板の地に近い色なので白 7% で描く */
+/**
+ * 行の左の顔（44 の枠に 42）。まとめたいいねは、2人の顔（32）を左上と右下に重ね、板の地と同じ色の輪で分ける。
+ * 退会した人と、だれか分からない古い通知は人型
+ */
+function Faces({ lead, second }: { lead: Notif; second?: Notif }) {
+    const face = (n: Notif, size: string) => {
+        const id = n.deleted ? "" : String(n.byId || n.targetUserId || "");
+        return <UserAvatar userId={id} name={id ? n.byName : undefined} className={size} iconClassName="w-6 h-6" />;
+    };
+    if (!second) return <span className="flex h-[44px] w-[44px] flex-shrink-0 items-center justify-center">{face(lead, "w-[42px] h-[42px]")}</span>;
+    const ring = "absolute rounded-full bg-surface-5 p-[2px]";
+    return (
+        <span className="relative block h-[44px] w-[44px] flex-shrink-0" data-testid="notif-two-faces">
+            <span className={`${ring} -left-0.5 -top-0.5`}>{face(lead, "w-8 h-8")}</span>
+            <span className={`${ring} -right-0.5 -bottom-0.5`}>{face(second, "w-8 h-8")}</span>
+        </span>
+    );
+}
+
+/** 読み込み中の骨組み（種類のチップ4つと、顔の丸、文、時刻、右の写真を4行）。板の地に近い色なので白 7% で描く */
 function NotifBones() {
     const bone = "bg-white/7 rounded-md";
     return (
@@ -808,15 +834,14 @@ function NotifBones() {
                 {[66, 66, 80, 80].map((w, i) => <div key={i} className={`${bone} !rounded-full`} style={{ width: w, height: 36 }} />)}
             </div>
             <div className={`${bone} mx-5 mt-[14px]`} style={{ width: 40, height: 14 }} />
-            {["90%", "78%", "100%", "82%"].map((w, i) => (
-                <div key={w} className={`mx-5 flex items-start gap-3 py-3 ${i < 3 ? "border-b border-line" : ""}`}>
+            {["90%", "78%", "100%", "82%"].map((w) => (
+                <div key={w} className="mx-5 flex items-center gap-3 py-1 min-h-[68px]">
                     <div className={`${bone} !rounded-full flex-shrink-0`} style={{ width: 44, height: 44 }} />
-                    <div className="flex-1 min-w-0 pt-1 flex flex-col gap-2 pr-6">
+                    <div className="flex-1 min-w-0 flex flex-col gap-2 pr-6">
                         <div className={bone} style={{ width: w, height: 14 }} />
-                        <div className={bone} style={{ width: "56%", height: 14 }} />
                         <div className={bone} style={{ width: 44, height: 12 }} />
                     </div>
-                    <div className={`${bone} flex-shrink-0 !rounded-lg`} style={{ width: 56, height: 56 }} />
+                    <div className={`${bone} flex-shrink-0`} style={{ width: 44, height: 44 }} />
                 </div>
             ))}
         </div>
