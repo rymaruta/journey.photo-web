@@ -33,6 +33,7 @@ import { safeSongArtworkUrl } from "../../../lib/utils/mediaHosts";
 import { publicImageUrl } from "@/lib/utils/seo";
 import SongSearchError from "../../components/SongSearchError";
 import SongFullLengthField from "./SongFullLengthField";
+import ProfilePreview from "./ProfilePreview";
 import { profileCoverUrl } from "../../components/ProfileCover";
 import { BTN_LINE, INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "../../components/buttonStyles";
 import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../../components/chipStyles";
@@ -166,10 +167,23 @@ function cleanUsername(v: string): string {
 /** 欄の形（板 `.field`: 高さ 48・字 16・角 12・白14% の線、書いている間は真鍮 2px） */
 const FIELD_LOOK = "rounded-field bg-surface-2 text-[16px] text-white ring-1 ring-inset ring-line-strong";
 const FIELD = `w-full min-h-[48px] px-[14px] ${FIELD_LOOK} placeholder:text-text-3 focus:outline-hidden focus:ring-2 focus:ring-accent`;
-/** 前に「@」や虫めがねを置く欄。線は外の箱が持つ */
+/** 前に虫めがねを置く欄。線は外の箱が持つ */
 const FIELD_BOX = `flex min-h-[48px] items-center gap-2 px-[14px] ${FIELD_LOOK} focus-within:ring-2 focus-within:ring-accent`;
 const FIELD_BARE = "min-w-0 flex-1 self-stretch bg-transparent text-[16px] text-white placeholder:text-text-3 focus:outline-hidden";
-const FIELDS = "grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start lg:gap-x-6";
+/**
+ * スマホの欄は iOS と同じ1行（左 104 に名前、右に入力、下に線・52 以上）。書いている間は下の線が真鍮になる。
+ * lg 以上は、名前を上に置いた四角い枠の2列
+ */
+const FIELDS = "lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-6 lg:gap-y-4";
+const ROW = "border-b border-line focus-within:border-accent focus-within:shadow-[inset_0_-1px_0_var(--color-accent)] lg:border-0 lg:shadow-none lg:focus-within:shadow-none";
+const ROW_LINE = "flex min-h-[52px] items-center lg:block";
+const ROW_LABEL = "m-0 w-[104px] flex-shrink-0 text-sm text-text-2 lg:mb-1.5 lg:block lg:w-auto lg:font-semibold";
+const ROW_BARE = "bg-transparent text-[16px] text-white placeholder:text-text-3 focus:outline-hidden";
+const ROW_WIDE = "lg:rounded-field lg:bg-surface-2 lg:px-[14px] lg:ring-1 lg:ring-inset lg:ring-line-strong";
+const ROW_FIELD = `min-h-[52px] w-full min-w-0 flex-1 ${ROW_BARE} ${ROW_WIDE} lg:min-h-[48px] lg:focus:ring-2 lg:focus:ring-accent`;
+/** 前に「@」を置く欄。枠は外の箱が持つ */
+const ROW_BOX = `flex min-h-[52px] min-w-0 flex-1 items-center gap-2 ${ROW_WIDE} lg:min-h-[48px] lg:focus-within:ring-2 lg:focus-within:ring-accent`;
+const ROW_HELP = "m-0 pb-3 pl-[104px] text-xs text-text-3 lg:mt-1.5 lg:p-0";
 const LABEL = "m-0 mb-1.5 block text-sm font-semibold text-text-2";
 const HELP = "m-0 mt-1.5 text-xs text-text-3";
 /** 44 の丸い当たりの印だけのボタン。動かせない向きは薄くして残す（並びがずれない・フォーカスを失わない） */
@@ -782,6 +796,7 @@ export default function ProfileEditPage() {
         ? publicImageUrl(`${CLOUDFRONT_URL}/profiles/${encodeURIComponent(profile.userId)}`)
         : null;
     const currentCoverUrl = profile?.userId ? profileCoverUrl(profile.userId) : "";
+    const hasCover = !!coverPreview || (!!currentCoverUrl && !coverError);
 
     const songPreview = parseMusicEmbed(songUrl, mmssToSec(songStartText), mmssToSec(songEndText));
     const songInvalid = songUrl.trim().length > 0 && !songPreview;
@@ -793,38 +808,59 @@ export default function ProfileEditPage() {
     return (
         <>
             {frame(
-                // 1列のときは 写真 → 欄 → 曲 → 設定。PC は左に写真と設定、右に欄、その下に曲を全幅で
-                <div className="mt-8 grid grid-cols-1 gap-y-10 lg:mt-10 lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto] lg:gap-x-16">
-                    <section aria-labelledby="profile-section-photos" className="min-w-0 lg:col-start-1 lg:row-start-1">
-                        <SectionHead id="profile-section-photos" eyebrow={en ? "Photos" : "写真"} title={en ? "Cover and profile photo" : "カバーとプロフィール写真"} className="mb-1.5" />
-                        <p className="m-0 text-sm text-text-2">{en ? "Saved as soon as you pick one." : "選ぶと、すぐに保存されます。"}</p>
-
-                        {/* 顔。写真に重ねず、横のボタンで変える */}
-                        <div className="mt-4 flex items-center gap-4 lg:mt-5">
-                            <div data-testid="profile-avatar"
-                                 className={`h-24 w-24 flex-shrink-0 overflow-hidden rounded-full bg-surface-4 ${avatarInitial ? FACE_INITIAL_RIM : ""}`}
-                                 style={{ containerType: "size" }}>
-                                {avatarPreview ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
-                                ) : currentAvatarUrl && !avatarError ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                        src={currentAvatarUrl}
-                                        alt=""
-                                        className="w-full h-full object-cover"
-                                        onError={() => setAvatarError(true)}
-                                    />
-                                ) : (
-                                    <span className="flex h-full w-full items-center justify-center">
-                                        {avatarInitial
-                                            ? <FaceInitialMark initial={avatarInitial} />
-                                            : <UserCircleIcon className="w-10 h-10 text-text-3" />}
+                // 1列のときは 見本と写真 → 欄 → 曲 → リンク → 設定。PC は左に見本と設定、右に欄、その下に曲とリンクを全幅で
+                <div className="mt-8 grid grid-cols-1 gap-y-10 lg:mt-10 lg:grid-cols-[400px_minmax(0,1fr)] lg:grid-rows-[auto_1fr_auto_auto] lg:gap-x-16">
+                    <section aria-labelledby="profile-section-preview" className="min-w-0 lg:col-start-1 lg:row-start-1">
+                        <ProfilePreview
+                            locale={lang} themeColor={themeColor} name={displayName} username={username} homeLocation={homeLocation} bio={bio}
+                            cover={hasCover && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={coverPreview || currentCoverUrl}
+                                    alt={en ? "Your cover photo now" : "今のカバー写真"}
+                                    className="block h-full w-full object-cover"
+                                    onError={coverPreview ? undefined : () => setCoverError(true)}
+                                />
+                            )}
+                            face={(
+                                <div data-testid="profile-avatar"
+                                     className={`h-[88px] w-[88px] overflow-hidden rounded-full bg-surface-4 ${avatarInitial ? FACE_INITIAL_RIM : ""}`}
+                                     style={{ containerType: "size" }}>
+                                    {avatarPreview ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img src={avatarPreview} alt="" className="w-full h-full object-cover" />
+                                    ) : currentAvatarUrl && !avatarError ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={currentAvatarUrl}
+                                            alt=""
+                                            className="w-full h-full object-cover"
+                                            onError={() => setAvatarError(true)}
+                                        />
+                                    ) : (
+                                        <span className="flex h-full w-full items-center justify-center">
+                                            {avatarInitial
+                                                ? <FaceInitialMark initial={avatarInitial} />
+                                                : <UserCircleIcon className="w-10 h-10 text-text-3" />}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                            song={selectedSongs[0] && (
+                                <>
+                                    <Artwork src={selectedSongs[0].artwork} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-semibold">{selectedSongs[0].title}</span>
+                                        <span className="block truncate text-xs text-text-3">{selectedSongs[0].artist}</span>
                                     </span>
-                                )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <p id="profile-avatar-label" className="m-0 text-sm text-text-2">{en ? "Profile photo" : "プロフィール写真"}</p>
+                                </>
+                            )}
+                        />
+
+                        {/* 変えるボタンは写真に重ねず、見本のすぐ下に並べる。狭ければ折れる */}
+                        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-4">
+                            <div>
+                                <p id="profile-avatar-label" className="m-0 text-xs text-text-2">{en ? "Profile photo" : "プロフィール写真"}</p>
                                 {/* 上げている間は、触れていなくても印を出す（#23） */}
                                 <button type="button" onClick={() => fileInputRef.current?.click()} disabled={avatarUploading}
                                         aria-describedby="profile-avatar-label"
@@ -841,29 +877,12 @@ export default function ProfileEditPage() {
                                     onChange={(e) => void handleImageChange(e, "avatar")}
                                 />
                             </div>
-                        </div>
-
-                        {/* カバー。**まだ無い人は空の地に一言だけ**（壊れた写真の記号は出さない） */}
-                        <div data-testid="profile-cover-edit">
-                            {coverPreview || (currentCoverUrl && !coverError) ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                    src={coverPreview || currentCoverUrl}
-                                    alt={en ? "Your cover photo now" : "今のカバー写真"}
-                                    className="-mx-4 mt-5 block w-[calc(100%+2rem)] max-w-none bg-surface-4 object-cover sm:mx-0 sm:w-full sm:rounded-xl lg:mt-6"
-                                    style={{ aspectRatio: "16 / 9" }}
-                                    onError={coverPreview ? undefined : () => setCoverError(true)}
-                                />
-                            ) : (
-                                <p className="m-0 mt-5 flex h-[132px] items-center justify-center rounded-2xl bg-surface text-sm text-text-3 ring-1 ring-inset ring-line lg:mt-6">
-                                    {en ? "No cover photo yet" : "カバー写真はまだありません"}
-                                </p>
-                            )}
-                            <div className="mt-3 flex items-center justify-between gap-3">
-                                <p id="profile-cover-label" className="m-0 text-sm text-text-2">{en ? "Cover photo" : "カバー写真"}</p>
+                            <div>
+                                {/* まだ無い人にも、見本に帯が無い理由が分かるように言葉で出す */}
+                                <p id="profile-cover-label" className="m-0 text-xs text-text-2">{hasCover ? (en ? "Cover photo" : "カバー写真") : (en ? "No cover photo yet" : "カバー写真はまだありません")}</p>
                                 <button type="button" onClick={() => coverInputRef.current?.click()} disabled={coverUploading}
                                         aria-describedby="profile-cover-label"
-                                        className={`${INLINE_BTN} ${INLINE_LINE} gap-1.5`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                                        className={`${INLINE_BTN} ${INLINE_LINE} mt-2 gap-1.5`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
                                     {coverUploading ? spinner : <PhotoIcon aria-hidden="true" className="h-4 w-4" />}
                                     {en ? "Choose from this device" : "端末の写真から選ぶ"}
                                 </button>
@@ -950,13 +969,13 @@ export default function ProfileEditPage() {
                         )}
                     </section>
 
-                    {/* 欄の順は iOS の `ProfileEditView` と同じ（表示名 → ユーザー名 → 自己紹介 ／ 居住地 → ウェブサイト → 色 → 曲） */}
-                    <div className="flex min-w-0 flex-col gap-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:gap-16">
-                        <section aria-labelledby="profile-section-about">
-                            <SectionHead id="profile-section-about" eyebrow={en ? "About you" : "基本情報"} title={en ? "Name and bio" : "名前と自己紹介"} className="mb-4" />
-                            <div className={FIELDS}>
-                                <div>
-                                    <label className={LABEL} htmlFor="profile-display-name">{en ? "Display name" : "表示名"}</label>
+                    {/* 欄の順は iOS の `ProfileEditView` と同じ（見本の上から: 表示名 → ユーザー名 → 居住地 → 自己紹介 → 色。その下に曲、リンク） */}
+                    <section aria-labelledby="profile-section-about" className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                        <SectionHead id="profile-section-about" eyebrow={en ? "About you" : "基本情報"} title={en ? "Name and bio" : "名前と自己紹介"} className="mb-1 lg:mb-4" />
+                        <div className={FIELDS}>
+                            <div className={ROW}>
+                                <div className={ROW_LINE}>
+                                    <label className={ROW_LABEL} htmlFor="profile-display-name">{en ? "Display name" : "表示名"}</label>
                                     <input
                                         id="profile-display-name"
                                         type="text"
@@ -964,13 +983,15 @@ export default function ProfileEditPage() {
                                         onChange={e => setDisplayName(e.target.value)}
                                         maxLength={100}
                                         placeholder={en ? "Your name" : "名前"}
-                                        className={FIELD}
+                                        className={ROW_FIELD}
                                     />
                                 </div>
+                            </div>
 
-                                <div>
-                                    <label className={LABEL} htmlFor="profile-username">{en ? "Username" : "ユーザー名"}</label>
-                                    <div className={FIELD_BOX}>
+                            <div className={ROW}>
+                                <div className={ROW_LINE}>
+                                    <label className={ROW_LABEL} htmlFor="profile-username">{en ? "Username" : "ユーザー名"}</label>
+                                    <div className={ROW_BOX}>
                                         <span aria-hidden="true" className="text-text-3">@</span>
                                         <input
                                             id="profile-username"
@@ -992,7 +1013,7 @@ export default function ProfileEditPage() {
                                                 usernameComposing.current ? e.target.value : cleanUsername(e.target.value))}
                                             maxLength={USERNAME_MAX}
                                             placeholder="travel_photo"
-                                            className={FIELD_BARE}
+                                            className={`min-w-0 flex-1 self-stretch ${ROW_BARE}`}
                                             autoCapitalize="none"
                                             autoCorrect="off"
                                             spellCheck={false}
@@ -1001,35 +1022,18 @@ export default function ProfileEditPage() {
                                             aria-describedby="profile-username-rule"
                                         />
                                     </div>
-                                    <p id="profile-username-rule" className={HELP}>
-                                        {locale === "en"
-                                            ? "Lowercase letters, numbers and _ (3-20). Shown under your name."
-                                            : "英小文字、数字、_ の3〜20文字。プロフィールの名前の下に表示されます。"}
-                                    </p>
                                 </div>
-
-                                <div className="lg:col-span-2">
-                                    <label className={LABEL} htmlFor="profile-bio">{en ? "Bio" : "自己紹介"}</label>
-                                    <textarea
-                                        id="profile-bio"
-                                        value={bio}
-                                        onChange={e => setBio(e.target.value)}
-                                        maxLength={300}
-                                        rows={4}
-                                        placeholder={en ? "Tell us about yourself..." : "旅と写真が好きです…"}
-                                        className={`${FIELD} block resize-none py-3 leading-[22px]`}
-                                    />
-                                    <p className={`${HELP} text-right tabular-nums`}>{bio.length}/300</p>
-                                </div>
+                                <p id="profile-username-rule" className={ROW_HELP}>
+                                    {locale === "en"
+                                        ? "Lowercase letters, numbers and _ (3-20). Shown under your name."
+                                        : "英小文字、数字、_ の3〜20文字。プロフィールの名前の下に表示されます。"}
+                                </p>
                             </div>
-                        </section>
 
-                        <section aria-labelledby="profile-section-links">
-                            <SectionHead id="profile-section-links" eyebrow={en ? "Location and links" : "場所とリンク"} title={en ? "Home and links" : "居住地とリンク"} className="mb-4" />
-                            <div className={FIELDS}>
-                                {/* 居住地（名前の下の「@名 居住地」に出る） */}
-                                <div>
-                                    <label className={LABEL} htmlFor="profile-home-location">{en ? "Where you're based" : "居住地"}</label>
+                            {/* 居住地（名前の下の「@名 居住地」に出る） */}
+                            <div className={`${ROW} lg:col-span-2`}>
+                                <div className={ROW_LINE}>
+                                    <label className={ROW_LABEL} htmlFor="profile-home-location">{en ? "Where you're based" : "居住地"}</label>
                                     <input
                                         id="profile-home-location"
                                         type="text"
@@ -1037,28 +1041,33 @@ export default function ProfileEditPage() {
                                         onChange={e => setHomeLocation(e.target.value)}
                                         maxLength={HOME_LOCATION_MAX}
                                         placeholder={en ? "e.g. Tokyo" : "例: 東京"}
-                                        className={FIELD}
+                                        className={ROW_FIELD}
                                         autoComplete="address-level2"
                                     />
                                 </div>
+                            </div>
 
-                                <div>
-                                    <label className={LABEL} htmlFor="profile-website">{en ? "Website" : "ウェブサイト"}</label>
-                                    <input
-                                        id="profile-website"
-                                        type="url"
-                                        value={website}
-                                        onChange={e => setWebsite(e.target.value)}
-                                        maxLength={200}
-                                        placeholder="https://example.com"
-                                        className={FIELD}
+                            <div className={`${ROW} lg:col-span-2`}>
+                                <div className={`${ROW_LINE} items-start!`}>
+                                    <label className={`${ROW_LABEL} pt-[17px] lg:pt-0`} htmlFor="profile-bio">{en ? "Bio" : "自己紹介"}</label>
+                                    <textarea
+                                        id="profile-bio"
+                                        value={bio}
+                                        onChange={e => setBio(e.target.value)}
+                                        maxLength={300}
+                                        rows={4}
+                                        placeholder={en ? "Tell us about yourself..." : "旅と写真が好きです…"}
+                                        className={`${ROW_FIELD} block resize-none py-[15px] leading-[22px] lg:py-3`}
                                     />
                                 </div>
+                                <p className={`${ROW_HELP} text-right tabular-nums`}>{bio.length}/300</p>
+                            </div>
 
-                                <div>
-                                    {/* **ここは `<label>` にしない。** 中身は虹の丸（パレット）と「なし」の集まりで、
-                                        `<label>` は単一の部品にしか結べない。見出しとして結ぶ */}
-                                    <p className={LABEL} id="profile-theme-color">{en ? "Profile color" : "プロフィールの色"}</p>
+                            <div className="lg:col-span-2">
+                                {/* **ここは `<label>` にしない。** 中身は虹の丸（パレット）と「なし」の集まりで、
+                                    `<label>` は単一の部品にしか結べない。見出しとして結ぶ */}
+                                <div className={ROW_LINE}>
+                                    <p className={ROW_LABEL} id="profile-theme-color">{en ? "Profile color" : "プロフィールの色"}</p>
                                     <div role="group" aria-labelledby="profile-theme-color" className="flex flex-wrap items-center gap-3">
                                         {/* 虹の丸。押すとパレットが開き、好きな色を選べる（iOS は端末の色選び）。
                                             丸は 36、押せる枠は 44（iOS の `ThemeColorLayout` と同じ）。選んだ印は真鍮の輪
@@ -1095,22 +1104,22 @@ export default function ProfileEditPage() {
                                             {en ? "None" : "なし"}
                                         </button>
                                     </div>
-                                    {/* 顔の周りの輪に出ない色（暗い色と真鍮に近い色・`isHiddenFromRing`）は、選べるまま一言だけ添える
-                                        （iOS の `ThemeColorField` と同じ文・2026-11-29） */}
-                                    {isHiddenFromRing(themeColor) && (
-                                        <p data-testid="profile-theme-color-ring-hidden" role="status" className="m-0 mt-1.5 text-xs text-text-2">
-                                            {en ? RING_HIDDEN_NOTICE.en : RING_HIDDEN_NOTICE.ja}
-                                        </p>
-                                    )}
-                                    <p className={HELP}>
-                                        {en
-                                            ? "Tap the circle to choose any color. It colors the ring around your photo on your profile and in user search."
-                                            : "丸を押すと、好きな色を選べます。プロフィールとユーザー検索で、顔の周りの輪がこの色になります。"}
-                                    </p>
                                 </div>
+                                {/* 顔の周りの輪に出ない色（暗い色と真鍮に近い色・`isHiddenFromRing`）は、選べるまま一言だけ添える
+                                    （iOS の `ThemeColorField` と同じ文・2026-11-29） */}
+                                {isHiddenFromRing(themeColor) && (
+                                    <p data-testid="profile-theme-color-ring-hidden" role="status" className="m-0 mb-1.5 pl-[104px] text-xs text-text-2 lg:mb-0 lg:mt-1.5 lg:pl-0">
+                                        {en ? RING_HIDDEN_NOTICE.en : RING_HIDDEN_NOTICE.ja}
+                                    </p>
+                                )}
+                                <p className={ROW_HELP}>
+                                    {en
+                                        ? "Tap the circle to choose any color. It colors the ring around your photo on your profile and in user search."
+                                        : "丸を押すと、好きな色を選べます。プロフィールとユーザー検索で、顔の周りの輪がこの色になります。"}
+                                </p>
                             </div>
-                        </section>
-                    </div>
+                        </div>
+                    </section>
 
                     <section aria-labelledby="profile-section-bgm" className="min-w-0 lg:col-span-2 lg:row-start-3 lg:mt-6">
                         <SectionHead id="profile-section-bgm" eyebrow={en ? "My BGM" : "マイBGM"} title={en ? "Songs on your profile" : "プロフィールで流す曲"} className="mb-4" />
@@ -1323,6 +1332,26 @@ export default function ProfileEditPage() {
                                             )}
                                         </div>
                                     )}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section aria-labelledby="profile-section-links" className="min-w-0 lg:col-span-2 lg:row-start-4">
+                        <SectionHead id="profile-section-links" title={en ? "Links" : "リンク"} className="mb-1 lg:mb-4" />
+                        <div className={FIELDS}>
+                            <div className={ROW}>
+                                <div className={ROW_LINE}>
+                                    <label className={ROW_LABEL} htmlFor="profile-website">{en ? "Website" : "ウェブサイト"}</label>
+                                    <input
+                                        id="profile-website"
+                                        type="url"
+                                        value={website}
+                                        onChange={e => setWebsite(e.target.value)}
+                                        maxLength={200}
+                                        placeholder="https://example.com"
+                                        className={ROW_FIELD}
+                                    />
                                 </div>
                             </div>
                         </div>

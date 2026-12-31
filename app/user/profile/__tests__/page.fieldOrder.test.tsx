@@ -2,11 +2,8 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-// **欄の順と組は iOS の `ProfileEditView` と同じ**（2026-11-04）。
-//   基本情報: 表示名 → ユーザー名 → 自己紹介
-//   場所とリンク: 居住地 → ウェブサイト（Instagram の欄は 2026-12-30 に消した）
-//   → プロフィールの色 → マイBGM
-// 以前の Web は ユーザー名 → 表示名 → 自己紹介 → 居住地 → テーマカラー → Instagram → ウェブサイト で、節の見出しが無かった
+// **欄の順は iOS の `ProfileEditView` と同じ**: 見本 → 表示名 → ユーザー名 → 居住地 → 自己紹介 → プロフィールの色
+//   → マイBGM → リンク（ウェブサイト。Instagram の欄は 2026-12-30 に消した）
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/user/profile", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 vi.mock("../../../auth/context", () => ({ useAuth: () => ({ isAuthenticated: true, loading: false }) }));
@@ -28,9 +25,8 @@ beforeEach(() => {
 /** 文書の順に並べた、見出しと欄の目印 */
 function order(container: HTMLElement): string[] {
     const ids = [
-        "profile-section-about", "profile-display-name", "profile-username", "profile-bio",
-        "profile-section-links", "profile-home-location", "profile-website",
-        "profile-theme-color",
+        "profile-section-preview", "profile-section-about", "profile-display-name", "profile-username", "profile-home-location", "profile-bio",
+        "profile-theme-color", "profile-section-bgm", "profile-section-links", "profile-website",
     ];
     return Array.from(container.querySelectorAll<HTMLElement>("[id]"))
         .map((el) => el.id)
@@ -38,16 +34,15 @@ function order(container: HTMLElement): string[] {
 }
 
 describe("プロフィールの編集: 欄の順（iOS と同じ）", () => {
-    it("基本情報（表示名 → ユーザー名 → 自己紹介）→ 場所とリンク（居住地 → ウェブサイト）→ プロフィールの色", async () => {
+    it("見本 → 表示名 → ユーザー名 → 居住地 → 自己紹介 → 色 → BGM → ウェブサイト", async () => {
         const { container } = render(<ProfilePage />);
         await screen.findByDisplayValue("こんにちは");
         expect(order(container)).toEqual([
-            "profile-section-about", "profile-display-name", "profile-username", "profile-bio",
-            "profile-section-links", "profile-home-location", "profile-website",
-            "profile-theme-color",
+            "profile-section-preview", "profile-section-about", "profile-display-name", "profile-username", "profile-home-location", "profile-bio",
+            "profile-theme-color", "profile-section-bgm", "profile-section-links", "profile-website",
         ]);
         expect(screen.getByRole("heading", { level: 2, name: "名前と自己紹介" })).toBeInTheDocument();
-        expect(screen.getByRole("heading", { level: 2, name: "居住地とリンク" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "リンク" })).toBeInTheDocument();
     });
 
     // 2026-12-30 owner「instagramの欄いらないかも」。`order()` は知っている id しか拾わないので別に見る
