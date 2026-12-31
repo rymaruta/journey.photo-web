@@ -45,12 +45,12 @@ import UserProfileClient from "../UserProfileClient";
 
 const photo = (id: string) => ({
     id, userId: OWNER, src: `https://cdn/${id}.jpg`, title: id,
-    category: "travel", tags: [], date: "2026-01-0" + id.slice(-1), createdAt: "2026-01-01", published: true, likes: 1,
+    category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, likes: 1,
 });
 
 beforeEach(() => {
     mockPublicFetch.mockReset().mockResolvedValue({
-        ok: true, json: async () => [photo("p1"), photo("p2"), photo("p3")],
+        ok: true, json: async () => Array.from({ length: 13 }, (_, i) => photo(`p${i + 1}`)),
     });
 });
 

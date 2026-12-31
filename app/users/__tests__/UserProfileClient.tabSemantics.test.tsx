@@ -26,7 +26,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
     return {
         ...actual,
         // いいねの付いた写真が1枚あると、札が「投稿、人気」の2つになる
-        publicFetch: vi.fn().mockImplementation(async () => ({ ok: true, json: async () => [{ id: "p1", userId: "nobody", src: "https://cdn/p1.jpg", title: "p1", category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, likes: 3 }] })),
+        publicFetch: vi.fn().mockImplementation(async () => ({ ok: true, json: async () => Array.from({ length: 13 }, (_, i) => ({ id: `p${i}`, userId: "nobody", src: `https://cdn/p${i}.jpg`, title: `p${i}`, category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, likes: 3 })) })),
         userFetch: vi.fn().mockResolvedValue({ ok: false }),
         userPublicFetch: vi.fn().mockResolvedValue({ ok: false }),
     };

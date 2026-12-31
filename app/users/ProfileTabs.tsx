@@ -1,14 +1,15 @@
 import React from "react";
-import { BookOpenIcon, HeartIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
+import { BookOpenIcon, HeartIcon, Squares2X2Icon, SunIcon } from "@heroicons/react/24/outline";
 import {
-    BookOpenIcon as BookOpenSolid, HeartIcon as HeartSolid, Squares2X2Icon as Squares2X2Solid,
+    BookOpenIcon as BookOpenSolid, HeartIcon as HeartSolid, Squares2X2Icon as Squares2X2Solid, SunIcon as SunSolid,
 } from "@heroicons/react/24/solid";
 import { nextTabIndex } from "../../lib/utils/tabKeys";
 
-export type ProfileTab = "posts" | "popular" | "shelf";
+export type ProfileTab = "posts" | "daily" | "popular" | "shelf";
 
 const TABS: Record<ProfileTab, { ja: string; en: string; Icon: typeof HeartIcon; On: typeof HeartIcon }> = {
     posts: { ja: "投稿", en: "Posts", Icon: Squares2X2Icon, On: Squares2X2Solid },
+    daily: { ja: "日常", en: "Daily", Icon: SunIcon, On: SunSolid },
     popular: { ja: "人気", en: "Popular", Icon: HeartIcon, On: HeartSolid },
     shelf: { ja: "本棚", en: "Bookshelf", Icon: BookOpenIcon, On: BookOpenSolid },
 };

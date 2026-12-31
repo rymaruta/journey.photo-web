@@ -5,6 +5,7 @@ import { BookmarkIcon, HeartIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { useMySaves } from "../../lib/hooks/useMySaves";
 import { usePhotos } from "../../lib/hooks/usePhotos";
+import { useLoosePhotos } from "../../lib/hooks/useLoosePhotos";
 import PhotoShelf from "../components/PhotoShelf";
 import SavedTabs from "../components/SavedTabs";
 import { EmptyState } from "../components/StateViews";
@@ -15,7 +16,7 @@ import { signInAskActions } from "../../lib/auth/signupBenefits";
 /**
  * 保存した写真（/saves）。**`/favorites`（いいねした写真）とは別のページ。**
  *
- * 並びと形は同じ部品（`PhotoShelf`）。見分けは、題と印（しおり／ハート）と、撮った人に知らされるかの一文で付ける。
+ * 並びと形は同じ部品（`PhotoShelf`）。見分けは、題（こちらは「保存」）と印（しおり／ハート）と、撮った人に知らされるかの一文で付ける。
  *
  * **端末の控え（localStorage）は混ぜない。** いいねは未ログインでも押せる
  * ので `useFavorites` との和を出しているが、保存はログインした人だけの
@@ -34,7 +35,11 @@ export default function SavedPhotosContent() {
     const en = locale === "en";
 
     /** まだ答えが出そろっていない（棚の一覧・写真の一覧のどちらか待ち） */
-    const pending = saves.pending || (!photosLoaded && !photosFailed);
+    const listed = React.useMemo(() => new Map(allPhotos.map((p) => [p.id, p])), [allPhotos]);
+    // 保存した日常の写真は一覧に無いので、1枚ずつ読む
+    const loose = useLoosePhotos(React.useMemo(
+        () => (photosLoaded ? saves.photoIds.filter((id) => !listed.has(id)) : null), [photosLoaded, saves.photoIds, listed]));
+    const pending = saves.pending || (!photosLoaded && !photosFailed) || loose.pending;
     /** 聞きに行って失敗した。**0件と混ぜない** */
     const failed = saves.failed || photosFailed;
     /** 「もう一度」。**読めなかった方を読み直す**（棚だけ読み直すと、写真の一覧の失敗は押しても直らない） */
@@ -46,12 +51,9 @@ export default function SavedPhotosContent() {
     // 保存した写真。**新しい順はサーバーの一覧が持っている**ので、
     // `allPhotos` の並びではなくそちらに合わせて並べ直す
     // （`filter` だけだと、棚の順番がギャラリーの並びに化ける）。
-    const savedPhotos = React.useMemo(() => {
-        const byId = new Map(allPhotos.map((p) => [p.id, p]));
-        return saves.photoIds
-            .map((id) => byId.get(id))
-            .filter((p): p is NonNullable<typeof p> => !!p);
-    }, [saves.photoIds, allPhotos]);
+    const savedPhotos = React.useMemo(() => saves.photoIds
+        .map((id) => listed.get(id) ?? loose.found.get(id))
+        .filter((p): p is NonNullable<typeof p> => !!p), [saves.photoIds, listed, loose.found]);
 
     return (
         <PhotoShelf
@@ -59,8 +61,8 @@ export default function SavedPhotosContent() {
             photos={savedPhotos} pending={pending} failed={failed} retry={retry}
             // **未ログインには「まだありません」と言わない。** 0件なのではなく「まだ使えない」
             signedOut={!authLoading && !isAuthenticated}
-            locale={locale} tabs={<SavedTabs current="photos" en={en} />}
-            title={en ? "Saved Photos" : "保存した写真"}
+            locale={locale}
+            title={en ? "Saved" : "保存"} tabs={<SavedTabs current="photos" locale={locale} />}
             listLabel={en ? "Your saved photos" : "保存した写真の一覧"}
             description={en
                 ? "Photos you saved, newest first. Only you can see them, and the photographer isn't notified."

@@ -63,7 +63,7 @@ let mine: unknown[] = PHOTOS;
 function respond(blocked: boolean) {
     mockUserFetch.mockReset().mockImplementation(async (path: string) => {
         if (path === "/user/blocks") return { ok: true, json: async () => ({ blockedIds: blocked ? [OWNER] : [] }) };
-        return { ok: true, json: async () => (path === "/user/photos" ? mine : []) };
+        return { ok: true, json: async () => (path === "/user/photos?kind=all" ? mine : []) };
     });
 }
 
@@ -186,7 +186,7 @@ describe("自分の頁の本棚", () => {
 describe("自分の頁の旅の一行: 読み込み中、失敗、0枚", () => {
     const res = (ok: boolean, body: unknown) => ({ ok, status: ok ? 200 : 500, json: async () => body });
     /** `/user/photos` だけ差し替える */
-    const ownPhotos = (reply: () => unknown) => mockUserFetch.mockReset().mockImplementation(async (path: string) => (path === "/user/photos" ? reply() : res(true, [])));
+    const ownPhotos = (reply: () => unknown) => mockUserFetch.mockReset().mockImplementation(async (path: string) => (path === "/user/photos?kind=all" ? reply() : res(true, [])));
     const renderOwner = () => { asOwner(); render(<UserProfileClient userId={OWNER} />); };
 
     it("自分の一覧が届くまでは骨組み。ビルド時の公開分だけの数を先に言わない", async () => {
@@ -210,7 +210,7 @@ describe("自分の頁の旅の一行: 読み込み中、失敗、0枚", () => {
         fireEvent.click(retry);
         await waitFor(() => expect(retry.getAttribute("aria-disabled")).toBe("true"));
         expect(document.activeElement).toBe(retry);
-        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/photos", expect.anything()));
+        await waitFor(() => expect(mockUserFetch).toHaveBeenCalledWith("/user/photos?kind=all", expect.anything()));
         await act(async () => { arrive(res(true, PHOTOS)); });
         await waitFor(async () => expect((await line()).textContent).toMatch(/^1県/));
     });

@@ -275,6 +275,25 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 `likeCount`（数）、`likedByMe`（自分が押したか。未認証の口では必ず false）、`likedByOwner`（写真を投稿した人が押したか）が付く。
 いいねした人の id の一覧は返さない
 
+**写真の並び順**（2026-12-30、`api-user/src/photoOrder.ts`、別のスタック `serverless.comments.yml`）:
+`PUT /user/photos/order` に `{ "field": "profileAt" | "postOrder", "items": [{ "id", "value" }] }`（1〜100件、id の重複は不可）。応答は `{ "saved": 書けた枚数 }`。
+`profileAt` はプロフィールの並びで `createdAt` の代わりに使う時刻（`2026-04-29T13:25:07.841Z` の形、今より先は 400）、
+`postOrder` は同じ `groupId` の中の順（0〜999）。`value: null` で消す（元の順）。
+消えた写真、人の写真、ストーリーは黙って飛ばす（`saved` に数えない）。写真の行に両方の欄がそのまま載る
+
+**日常の写真**（2026-12-31 owner、見分けと印は `api-user/src/dailyKind.ts`、読む口は `api-user/src/dailyFeed.ts`・別のスタック `serverless.comments.yml`）:
+写真の行の `kind: "daily"`。無ければ旅。`POST /upload/save` と `PUT /photos/{id}` の本文の `kind`（`"daily"`、`"trip"`、null は旅、ほかは 400）で選び、あとからも入れ替えられる。
+日常では `title` `location` `coords` `geoApprox` `category` `tags` `spotId` `spotAuto` `inspiredBy` を受け取らず（黙って捨てる）、どの口も返さない。旅から移した写真の値は行に残し、旅へ戻すとまた返す。
+公開の印は公開 `"daily"`、公開範囲を絞った物 `"restricted-daily"`。公開の一覧、`photos.json`（検索、サイトマップ、作例）、メダル、硬貨、みんなの一冊には入らない。
+
+| 口 | 返る物 |
+|---|---|
+| `GET /user/photos?kind=daily`、`kind=all` | 自分の日常、旅と日常の両方（下書きも）。付けなければ旅だけ |
+| `GET /feed/daily?limit=&cursor=` | 自分とフォロー中の人の日常（投稿の新しい順）。`{ items, nextCursor }` |
+| `GET /user/daily/{userId}?limit=&cursor=` | その人の日常のうち見てよい物（プロフィールの順）。形は同じ。ブロックの間柄なら空 |
+| `GET /user/photos/{id}` | 見てよい写真1枚（旅も。自分の下書きも）。無ければ 404 |
+| 写真の API の `GET /photos?userId=&kind=daily` | 認証なし。その人の、全体に公開した日常の配列 |
+
 **通報の知らせ**（2026-12-10 札 journey.photo-ios#850・`api-user/src/reportNotice.ts`）: 写真・人・ストーリーの返信・ストーリーの答え・DM・グループ・旅行プランの会話の通報は、
 初めての通報（行の上書きでないとき）に、運営の窓口へ SES でメールを1通送る。DM・グループ・旅行プランの会話は、指す通の id が変わった押し直しでも送る（2026-12-10 判断）。本文は種類・理由・相手の id・通報の行の名前だけ。
 宛先は `deploy.yml` の `contactEmail`（`scripts/report-notice-params.sh` が本番だけ渡す）。送れなくても通報は 200

@@ -169,3 +169,17 @@ export function sortForCollection<T extends Photo>(photos: readonly T[], sort: C
         return comparePosted(a, b);
     });
 }
+
+/**
+ * プロフィールの投稿の並び（2026-12-30）。ピン留めが先頭、続いて本人が並べた順（`profileAt`、無ければ `createdAt` の新しい順）。
+ * 1枚も並べていなければ受け取った順のまま。答えの表 `photoArrange.cases.json` はアプリと同じもの
+ */
+export function arrangedForProfile(photos: Photo[], pinnedIds: readonly string[]): Photo[] {
+    const key = (p: Photo) => p.profileAt ?? p.createdAt ?? "";
+    const arranged = photos.some((p) => p.profileAt)
+        ? [...photos].sort((a, b) => cmp(key(b), key(a)) || cmp(a.id, b.id))
+        : photos;
+    if (pinnedIds.length === 0) return arranged;
+    const pinned = pinnedIds.map((id) => arranged.find((p) => p.id === id)).filter((p): p is Photo => !!p);
+    return [...pinned, ...arranged.filter((p) => !pinnedIds.includes(p.id))];
+}

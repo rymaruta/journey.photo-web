@@ -219,6 +219,28 @@ describe("オーナー専用ボタンの見え方", () => {
     });
 });
 
+describe("本人が並べた順", () => {
+    it("並べた写真がその位置に出て、ピン留めはその前", async () => {
+        mockGetCurrentSession.mockResolvedValue(null);
+        mockUserPublicFetch.mockResolvedValue({ ok: true, json: async () => ({ userId: ME, pinnedPhotoIds: ["p2"] }) });
+        mockPublicFetch.mockResolvedValue({
+            ok: true,
+            json: async () => [
+                { ...photo("p1"), createdAt: "2026-08-03T00:00:00.000Z" },
+                { ...photo("p2"), createdAt: "2026-08-02T00:00:00.000Z" },
+                { ...photo("p3"), createdAt: "2026-08-01T00:00:00.000Z", profileAt: "2026-08-03T00:00:00.001Z" },
+            ],
+        });
+        const { container } = render(<UserProfileClient userId={ME} />);
+        await waitFor(() => expect(
+            [...container.querySelectorAll('a[href*="p1"], a[href*="p2"], a[href*="p3"]')]
+                .map((a) => /p[123]/.exec(a.getAttribute("href")!)![0]),
+        ).toEqual(["p2", "p3", "p1"]));
+        // 本人の並びに「新しい順」と名乗らない
+        expect(screen.queryByText("新しい順")).toBeNull();
+    });
+});
+
 describe("オーナーが見るピン留め", () => {
     it("非公開にした写真のピンも星が付く（公開ぶんで上書きしない）", async () => {
         mockGetCurrentSession.mockResolvedValue(session(ME));
@@ -295,7 +317,7 @@ describe("オーナーが見るピン留め", () => {
         // ハイライトの輪（`/highlights/<uid>`）も引くので、全件の突き合わせだと
         // この試験と関係のない取得で落ちる
         expect(mockUserFetch.mock.calls.map((c) => String(c[0])).filter((u) => u.startsWith("/user/")).sort())
-            .toEqual(["/user/photos", "/user/profile"]);
+            .toEqual(["/user/photos?kind=all", "/user/profile"]);
     });
 
     // 遅れて届くこの取得が運ぶのは「投げた時点の姿」。待っている間に星を

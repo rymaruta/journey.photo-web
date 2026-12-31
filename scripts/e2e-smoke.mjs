@@ -463,8 +463,10 @@ async function runChecks(browser, eng) {
         const gridShown = await page.locator("[data-testid=profile-grid] a[href^='/photo/']").count() > 0;
         check(`[${eng}] プロフィールに写真が並ぶ`, gridShown);
         // 写真にいいねがある回（本番の形を再現するビルド）では、札が出ていないと失敗にする（黙って飛ばさない）
-        const liked = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "app", "data", "photos.json"), "utf8")).some((p) => p.likes > 0);
-        if (liked) check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
+        // 人気の札は公開13枚以上、いいね付き3枚以上で出る（`popularForProfile`）
+        const uid = profiles[0].replace(/\.html$/, "");
+        const built = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "app", "data", "photos.json"), "utf8")).filter((p) => p.userId === uid);
+        if (built.length >= 13 && built.filter((p) => p.likes > 0).length >= 3) check(`[${eng}] プロフィールに押せる札がある`, !!clicked);
         if (clicked) {
             const switched = await page.waitForFunction(
                 () => document.querySelector('[data-e2e-tab]')?.getAttribute("aria-selected") === "true",

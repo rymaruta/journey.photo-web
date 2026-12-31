@@ -65,7 +65,7 @@ beforeEach(() => {
     q.search = "album=alb-1";
     mockShowToast.mockReset();
     mockUserFetch.mockReset().mockImplementation((url: string) => {
-        if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+        if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
         if (url === "/upload/presigned-url") {
             return Promise.resolve({
                 ok: true,

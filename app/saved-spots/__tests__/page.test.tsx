@@ -320,10 +320,10 @@ describe("行きたい場所の一覧", () => {
         it("単独の頁: 眉 → 明朝の題 → 一行。件数は題の右で、見出しの文には入れない", async () => {
             fetchMock.mockResolvedValue(ok(["山中湖", "パリ"]));
             render(<SavedSpotsPage />);
-            const h1 = await screen.findByRole("heading", { level: 1, name: "行きたい場所" });
+            const h1 = await screen.findByRole("heading", { level: 1, name: "保存" });
             expect(h1.className).toContain("font-serif");
             expect((await screen.findByTestId("list-page-header-count")).textContent).toBe("2か所");
-            expect(h1.textContent).toBe("行きたい場所");
+            expect(h1.textContent).toBe("保存");
         });
 
         it("「地図で見る」が /saved-spots/map へ入口になる（1件以上あるとき）", async () => {
@@ -378,11 +378,10 @@ describe("行きたい場所の一覧", () => {
             expect(link.getAttribute("href")).toBe("/map");
         });
 
-        it("保存した写真への切り替えを出し、いまの頁に印を付ける", async () => {
-            fetchMock.mockResolvedValue(ok(["山中湖"]));
+        it("「保存」の中の「行きたい場所」に印", async () => {
             render(<SavedSpotsPage />);
-            const links = [...(await screen.findByTestId("saved-tabs")).querySelectorAll("a")];
-            expect(links.map((a) => [a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([["/saves", null], ["/saved-spots", "page"]]);
+            expect(screen.getByRole("link", { name: "行きたい場所" }).getAttribute("aria-current")).toBe("page");
+            expect(screen.getByRole("link", { name: "写真" }).getAttribute("href")).toBe("/saves");
         });
     });
 });

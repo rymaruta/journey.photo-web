@@ -5,7 +5,7 @@ import Link from "next/link";
 import { HeartIcon } from "@heroicons/react/24/solid";
 import { HeartIcon as HeartOutlineIcon, Square2StackIcon } from "@heroicons/react/24/outline";
 import type { Photo, Locale } from "@/lib/data/photos";
-import { ROUTES } from "@/lib/routes";
+import { photoHref } from "@/lib/utils/photoKind";
 import { categoryLabel } from "@/lib/utils/collections";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
@@ -124,7 +124,7 @@ const PhotoItem = React.memo(function PhotoItem({ item, lead, single, locale, pr
             className={`m-0 min-w-0 p-0 ${lead
                 ? `col-span-2 row-start-1 ${single ? "" : "lg:col-span-1 lg:col-start-(--pc)"}`
                 : "row-start-2 col-start-(--sc) mt-[calc(var(--sr)*100%+var(--sp))] lg:row-start-1 lg:col-start-(--pc) lg:mt-[calc(var(--pr)*100%+var(--pp))]"}`}>
-            <Link href={ROUTES.PHOTO(photo.id)} prefetch={false} aria-label={name} title={title || undefined} data-photo-id={photo.id}
+            <Link href={photoHref(photo)} prefetch={false} aria-label={name} title={title || undefined} data-photo-id={photo.id}
                   className={`group block focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${lead ? "lg:rounded-xl" : "rounded-xl"}`}
                   style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>
                 {/* 高さは写真の比で先に取る（読み込んでも動かない）。大きさの分からない写真は 4:3 の中に全体を収める */}

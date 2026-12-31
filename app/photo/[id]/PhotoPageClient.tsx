@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { HeartIcon, BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/24/solid";
 import {
-    ArrowUpOnSquareIcon, BookmarkIcon, ChatBubbleOvalLeftIcon, ChevronLeftIcon, ChevronRightIcon, FlagIcon,
+    ArrowUpOnSquareIcon, ArrowsRightLeftIcon, BookmarkIcon, ChatBubbleOvalLeftIcon, ChevronLeftIcon, ChevronRightIcon, FlagIcon,
     HeartIcon as HeartIconOutline, LinkIcon, MapPinIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, Squares2X2Icon,
 } from "@heroicons/react/24/outline";
 import { usePhotoSave } from "../../../lib/hooks/usePhotoSave";
@@ -61,6 +61,9 @@ import { SpotLineRows, type SpotRow } from "../../components/SpotRows";
 import InspiredByLine from "../../components/InspiredByLine";
 import { inspiredSourceFor, type InspiredLink } from "@/lib/utils/inspired";
 import type { SpotLink } from "@/lib/data/spotLink";
+import { isDaily } from "@/lib/utils/photoKind";
+import { fetchPhotoById } from "@/lib/utils/photoById";
+import { usePhotoKindMove } from "@/lib/hooks/usePhotoKindMove";
 import { CHIP_OFF, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "@/app/components/chipStyles";
 import { placeNameAndRegion } from "@/lib/utils/metaPlace";
 import { photoLightZone, directionsTarget, offersInspiredShoot } from "@/lib/utils/photoTrip";
@@ -397,9 +400,11 @@ type PhotoPageClientProps = {
      * （`SpotAutoNotice`・2026-10-31 journey.photo-ios#425）
      */
     spotAuto?: { name: string; off: boolean } | null;
+    /** この1枚だけを見せる（日常の頁 `app/daily`）。一覧は引かず、検索向けの構造化データも書かない */
+    single?: boolean;
 };
 
-export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null }: PhotoPageClientProps) {
+export default function PhotoPageClient({ photoId, initialPhoto, initialRelated, spotLink: builtSpotLink, initialInspired, spotTimeZone, nearbySpots = [], spotAuto = null, single = false }: PhotoPageClientProps) {
     usePlaceTable();
     const { locale, labels } = useLocale();
     const [extractedExif, setExtractedExif] = useState<ExtractedExif | null>(null);
@@ -416,6 +421,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
 
     // APIから写真を読み込む（編集済みのデータで静的ビルド時データを上書き）
     useEffect(() => {
+        if (single) return;
         const controller = new AbortController();
         const loadPhotos = async () => {
             try {
@@ -433,6 +439,12 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     // いる写真が「写真が見つかりません」に化ける（usePhotos.ts にも
                     // 同じガードがある）。
                     if (data.length > 0) {
+                        // 旅から日常へ移した写真は、作り直すまで古い頁が残る。日常の頁へ送る
+                        if (!data.some((p) => p.id === photoId)) {
+                            const found = await fetchPhotoById(photoId, controller.signal).catch(() => null);
+                            if (controller.signal.aborted) return;
+                            if (isDaily(found)) { window.location.replace(ROUTES.DAILY(photoId)); return; }
+                        }
                         setAllPhotos(data);
                         setListFetched(true);
                         setFetchFailed(false);
@@ -459,12 +471,14 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
 
         loadPhotos();
         return () => controller.abort();
-    }, [reloadKey]);
+    }, [reloadKey, photoId, single]);
 
-    // 全写真から該当する写真を検索
+    // 全写真から該当する写真を検索（旅と日常を入れ替えたあとは、移した先の姿）
+    const [moved, setMoved] = useState<Photo | null>(null);
     const photo = useMemo(() => {
-        return allPhotos.find(p => p.id === photoId);
-    }, [photoId, allPhotos]);
+        return moved?.id === photoId ? moved : allPhotos.find(p => p.id === photoId);
+    }, [photoId, allPhotos, moved]);
+    const daily = isDaily(photo);
 
     const authorName = photo?.displayName?.trim() || photo?.uploaderUsername?.trim() || "";
     const showAuthorHandle = Boolean(photo?.displayName?.trim() && photo?.uploaderUsername?.trim());
@@ -557,9 +571,10 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     // 自動の結び。本人が選んだ `spotId` が（API の取得で）付いていたら出さない。
     // 外した・戻したはこの画面で先に見せる（静的な頁は作り直しで追いつく）
     const [autoOffNow, setAutoOffNow] = useState<boolean | null>(null);
-    const autoActive = !!spotAuto && !photo?.spotId;
+    const autoActive = !daily && !!spotAuto && !photo?.spotId;
     const autoOff = autoOffNow ?? (!!spotAuto?.off || photo?.spotAuto === "off");
-    const spotLink = autoActive && autoOff ? null : builtSpotLink;
+    const spotLink = daily || (autoActive && autoOff) ? null : builtSpotLink;
+    const moveKind = usePhotoKindMove(locale, setMoved);
     // **通報。** 自分の投稿と未ログインには出さない（押しても断られる）
     const [reportOpen, setReportOpen] = useState(false);
     const reportBtnRef = React.useRef<HTMLButtonElement>(null);
@@ -648,13 +663,13 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
 
     // 構造化データ（JSON-LD）を生成（条件分岐の前に配置）
     const structuredData = useMemo(() => {
-        if (!photo) return null;
+        if (!photo || single || isDaily(photo)) return null;
         return generatePhotoStructuredData(photo, locale);
-    }, [photo, locale]);
+    }, [photo, locale, single]);
 
     // BreadcrumbList構造化データを生成
     const breadcrumbData = useMemo(() => {
-        if (!photo) return null;
+        if (!photo || single || isDaily(photo)) return null;
         // パンくずの名前。**同じページの `ImageObject.name`・`<title>` と同じ決め方**
         // （`photoTitleFor`）にする——別々に組むと、同じ写真について2つの構造化データが
         // 違うことを言う。題が無い（旧い「無題」を含む）写真は「<撮影地>の写真」/「写真」
@@ -663,7 +678,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
             { name: locale === "en" ? "Home" : "ホーム", url: siteConfig.url },
             { name: title, url: `${siteConfig.url}/photo/${photo.id}` },
         ]);
-    }, [photo, locale]);
+    }, [photo, locale, single]);
 
     // 回遊導線: 同じ投稿者の写真 / 同じ場所の写真 / 前後の写真。
     // クライアント取得前（allPhotos が initialPhoto だけの間）はサーバ計算済みの
@@ -866,7 +881,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const hasCategory = !!(categoryDisplayName && photo.category);
     const chipCount = (hasCategory ? 1 : 0) + (photo.tags?.length ?? 0);
     const storedCamera = dedupeCameraName(photo.exif?.camera);
-    const hasRelated = !!(related.prev || related.next) || nearbySpots.length > 0
+    const hasRelated = !!(related.prev || related.next) || (!daily && nearbySpots.length > 0)
         || related.author.length > 0 || related.location.length > 0 || related.nearby.length > 0;
     const columnPlan = measured?.plan ?? guessPhotoColumns({
         width: photo.width, height: photo.height, title: titleText || fallbackHeading, paragraphs,
@@ -880,7 +895,11 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
         ...(isOwnPhoto ? [{
             key: "edit", href: ROUTES.EDIT(photoId), icon: PencilSquareIcon,
             label: locale === "en" ? "Edit or delete this photo" : "この写真を編集または削除する",
-            note: locale === "en" ? "Change the title or place, make it private, or delete it" : "題や撮影地を直す、非公開にする、削除する",
+            note: daily ? (locale === "en" ? "Change the caption, make it private, or delete it" : "ひとことを直す、非公開にする、削除する")
+                : locale === "en" ? "Change the title or place, make it private, or delete it" : "題や撮影地を直す、非公開にする、削除する",
+        }, {
+            key: "kind", icon: ArrowsRightLeftIcon, onSelect: () => void moveKind(photo),
+            label: daily ? (locale === "en" ? "Move to Trips" : "旅に移す") : (locale === "en" ? "Move to Daily" : "日常に移す"),
         }] : []),
         { key: "share", icon: ArrowUpOnSquareIcon, label: locale === "en" ? "Share" : "共有する", onSelect: () => void handleShare() },
         // **共有画像の保存は持ち主だけ**（2026-11-15・札 journey.photo-ios#629）。CLAUDE.md「他人の写真は、その人のもの」:
@@ -1190,7 +1209,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
             </section>
 
             <div className={`self-start min-w-0 px-4 pt-10 flex flex-col gap-10 empty:hidden lg:px-0 lg:col-start-2 ${columns.side}`} data-testid="photo-side">
-                <PhotoTripSection
+                {!daily && <PhotoTripSection
                     spot={spotLink ?? null}
                     place={place}
                     placeHref={place.name ? collectionPath("location", slugify(locationText, "location")) : null}
@@ -1199,11 +1218,11 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     zone={photoLightZone(spotLink?.coords, spotTimeZone)}
                     inspiredPhotoId={offersInspiredShoot(photo, authUserId) ? photo.id : null}
                     locale={locale}
-                />
+                />}
                 {/* **機種名からその機材の一覧へ**。リンクは「保存済みの値」から作る（表示は mergedExif のまま）——端末で抜いた値から
-                    作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる */}
+                    作ると、飛んだ先に自分が居ない・静的生成の対象外でハード404（`dynamicParams = false`）になる。日常は一覧に入らないのでリンクにしない */}
                 <ExifCard exif={mergedExif} locale={lang}
-                          cameraHref={storedCamera ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined} />
+                          cameraHref={storedCamera && !daily ? collectionPath("camera", slugify(storedCamera, "camera")) : undefined} />
             </div>
 
             {hasExtra && (
@@ -1262,7 +1281,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
                     />
                     {/* 公開済みの観光スポットを近い順に数件（`nearbySpotsForPhoto`）。
                         距離は出さない（写真の場所を割り出させない） */}
-                    {nearbySpots.length > 0 && (
+                    {!daily && nearbySpots.length > 0 && (
                         <section aria-labelledby="photo-nearby-spots-heading" className="min-w-0 lg:order-3" data-testid="photo-nearby-spots">
                             <div className="mb-4 flex min-h-[44px] items-center">
                                 <h2 id="photo-nearby-spots-heading" className="m-0 font-serif text-2xl font-bold">

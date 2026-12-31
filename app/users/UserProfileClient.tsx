@@ -3,7 +3,7 @@
 import { toastDeleteFailed } from "../../lib/utils/deleteFailedToast";
 import { usablePhotoRows } from "../../lib/utils/apiRows";
 import { sanitizeProfile } from "../../lib/utils/profileShape";
-import React, { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { BookmarkIcon, BriefcaseIcon, ChatBubbleOvalLeftIcon, ChevronDownIcon, ClockIcon, Cog6ToothIcon, GlobeAltIcon, LinkIcon, LockClosedIcon, NoSymbolIcon, PaperAirplaneIcon, PencilSquareIcon, PhotoIcon, QrCodeIcon, TrophyIcon } from "@heroicons/react/24/outline";
 import { parseMusicEmbed, musicServiceLabel } from "../../lib/utils/music";
@@ -13,7 +13,10 @@ import { prefectureByName } from "../../lib/data/prefectures";
 import { prefectureInText } from "../../lib/utils/photoPrefecture";
 import ProfileTabs, { type ProfileTab } from "./ProfileTabs";
 import TravelLine from "./TravelLine";
-import { isPublicPhoto, profileTripPhotos, shelfTrips } from "../../lib/utils/tripBook";
+import { profileTripPhotos, shelfTrips } from "../../lib/utils/tripBook";
+import { arrangedForProfile } from "../../lib/utils/photoOrder";
+import { isDaily, popularForProfile } from "../../lib/utils/photoKind";
+import { fetchDailyOf, NO_DAILY } from "../../lib/utils/dailyFeed";
 import { hapticTap } from "../../lib/utils/haptics";
 import MusicCard from "../components/MusicCard";
 import FollowButton, { FollowAction } from "../components/FollowButton";
@@ -31,7 +34,7 @@ import { ROUTES } from "../../lib/routes";
 import { toastWithStaticPage } from "../../lib/utils/staticPage";
 import UserAvatar from "../components/UserAvatar";
 import { MoreLink } from "../components/SectionHead";
-import { EmptyState, LoadingState } from "../components/StateViews";
+import { EmptyState, LoadingState, STATE_RETRY_CLASS } from "../components/StateViews";
 import OfflineBand from "../components/OfflineBand";
 import ProfileQrSheet from "./ProfileQrSheet";
 import { PhotoCard } from "./ProfilePhotoCard";
@@ -120,8 +123,6 @@ const StoriesBar = dynamic(() => import("../components/stories/StoriesBar"), { s
 const TripBookshelf = dynamic(() => import("./TripBookshelf"), { ssr: false });
 const TravelRecord = dynamic(() => import("./TravelRecord"), { ssr: false });
 
-/** 人気の札に並べる枚数（いいねの多い順） */
-const POPULAR_MAX = 12;
 /** 開いている札の控えの鍵（同じタブの中だけ・`useReturnState`） */
 const PROFILE_TAB_KEY = "profile:tab";
 /** 頭の右上の丸（しおり、設定） */
@@ -169,6 +170,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
      * 届いたときに数と地図の色が変わる。**一度受け取ったら、取り直しの間も `ready` のまま**（骨組みへ戻さない）
      */
     const [ownList, setOwnList] = useState<"loading" | "failed" | "ready">("loading");
+    /** 日常の写真（`photos` は旅だけ。旅の記録、本棚、人気はそちらから作る）。`null` はまだ分からない */
+    const [dailyPhotos, setDailyPhotos] = useState<Photo[] | null>(null);
+    const [dailyCursor, setDailyCursor] = useState<string | null>(null);
     const [reloadKey, setReloadKey] = useState(0);
 
     // ピン留めの保存に付ける通し番号（応答の追い越しを捨てる）。
@@ -250,13 +254,14 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 if (isCurrentUserOwner) {
                     // 自分のピンは自分の行から採る（`loadOwnPins`）。**一覧をこれに待たせない**
                     loadOwnPins(controller.signal);
-                    const mineRes = await userFetch("/user/photos", { signal: controller.signal });
+                    const mineRes = await userFetch("/user/photos?kind=all", { signal: controller.signal });
                     if (mineRes.ok) {
                         // **読めない行は落としてから入れる**（1件の巻き添えで
                         // ページ全体が `ErrorBoundary` のカードにならないように）
                         const mine = usablePhotoRows<Photo>(await mineRes.json(), "GET /user/photos");
                         if (mine) {
-                            setPhotos(mine);
+                            setPhotos(mine.filter((p) => !isDaily(p)));
+                            setDailyPhotos(mine.filter(isDaily));
                             setOwnList("ready");
                             setPhotosResolved(true);
                             return; // 公開一覧は見ない（下書き・非公開まで含む正）
@@ -266,6 +271,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     // 目のアイコンから本当に再公開させてしまう。失敗は失敗と伝える
                     log.warn("自分の写真一覧を取得できませんでした");
                     setPhotos([]);
+                    setDailyPhotos([]);
                     setOwnList("failed");
                     setLoadError("ownPhotos");
                     // 失敗も「分かった」に数える。分からないままにすると、
@@ -273,6 +279,15 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     setPhotosResolved(true);
                     return;
                 }
+
+                // 人の日常。**一覧をこれに待たせない**。読めなければ札を出さない
+                void fetchDailyOf(userId, !!sessionResult, null, controller.signal)
+                    .catch((e) => { log.warn("日常の写真を取得できませんでした", e); return NO_DAILY; })
+                    .then((page) => {
+                        if (controller.signal.aborted) return;
+                        setDailyPhotos(page.items);
+                        setDailyCursor(page.nextCursor);
+                    });
 
                 // API から最新の写真を取得。ビルドを待たずに足あと・地名へ反映される。
                 const photosRes = await publicFetch(`/photos?userId=${encodeURIComponent(userId)}`, {
@@ -304,6 +319,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     setLoadError((prev) => prev ?? (profileLoaded ? "photos" : "profile"));
                     // 前に受け取った一覧は残っているので、その数のまま
                     setOwnList((prev) => (prev === "ready" ? prev : "failed"));
+                    setDailyPhotos((prev) => prev ?? []);
                     setPhotosResolved(true);
                 }
             }
@@ -316,9 +332,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
     // **自分の一覧の絞った写真は期限つきの URL**（`/user/photos` が署名する・10〜15分）。
     // 開いたまま期限が過ぎて画像が割れたら、一覧を取り直して新しい URL をもらう
-    // （2026-10-18 判断・札 #294）。他人のプロフィールは公開の写真だけで署名しないので聞かない
+    // （2026-10-18 判断・札 #294）。人のページは、ログインしていれば絞った日常の写真が署名つきで届く
     const reloadSigned = useCallback(() => setReloadKey((k) => k + 1), []);
-    useSignedImageRefetch(reloadSigned, isOwner);
+    useSignedImageRefetch(reloadSigned, isOwner || viewerAuthed);
 
     const displayName = useMemo(() => {
         if (userProfile?.displayName) return userProfile.displayName;
@@ -332,38 +348,36 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
     // 表示対象の写真（オーナーは非公開含む）
     const visiblePhotos = isOwner ? photos : publishedPhotos;
-    const postCount = visiblePhotos.length;
+    const daily = useMemo(() => (dailyPhotos ?? []).filter((p) => isOwner || p.published !== false), [dailyPhotos, isOwner]);
+    /** 人気（だれでも見られる旅の写真のうち、いいねの多い順）。数は画面に出さない */
+    const popular = useMemo(() => popularForProfile(photos), [photos]);
+    const postCount = visiblePhotos.length + daily.length;
     // **本人と訪問者で「投稿 N」が違う。** 本人は下書き・非公開を含むので、
     // 同じページの OGP（公開ぶんで数える）とも食い違う。数を揃えると
     // 「下書きが数に入らない＝増えていない」に見えるので、**本人にだけ
     // 内訳を添えて**食い違いの理由が分かるようにする。
-    const hiddenCount = isOwner ? postCount - publishedPhotos.length : 0;
+    const hiddenCount = isOwner ? [...photos, ...daily].filter((p) => p.published === false).length : 0;
     const [tab, setTab] = useState<ProfileTab>("posts");
+    // 日常に投稿した直後は、その札を開いて見せる（投稿の画面が `#daily` を付けて送る）
+    useLayoutEffect(() => { if (window.location.hash === "#daily") setTab("daily"); }, []);
     /**
      * **1件見て「戻る」で帰ってきたら、同じ札に戻す**（2026-12-21）。新しく開いたときは投稿の札から（`useReturnState`）
      */
     const restoreTab = useCallback((raw: unknown) => {
         const saved = raw as { userId?: unknown; tab?: unknown };
         if (saved.userId !== userId) return;
-        if (saved.tab === "popular" || saved.tab === "shelf") setTab(saved.tab);
+        if (saved.tab === "daily" || saved.tab === "popular" || saved.tab === "shelf") setTab(saved.tab);
     }, [userId]);
     useReturnState(PROFILE_TAB_KEY, { userId, tab }, restoreTab);
-    // 人気（だれでも見られる写真のうち、いいねの多い順）。見せる相手を絞った写真は、自分の一覧にだけ来るので外す
-    // （人から見える人気の札と同じ並びにする）。数は画面に出さない
-    const popularPhotos = useMemo(
-        () => publishedPhotos.filter((p) => typeof p.likes === "number" && p.likes > 0 && isPublicPhoto(p))
-            .sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0)).slice(0, POPULAR_MAX),
-        [publishedPhotos],
-    );
-    /** 札の並び。中身の無い札は出さない。本棚は本人だけ */
-    const tabs: ProfileTab[] = ["posts", ...(popularPhotos.length > 0 ? ["popular" as const] : []), ...(isOwner ? ["shelf" as const] : [])];
+    /** 札の並び。中身の無い札は出さない。日常は旅と両方あるときだけ分ける。本棚は本人だけ */
+    const tabs: ProfileTab[] = ["posts", ...(visiblePhotos.length > 0 && daily.length > 0 ? ["daily" as const] : []), ...(popular.length > 0 ? ["popular" as const] : []), ...(isOwner ? ["shelf" as const] : [])];
     const tabsRef = useRef(tabs);
     tabsRef.current = tabs;
     const hasTabs = tabs.length > 1;
     // 戻った直後は、まだ本人かどうかも、いいねの数も届いていない。届くまで骨組みを出し
     // （投稿の格子を一瞬出してから替えない）、その札が無いと分かったら投稿の札へ
     const tabWaits = !tabs.includes(tab);
-    if (tabWaits && photosResolved) setTab("posts");
+    if (tabWaits && photosResolved && dailyPhotos) setTab("posts");
     /** 札があるときだけ、中身に札との結びつきを付ける */
     const panel = (key: ProfileTab) => hasTabs ? { role: "tabpanel", id: `profile-panel-${key}`, "aria-labelledby": `profile-tab-${key}` } : {};
     // カバーが**無いと確かめられたか**（読み込み中・分からないときは false）。本人にだけ額縁を出す（#304・板 52）。
@@ -616,13 +630,27 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         );
     }, [userProfile?.pinnedPhotoIds, saveProfilePatch, locale]);
 
-    // 投稿の並び: 固定した写真が先頭、あとは新しい順（iOS と同じく1つの格子に続けて並べる）
-    const orderedPhotos = useMemo(() => {
-        const pinned = pinnedPhotoIds
-            .map((id) => visiblePhotos.find((p) => p.id === id))
-            .filter((p): p is Photo => !!p);
-        return pinned.length > 0 ? [...pinned, ...visiblePhotos.filter((p) => !pinnedPhotoIds.includes(p.id))] : visiblePhotos;
-    }, [visiblePhotos, pinnedPhotoIds]);
+    /** いま格子に並べる写真の元。旅が無く日常だけの人は、投稿の札にそのまま日常を並べる */
+    const gridSource = tab === "daily" || visiblePhotos.length === 0 ? daily : visiblePhotos;
+    // 投稿と日常の並び: 固定した写真が先頭、続いて本人が並べた順（並べていなければ新しい順）。iOS と同じく1つの格子に続ける
+    const orderedPhotos = useMemo(() => arrangedForProfile(gridSource, pinnedPhotoIds), [gridSource, pinnedPhotoIds]);
+    const [loadingMoreDaily, setLoadingMoreDaily] = useState(false);
+    const loadMoreDaily = useCallback(async () => {
+        if (!dailyCursor || loadingMoreDaily) return;
+        setLoadingMoreDaily(true);
+        try {
+            const page = await fetchDailyOf(userId, true, dailyCursor);
+            setDailyPhotos((prev) => {
+                const have = new Set((prev ?? []).map((p) => p.id));
+                return [...(prev ?? []), ...page.items.filter((p) => !have.has(p.id))];
+            });
+            setDailyCursor(page.nextCursor);
+        } catch (e) {
+            showToast(sessionErrorMessage(e) ?? (locale === "en" ? "Couldn't load more. Please try again." : "続きを読み込めませんでした。もう一度お試しください"), "error");
+        } finally {
+            setLoadingMoreDaily(false);
+        }
+    }, [userId, dailyCursor, loadingMoreDaily, locale, showToast]);
 
     // 旅の記録（案 H1「星図」）: 旅した距離、その線、訪れた国と地域。
     // **距離と線は同じ写真・同じ順**（`routeCoordinates`・`compareOldest`）。日時を読めない写真は入れない。
@@ -711,6 +739,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 return;
             }
             setPhotos((prev) => prev.filter((p) => p.id !== target.id));
+            setDailyPhotos((prev) => prev?.filter((p) => p.id !== target.id) ?? null);
             // **留めの一覧からも落とす。** サーバーは `removePinnedPhoto` で
             // 外しているが、こちらの控えに残ると「留めた写真」の枠が
             // 消えた写真を指したままになる
@@ -739,7 +768,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                 body: JSON.stringify({ published: publish }),
             });
             if (res.ok) {
-                setPhotos(prev => prev.map(p => p.id === photoId ? { ...p, published: publish } : p));
+                const flip = (p: Photo) => (p.id === photoId ? { ...p, published: publish } : p);
+                setPhotos((prev) => prev.map(flip));
+                setDailyPhotos((prev) => prev?.map(flip) ?? null);
                 // 非公開にしても静的ページが残ることがある（`lib/utils/staticPage.ts`）
                 toastWithStaticPage(showToast,
                     publish
@@ -837,12 +868,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const photoGrid = (list: Photo[], plain = false) => (
         <ul className="my-0 -mx-4 grid list-none grid-cols-3 gap-0.5 p-0 sm:-mx-6 lg:mx-0" data-testid="profile-grid">
             {list.map((photo, i) => (
-                <li key={photo.id} className="min-w-0">
+                // 人気の1枚目だけ2段2列
+                <li key={photo.id} className={plain && i === 0 ? "col-span-2 row-span-2" : "min-w-0"}>
                     <PhotoCard
                         photo={photo}
                         locale={locale}
                         priority={i < PROFILE_PRIORITY_THUMBS}
-                        plain={plain}
+                        plain={plain ? (i === 0 ? "lead" : "cell") : undefined}
                         pinned={pinnedPhotoIds.includes(photo.id)}
                         own={isOwner && !plain ? {
                             onTogglePin: (id, pin) => void togglePin(id, pin),
@@ -863,7 +895,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                     <div className="flex items-center">
                         {isOwner && (
                             <>
-                                <Link href={ROUTES.SAVES} prefetch={false} aria-label={en ? "Saved photos and places to go" : "保存と行きたい場所"} className={TOP_ICON}>
+                                <Link href={ROUTES.SAVES} prefetch={false} data-testid="profile-saves" aria-label={en ? "Saved photos and places" : "保存と行きたい場所"} className={TOP_ICON}>
                                     <BookmarkIcon aria-hidden="true" className="h-6 w-6" />
                                 </Link>
                                 <Link href={ROUTES.SETTINGS} prefetch={false} aria-label={en ? "Settings" : "設定"} className={TOP_ICON}>
@@ -907,7 +939,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                 {/* **届く前に「0投稿」と言い切らない**（ビルドのあとに登録した人の頁で起きていた） */}
                                 <div className="grid min-w-0 flex-1 grid-cols-3 gap-2" data-testid="profile-stats">
                                     <div className={STAT_CELL_CLASS}>
-                                        <span className={STAT_NUMBER_CLASS}>{photosResolved ? postCount.toLocaleString() : "…"}</span>
+                                        <span className={STAT_NUMBER_CLASS}>{photosResolved && dailyPhotos ? `${postCount.toLocaleString()}${dailyCursor ? "+" : ""}` : "…"}</span>
                                         <span className={STAT_LABEL_CLASS}>{en ? "posts" : "投稿"}</span>
                                     </div>
                                     <FollowButton targetUserId={userId} isAuthenticated={viewerAuthed} locale={lang} />
@@ -1076,10 +1108,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             onPointerCancel={() => { swipeStartRef.current = null; swallowClickRef.current = false; }}
                             style={{ touchAction: "pan-y" }}
                         >
-                            {tab === "posts" && (
-                                <div {...panel("posts")}>
+                            {!tabWaits && (tab === "posts" || tab === "daily") && (
+                                <div {...panel(tab)}>
                                     {/* **待っている間に「無い」と言わない**（写真がある人の頁でも、空の案内が一瞬出る） */}
-                                    {postCount === 0 ? (photosResolved ? loadError ? (
+                                    {gridSource.length === 0 ? (photosResolved && dailyPhotos ? loadError ? (
                                         // 読めなかった回に「まだ写真がありません」と言わない（読み直しは上の帯にある）
                                         <EmptyState compact className="text-center" testId="profile-posts-unavailable"
                                                     message={en ? "Photos can't be shown right now." : "今は写真を表示できません。"} />
@@ -1118,13 +1150,20 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                             {photoGrid(orderedPhotos)}
                                         </>
                                     )}
+                                    {dailyCursor && gridSource === daily && daily.length > 0 && (
+                                        <div className="flex justify-center py-6">
+                                            <button type="button" onClick={() => void loadMoreDaily()} disabled={loadingMoreDaily} className={STATE_RETRY_CLASS} style={{ touchAction: "manipulation" }}>
+                                                {en ? "Show more" : "さらに表示"}
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
                             {tab === "popular" && !tabWaits && (
                                 <div {...panel("popular")} data-testid="profile-popular-panel">
                                     <h2 className="sr-only">{en ? "Popular photos" : "人気の写真"}</h2>
-                                    {photoGrid(popularPhotos, true)}
+                                    {photoGrid(popular, true)}
                                 </div>
                             )}
 
@@ -1140,7 +1179,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                     </div>
                                     {/* 旅が無いとは、写真が届いてから言う。読めなかった回にも言わない */}
                                     {!photosResolved ? <LoadingState kind="rows" locale={lang} testId="profile-shelf-loading" />
-                                        : ownList === "failed" && postCount === 0 ? (
+                                        : ownList === "failed" && visiblePhotos.length === 0 ? (
                                             <EmptyState compact className="text-center" testId="profile-shelf-unavailable"
                                                         message={en ? "Trips can't be shown right now." : "今は旅を表示できません。"} />
                                         ) : <TripBookshelf trips={trips} userId={userId} isJa={!en} />}

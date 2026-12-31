@@ -45,7 +45,9 @@ const photo = (id: string, extra: object = {}) => ({
     id, userId: OWNER, src: `https://cdn/${id}.jpg`, title: id,
     category: "travel", tags: [], date: "2026-01-01", createdAt: "2026-01-01", published: true, ...extra,
 });
-const MINE = [photo("a"), photo("b", { likes: 2 }), photo("c", { likes: 5 })];
+/** 人気の札が出る枚数（公開13枚以上）にするための、いいねの無い写真 */
+const FILL = Array.from({ length: 10 }, (_, i) => photo(`z${i}`));
+const MINE = [photo("a", { likes: 1 }), photo("b", { likes: 2 }), photo("c", { likes: 5 }), ...FILL];
 
 beforeEach(() => {
     mockUserFetch.mockReset().mockResolvedValue({ ok: true, json: async () => MINE });
@@ -142,10 +144,10 @@ describe("人気の札", () => {
 
     it("自分の頁でも、非公開と見せる相手を絞った写真は入れない", async () => {
         asOwner();
-        show([photo("open", { likes: 1 }), photo("hidden", { likes: 9, published: false }), photo("friends", { likes: 8, audience: "closeFriends" })]);
+        show([photo("open", { likes: 1 }), photo("open2", { likes: 3 }), photo("open3", { likes: 2 }), ...FILL, photo("hidden", { likes: 9, published: false }), photo("friends", { likes: 8, audience: "closeFriends" })]);
         await screen.findByRole("tab", { name: "本棚" });
         fireEvent.click(await screen.findByRole("tab", { name: "人気" }));
-        expect(cells(screen.getByTestId("profile-popular-panel"))).toEqual(["open"]);
+        expect(cells(screen.getByTestId("profile-popular-panel"))).toEqual(["open2", "open3", "open"]);
     });
 });
 

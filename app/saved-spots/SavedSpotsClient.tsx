@@ -8,8 +8,8 @@ import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
 import { useLocale } from "../i18n/context";
 import BackToMyPage from "../components/BackToMyPage";
-import SavedTabs from "../components/SavedTabs";
 import ListPageHeader from "../components/ListPageHeader";
+import SavedTabs from "../components/SavedTabs";
 import WantFlagIcon from "../components/WantFlagIcon";
 import Thumb from "../components/Thumb";
 import SpotPhoto, { usePhotoFailed } from "../components/SpotPhoto";
@@ -99,12 +99,11 @@ export default function SavedSpotsClient({ spots }: { spots: Readonly<Record<str
         const slug = parseSavedKey(card.key).slug;
         const known = spots[slug];
         const label = known?.name ?? card.name;
-        const missing = !known;
         return {
-            card, label, missing, removeLabel: remove(label),
+            card, label, missing: !known, removeLabel: remove(label),
             // 頁の一覧に無い観光スポットの頁は建っていない（押すと 404）
-            href: missing ? null : known ? `${ROUTES.SPOTS}/${slug}` : card.href,
-            note: missing ? (en ? "This page isn't available right now" : "このページは、今は見られません") : known?.region ?? card.region,
+            href: known ? `${ROUTES.SPOTS}/${slug}` : null,
+            note: known ? known.region : (en ? "This page isn't available right now" : "このページは、今は見られません"),
         };
     }), [cards, spots, en, loaded]);
 
@@ -248,7 +247,7 @@ function GuestNote({ en, full }: { en: boolean; full: boolean }) {
 }
 
 /**
- * 頁の枠と頭。
+ * 頁の枠と頭。題は「保存」で、札「写真」「行きたい場所」がその下（`SavedTabs`・2026-12-31 owner）。
  *
  * 頭の右（スマホは下）に、集めた後にすることを2つ、順番つきで置く: 「地図で見る」（白い塗り・主）と「旅行プランを作る」。
  * どちらもログインしてからの画面なので、ログイン後で1か所以上あるときだけ（`guest` のときは出さない）
@@ -267,12 +266,12 @@ function Shell({ locale, count, children, guest = false }: {
     return (
         <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
             <BackToMyPage />
-            <SavedTabs current="spots" en={en} />
             <div className="pt-2 lg:pt-0 lg:flex lg:items-end lg:justify-between lg:gap-8">
                 <ListPageHeader
-                    className="min-w-0"
-                    eyebrow={en ? "Next trip" : "次の旅へ"}
-                    title={en ? "Want to go" : "行きたい場所"}
+                    className="min-w-0 flex-1"
+                    eyebrow={en ? "Kept for later" : "取っておいたもの"}
+                    title={en ? "Saved" : "保存"}
+                    tabs={<SavedTabs current="places" locale={locale} />}
                     count={known && count > 0 ? (en ? `${count} ${count === 1 ? "place" : "places"}` : `${count}か所`) : null}
                     description={en ? "Spots and photo locations you want to visit, newest first." : <>
                         <span className="inline-block">行きたい場所に入れた観光スポットと撮影地が、</span>

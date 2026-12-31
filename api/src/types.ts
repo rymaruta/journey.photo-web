@@ -27,6 +27,8 @@ export type Photo = {
     // 公開範囲。**在ることが「絞ってある」の印**（`api` 側は中身を見ない）。
     // 誰に見せてよいかの判定は `api-user/src/restrictedFeed.ts` だけが持つ
     audience?: string;
+    /** `"daily"` は日常の写真。無ければ旅（`api-user/src/dailyKind.ts`） */
+    kind?: string;
     srcAvif?: string;
     src256?: string;
     thumbSrc?: string;

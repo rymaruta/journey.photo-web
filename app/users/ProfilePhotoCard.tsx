@@ -9,6 +9,7 @@ import { fallbackPhotoTitle, photoOwnTitle } from "@/lib/utils/photoTitle";
 import { photoAltText } from "@/lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { readAudience } from "../../lib/utils/audience";
+import { photoHref } from "../../lib/utils/photoKind";
 import { ROUTES } from "../../lib/routes";
 import Thumb from "../components/Thumb";
 import { PhotoZoomSource } from "../components/PhotoZoom";
@@ -46,10 +47,10 @@ export type OwnPhotoActions = {
  * - 自分の頁（`own` を渡したとき）: 下に今の状態を1つと「…」。状態が重なるときは、だれに見えるかを先にする。
  *   全部の状態は「…」を開いた所に並べる
  */
-export function PhotoCard({ photo, locale, own, pinned = false, priority = false, plain = false }: {
+export function PhotoCard({ photo, locale, own, pinned = false, priority = false, plain }: {
     photo: Photo; locale: string; own?: OwnPhotoActions; pinned?: boolean; priority?: boolean;
-    /** いいねの数を読み上げの名前にも入れない（人気の札） */
-    plain?: boolean;
+    /** 人気の札。いいねの数を読み上げの名前にも入れない。`lead` は大きい1枚目 */
+    plain?: "lead" | "cell";
 }) {
     usePlaceTable();
     const loc = locale === "en" ? "en" : "ja";
@@ -90,12 +91,12 @@ export function PhotoCard({ photo, locale, own, pinned = false, priority = false
               style={photo.dominantColor ? { backgroundColor: photo.dominantColor } : undefined}>
             {/* 押すと、この場所から写真が広がって開く */}
             <PhotoZoomSource photoId={photo.id}>
-                <Thumb photo={photo} alt={altText} sizes="(max-width: 1023px) 33vw, 244px" cellAspect={0.8} priority={priority} />
+                <Thumb photo={photo} alt={altText} sizes={plain === "lead" ? "(max-width: 1023px) 66vw, 492px" : "(max-width: 1023px) 33vw, 244px"} cellAspect={0.8} priority={priority} />
             </PhotoZoomSource>
         </span>
     );
     const link = (children: React.ReactNode) => (
-        <Link href={ROUTES.PHOTO(photo.id)} prefetch={false}
+        <Link href={photoHref(photo)} prefetch={false}
               aria-label={`${photoCardLabel(title, likeCount, locale)}${[countLabel, isHidden ? (en ? "Private" : "非公開") : null, audienceLabel].filter(Boolean).map((t) => (en ? ` (${t})` : `（${t}）`)).join("")}`}
               className="block no-underline focus:outline-hidden focus-visible:relative focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-accent"
               style={{ touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}>

@@ -8,6 +8,7 @@ import type { HomeFirstSeats } from "@/lib/data/homeHero";
 import type { HomeSeasonal } from "@/lib/data/spotTopics";
 import { useSavedSpots } from "@/lib/hooks/useSavedSpots";
 import { useIsWide } from "@/lib/hooks/useIsWide";
+import { useReturnState } from "@/lib/hooks/useReturnState";
 import { nextTabIndex } from "@/lib/utils/tabKeys";
 import { ROUTES } from "@/lib/routes";
 import HomeMosaic from "../HomeMosaic";
@@ -16,6 +17,7 @@ import SpotsEntry from "../SpotsEntry";
 import StickyTabRow from "../StickyTabRow";
 import TimelineFeed from "../TimelineFeed";
 import FeedSkeleton from "./FeedSkeleton";
+import DailyFeed, { useDailyFeed } from "./DailyFeed";
 import { TAB_ON, TAB_OFF, TAB_BASE, TAB_ROW } from "../tabStyles";
 import { MapIcon, PhotoIcon } from "@heroicons/react/24/outline";
 import { EmptyState, ErrorState } from "../StateViews";
@@ -41,6 +43,8 @@ export const HOME_TABS = [
     { key: "featured", ja: "おすすめ", en: "For you" },
 ] as const;
 export type HomeTabKey = (typeof HOME_TABS)[number]["key"];
+/** 日常の札（1枚も無ければ出さない）。写真の並びの元が違うので、`scope`（URL）には載せずここだけで持つ */
+const DAILY_TAB = { key: "daily", ja: "日常", en: "Daily" } as const;
 const HOME_PANEL_ID = "home-tabpanel";
 
 /**
@@ -53,7 +57,7 @@ export const HOME_PANEL_MIN_HEIGHT = "calc(100dvh - var(--header-h) - 57px)";
  * **ログインしている人のホーム**（札 journey.photo-ios#796・2026-12-02 owner「ホームの案いいね！」・案の模型 `memberHome`）。
  *
  *     （上のバー: メッセージ・お知らせ・メニュー＝`HeaderNav`）
- *     → ストーリーの輪 → タブ「フォロー中」「おすすめ」（開いたときはフォロー中）
+ *     → ストーリーの輪 → タブ「フォロー中」「おすすめ」と、あれば「日常」（開いたときはフォロー中）
  *     → フォロー中: 写真を1枚ずつ。その場でいいね・コメント・送る・行きたい（`TimelineFeed`）。1枚目の下に行きたい場所の棚
  *     → おすすめ: 写真のひと回り → 場所の札 → 今の季節の観光スポット → 残りの写真
  *
@@ -89,18 +93,28 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
     const en = locale === "en";
     const spots = useSavedSpots(true, false);
     const wide = useIsWide();
-    const active: HomeTabKey = scope === "following" ? "following" : "featured";
+    const daily = useDailyFeed(locale);
+    const [dailyOpen, setDailyOpen] = React.useState(false);
+    // 写真を見て「戻る」で帰ってきたら、日常のまま
+    useReturnState("home:daily", dailyOpen, React.useCallback((v: unknown) => { if (v === true) setDailyOpen(true); }, []));
+    const hasDaily = daily.items.length > 0;
+    const tabs = React.useMemo(() => [...HOME_TABS, ...(hasDaily ? [DAILY_TAB] : [])], [hasDaily]);
+    const active = dailyOpen && hasDaily ? "daily" : scope === "following" ? "following" : "featured";
+    const pick = React.useCallback((key: (typeof tabs)[number]["key"]) => {
+        setDailyOpen(key === "daily");
+        if (key !== "daily") onScope(key);
+    }, [onScope]);
 
     const onKeyDown = React.useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
-        const order = HOME_TABS.map((t) => t.key as string);
+        const order = tabs.map((t) => t.key as string);
         const to = nextTabIndex(e.key, order.indexOf(active), order.length);
         if (to === null) return;
         e.preventDefault();          // 矢印での横スクロールを起こさない
-        const next = HOME_TABS[to].key;
-        onScope(next);
+        const next = tabs[to].key;
+        pick(next);
         // roving tabindex なので、選んだタブへフォーカスも移す（移さないと次の Tab が一覧を飛ばす）
         document.getElementById(`home-tab-${next}`)?.focus();
-    }, [active, onScope]);
+    }, [active, tabs, pick]);
 
     const recommendedPanel = recommended.length === 0 ? (
         !loaded && !failed ? <MosaicSkeleton layout="column" />
@@ -134,12 +148,12 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
                 {/* 切り替えは写真の一覧の頭。**下へ送ると見出しの下に留まる**（iOS の `pinnedFeedRow`・`StickyTabRow`） */}
                 <StickyTabRow className="mb-1" resetKey={active}>
                     <div role="tablist" aria-label={en ? "Which photos" : "どの写真を見るか"} className={TAB_ROW} style={{ borderBottomWidth: 0 }}>
-                        {HOME_TABS.map((t) => {
+                        {tabs.map((t) => {
                             const on = active === t.key;
                             return (
                                 <button key={t.key} type="button" role="tab" id={`home-tab-${t.key}`}
                                         aria-selected={on} aria-controls={HOME_PANEL_ID} tabIndex={on ? 0 : -1}
-                                        onClick={() => onScope(t.key)} onKeyDown={onKeyDown}
+                                        onClick={() => pick(t.key)} onKeyDown={onKeyDown}
                                         className={`${TAB_BASE} ${on ? TAB_ON : TAB_OFF}`} style={{ touchAction: "manipulation" }}>
                                     {en ? t.en : t.ja}
                                 </button>
@@ -148,7 +162,7 @@ export default function MemberHome({ locale, userId, scope, onScope, recommended
                     </div>
                 </StickyTabRow>
                 <div id={HOME_PANEL_ID} role="tabpanel" aria-labelledby={`home-tab-${active}`} style={{ minHeight: HOME_PANEL_MIN_HEIGHT }}>
-                    {active === "following"
+                    {active === "daily" ? <DailyFeed feed={daily} locale={locale} /> : active === "following"
                         ? <div className="-mx-4 sm:mx-0"><TimelineFeed locale={locale} spots={spots} /></div>
                         : recommendedPanel}
                 </div>

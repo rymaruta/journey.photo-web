@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, LoadingState } from "../../components/StateView
 import type { Photo } from "@/lib/data/photos";
 import { getLocalized } from "@/lib/data/photos";
 import { log } from "../../../lib/utils/log";
+import { isDaily } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { formatStoredDateTime } from "@/lib/utils/photoDate";
 import { useMemberGate } from "../../../lib/hooks/useMemberGate";
@@ -45,7 +46,7 @@ export default function DraftsPage() {
         setLoadError(false);
         try {
             const { userFetch } = await import("../../../lib/utils/api");
-            const res = await userFetch("/user/photos");
+            const res = await userFetch("/user/photos?kind=all");
             if (res.ok) {
                 // 読めない行は落とす（1件の巻き添えで下書きが全部消えないように）
                 const all = usablePhotoRows<Photo>(await res.json(), "GET /user/photos");
@@ -161,10 +162,10 @@ export default function DraftsPage() {
                                             </span>
                                             {title
                                                 ? <span className="mt-2 line-clamp-2 font-serif text-lg font-semibold">{title}</span>
-                                                : <span className="mt-2.5 block text-base text-text-3">{isJa ? "無題" : "Untitled"}</span>}
-                                            <span className={`block truncate text-sm ${p.location ? "text-text-2" : "text-text-3"}`}>
+                                                : <span className="mt-2.5 block text-base text-text-3">{isDaily(p) ? (isJa ? "日常" : "Daily") : (isJa ? "無題" : "Untitled")}</span>}
+                                            {!isDaily(p) && <span className={`block truncate text-sm ${p.location ? "text-text-2" : "text-text-3"}`}>
                                                 {p.location || (isJa ? "撮影地なし" : "No location")}
-                                            </span>
+                                            </span>}
                                             {dateText && <span className="mt-0.5 block text-xs text-text-3 tabular-nums">{dateText}</span>}
                                         </Link>
                                     </li>

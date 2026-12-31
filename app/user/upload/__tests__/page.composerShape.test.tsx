@@ -96,7 +96,7 @@ describe("投稿作成画面: モックのヘッダー", () => {
         await withOnePhoto();
         expect(screen.getByRole("heading", { name: "写真を投稿", level: 1 })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "閉じる" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "旅に投稿する" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "下書きに保存する" })).toBeInTheDocument();
     });
 
@@ -134,7 +134,7 @@ describe("投稿作成画面: 未完了投稿の終了確認", () => {
         await waitFor(() => expect(screen.queryByText("投稿がまだ終わっていません")).toBeNull());
         expect(mockBack).not.toHaveBeenCalled();
         expect(mockPush).not.toHaveBeenCalled();
-        expect(screen.getByRole("button", { name: "投稿する" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "旅に投稿する" })).toBeInTheDocument();
     });
 
     it("「投稿せずに閉じる」なら離れる", async () => {
