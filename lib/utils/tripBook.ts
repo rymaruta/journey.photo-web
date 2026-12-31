@@ -282,7 +282,7 @@ export function isPublicPhoto(p: TripPhoto): boolean {
     return typeof a === "string" ? a.trim() === "" : a == null;
 }
 
-/** 人のページの旅の棚と旅の記録に使う写真。**ブロックの関係なら何も返さない** */
+/** 旅の棚・旅の一冊と、人のページの旅の記録の数に使う写真。**ブロックの関係なら何も返さない** */
 export function profileTripPhotos<T extends TripPhoto>(photos: ReadonlyArray<T>, blocked: boolean): T[] {
     return blocked ? [] : photos.filter(isPublicPhoto);
 }

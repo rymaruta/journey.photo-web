@@ -32,7 +32,6 @@ import { toastWithStaticPage } from "../../lib/utils/staticPage";
 import UserAvatar from "../components/UserAvatar";
 import { EmptyState, LoadingState } from "../components/StateViews";
 import OfflineBand from "../components/OfflineBand";
-import ProfileMapTab from "./ProfileMapTab";
 import ProfileQrSheet from "./ProfileQrSheet";
 import { PhotoCard } from "./ProfilePhotoCard";
 import BackRow from "../components/BackRow";
@@ -130,11 +129,10 @@ const StoriesBar = dynamic(() => import("../components/stories/StoriesBar"), { s
 const SavedSpotsPanel = dynamic(() => import("../saved-spots/SavedSpotsClient"), { ssr: false });
 const SavedPhotosPanel = dynamic(() => import("../saves/SavedPhotosContent"), { ssr: false });
 
-type TabKey = "posts" | "map" | "trips" | "wishlist" | "favorites";
-/** 本人は iOS の ProfileTab と同じ順。人の頁は「旅」も持つ（2026-12-27 owner）。保存系は本人にだけ出す */
+type TabKey = "posts" | "trips" | "wishlist" | "favorites";
+/** 旅の棚・行きたい場所・保存は本人だけ（2026-12-31 owner「本棚は自分しか見えないようにね」「マップが他人見れるのいらないな」） */
 const OWNER_TABS: TabKey[] = ["posts", "trips", "wishlist", "favorites"];
-const VISITOR_TABS: TabKey[] = ["posts", "map", "trips"];
-const ALL_TABS: readonly TabKey[] = ["posts", "map", "trips", "wishlist", "favorites"];
+const VISITOR_TABS: TabKey[] = ["posts"];
 /** 開いている札の控えの鍵（同じタブの中だけ・`useReturnState`） */
 const PROFILE_TAB_KEY = "profile:tab";
 
@@ -448,26 +446,19 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const restoreTab = useCallback((raw: unknown) => {
         const saved = raw as { userId?: unknown; tab?: unknown };
         if (saved.userId !== userId) return;
-        const key = ALL_TABS.find((k) => k === saved.tab);
+        const key = OWNER_TABS.find((k) => k === saved.tab);
         if (key) setTab(key);
     }, [userId]);
     useReturnState(PROFILE_TAB_KEY, { userId, tab }, restoreTab);
     // 本人にだけある札で戻った直後は、まだ本人と確かめられていない。確かめるまで骨組みを出し
     // （投稿の格子を一瞬出してから替えない）、本人でないと分かったら（ログアウトしていた）投稿の札へ
-    const tabWaitsForOwner = !isOwner && (tab === "wishlist" || tab === "favorites");
+    const tabWaitsForOwner = !isOwner && !VISITOR_TABS.includes(tab);
     if (tabWaitsForOwner && photosResolved) setTab("posts");
-    /**
-     * マップの札を一度でも開いたか。**開いたら、札を替えても地図を消さずに隠すだけにする**（札 journey.photo-ios#798）。
-     * 札を行き来するたびに地図を作り直すと、Apple の地図の表示（とトークン）がその回数だけ増える
-     */
-    const [mapOpened, setMapOpened] = useState(false);
-    if (tab === "map" && !mapOpened) setMapOpened(true);
     // 札の並び（本人と人で違う）。スワイプの callback が古い並びを掴まないよう ref でも持つ
     const tabOrder = isOwner ? OWNER_TABS : VISITOR_TABS;
     const tabOrderRef = useRef(tabOrder);
     tabOrderRef.current = tabOrder;
-    // 札に無い中身を開いている間（本人と分かる前にマップを開いた、など）は、先頭の札を Tab の止まり先にする
-    const focusTab = tabOrder.includes(tab) ? tab : tabOrder[0];
+    const hasTabs = tabOrder.length > 1;
     // カバーが**無いと確かめられたか**（読み込み中・分からないときは false）。本人にだけ額縁を出す（#304・板 52）。
     // 2026-10-18 見直し: 絵を読めなかっただけ（圏外など）では出さない——HEAD が 404 を返したときだけ（`coverIsMissing`）
     const [coverMissing, setCoverMissing] = useState(false);
@@ -596,7 +587,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
      * 計算は `lib/utils/tabKeys.ts`（写真ページ・通知ベルと共有）。
      */
     const onTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
-        const to = nextTabIndex(e.key, tabOrder.indexOf(focusTab), tabOrder.length);
+        const to = nextTabIndex(e.key, tabOrder.indexOf(tab), tabOrder.length);
         if (to === null) return;
         e.preventDefault();          // 矢印での横スクロールを起こさない
         const next = tabOrder[to];
@@ -614,8 +605,6 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const onTabPointerDown = useCallback((e: React.PointerEvent) => {
         // 写真の「…」のシートは body の直下に出るが、出来事は React の親へ伝わる。ここの外の指は数えない
         if (!e.currentTarget.contains(e.target as Node)) { swipeStartRef.current = null; return; }
-        // **地図（マップの札）の中で始まる操作は拾わない**——地図を横に動かすたびに札が替わる
-        if ((e.target as Element | null)?.closest?.(".photo-map-shell")) { swipeStartRef.current = null; return; }
         swipeStartRef.current = { x: e.clientX, y: e.clientY };
         // **新しい指が触れたら、前回の「食う札」は捨てる。**
         // 札を下ろす経路が click と pointercancel しか無かったので、
@@ -640,7 +629,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
         if (dir !== 0) {
             hapticTap(8);
             swallowClickRef.current = true;
-            setTab((cur) => stepInList(tabOrderRef.current, tabOrderRef.current.includes(cur) ? cur : tabOrderRef.current[0], dir));
+            setTab((cur) => stepInList(tabOrderRef.current, cur, dir));
         }
     }, []);
     /** スワイプで切り替えた直後の click を止める（捕捉フェーズで拾う） */
@@ -827,10 +816,8 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // タイムゾーンで変わりえた。**日時を読めない写真は入れない**（つなぐ順が決まらない
     // 写真を、いちばん古い場所として数えると1脚ぶん距離が増える）。
     //
-    // **置き場所はタブ「旅」の中**（2026-12-27 owner）。頭の下には1行だけ残し、押すとタブが開く。
-    // 人のページにも出す（2026-10-21 owner）のは変わらず、頭に中身ごと出す形だけをやめた。
-    // 人のページは**その人の公開写真だけ**から作り（`profileTripPhotos`）、**ブロックの関係なら
-    // 何も作らない**。本人は自分の写真すべて。
+    // **中身は本人のタブ「旅」の中だけ**。人のページは、頭の下の1行に距離と国の数だけを出す。数は
+    // **その人の公開写真だけ**から作り（`profileTripPhotos`）、**ブロックの関係なら何も作らない**。
     const tripPhotos = useMemo(
         () => profileTripPhotos(publishedPhotos, !isOwner && blocked),
         [publishedPhotos, isOwner, blocked],
@@ -850,7 +837,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     // 旅の一冊の棚（iOS の `TripBook.shelfTrips`）。**本人のページでも公開写真だけ**——
     // 一冊のページ（`/users/trip`）は誰が開いても公開写真から作るので、本人の棚にだけ
     // 非公開の一冊が並ぶと、押した先で「見つかりません」になる
-    const trips = useMemo(() => shelfTrips(tripPhotos), [tripPhotos]);
+    const trips = useMemo(() => (isOwner ? shelfTrips(tripPhotos) : []), [isOwner, tripPhotos]);
     const tabBarRef = useRef<HTMLDivElement | null>(null);
     /** 頭の下の1行から旅のタブを開く。押した行は離れた所にあるので、タブへフォーカスを移し、見えにくければ上へ送る */
     const showTrips = useCallback(() => {
@@ -967,7 +954,6 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const en = locale === "en";
     const lang = en ? "en" : "ja";
     const shownName = displayName ?? (en ? "Anonymous" : "ユーザー");
-    const showPosts = () => setTab("posts");
 
     // 「…」の中身（板 People_profile_sp_menu）。ブロックは、ログインした人がほかの人の頁を見ているときだけ
     // （口が断るので、ログイン前と本人には出さない）
@@ -1013,14 +999,10 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
             countryCount={travel.countries.length}
             tripCount={trips.length}
             isJa={!en}
-            onOpen={showTrips}
+            onOpen={isOwner ? showTrips : undefined}
         />
     );
-    const tripsPanel = !isOwner && blocked ? (
-        // 作らないと決めているので、「旅が無い」とは言わない
-        <EmptyState compact className="text-center" testId="profile-trips-blocked"
-                    message={en ? "Trips by people you've blocked aren't shown." : "ブロックした人の旅は表示していません。"} />
-    ) : loadError && postCount === 0 ? (
+    const tripsPanel = loadError && postCount === 0 ? (
         <EmptyState compact className="text-center" testId="profile-trips-unavailable"
                     message={en ? "Trips can't be shown right now." : "今は旅を表示できません。"} />
     ) : (
@@ -1032,16 +1014,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         countries={travel.countries}
                         coordinates={travel.coordinates}
                         firstYear={travel.firstYear}
-                        // 撮影地マップは全員の写真なので、入口は本人の頁だけ（人の頁では「この人の旅の続き」に見える）
-                        href={isOwner ? ROUTES.MAP : undefined}
-                        isMine={isOwner}
                         locale={locale}
                     />
                 </div>
             )}
             {/* 最初から持っている写真で旅ができていれば待たない（戻ったときに高さが先に決まる）。無いとは、届いてから言う */}
             {photosResolved || trips.length > 0
-                ? <TripShelfList trips={trips} userId={userId} isJa={!en} onShowPosts={showPosts} postHref={isOwner ? ROUTES.UPLOAD : undefined} />
+                ? <TripShelfList trips={trips} userId={userId} isJa={!en} />
                 : <LoadingState kind="rows" locale={lang} testId="profile-trips-loading" />}
         </>
     );
@@ -1322,12 +1301,11 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
                     <div className="mt-1 min-w-0 lg:col-start-2 lg:row-start-2 lg:mt-2">
                         {/* タブ。押し直しても外れないので `aria-pressed` ではなく本物のタブにする（矢印の計算は `lib/utils/tabKeys.ts`）。
-                            本人は 投稿 / 旅 / 行きたい場所 / 保存、人は 投稿 / マップ / 旅 と、右端に持っているメダル */}
-                        <div ref={tabBarRef} className="flex scroll-mt-[var(--header-h)] items-stretch gap-3 overflow-x-auto border-b border-line no-scrollbar">
-                            <div role="tablist" aria-label={en ? "Profile sections" : "プロフィールの表示"} className="flex gap-6">
+                            本人は 投稿 / 旅 / 行きたい場所 / 保存。札が1つだけの間（人）は並びごと出さず、右端の持っているメダルだけ */}
+                        <div ref={tabBarRef} className={`flex scroll-mt-[var(--header-h)] items-stretch gap-3 overflow-x-auto no-scrollbar ${hasTabs ? "border-b border-line" : ""}`}>
+                            {hasTabs && <div role="tablist" aria-label={en ? "Profile sections" : "プロフィールの表示"} className="flex gap-6">
                                 {([
                                     { key: "posts", label: en ? "Posts" : "投稿" },
-                                    { key: "map", label: en ? "Map" : "マップ" },
                                     { key: "trips", label: en ? "Trips" : "旅" },
                                     { key: "wishlist", label: en ? "Want to go" : "行きたい場所" },
                                     { key: "favorites", label: en ? "Saved" : "保存" },
@@ -1342,7 +1320,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                             aria-selected={active}
                                             aria-controls={`profile-panel-${key}`}
                                             // roving tabindex（停止点は選択中の1つだけ）
-                                            tabIndex={key === focusTab ? 0 : -1}
+                                            tabIndex={active ? 0 : -1}
                                             onClick={() => setTab(key)}
                                             onKeyDown={onTabKeyDown}
                                             data-profile-tab={key}
@@ -1354,7 +1332,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                         </button>
                                     );
                                 })}
-                            </div>
+                            </div>}
                             {!isOwner && (
                                 <span className="ml-auto flex-shrink-0">
                                     <MedalsButton badges={userProfile?.badges} ownerName={shownName} locale={lang} />
@@ -1362,7 +1340,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             )}
                         </div>
 
-                        {/* タブの中身。横に払うと隣のタブへ（地図の中で始まる操作は除く） */}
+                        {/* タブの中身。横に払うと隣のタブへ */}
                         <div
                             data-testid="tab-swipe-area"
                             onPointerDown={onTabPointerDown}
@@ -1372,7 +1350,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             style={{ touchAction: "pan-y" }}
                         >
                             {tab === "posts" && (
-                                <div role="tabpanel" id="profile-panel-posts" aria-labelledby="profile-tab-posts">
+                                <div id="profile-panel-posts" {...(hasTabs ? { role: "tabpanel", "aria-labelledby": "profile-tab-posts" } : {})}>
                                     {/* **待っている間に「無い」と言わない**（写真がある人の頁でも、空の案内が一瞬出る） */}
                                     {postCount === 0 ? (photosResolved ? loadError ? (
                                         // 読めなかった回に「まだ写真がありません」と言わない（読み直しは上の帯にある）
@@ -1417,18 +1395,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                 </div>
                             )}
 
-                            {/* この人の公開写真の地図。一度開いたら隠すだけ（上の `mapOpened`） */}
-                            {mapOpened && (
-                                <div role="tabpanel" id="profile-panel-map" aria-labelledby="profile-tab-map" className="pt-3 -mx-4 sm:mx-0" hidden={tab !== "map"}>
-                                    {photosResolved
-                                        ? <ProfileMapTab photos={visiblePhotos} locale={lang} onShowPosts={showPosts} />
-                                        : <LoadingState kind="rows" locale={lang} testId="profile-map-loading" />}
-                                </div>
-                            )}
-
-                            {/* 旅の記録と、公開写真から自動でまとまる旅の棚 */}
-                            {tab === "trips" && (
-                                <div role="tabpanel" id="profile-panel-trips" aria-labelledby="profile-tab-trips" className={isOwner ? "pt-5" : "pt-3"} data-testid="profile-trips-panel">
+                            {/* 旅の記録と、公開写真から自動でまとまる旅の棚。本人だけ */}
+                            {isOwner && tab === "trips" && (
+                                <div role="tabpanel" id="profile-panel-trips" aria-labelledby="profile-tab-trips" className="pt-5" data-testid="profile-trips-panel">
                                     {tripsPanel}
                                 </div>
                             )}

@@ -26,16 +26,7 @@ describe("サイトの見出しは、どの頁でもスマホで出す", () => {
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] プロフィール(デスクトップ)`)");
         expect(smoke).toContain("await expectMenuWorks(dpage, `[${eng}] 写真ページ(デスクトップ)`)");
         // 札は `role=tab`。`aria-pressed` で探すと1つも見つからず、検査が黙って飛ぶ
-        expect(smoke).toContain("button[data-profile-tab][aria-selected]");
-    });
-});
-
-describe("U6: 人のページの訪れた場所のチップは外し、マップの札へ", () => {
-    it("チップの節（visited-places）を描かない・マップの札を持つ", () => {
-        const src = read("app/users/UserProfileClient.tsx");
-        expect(src).not.toContain('data-testid="visited-places"');
-        expect(src).toContain('const VISITOR_TABS: TabKey[] = ["posts", "map", "trips"];');
-        expect(src).toContain("<ProfileMapTab photos={visiblePhotos}");
+        expect(smoke).toContain('[data-profile-tab="trips"][aria-selected="true"]');
     });
 });
 

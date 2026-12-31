@@ -3,7 +3,7 @@ import type { Photo } from "../../data/photos";
 import { haversineKm } from "../journey";
 import {
     routeCoordinates, connectKm, unwrapped, thinned, routeShape, deduplicated,
-    arcControl, arcControls, firstYear, countriesInOrder, countriesText, countryParts, photoDayUtc,
+    arcControl, arcControls, firstYear, countriesInOrder, countriesText, photoDayUtc,
 } from "../travelRoute";
 import { visitedCountryCount, countryIn } from "../visitedCountries";
 
@@ -142,10 +142,7 @@ describe("国と地域と年", () => {
         expect(names).toEqual(["日本", "台湾", "フランス"]);
         expect(names).toHaveLength(visitedCountryCount(photos));
         expect(names[0]).toBe(countryIn("東京, 日本"));
-        // 2026-12-26 の板: 斜線をやめ、人の頁は空きで分けて並べ（`SpacedParts`）、マイページは「、」の文にする
-        expect(countryParts(["日本", "台湾", "フランス"])).toEqual(["日本", "台湾", "フランス"]);
-        expect(countryParts(["日本", "台湾", "フランス", "スペイン"])).toEqual(["日本", "台湾", "フランス", "ほか1"]);
-        expect(countryParts(["France", "Spain", "UK", "Italy"], false)).toEqual(["France", "Spain", "UK", "+1"]);
+        // 2026-12-26 の板: 斜線をやめ、「、」の文にする
         expect(countriesText(["日本", "台湾"])).toBe("日本、台湾");
         expect(countriesText(["日本", "台湾", "フランス", "スペイン"])).toBe("日本、台湾 ほか2の国と地域");
     });
