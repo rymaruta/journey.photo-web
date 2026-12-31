@@ -18,6 +18,11 @@ describe("訪れた国・地域", () => {
         expect(countryIn(undefined)).toBeNull();
     });
 
+    it("県の名前があれば日本（撮影地の候補の字は「日本」を書かない・2026-12-30）", () => {
+        for (const s of ["富士吉田市（山梨県）", "Fujiyoshida, Yamanashi", "Kyoto"]) expect(countryIn(s), s).toBe("日本");
+        expect(countryIn("Nara Lodge")).toBeNull();
+    });
+
     it("同じ国は1つ。「パリ」「パリ, フランス」で2にならない", () => {
         const photos = [{ location: "パリ, フランス" }, { location: "ニース, フランス" }, { location: "パリ" }];
         expect(visitedCountryCount(photos)).toBe(1);

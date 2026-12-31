@@ -1,4 +1,4 @@
-import type { APIGatewayProxyHandlerV2 } from "aws-lambda";
+import type { APIGatewayProxyEventV2, APIGatewayProxyHandlerV2 } from "aws-lambda";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { json, jsonError } from "./http";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
@@ -14,8 +14,12 @@ import { getRow } from "./getRow";
 // 作りは `musicSearch.ts`（iTunes の代理）と同じ。
 
 export type PlaceResult = {
-    /** 画面に出す名前（Nominatim の display_name） */
+    /** 撮影地の欄に入る字（`placeLabel`）。古いアプリと Web の編集画面はこれだけを読む */
     label: string;
+    /** 候補の1行目（「新倉山浅間公園」） */
+    name?: string;
+    /** 候補の2行目（「山梨県富士吉田市」「パリ、フランス」）。無ければ付けない */
+    region?: string;
     lat: number;
     lng: number;
 };
@@ -42,6 +46,48 @@ export const FETCH_TIMEOUT_MS = 3000;
  */
 const UA = process.env.GEOCODE_UA || "journey-photo.com place picker (+https://journey-photo.com/privacy)";
 
+type Locale = "ja" | "en";
+type Row = Record<string, unknown>;
+
+const PREFECTURE = /^(北海道|東京都|京都府|大阪府|.{2,3}県|Tokyo|Hokkaido|Kyoto|Osaka|.+ Prefecture)$/;
+/** 郵便番号・番地（数字と記号だけの欠片） */
+const NUMBER_ONLY = /^[〒\d\s\-−‐–]+$/;
+
+/** Nominatim の1行を「名前」と「どこの（小さい順）」に分ける。郵便番号・番地・日本は入れない */
+function readPlace(r: Row) {
+    const a = (r.address ?? {}) as Record<string, string | undefined>;
+    const shown = (typeof r.display_name === "string" ? r.display_name : "").split(",").map((s) => s.trim()).filter((s) => s && !NUMBER_ONLY.test(s));
+    const name = [r.name, ...shown].find((s): s is string => typeof s === "string" && !!s && !NUMBER_ONLY.test(s));
+    const country = a.country ?? shown[shown.length - 1];
+    const japan = a.country_code === "jp" || country === "日本" || country === "Japan";
+    // 東京都は address に県の欄が無いことがあるので、住所の後ろからも探す
+    const state = japan ? [a.province, a.state, ...[...shown].reverse()].find((s) => s && PREFECTURE.test(s)) : a.province ?? a.state ?? a.region;
+    const city = a.city ?? a.town ?? a.village ?? a.municipality ?? a.suburb ?? a.county;
+    const short = (s?: string) => s?.replace(/ Prefecture$/, "");
+    return {
+        name, city, state, country, japan,
+        /** 同じ市・同じ国の同じ名前を分けるときに足すもの（日本は区、無ければ町名。海外は州） */
+        finer: japan ? [a.suburb, a.quarter ?? a.neighbourhood] : [state],
+        where: (self: string, extra?: string) => [...new Set((japan ? [extra, city, state] : [city, extra, country]).map(short))]
+            .filter((s): s is string => !!s && s !== short(self)),
+    };
+}
+
+/**
+ * 撮影地の字。日本語は「富士吉田市（山梨県）」「新倉山浅間公園（富士吉田市 山梨県）」「パリ（フランス）」、
+ * 英語は "Fujiyoshida, Yamanashi"。
+ *
+ * 施設にも「どこの」を付けて保存する。名前だけだと「山梨県」「富士吉田市」のページから外れ、別々に選ばれた
+ * 各地の「中央公園」が1つのページに混ざり、訪れた県・国にも数えられない。短く見せるのは画面の側（`name`）。
+ *
+ * 「山梨県富士吉田市」と続けないのは、撮影地のページ（Web の `photoIsInLocation`・iOS の
+ * `LocationMatch.photoIsIn`）が区切りごとに**同じ順で**照らすため。続けた1語は、保存済みの
+ * 「富士吉田市, 山梨県, 日本」とまとまらない。括弧の中を「、」で区切らないのは、
+ * iOS の共有カードが「、」で住所を割るため。
+ */
+const placeLabel = (name: string, where: string[], locale: Locale) =>
+    where.length === 0 ? name : locale === "en" ? [name, ...where].join(", ") : `${name}（${where.join(" ")}）`;
+
 /**
  * **国・都道府県/州・地方などの広い候補は、その中にある細かい候補が返っているときだけ
  * 後ろへ回す。** 「沖縄」で沖縄県が先頭だと、撮影地として粗い県が選ばれやすく、
@@ -58,8 +104,6 @@ const UA = process.env.GEOCODE_UA || "journey-photo.com place picker (+https://j
  * 広いの見分けは Nominatim（jsonv2）の `addresstype`（continent / country / state /
  * province / region。日本の都道府県は province・米国の州は state・「北海道地方」は
  * region で返る）か、`place_rank` ≤ 8（国=4・州=8。海・湾などの natural も含む）。
- * 控え（`readCache`）から読み直す行はこの手掛かりを持たないので、元の順のまま通る
- * ——控えの鍵は変えない（並びだけなので、古い控えは期限で入れ替わればよい）。
  * 利用者が保存済みの撮影地は変えない。
  */
 const BROAD_ADDRESS_TYPES = new Set(["continent", "country", "state", "province", "region"]);
@@ -76,45 +120,57 @@ export function isBroadPlace(r: Record<string, unknown>): boolean {
  * 同じ精度で、地図のピンの粒度もこれに揃えてある。撮影者が選んだ場所でも、
  * 自宅が特定できる細かさでは残さない。
  */
-export function mapNominatimResults(json: unknown): PlaceResult[] {
+export function mapNominatimResults(json: unknown, locale: Locale = "ja"): PlaceResult[] {
     if (!Array.isArray(json)) return [];
-    const rows: Array<{ place: PlaceResult; broad: boolean }> = [];
-    for (const r of json as Array<Record<string, unknown>>) {
-        if (!r || typeof r !== "object") continue;
+    const rows = json.filter((r): r is Row => {
+        if (!r || typeof r !== "object" || typeof r.display_name !== "string") return false;
         const lat = Number(r.lat);
         const lng = Number(r.lon);
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
-        if (Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
-        const label = typeof r.display_name === "string" ? r.display_name : "";
-        if (!label) continue;
-        rows.push({ place: { label, lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100 }, broad: isBroadPlace(r) });
-    }
-    return moveContainingBroadLast(rows);
+        return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+    });
+    const all = moveContainingBroadLast(rows).flatMap((r) => {
+        const p = readPlace(r);
+        return p.name ? [{ ...p, name: p.name, r, parts: p.where(p.name) }] : [];
+    });
+    const id = (x: { name: string; parts: string[] }) => [x.name, ...x.parts].join("|");
+    // 京都市の東山区と伏見区の「八坂神社」のように、まだ同じ字になる別の場所は、区・町名・州のうち違うものを書いて分ける
+    const wide = all.map((x) => {
+        const extra = x.finer.find((f, i) => f && all.some((y) => id(y) === id(x) && y.finer[i] !== f));
+        return extra ? { ...x, parts: x.where(x.name, extra) } : x;
+    });
+    const unique = wide.filter((x, i) => wide.findIndex((y) => id(y) === id(x)) === i);
+    return unique.map(({ name, parts, japan, r }) => {
+        const region = locale === "en" ? parts.join(", ") : japan ? [...parts].reverse().join("") : parts.join("、");
+        return {
+            label: placeLabel(name, parts, locale),
+            name,
+            ...(region ? { region } : {}),
+            lat: Math.round(Number(r.lat) * 100) / 100,
+            lng: Math.round(Number(r.lon) * 100) / 100,
+        };
+    });
 }
 
 /** 上の説明の「中にある細かい候補があるときだけ後ろへ」。落とさない・安定 */
-function moveContainingBroadLast(rows: Array<{ place: PlaceResult; broad: boolean }>): PlaceResult[] {
-    const parts = (label: string) => label.split(", ").map((s) => s.trim());
+function moveContainingBroadLast(rows: Row[]): Row[] {
+    const parts = (r: Row) => String(r.display_name).split(", ").map((s) => s.trim());
     // 細かい候補が「どこの中にあるか」（2番目以降の要素）
-    const containers = new Set(rows.filter((x) => !x.broad).flatMap((x) => parts(x.place.label).slice(1)));
-    const stay: PlaceResult[] = [];
-    const moved: PlaceResult[] = [];
-    for (const x of rows) {
-        (x.broad && containers.has(parts(x.place.label)[0]) ? moved : stay).push(x.place);
-    }
-    return [...stay, ...moved];
+    const containers = new Set(rows.filter((r) => !isBroadPlace(r)).flatMap((r) => parts(r).slice(1)));
+    const moved = rows.filter((r) => isBroadPlace(r) && containers.has(parts(r)[0]));
+    return [...rows.filter((r) => !moved.includes(r)), ...moved];
 }
 
 /**
  * 結果の控え。**Nominatim の規約は「結果はこちらでキャッシュせよ」と求める**。
  * `Cache-Control` はブラウザ個別にしか効かない（画面は API Gateway を直に
  * 叩く）ので、別の利用者が同じ地名を引けばまた相手に飛んでいた。
- * 写真テーブルに `geocache#<地名>` で置く（`src` を持たないので、一覧・
+ * 写真テーブルに `geocache#v2:<地名>` で置く（`src` を持たないので、一覧・
  * ビルド・掃除のどれにも写真として現れない——`like#`/`notifs#` と同じ扱い）。
  * テーブルに TTL は無いので、古さは読むときに見る。
+ * `v2` は返す字と件数を変えた版（2026-12-30）。古い控えはそのまま読まれなくなる。
  */
 export const CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const cacheKey = (q: string) => `geocache#${q.replace(/[\s　]+/g, " ").trim()}`;
+const cacheKey = (q: string) => `geocache#v2:${q.replace(/[\s　]+/g, " ").trim()}`;
 
 async function readCache(q: string): Promise<PlaceResult[] | null> {
     try {
@@ -122,7 +178,7 @@ async function readCache(q: string): Promise<PlaceResult[] | null> {
         if (!item || !Array.isArray(item.results)) return null;
         const at = Number(item.cachedAt);
         if (!Number.isFinite(at) || Date.now() - at > CACHE_TTL_MS || Date.now() < at) return null;
-        return mapNominatimResults(item.results.map((r) => ({ lat: (r as PlaceResult).lat, lon: (r as PlaceResult).lng, display_name: (r as PlaceResult).label })));
+        return item.results as PlaceResult[];
     } catch (e) {
         // 控えが読めなくても探すことはできる。黙らない（ロールの権限漏れに気づくため）
         console.warn("geocodeSearch cache read failed:", e);
@@ -154,12 +210,17 @@ async function waitForSlot(): Promise<void> {
     lastRequestAt = Date.now();
 }
 
+const localeOf = (event: APIGatewayProxyEventV2): Locale => event.queryStringParameters?.locale === "en" ? "en" : "ja";
+
 export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
-    const q = (event.queryStringParameters?.q ?? "").trim().slice(0, QUERY_MAX);
+    // 保存した字「富士吉田市（山梨県）」でそのまま探し直せるように、括弧は空白にする
+    const q = (event.queryStringParameters?.q ?? "").replace(/[（）()]/g, " ").trim().slice(0, QUERY_MAX);
     if (!q) {
         return jsonError(400, "地名を入力してください");
     }
-    const cached = await readCache(q);
+    const locale = localeOf(event);
+    const key = `${locale}:${q}`;
+    const cached = await readCache(key);
     if (cached) {
         return json(200, { results: cached }, { "Cache-Control": "public, max-age=600" });
     }
@@ -168,7 +229,7 @@ export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
         // **URL の組み立ても try の中に置く。** `slice` はサロゲートペアを
         // 割るので、100文字目が絵文字だと `encodeURIComponent` が URIError を
         // 投げる。外に置くと JSON のエラー本文もログも通らず素の例外で落ちる
-        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ja&q=${encodeURIComponent(q)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=1&accept-language=${locale}&q=${encodeURIComponent(q)}`;
         const res = await fetch(url, {
             headers: { "User-Agent": UA, Accept: "application/json" },
             signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -176,8 +237,8 @@ export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
         if (!res.ok) {
             return jsonError(502, "位置を探せませんでした");
         }
-        const results = mapNominatimResults(await res.json());
-        await writeCache(q, results);
+        const results = mapNominatimResults(await res.json(), locale);
+        await writeCache(key, results);
         // 同じ地名の連打を抑える（相手の負荷も減る）
         return json(200, { results }, { "Cache-Control": "public, max-age=600" });
     } catch (e) {
@@ -197,23 +258,18 @@ export const geocodeSearch: APIGatewayProxyHandlerV2 = async (event) => {
  * 座標は約1km（小数2桁）に丸めてから引き、市区町村レベル（zoom=10）で聞く。
  * 結果は座標ごとに30日控える。
  */
-export function placeNameFromReverse(json: unknown): string | null {
+export function placeNameFromReverse(json: unknown, locale: Locale = "ja"): string | null {
     if (!json || typeof json !== "object") return null;
-    const data = json as { address?: Record<string, string>; display_name?: string };
-    const a = data.address ?? {};
-    const parts = [
-        a.city ?? a.town ?? a.village ?? a.suburb ?? a.county,
-        a.state ?? a.region,
-        a.country,
-    ].filter(Boolean);
-    if (parts.length > 0) return parts.join(", ");
-    return typeof data.display_name === "string" && data.display_name ? data.display_name : null;
+    const p = readPlace(json as Row);
+    const name = p.city ?? p.state ?? p.country;
+    // 住所の欄が無いとき（海の上など）は名前だけ
+    return name && (json as Row).address ? placeLabel(name, p.where(name), locale) : p.name ?? null;
 }
 
 export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
     const lat = Number(event.queryStringParameters?.lat);
     const lng = Number(event.queryStringParameters?.lng);
-    const locale = event.queryStringParameters?.locale === "en" ? "en" : "ja";
+    const locale = localeOf(event);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
         return jsonError(400, "座標が不正です");
     }
@@ -240,7 +296,7 @@ export const geocodeReverse: APIGatewayProxyHandlerV2 = async (event) => {
         if (!res.ok) {
             return jsonError(502, "地名を引けませんでした");
         }
-        const place = placeNameFromReverse(await res.json());
+        const place = placeNameFromReverse(await res.json(), locale);
         try {
             await ddb.send(new PutCommand({ TableName: PHOTOS_TABLE, Item: { id: cacheKey(key), place, cachedAt: Date.now() } }));
         } catch (e) {
