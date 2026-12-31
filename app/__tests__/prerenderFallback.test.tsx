@@ -35,6 +35,7 @@ vi.mock("../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn
 const PAGES: ReadonlyArray<readonly [string, () => Promise<{ default: React.ComponentType }>]> = [
     ["/login", () => import("../login/page")],
     ["/signup", () => import("../signup/page")],
+    ["/user/albums/view", () => import("../user/albums/view/page")],
     ["/j", () => import("../j/page")],
     ["/qr", () => import("../qr/page")],
     ["/daily", () => import("../daily/page")],
