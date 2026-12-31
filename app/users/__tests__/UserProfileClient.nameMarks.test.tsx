@@ -101,16 +101,12 @@ describe("名前の横の印", () => {
 describe("メダルの入口は右列の中（件数の下）", () => {
     const badges = { first: { tier: 1, at: AT }, morning: { tier: 2, at: AT } };
 
-    // 2026-10-31 束 1 U9: 人のページは切り替えの札（投稿・マップ・年表）の右端の字のボタン「メダル N ›」
-    it("人のページ: 「メダル N ›」は切り替えの札の右端（札の並びの中・札そのものではない）", async () => {
+    it("人のページ: 「メダル N ›」は写真の格子の上の右端。札が1つの間も残る", async () => {
         profileResponse({ userId: ME, displayName: "旅人", badges });
         render(<UserProfileClient userId={ME} />);
         const btn = await screen.findByTestId("medals-button");
         expect(btn.textContent).toBe("メダル 2");
-        const tablist = screen.getByRole("tablist");
-        const row = tablist.parentElement!;
-        expect(row.contains(btn)).toBe(true);
-        expect(tablist.contains(btn), "札（role=tab）の中に入れない").toBe(false);
+        expect(screen.queryByRole("tablist")).toBeNull();
         expect(btn.closest("span")!.className).toContain("ml-auto");
     });
 

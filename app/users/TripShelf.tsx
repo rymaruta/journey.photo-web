@@ -35,7 +35,7 @@ export function tripName(trip: Trip, isJa: boolean): string {
     return tripTitle(trip, isJa, display);
 }
 
-/** 説明の文（人に見える棚は公開写真だけで作る） */
+/** 説明の文（棚は公開写真だけで作る） */
 export function shelfExplanation(isJa: boolean): string {
     return isJa
         ? "同じころに撮った公開写真が2枚たまると、ひとつの旅にまとまります"
