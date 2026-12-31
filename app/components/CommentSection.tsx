@@ -1,5 +1,5 @@
 "use client";
-import { HIT_44 } from "./chipStyles";
+import { CHIP_HIT, CHIP_OFF, CHIP_SIZE, HIT_44 } from "./chipStyles";
 
 // 写真ページのコメント欄。公開閲覧、認証ユーザーが投稿でき、
 // 投稿者本人または写真オーナーが削除できる。
@@ -8,6 +8,7 @@ import { FIELD } from "./fieldStyles";
 import React, { Fragment, useCallback, useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowPathIcon, TrashIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { PaperAirplaneIcon } from "@heroicons/react/24/solid";
 import { useComments, type CommentItem } from "../../lib/hooks/useComments";
 import { threadComments } from "../../lib/utils/commentThreads";
 import { splitMentions } from "../../lib/utils/commentMentions";
@@ -21,8 +22,9 @@ import ConfirmSheet from "./ConfirmSheet";
 import SendError from "./SendError";
 import { offlineMessage } from "../../lib/utils/networkCopy";
 import { EmptyState, ErrorState, LoadingState } from "./StateViews";
-import { loginWithNext } from "../../lib/routes";
-import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE, FOLLOW_OFF } from "./buttonStyles";
+import { loginWithNext, signupWithNext } from "../../lib/routes";
+import { commentSuggestions, showsCommentSuggestions } from "../../lib/utils/commentSuggestions";
+import { INLINE_BTN, INLINE_BTN_STYLE, INLINE_LINE } from "./buttonStyles";
 
 type Props = {
     photoId: string;
@@ -30,6 +32,9 @@ type Props = {
     locale: "ja" | "en";
     initialCount?: number;
 };
+
+/** ログインしていない人の案内の「新規登録」「ログイン」（当たり 44） */
+const GUEST_LINK = "flex min-h-[44px] min-w-[44px] flex-shrink-0 items-center justify-center whitespace-nowrap rounded-sm font-semibold text-accent no-underline hover:text-accent-strong transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent";
 
 /** 「返信」の読み上げ（誰に返すか） */
 function replyLabel(c: CommentItem, locale: "ja" | "en"): string {
@@ -44,9 +49,8 @@ function replyLabel(c: CommentItem, locale: "ja" | "en"): string {
 export default function CommentSection({ photoId, photoOwnerId, locale, initialCount = 0, onCountChange }: Props & { onCountChange?: (n: number) => void }) {
     // ログイン後にこの写真へ戻す（サイト内パスだけを通す safeNextPath 経由）。
     // 戻り先が無いと、コメントしようとしていた写真を見失う。
-    const loginHref = typeof window === "undefined"
-        ? ROUTES.LOGIN
-        : loginWithNext(window.location.pathname + window.location.search, "comment");   // 2026-11-09: via=comment（ログイン画面が理由を言う）
+    const here = typeof window === "undefined" ? null : window.location.pathname + window.location.search;
+    const loginHref = loginWithNext(here, "comment");   // 2026-11-09: via=comment（ログイン画面が理由を言う）
     // authLoading = ログイン状態がまだ分からない期間。ここを見ないと、
     // ログイン済みの人にも一瞬「ログインするとコメントできます」が出て、
     // その間にリンクを押すとログインページ経由で別の場所へ飛ばされる。
@@ -155,6 +159,8 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
         }
     };
 
+    const suggests = showsCommentSuggestions({ text, isMine: !!photoOwnerId && photoOwnerId === userId, replying: !!replyingTo });
+
     return (
         <div>
             {/* 一覧 */}
@@ -175,17 +181,18 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             ) : items.length === 0 ? (
                 <EmptyState
                     compact
-                    message={locale === "en" ? "No comments yet. Be the first!" : "まだコメントがありません。最初のひとことを。"}
+                    message={locale === "en" ? "No comments yet" : "まだコメントはありません"}
                     testId="comments-empty"
                 />
             ) : (
-                <ul ref={listRef} className="m-0 p-0 flex flex-col gap-5" style={{ listStyle: "none" }}>
+                <ul ref={listRef} className="m-0 p-0 flex flex-col" style={{ listStyle: "none" }}>
                     {threadComments(items).map(({ comment: c, isReply }) => {
                         const canDelete = isAuthenticated && (c.uid === userId || (photoOwnerId && photoOwnerId === userId));
                         // 返信は1段下げ、顔を小さく（iOS と同じ・2026-11-11）
                         return (
                             <li key={c.id} id={`comment-${c.id}`}
-                                className={`flex items-start gap-3 rounded-lg transition-colors duration-500${isReply ? " pl-11" : ""}${jumpedTo === c.id ? " bg-white/[0.08]" : ""}`}
+                                // 線は親のコメントの上だけ（返信は相手と1つの会話に見せる）。先頭は見出しの線があるので引かない
+                                className={`flex items-start gap-3 transition-colors duration-500 ${isReply ? "py-2 pl-11" : "border-t border-line py-3 first:border-t-0"}${jumpedTo === c.id ? " bg-white/[0.08]" : ""}`}
                                 data-reply={isReply ? "true" : undefined} data-jumped={jumpedTo === c.id ? "true" : undefined}>
                                 {/* 退会した人のプロフィールはもう無い（墓石になり、
                                     公開APIは空を返す）。リンクを出すと「開いても
@@ -224,7 +231,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                             </button>
                                         )}
                                     </div>
-                                    <p className="m-0 text-base text-white whitespace-pre-wrap break-words">
+                                    <p className="m-0 text-base text-text-2 whitespace-pre-wrap break-words">
                                         {/* 返信の相手の名前（黒地の上の合図なので真鍮）。退会した相手はリンクにしない */}
                                         {c.replyTo && (c.replyTo.deleted ? (
                                             <span className="text-white/50 mr-1">@{c.replyTo.name}</span>
@@ -251,7 +258,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                                             className="-mt-2 -mb-3.5 inline-flex items-center text-xs font-semibold text-text-2 hover:text-white rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                                             style={{ minHeight: "44px", minWidth: "44px", touchAction: "manipulation" }}
                                         >
-                                            {locale === "en" ? "Reply" : "返信する"}
+                                            {locale === "en" ? "Reply" : "返信"}
                                         </button>
                                     )}
                                 </div>
@@ -264,7 +271,7 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             {/* 入力欄。**画面の下に貼る**（iOS の写真の詳細と同じ・2026-10-21）。一覧の後ろに置き、
                 コメントの段が画面に入っている間は下の案内（`BottomNav`・`--bottom-bar-h`）の**すぐ上**に
                 留まる——下の案内と重ならない。段を過ぎれば一緒に流れる（`sticky`）。
-                **ログインしていない人にも同じ場所に「ログインしてコメントする」**。
+                **ログインしていない人にも同じ場所に、案内の1行と「新規登録」「ログイン」**。
                 **再生バー（`MiniPlayer`）が出ている間はそのぶん上がる**（`--mini-player-h`・2026-10-21 判断）。
                 同じ所に重なり、入力欄が再生バーの裏に入っていた */}
             <div
@@ -292,6 +299,20 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
             )}
             {isAuthenticated && sendError && <SendError message={sendError.text} testId="comment-send-error" className="mb-2" />}
             {isAuthenticated ? (
+                <>
+                {suggests && (
+                    // 押すと欄に入るだけで、送らない。上下の余白 4 は当たり 44 のぶん
+                    <div role="group" aria-label={locale === "en" ? "Quick comments. Tap one to put it in the comment field" : "ひとことの候補。押すとコメントの欄に入ります"}
+                         className="-mx-4 mb-1 flex gap-1.5 overflow-x-auto no-scrollbar px-4 py-1 lg:mx-0 lg:flex-wrap lg:gap-y-2.5 lg:px-0" data-testid="comment-suggestions">
+                        {commentSuggestions(locale).map((phrase) => (
+                            <button key={phrase} type="button" onClick={() => { setText(phrase); inputRef.current?.focus(); }}
+                                    className={`${CHIP_HIT} flex-shrink-0 whitespace-nowrap rounded-full transition-colors ${CHIP_OFF}`}
+                                    style={{ ...CHIP_SIZE, touchAction: "manipulation" }}>
+                                {phrase}
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="flex items-end gap-2">
                     {/* **Ctrl/Cmd+Enter に IME のガードは付けない。**
                         変換確定に使われるのは Enter 単体で、修飾キー付きは
@@ -307,47 +328,58 @@ export default function CommentSection({ photoId, photoOwnerId, locale, initialC
                         value={text}
                         onChange={(e) => setText(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void submit(); } }}
-                        placeholder={locale === "en" ? "Add a comment…" : "コメントを追加…"}
+                        placeholder={locale === "en" ? "Write a comment" : "コメントを書く"}
                         rows={1}
                         maxLength={500}
                         aria-label={locale === "en" ? "Comment" : "コメント"}
                         aria-invalid={sendError ? true : undefined}
                         // `disabled` にしない。送っている間にフォーカスが外れ、スマホのキーボードが閉じる
                         readOnly={pending}
-                        className={`block flex-1 min-w-0 px-[14px] py-3 resize-none field-sizing-content read-only:opacity-60 ${FIELD} ${sendError ? "!ring-danger" : ""}`}
-                        style={{ fontSize: "16px", minHeight: "48px", maxHeight: "134px", lineHeight: "22px" }}
+                        // 1行のときは丸い端（高さ 44 の半分）。行が増えても同じ角のまま（全部丸めると字が角で切れる）
+                        className={`block flex-1 min-w-0 px-4 py-[11px] resize-none field-sizing-content read-only:opacity-60 ${FIELD} !rounded-[22px] ${sendError ? "!ring-danger" : ""}`}
+                        style={{ fontSize: "16px", minHeight: "44px", maxHeight: "134px", lineHeight: "22px" }}
                     />
-                    {/* 字が入るまでは線、入ったら白（写真のある画面なので真鍮の塗りにしない）。送っている間は字を替えず、前に印を付ける */}
+                    {/* 白い丸に墨の紙飛行機（写真のある画面なので真鍮の塗りにしない）。送れない間は薄く、送っている間は回る印 */}
                     <button
                         type="button"
                         onClick={() => void submit()}
                         disabled={pending || !text.trim()}
                         aria-busy={pending || undefined}
-                        className={`flex-shrink-0 gap-1.5 disabled:cursor-not-allowed ${INLINE_BTN} ${pending || !text.trim() ? INLINE_LINE : FOLLOW_OFF}`}
-                        style={{ ...INLINE_BTN_STYLE, minHeight: "48px", touchAction: "manipulation" }}
+                        aria-label={locale === "en" ? "Post" : "送信する"}
+                        className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary text-ink transition hover:brightness-110 disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${!pending && !text.trim() ? "opacity-40" : ""}`}
+                        style={{ touchAction: "manipulation" }}
                     >
-                        {pending && <ArrowPathIcon aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" />}
-                        {sendError && !sendError.reason ? (locale === "en" ? "Send again" : "もう一度送る") : (locale === "en" ? "Post" : "送信する")}
+                        {pending
+                            ? <ArrowPathIcon aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />
+                            : <PaperAirplaneIcon aria-hidden="true" className="h-5 w-5" />}
                     </button>
                 </div>
+                {/* 送れなかったときのやり直し。サーバーが断った文は、送り直しても通らないので出さない */}
+                {sendError && !sendError.reason && !!text.trim() && (
+                    // 押すとこのボタンは消えるので、フォーカスは欄へ移す
+                    <button type="button" onClick={() => { inputRef.current?.focus(); void submit(); }} disabled={pending}
+                            className={`mt-2 ${INLINE_BTN} ${INLINE_LINE}`} style={{ ...INLINE_BTN_STYLE, touchAction: "manipulation" }}>
+                        {locale === "en" ? "Send again" : "もう一度送る"}
+                    </button>
+                )}
+                </>
             ) : authLoading ? (
                 // 判定中は入力欄の高さだけ確保する。ここで「ログインしてください」を
                 // 出すと、ログイン済みの人にも一瞬表示されて誤操作を誘う。
-                <div className="h-[48px]" aria-hidden={true} />
+                <div className="h-[44px]" aria-hidden={true} />
             ) : (
                 // 戻り先を添える。無いとログイン後に自分のプロフィールへ
                 // 飛ばされ、コメントしようとしていた写真を見失う。
-                // 見た目は入力欄の形（押すとログインへ）。写真のある画面なので真鍮の塗りにしない
-                // 1つだけ（板 Photo_detail の9）。登録はログインの頁と、頁の下の札から行ける
-                <Link
-                    href={loginHref}
-                    prefetch={false}
-                    data-testid="comment-login"
-                    className="flex items-center rounded-field bg-surface-2 ring-1 ring-inset ring-line px-[14px] text-text-3 no-underline hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    style={{ minHeight: "48px", fontSize: "16px", touchAction: "manipulation" }}
-                >
-                    {locale === "en" ? "Log in to comment" : "ログインしてコメントする"}
-                </Link>
+                // 黒い地の上のリンクなので真鍮の字。塗りのボタンにはしない
+                <div className="flex min-h-[44px] items-center gap-3 text-sm" data-testid="comment-guest">
+                    <p className="m-0 min-w-0 flex-1 text-text-2">{locale === "en" ? "Log in to comment" : "ログインするとコメントできます"}</p>
+                    <Link href={signupWithNext(here, "comment")} prefetch={false} data-testid="comment-signup" className={GUEST_LINK}>
+                        {locale === "en" ? "Sign up" : "新規登録"}
+                    </Link>
+                    <Link href={loginHref} prefetch={false} data-testid="comment-login" className={GUEST_LINK}>
+                        {locale === "en" ? "Log in" : "ログイン"}
+                    </Link>
+                </div>
             )}
             </div>
             {/* 送れたことの読み上げ（1回だけ）。見た目は送った1件が先頭に出ることで伝える */}

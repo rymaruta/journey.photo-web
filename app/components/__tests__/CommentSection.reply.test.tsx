@@ -54,7 +54,7 @@ describe("CommentSection: 返信", () => {
         await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(3));
         fireEvent.click(screen.getByRole("button", { name: "けんじさんに返信する" }));
         expect(screen.getByTestId("comment-replying").textContent).toContain("けんじさんに返信中");
-        fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "坂の上からです" } });
+        fireEvent.change(screen.getByPlaceholderText("コメントを書く"), { target: { value: "坂の上からです" } });
         fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         const [path, init] = mockUserFetch.mock.calls[0] as [string, { body: string }];
@@ -70,7 +70,7 @@ describe("CommentSection: 返信", () => {
         fireEvent.click(screen.getByRole("button", { name: "けんじさんに返信する" }));
         fireEvent.click(screen.getByRole("button", { name: "返信をやめる" }));
         expect(screen.queryByTestId("comment-replying")).toBeNull();
-        fireEvent.change(screen.getByPlaceholderText("コメントを追加…"), { target: { value: "すてき" } });
+        fireEvent.change(screen.getByPlaceholderText("コメントを書く"), { target: { value: "すてき" } });
         fireEvent.click(screen.getByRole("button", { name: "送信する" }));
         await waitFor(() => expect(mockUserFetch).toHaveBeenCalled());
         expect(JSON.parse((mockUserFetch.mock.calls[0][1] as { body: string }).body)).toEqual({ text: "すてき" });
