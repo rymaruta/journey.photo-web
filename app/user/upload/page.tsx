@@ -1,6 +1,7 @@
 "use client";
 
 import AudiencePicker from "../../components/AudiencePicker";
+import type { PhotoKind } from "../../../lib/utils/photoKind";
 import { audienceForSave, audienceRank, readAudience, type Audience } from "../../../lib/utils/audience";
 import React, { useState, useCallback, useEffect, useRef, Suspense } from "react";
 import { useIsWide } from "../../../lib/hooks/useIsWide";
@@ -49,7 +50,7 @@ import { FIELD_LABEL_CLASS } from "../../components/accountFormStyles";
 import { CategoryField, ClearButton, PostField, POST_AREA_CLASS, POST_FIELD_CLASS, POST_FIELD_STYLE, SwitchRow, TagField } from "../../components/PostFields";
 import { isOffline, saveFailure, SaveUnclearError, sendFailureText, sentText } from "./sendText";
 import {
-    AddPhotosTile, ArrivalBand, CameraButton, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
+    AddPhotosTile, ArrivalBand, CameraButton, KindSwitch, OriginCard, PickCard, SaveInDoubtBand, SignedOutBand, UploadBones, UploadGuest,
     UPLOAD_TITLE, WhatComesNext, type Arrival,
 } from "./parts";
 
@@ -244,6 +245,16 @@ function UploadPageInner() {
     const [category, setCategory] = useState("");
     /** 公開範囲。**既定は全体に公開**（絞るとウェブサイトに載らず、検索から見つからない） */
     const [audience, setAudience] = useState<Audience>("everyone");
+    /**
+     * 旅か日常か（上の切り替え・2026-12-31 owner）。**いつも旅から始まる**。日常では位置を読まず、題、撮影地、
+     * カテゴリ、タグ、観光スポット、元の写真も出さず送らない（打った物は残し、旅へ戻せば元どおり）
+     */
+    const [kind, setKind] = useState<PhotoKind>("trip");
+    const daily = kind === "daily";
+    /** 読み取りの途中でも今の選び方を見る（`gpsAutofillRef` と同じ理由） */
+    const kindRef = useRef<PhotoKind>("trip");
+    /** 日常の間に選んだので、まだ位置を読んでいない写真。旅へ替えたら読む */
+    const placeUnreadRef = useRef(new Set<string>());
     const [tags, setTags] = useState("");
     /**
      * **ホームの「今週のお題」から来た**（`?tag=夜`・前は今日のテーマ）。そのタグを入れておく（iOS の
@@ -259,7 +270,7 @@ function UploadPageInner() {
     // 下のタブの「投稿」からストーリーを選ぶと画面が移るので、書きかけがあることを知らせる
     useUnsavedWork(uploading ? "uploading" : pendingWork ? "post" : null);
     /** 自動で選ぶための索引を読む（撮影地・題・説明のどれかが入ったら1回だけ。読めなければ選ばない） */
-    const wantsAutoIndex = items.some((it) => !!(it.location || it.title || it.description));
+    const wantsAutoIndex = !daily && items.some((it) => !!(it.location || it.title || it.description));
     useEffect(() => {
         if (!wantsAutoIndex || autoIndexAskedRef.current) return;
         autoIndexAskedRef.current = true;
@@ -393,7 +404,7 @@ function UploadPageInner() {
         void (async () => {
             try {
                 const { userFetch } = await import("../../../lib/utils/api");
-                const res = await userFetch("/user/photos");
+                const res = await userFetch("/user/photos?kind=all");
                 if (!res.ok) return;
                 // 読めない行は落とす。`collectOwnValues` は `for...of` で回すので
                 // 1件の `null` で投げ、`catch {}` が握って**入力候補が出なく
@@ -437,7 +448,7 @@ function UploadPageInner() {
      * 画面が隠れる瞬間に、まだ上げていない写真と入力を控え、開き直したときに戻す。
      * 上げ始めたら消し、上げ終わったら残り（失敗した写真）で書き直す。上げている最中に離れたら消す（残すと二重に上がる）
      */
-    const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, uploading: false, userId: null as string | null, albumId: "", inspiredBy: "" });
+    const draftSourceRef = useRef({ items: [] as Item[], category: "", tags: "", asOnePost: false, audience: "everyone" as Audience, kind: "trip" as PhotoKind, uploading: false, userId: null as string | null, albumId: "", inspiredBy: "" });
     // **最後に分かっていた持ち主を覚えておく。** セッションが切れて userId が null になっても控えを消さない
     // （明示的なログアウトは forgetUploadDraftOnSignOut が書き込みを止める）
     const lastUserIdRef = useRef<string | null>(null);
@@ -485,6 +496,8 @@ function UploadPageInner() {
             setCategory("");
             setTags("");
             setAudience("everyone");
+            kindRef.current = "trip";
+            setKind("trip");
             // 控えは消さない: 置き場は行き先ごとに1つだけで、いま入っているのが新しい人の
             // 控えのこともある（凍っていたタブが戻ってきた場合）。前の人の控えは
             // 読むときに持ち主の違いで捨てられる（readUploadDraft）
@@ -496,7 +509,7 @@ function UploadPageInner() {
     const draftOwner = userId
         ? (lastUserIdRef.current === null || lastUserIdRef.current === userId ? userId : null)
         : lastUserIdRef.current;
-    draftSourceRef.current = { items, category, tags, asOnePost, audience, uploading, userId: draftOwner, albumId, inspiredBy: inspiredParam ?? "" };
+    draftSourceRef.current = { items, category, tags, asOnePost, audience, kind, uploading, userId: draftOwner, albumId, inspiredBy: inspiredParam ?? "" };
     /**
      * 控えを戻す判断が済んだか。**済むまでは書かない・消さない**——ログインの
      * 確認中（写真0枚に見える）に画面が隠れると、戻す前の控えを消してしまう
@@ -538,6 +551,7 @@ function UploadPageInner() {
                 tags: src.tags,
                 asOnePost: src.asOnePost,
                 audience: src.audience,
+                ...(src.kind === "daily" ? { kind: "daily" as const } : {}),
                 // 行き先も控える（同じ行き先の画面にだけ戻す・`restoreDraft`）
                 ...(src.albumId ? { albumId: src.albumId } : {}),
                 ...(src.inspiredBy ? { inspiredBy: src.inspiredBy } : {}),
@@ -618,6 +632,12 @@ function UploadPageInner() {
         // 控えのより広い範囲で上書きしない（どの順で起きても開く方へ倒れない）
         const fromDraft = readAudience(d.audience);
         setAudience((cur) => (audienceRank(fromDraft) < audienceRank(cur) ? cur : fromDraft));
+        // 日常で書いていた物は日常に戻す（旅に戻すと、日常のつもりの写真が旅の並びと検索に出る）
+        if (d.kind === "daily") {
+            for (const it of restored) placeUnreadRef.current.add(it.id);
+            kindRef.current = "daily";
+            setKind("daily");
+        }
         setArrival({ kind: "draft", count: restored.length });
     }, [themeTag]);
 
@@ -682,6 +702,82 @@ function UploadPageInner() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromShare, loading, isAuthenticated]);
 
+
+    /** 撮影日と位置を読み、地名を入れる。日常では位置を読まない */
+    const readMeta = useCallback(async (targets: Item[], shared: boolean) => {
+        // EXIF は並列、GPS の逆引きはレート制限のため直列
+        setMetaJobs((n) => n + 1);
+        try {
+        const exifResults = await Promise.all(
+            targets.map(async (it) => {
+                const meta = await extractExifFromFile(it.file);
+                if (kindRef.current !== "daily") return { id: it.id, meta };
+                // 日常では位置を持たない。旅へ替えたら読み直す
+                placeUnreadRef.current.add(it.id);
+                return { id: it.id, meta: { ...meta, latitude: undefined, longitude: undefined } };
+            })
+        );
+        // **スポットから来た回は、その近くで撮った写真の撮影地をスポット名にする**
+        // （逆引きより先。逆引きは空の欄にしか書かないので上書きされない）
+        // 共有シートから取り込んだ写真は埋めない（判定待ちに入れないのと同じ理由）
+        const spotNow = shared || kindRef.current === "daily" ? null : spotRef.current;
+        const onSpot = new Set(spotNow
+            ? exifResults.filter((r) => coversSpot(spotNow, { location: "", latitude: r.meta.latitude, longitude: r.meta.longitude })).map((r) => r.id)
+            : []);
+        setItems((prev) => prev.map((it) => {
+            const found = exifResults.find((r) => r.id === it.id);
+            if (!found) return it;
+            return {
+                ...it,
+                dateTimeOriginal: found.meta.dateTimeOriginal,
+                // 読む途中で日常から旅へ替えると、読み直した位置がもう入っていることがある。空で消さない
+                latitude: found.meta.latitude ?? it.latitude,
+                longitude: found.meta.longitude ?? it.longitude,
+                metaRead: true,
+                ...(spotNow && onSpot.has(it.id) && !it.location ? { location: spotNow.name } : {}),
+            };
+        }));
+
+        // GPS → 場所名（Nominatim 1秒/req のため直列）。トグルOFF時はスキップ。
+        // state ではなく ref を読む——共有シート経由の呼び出しは
+        // マウント時の addFiles を掴んでいるので、state だと復元前の
+        // 初期値（true）に張り付く。
+        if (gpsAutofillRef.current && kindRef.current !== "daily") {
+            for (const r of exifResults) {
+                if (leftPageRef.current) break;   // 画面を離れた。続きは投げない
+                // **毎回トグルを見る。** 入るときに1回見るだけだと、待っている
+                // 途中で切っても止まらず、公開ボタンが解放されない（実測）
+                if (!gpsAutofillRef.current) break;
+                // 途中で日常に替えたら引かない（旅へ戻したら続きを引く）
+                if ((kindRef.current as PhotoKind) === "daily") { placeUnreadRef.current.add(r.id); continue; }
+                // スポット名を入れた写真は引かない（Nominatim の1秒を使わない）
+                if (onSpot.has(r.id)) continue;
+                if (r.meta.latitude !== undefined && r.meta.longitude !== undefined) {
+                    const place = await reverseGeocode(r.meta.latitude, r.meta.longitude, locale);
+                    if (place) {
+                        setItems((prev) => prev.map((it) => (it.id === r.id && !it.location ? { ...it, location: place } : it)));
+                    }
+                    await new Promise((res) => setTimeout(res, 1100));
+                }
+            }
+        }
+        } finally {
+            setMetaJobs((n) => Math.max(0, n - 1));
+        }
+    }, [locale]);
+
+    const chooseKind = useCallback((next: PhotoKind) => {
+        kindRef.current = next;
+        setKind(next);
+        if (next === "daily") return;
+        const unread = draftSourceRef.current.items.filter((it) => placeUnreadRef.current.has(it.id) && it.status !== "done");
+        placeUnreadRef.current.clear();
+        if (unread.length === 0) return;
+        // 読み直すまで「下書きに保存する」も待たせる（待たないと、位置の無い旅として保存される）
+        const ids = new Set(unread.map((it) => it.id));
+        setItems((prev) => prev.map((it) => (ids.has(it.id) ? { ...it, metaRead: false } : it)));
+        void readMeta(unread, false);
+    }, [readMeta]);
 
     const addFiles = useCallback(async (files: File[], shared?: { title?: string; text?: string }): Promise<number> => {
         setFileError(null);
@@ -757,59 +853,10 @@ function UploadPageInner() {
         if (!shared) for (const it of newItems) spotPendingRef.current.add(it.id);
         setItems((prev) => [...prev, ...newItems]);
 
-        // EXIF は並列、GPS の逆引きはレート制限のため直列
-        setMetaJobs((n) => n + 1);
-        try {
-        const exifResults = await Promise.all(
-            newItems.map(async (it) => ({ id: it.id, meta: await extractExifFromFile(it.file) }))
-        );
-        // **スポットから来た回は、その近くで撮った写真の撮影地をスポット名にする**
-        // （逆引きより先。逆引きは空の欄にしか書かないので上書きされない）
-        // 共有シートから取り込んだ写真は埋めない（判定待ちに入れないのと同じ理由）
-        const spotNow = shared ? null : spotRef.current;
-        const onSpot = new Set(spotNow
-            ? exifResults.filter((r) => coversSpot(spotNow, { location: "", latitude: r.meta.latitude, longitude: r.meta.longitude })).map((r) => r.id)
-            : []);
-        setItems((prev) => prev.map((it) => {
-            const found = exifResults.find((r) => r.id === it.id);
-            if (!found) return it;
-            return {
-                ...it,
-                dateTimeOriginal: found.meta.dateTimeOriginal,
-                latitude: found.meta.latitude,
-                longitude: found.meta.longitude,
-                metaRead: true,
-                ...(spotNow && onSpot.has(it.id) && !it.location ? { location: spotNow.name } : {}),
-            };
-        }));
-
-        // GPS → 場所名（Nominatim 1秒/req のため直列）。トグルOFF時はスキップ。
-        // state ではなく ref を読む——共有シート経由の呼び出しは
-        // マウント時の addFiles を掴んでいるので、state だと復元前の
-        // 初期値（true）に張り付く。
-        if (gpsAutofillRef.current) {
-            for (const r of exifResults) {
-                if (leftPageRef.current) break;   // 画面を離れた。続きは投げない
-                // **毎回トグルを見る。** 入るときに1回見るだけだと、待っている
-                // 途中で切っても止まらず、公開ボタンが解放されない（実測）
-                if (!gpsAutofillRef.current) break;
-                // スポット名を入れた写真は引かない（Nominatim の1秒を使わない）
-                if (onSpot.has(r.id)) continue;
-                if (r.meta.latitude !== undefined && r.meta.longitude !== undefined) {
-                    const place = await reverseGeocode(r.meta.latitude, r.meta.longitude, locale);
-                    if (place) {
-                        setItems((prev) => prev.map((it) => (it.id === r.id && !it.location ? { ...it, location: place } : it)));
-                    }
-                    await new Promise((res) => setTimeout(res, 1100));
-                }
-            }
-        }
-        } finally {
-            setMetaJobs((n) => Math.max(0, n - 1));
-        }
+        await readMeta(newItems, !!shared);
         // 受け付けた枚数（断ったファイルは数えない）。「共有された写真をN枚取り込みました」が使う
         return accepted.length;
-    }, [locale]);
+    }, [locale, readMeta]);
 
     const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const files = Array.from(e.target.files ?? []);
@@ -942,7 +989,7 @@ function UploadPageInner() {
                 else void discardKeys(keys);
             };
 
-            const tagList = tags ? uniqueTags(tags) : undefined;
+            const tagList = !daily && tags ? uniqueTags(tags) : undefined;
             /**
              * **1件の投稿にまとめるか。** 上限（`PHOTO_IMAGES_MAX`）を超えるときは、まとめずに1枚ずつにする
              * ——黙って11枚目以降を落とさない
@@ -974,13 +1021,13 @@ function UploadPageInner() {
             const savePost = async (cover: UploadedPhoto, exif: CameraExif, rest: UploadedPhoto[] = []) => {
                 const { item } = cover;
                 // 撮影地座標: GPS自動入力がONのときのみ、約1km精度に丸めて保存
-                const coords = gpsAutofill && item.latitude !== undefined && item.longitude !== undefined
+                const coords = !daily && gpsAutofill && item.latitude !== undefined && item.longitude !== undefined
                     ? { lat: Math.round(item.latitude * 100) / 100, lng: Math.round(item.longitude * 100) / 100 }
                     : undefined;
                 // **重い処理のあとにもう一度見る。** 代表色・ぼかし・EXIF はどれも `signal` を見ない
                 if (signal.aborted) throw new DOMException("cancelled", "AbortError");
                 // 元の写真。**投稿のうち1枚だけ**に載せる（`InspiredCarrier`）
-                const inspiredId = inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
+                const inspiredId = daily ? undefined : inspiredCarrierRef.current.idToSend(item.id, inspired?.id);
                 saveUnanswered = true;
                 const response = await userFetch("/upload/save", {
                     method: "POST",
@@ -990,12 +1037,18 @@ function UploadPageInner() {
                         published,
                         // 撮影日。送らないと投稿日で代わりにされ、年表の並びが狂う
                         date: item.dateTimeOriginal || undefined,
-                        title: item.title || undefined,
                         description: item.description || undefined,
-                        location: item.location || undefined,
-                        category: category || undefined,
-                        tags: tagList,
-                        coords,
+                        // 日常は、題、撮影地、分類、位置を送らない（サーバーも受け取らない）
+                        ...(daily ? { kind: "daily" } : {
+                            title: item.title || undefined,
+                            location: item.location || undefined,
+                            category: category || undefined,
+                            tags: tagList,
+                            coords,
+                            // 撮影スポットの画面から来て、**この写真がその近くで、撮影地に名前を含むとき**だけ spotId。
+                            // 自動の候補は書かず、本人が切ったときだけ外した印（`spotUploadAuto.ts`）
+                            ...uploadSpotFields({ target: spot, index: autoIndex, item, off: autoOffFor(autoChoice, dismissal, item.id, autoUploadSpot(autoIndex, item)) }),
+                        }),
                         // 一覧での切り抜き位置。動かしていなければ送らない（中央が既定）
                         focalPoint: item.focalPoint,
                         dominantColor: cover.dominantColor || undefined,
@@ -1004,9 +1057,6 @@ function UploadPageInner() {
                         exif: Object.keys(exif).length > 0 ? exif : undefined,
                         // 共同アルバム（案C）。メンバーでなければサーバーが断る
                         albumId: albumId || undefined,
-                        // 撮影スポットの画面から来て、**この写真がその近くで、撮影地に名前を含むとき**だけ spotId。
-                        // 自動の候補は書かず、本人が切ったときだけ外した印（`spotUploadAuto.ts`）
-                        ...uploadSpotFields({ target: spot, index: autoIndex, item, off: autoOffFor(autoChoice, dismissal, item.id, autoUploadSpot(autoIndex, item)) }),
                         inspiredBy: inspiredId || undefined,
                         ...audienceForSave(audience),
                         // サーバーは表紙と同じ厳しさで確かめ、通らないぶんは黙って落とす（`photoImages.ts`）
@@ -1030,7 +1080,7 @@ function UploadPageInner() {
                     inspiredCarrierRef.current.saved(item.id);
                     inspiredCheck = checkInspiredDropped(inspiredId, response);
                 }
-                if (spotIdToSend(spot, item) && published && audience === "everyone") spotPostedRef.current = true;
+                if (!daily && spotIdToSend(spot, item) && published && audience === "everyone") spotPostedRef.current = true;
                 // 残り枚数を1件ぶん減らす（まとめた投稿も1件。取れていない＝null のときは触らない）
                 setUsedSlots((n) => (n === null ? n : n + 1));
             };
@@ -1236,7 +1286,7 @@ function UploadPageInner() {
                 // 公開はトップへ、下書きは下書き一覧へ。**絞った写真はトップに出ない**ので、
                 // 自分の写真が並ぶプロフィールへ（持ち主には全件見える）
                 if (successCount === pending.length) {
-                    const done = sentText({ count: successCount, grouped: groupMode, published, audience, locale });
+                    const done = sentText({ count: successCount, grouped: groupMode, published, audience, daily, locale });
                     showToast(done.message, "success", droppedNote ? 6000 : 4000, undefined, undefined,
                         [done.detail, droppedNote].filter(Boolean).join(locale === "en" ? " " : "") || undefined);
                     // 全部上がったので、書きかけの控えは要らない
@@ -1244,6 +1294,8 @@ function UploadPageInner() {
                     // **スポットに紐付けて全体に公開した回は、そのスポットの画面へ戻す**（`?posted=1` を見て「まだ並んでいない」と言う）。
                     // **絞った回は先に分ける**——ウェブサイトに載らないので「並びます」は嘘になる
                     const dest = !published ? ROUTES.DRAFTS
+                        // 日常はトップの並びに出ない。マイページの日常を開いて見せる
+                        : daily ? (userId ? `${ROUTES.USER_PROFILE(userId)}#daily` : "/")
                         : restricted ? (userId ? ROUTES.USER_PROFILE(userId) : "/")
                         : spot && spotPostedRef.current ? `/spots/${spot.slug}?posted=1`
                         : "/";
@@ -1264,7 +1316,7 @@ function UploadPageInner() {
             setStopping(false);
             uploadAbortRef.current = null;
         }
-    }, [items, category, tags, gpsAutofill, locale, router, showToast, updateItem, discardKeys, albumId, asOnePost, clearOwnDraft, audience, userId, spot, inspired, checkInspiredDropped, autoIndex, autoChoice, dismissal]);
+    }, [items, category, tags, gpsAutofill, locale, router, showToast, updateItem, discardKeys, albumId, asOnePost, clearOwnDraft, audience, userId, spot, inspired, checkInspiredDropped, autoIndex, autoChoice, dismissal, daily]);
 
     /** 「閉じる」を押したが、まだ投稿していない写真がある */
     const [askingClose, setAskingClose] = useState(false);
@@ -1326,6 +1378,8 @@ function UploadPageInner() {
     /** 押したときに1件の投稿になるか（ボタンの文言に出す） */
     const willBeOnePost = pendingCount <= 1 || (asOnePost && !tooManyToGroup);
     const isJa = locale !== "en";
+    /** 投稿のボタンに、出す先を書く（押す前に分かるように） */
+    const kindName = isJa ? (daily ? "日常" : "旅") : (daily ? "Daily" : "Trips");
     /** 帯の2行目。**まとめる回は表紙で決まる**ので1件ぶんで言う */
     const spotSummary = (target: SpotUploadTarget): string => {
         const waiting = items.filter((i) => i.status !== "done");
@@ -1473,8 +1527,8 @@ function UploadPageInner() {
             {metaLoading
                 ? (isJa ? "情報を読んでいます…" : "Reading photo info…")
                 : willBeOnePost
-                    ? (isJa ? "投稿する" : "Post")
-                    : (isJa ? `${pendingCount}件を投稿する` : `Post ${pendingCount} items`)}
+                    ? (isJa ? `${kindName}に投稿する` : `Post to ${kindName}`)
+                    : (isJa ? `${kindName}に${pendingCount}件投稿する` : `Post ${pendingCount} items to ${kindName}`)}
         </button>
     );
     /**
@@ -1502,20 +1556,20 @@ function UploadPageInner() {
             {saveInDoubt && <SaveInDoubtBand isJa={isJa} mypageHref={mypageHref} />}
             {arrival && (arrival.kind === "shareFailed" || count > 0) && <ArrivalBand arrival={arrival} isJa={isJa} />}
             {/* **観光スポットの頁から来たとき。** 載るのは近くで撮った写真だけなので、何枚が載るかも実数で言う */}
-            {spot && (
+            {!daily && spot && (
                 <OriginCard testId="upload-spot-banner" lead={<MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />}
                             eyebrow={isJa ? "観光スポット" : "Spot"} title={spot.name} note={spotSummary(spot)}
                             action={isJa ? "外す" : "Remove"} actionLabel={isJa ? `観光スポット「${spot.name}」を外す` : `Remove ${spot.name}`}
                             onAction={removeSpot} disabled={uploading} />
             )}
-            {!spot && spotFailed && (
+            {!daily && !spot && spotFailed && (
                 <OriginCard testId="upload-spot-banner" lead={<ExclamationTriangleIcon aria-hidden="true" className="flex-none w-5 h-5 text-accent" />}
                             note={isJa ? "観光スポットの情報を読み込めませんでした。このまま投稿すると、観光スポットのページには載りません。"
                                 : "Couldn't load the spot. Photos posted now won't appear on its page."}
                             action={isJa ? "閉じる" : "Dismiss"} onAction={removeSpot} disabled={uploading} />
             )}
             {/* **「この写真を見て撮りに行く」から来たとき。** 元の写真を小さく見せ、「外す」で普通の投稿に戻せる */}
-            {inspired && (
+            {!daily && inspired && (
                 <OriginCard testId="upload-inspired"
                             lead={
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -1545,8 +1599,16 @@ function UploadPageInner() {
             ? <SendError className="text-xs" message={isJa ? `上限の${limitText}枚に届きました。写真を削除すると、また投稿できます。` : `You've reached the ${limitText}-photo limit. Delete a photo to make room.`} />
             : null);
 
+    const takenOn = editing?.dateTimeOriginal && (
+        <p className="m-0 mt-2 flex items-center gap-1.5 text-xs leading-4 text-text-3 tabular-nums">
+            <CalendarIcon aria-hidden="true" className="flex-none w-4 h-4" />
+            {/* 保存されている通りに出す。toLocaleDateString だと UTC より西の端末で1日前が出る */}
+            {isJa ? `撮影日 ${formatStoredDateTime(editing.dateTimeOriginal, "ja")}（写真から）` : `Taken ${formatStoredDateTime(editing.dateTimeOriginal, "en")} (from the photo)`}
+        </p>
+    );
+    const kindSwitch = <KindSwitch value={kind} onChange={chooseKind} isJa={isJa} disabled={uploading} />;
     /** 選んだ瞬間に効く設定なので、写真を選ぶ前から見せる */
-    const gpsSwitch = (
+    const gpsSwitch = daily ? <p className="m-0 text-xs leading-4 text-text-3">{isJa ? "日常の写真では、位置情報を使いません。" : "Location is not used for Daily photos."}</p> : (
         <div>
             <SwitchRow
                 label={isJa ? "写真の位置情報から撮影地を入れる" : "Fill in the place from the photo's location"}
@@ -1572,9 +1634,10 @@ function UploadPageInner() {
                             <div className="flex items-end justify-between gap-6 py-6 pt-3 border-b border-line">
                                 <div className="min-w-0">
                                     <h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
-                                    <p className="m-0 mt-2 text-[15px] leading-[22px] text-text-2">{isJa ? "タイトルや撮影地は、書かなくても投稿できます。" : "A title and a place are optional."}</p>
+                                    <p className="m-0 mt-2 text-[15px] leading-[22px] text-text-2">{daily ? (isJa ? "ひとことは、書かなくても投稿できます。" : "A caption is optional.") : isJa ? "タイトルや撮影地は、書かなくても投稿できます。" : "A title and a place are optional."}</p>
                                 </div>
                                 <div className="flex items-center gap-3">
+                                    {!uploading && <div className="w-[200px]">{kindSwitch}</div>}
                                     {uploading ? <>{progressText}{stopButton}</> : <>{draftButton}{postButton}</>}
                                 </div>
                             </div>
@@ -1589,7 +1652,10 @@ function UploadPageInner() {
                         {uploading ? <>{progressText}{stopButton}{progressLine}</> : <>{closeButton}{postButton}</>}
                     </div>
                     <div className="pt-5">{addToHome}</div>
-                    <div className={`${PAGE_BOX} pb-4`}><h1 className={POST_H1}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1></div>
+                    <div className={`${PAGE_BOX} pb-4 flex items-center justify-between gap-4`}>
+                        <h1 className={`${POST_H1} flex-none`}>{UPLOAD_TITLE[isJa ? "ja" : "en"]}</h1>
+                        <div className="flex-1 max-w-[164px]">{kindSwitch}</div>
+                    </div>
                 </>
             )}
             {notices}
@@ -1601,7 +1667,7 @@ function UploadPageInner() {
                         {fileError && <SendError message={fileError} testId="upload-skipped" className="mt-3" />}
                         {slotsLeft && <div className="mt-1.5">{slotsLeft}</div>}
                         <div className="mt-3">{gpsSwitch}</div>
-                        <WhatComesNext isJa={isJa} />
+                        <WhatComesNext isJa={isJa} daily={daily} />
                     </div>
                 </div>
             ) : (
@@ -1692,8 +1758,8 @@ function UploadPageInner() {
                             {longElsewhere.length > 0 && (
                                 <SendError testId="upload-long-elsewhere" className="mt-2"
                                     message={isJa
-                                        ? `${longElsewhere.map((l) => `${l.no}枚目の説明が${l.over}字多いです。`).join("\n")}\n${DESC_STRING_MAX}字を超えた分は保存されません。`
-                                        : `${longElsewhere.map((l) => `Photo ${l.no}: description is ${l.over} characters over.`).join("\n")}\nAnything past ${DESC_STRING_MAX} won't be saved.`} />
+                                        ? `${longElsewhere.map((l) => `${l.no}枚目の${daily ? "ひとこと" : "説明"}が${l.over}字多いです。`).join("\n")}\n${DESC_STRING_MAX}字を超えた分は保存されません。`
+                                        : `${longElsewhere.map((l) => `Photo ${l.no}: ${daily ? "caption" : "description"} is ${l.over} characters over.`).join("\n")}\nAnything past ${DESC_STRING_MAX} won't be saved.`} />
                             )}
                             {!uploading && (
                                 <div className="mt-2 flex flex-col items-start gap-x-4 gap-y-1.5 lg:flex-row lg:items-center">
@@ -1715,8 +1781,8 @@ function UploadPageInner() {
                                             ? (isJa ? `1件に入れられるのは${PHOTO_IMAGES_MAX}枚までです（${groupable}枚を選んでいます）。`
                                                 : `One post can hold up to ${PHOTO_IMAGES_MAX} photos (${groupable} selected).`)
                                             : asOnePost
-                                                ? (isJa ? `タイトル、説明、撮影地は1枚目のものを使います。1件に入るのは${PHOTO_IMAGES_MAX}枚までです。`
-                                                    : `The title, description, and place come from the first photo. Up to ${PHOTO_IMAGES_MAX} photos per post.`)
+                                                ? (isJa ? `${daily ? "ひとこと" : "タイトル、説明、撮影地"}は1枚目のものを使います。1件に入るのは${PHOTO_IMAGES_MAX}枚までです。`
+                                                    : `${daily ? "The caption comes" : "The title, description, and place come"} from the first photo. Up to ${PHOTO_IMAGES_MAX} photos per post.`)
                                                 : (isJa ? "1枚ずつ別々の投稿になります。" : "Each photo becomes its own post.")}
                                     />
                                 </div>
@@ -1724,7 +1790,7 @@ function UploadPageInner() {
                         </div>
 
                         {/* ── 撮影地 ── 写真から入る物と、その切り替えを1か所に */}
-                        <section aria-labelledby="post-place" className={`${PHOTO_SIDE} mt-10 lg:mt-12`}>
+                        {daily ? <div className={`${PHOTO_SIDE} mt-4`}>{takenOn}<div className="mt-2">{gpsSwitch}</div></div> : <section aria-labelledby="post-place" className={`${PHOTO_SIDE} mt-10 lg:mt-12`}>
                             <SectionHead id="post-place" eyebrow={isJa ? "どこで撮ったか" : "Where you took it"} title={isJa ? "撮影地" : "Place"} className="mb-4" />
                             <label htmlFor="post-location" className={FIELD_LABEL_CLASS}>{isJa ? "撮影地（任意）" : "Place (optional)"}</label>
                             <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
@@ -1759,13 +1825,7 @@ function UploadPageInner() {
                                         : "This photo has no location data, so the place wasn't filled in. Photos taken from this screen often have it removed."}</span>
                                 </p>
                             )}
-                            {editing.dateTimeOriginal && (
-                                <p className="m-0 mt-2 flex items-center gap-1.5 text-xs leading-4 text-text-3 tabular-nums">
-                                    <CalendarIcon aria-hidden="true" className="flex-none w-4 h-4" />
-                                    {/* 保存されている通りに出す。toLocaleDateString だと UTC より西の端末で1日前が出る */}
-                                    {isJa ? `撮影日 ${formatStoredDateTime(editing.dateTimeOriginal, "ja")}（写真から）` : `Taken ${formatStoredDateTime(editing.dateTimeOriginal, "en")} (from the photo)`}
-                                </p>
-                            )}
+                            {takenOn}
                             <div className="mt-3">{gpsSwitch}</div>
                             {editingAutoSpot && (
                                 <div className={`mt-3 ${CARD} pt-3 pb-3.5`} data-testid="upload-auto-spot">
@@ -1782,14 +1842,14 @@ function UploadPageInner() {
                                     />
                                 </div>
                             )}
-                        </section>
+                        </section>}
                     </div>
 
                     <div className="px-4 sm:px-6 lg:px-0">
                         <section aria-labelledby="post-about" className="mt-10 lg:mt-0">
-                            <SectionHead id="post-about" eyebrow={isJa ? "写真のこと" : "About the photo"} title={isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
+                            <SectionHead id="post-about" eyebrow={isJa ? "写真のこと" : "About the photo"} title={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
                             <div className="flex flex-col gap-4">
-                                <PostField id="post-title" label={isJa ? "タイトル（任意）" : "Title (optional)"} count={editing.title.length} max={TITLE_MAX}>
+                                {!daily && <PostField id="post-title" label={isJa ? "タイトル（任意）" : "Title (optional)"} count={editing.title.length} max={TITLE_MAX}>
                                     <input
                                         id="post-title"
                                         type="text"
@@ -1801,13 +1861,13 @@ function UploadPageInner() {
                                         style={POST_FIELD_STYLE}
                                         disabled={fieldsLocked}
                                     />
-                                </PostField>
-                                <PostField id="post-caption" label={isJa ? "説明（任意）" : "Description (optional)"} count={editing.description.length} max={DESC_STRING_MAX} error={descriptionError}>
+                                </PostField>}
+                                <PostField id="post-caption" label={daily ? (isJa ? "ひとこと（任意）" : "Caption (optional)") : isJa ? "説明（任意）" : "Description (optional)"} count={editing.description.length} max={DESC_STRING_MAX} error={descriptionError}>
                                     <textarea
                                         id="post-caption"
                                         value={editing.description}
                                         onChange={(e) => updateItem(editing.id, { description: e.target.value })}
-                                        aria-label={isJa ? `${editingNo}枚目の説明（任意）` : `Description of photo ${editingNo} (optional)`}
+                                        aria-label={isJa ? `${editingNo}枚目の${daily ? "ひとこと" : "説明"}（任意）` : `${daily ? "Caption" : "Description"} of photo ${editingNo} (optional)`}
                                         aria-invalid={descriptionError ? true : undefined}
                                         aria-describedby={descriptionError ? "post-caption-error" : undefined}
                                         className={POST_AREA_CLASS}
@@ -1818,20 +1878,20 @@ function UploadPageInner() {
                             </div>
                         </section>
 
-                        <section aria-labelledby="post-find" className="mt-10 lg:mt-12">
+                        {!daily && <section aria-labelledby="post-find" className="mt-10 lg:mt-12">
                             <SectionHead id="post-find" eyebrow={isJa ? "見つけてもらう" : "Help people find it"} title={isJa ? "カテゴリとタグ" : "Category and tags"} className="" />
                             <p id="upload-common" className="m-0 mt-1 mb-4 text-sm text-text-3">{isJa ? "選んだ写真すべてに付きます。" : "Added to all the photos you chose."}</p>
                             <div role="group" aria-labelledby="post-find" aria-describedby="upload-common" className="flex flex-col gap-6">
                                 <CategoryField id="post-category" value={category} onChange={setCategory} own={ownValues.categories} maxLength={CATEGORY_MAX} disabled={uploading} locale={locale} />
                                 <TagField id="post-tags" value={tags} onChange={setTags} max={TAGS_MAX} lenMax={TAG_LEN_MAX} disabled={uploading} locale={locale} />
                             </div>
-                        </section>
+                        </section>}
 
                         {/* 公開範囲は写真に付くもの。写真0枚では控え（離れても戻れる仕組み）が残らないので、
                             選んでから出す。既定は全体に公開（絞るとウェブサイトに載らない） */}
                         <section aria-labelledby="post-audience" className="mt-10 lg:mt-12">
                             <SectionHead id="post-audience" eyebrow={isJa ? "公開" : "Sharing"} title={isJa ? "公開範囲" : "Who can see it"} className="mb-4" />
-                            <AudiencePicker labelledBy="post-audience" value={audience} onChange={setAudience} locale={locale} disabled={uploading} />
+                            <AudiencePicker labelledBy="post-audience" value={audience} onChange={setAudience} locale={locale} daily={daily} disabled={uploading} />
                         </section>
 
                         {!wide && draftButton && (

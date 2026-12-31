@@ -4,8 +4,9 @@ import React from "react";
 import Link from "next/link";
 import {
     ArrowPathIcon, ArrowTopRightOnSquareIcon, CameraIcon, EyeIcon, ExclamationTriangleIcon,
-    InformationCircleIcon, LockClosedIcon, MapPinIcon, PhotoIcon, PlusIcon,
+    InformationCircleIcon, LockClosedIcon, MapPinIcon, PencilSquareIcon, PhotoIcon, PlusIcon,
 } from "@heroicons/react/24/outline";
+import type { PhotoKind } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { signInAskActions } from "../../../lib/auth/signupBenefits";
 import { PHOTO_LIMIT_PER_USER } from "../../../lib/utils/uploadLimits";
@@ -126,9 +127,10 @@ export function PickCard({ onPick, disabled, isJa, full, mypageHref }: PickProps
 }
 
 /** 写真を選んだあとに何を書くかを、選ぶ前に見せる */
-export function WhatComesNext({ isJa }: { isJa: boolean }) {
+export function WhatComesNext({ isJa, daily }: { isJa: boolean; daily: boolean }) {
     const rows = [
-        { icon: MapPinIcon, title: isJa ? "撮影地、タイトル、説明、カテゴリ、タグ" : "Place, title, description, category, tags", note: isJa ? "書かなくても投稿できます。" : "All optional." },
+        daily ? { icon: PencilSquareIcon, title: isJa ? "ひとこと" : "Caption", note: isJa ? "書かなくても投稿できます。" : "Optional." }
+            : { icon: MapPinIcon, title: isJa ? "撮影地、タイトル、説明、カテゴリ、タグ" : "Place, title, description, category, tags", note: isJa ? "書かなくても投稿できます。" : "All optional." },
         { icon: EyeIcon, title: isJa ? "公開範囲" : "Who can see it", note: isJa ? "全体、フォロワー、親しい友達から選べます。" : "Everyone, your followers, or your close friends." },
     ];
     return (
@@ -146,6 +148,24 @@ export function WhatComesNext({ isJa }: { isJa: boolean }) {
                 ))}
             </ul>
         </div>
+    );
+}
+
+/** 旅か日常か（ラジオの組。矢印キーでも選べる）。選んだ側の地が滑る */
+export function KindSwitch({ value, onChange, isJa, disabled }: { value: PhotoKind; onChange: (k: PhotoKind) => void; isJa: boolean; disabled: boolean }) {
+    return (
+        <fieldset disabled={disabled} className="relative m-0 flex min-w-0 border-0 p-0 disabled:opacity-50" data-testid="upload-kind">
+            <legend className="sr-only">{isJa ? "旅か日常か" : "Trips or Daily"}</legend>
+            <span aria-hidden="true" className="absolute inset-0 rounded-xl bg-surface ring-1 ring-inset ring-line" />
+            <span aria-hidden="true" className={`absolute left-1 inset-y-1 w-[calc(50%-4px)] rounded-lg bg-surface-3 transition-transform duration-300 motion-reduce:transition-none ${value === "daily" ? "translate-x-full" : ""}`} />
+            {([["trip", isJa ? "旅" : "Trips"], ["daily", isJa ? "日常" : "Daily"]] as const).map(([k, label]) => (
+                <label key={k} className={`relative flex min-h-[44px] flex-1 cursor-pointer items-center justify-center rounded-xl text-[15px] leading-5 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${value === k ? "text-accent font-semibold" : "text-text-2"}`}
+                       style={{ touchAction: "manipulation" }}>
+                    <input type="radio" name="post-kind" value={k} checked={value === k} onChange={() => onChange(k)} className="sr-only" />
+                    {label}
+                </label>
+            ))}
+        </fieldset>
     );
 }
 

@@ -13,6 +13,7 @@ import type { Photo } from "@/lib/data/photos";
 import { sourceStoryIdOf, findOwnStory, type Story } from "@/lib/stories";
 import StoryViewer from "../../components/stories/StoryViewer";
 import { log } from "../../../lib/utils/log";
+import { isDaily, photoHref } from "../../../lib/utils/photoKind";
 import { ROUTES } from "../../../lib/routes";
 import { toastWithStaticPage } from "../../../lib/utils/staticPage";
 import { sessionErrorMessage } from "../../../lib/utils/api";
@@ -191,7 +192,7 @@ function EditContent() {
             setLoadFailed(false);
             try {
                 const { userFetch } = await import("../../../lib/utils/api");
-                const res = await userFetch("/user/photos");
+                const res = await userFetch("/user/photos?kind=all");
                 if (res.ok) {
                     const all = await res.json() as Photo[];
                     if (aborted) return;
@@ -400,7 +401,7 @@ function EditContent() {
             // **打ちかけがあれば、この頁に残る。** 写真の頁へ移ると、保存していない題や説明が
             // 何も聞かずに消える。写真だけ読み直して、保存は本人に任せる
             if (dirtyRef.current && before?.id === photoId) {
-                const latest = await userFetch("/user/photos")
+                const latest = await userFetch("/user/photos?kind=all")
                     .then(async (r) => (r.ok ? usablePhotoRows<Photo>(await r.json(), "GET /user/photos") : null))
                     .then((rows) => rows?.find((p) => p.id === photoId) ?? null)
                     .catch(() => null);
@@ -418,7 +419,7 @@ function EditContent() {
                 return;
             }
             // 差し替えた姿を見せる（撮影情報も入れ替わっている）
-            router.push(ROUTES.PHOTO(photoId));
+            router.push(photoHref(photo ?? { id: photoId }));
         } catch (e) {
             log.error("replace photo error:", e);
             const known = sessionErrorMessage(e);
@@ -426,7 +427,7 @@ function EditContent() {
         } finally {
             setReplacing(false);
         }
-    }, [photoId, replacing, applyLoaded, isJa, router, showToast]);
+    }, [photoId, photo, replacing, applyLoaded, isJa, router, showToast]);
 
     const save = useCallback(async (published: boolean) => {
         if (!photoId) return;
@@ -484,7 +485,7 @@ function EditContent() {
                 toastWithStaticPage(showToast, base, await res.json().catch(() => null), isJa);
                 // 公開したままの保存は写真ページへ戻す。下書き一覧へ落とすと、
                 // 直したものを確かめられない（そこには公開写真が出ない）。
-                router.push(published && photoId ? ROUTES.PHOTO(photoId) : ROUTES.DRAFTS);
+                router.push(published && photoId ? photoHref(original ?? { id: photoId }) : ROUTES.DRAFTS);
             } else {
                 // readApiError に寄せる。自前で本文を読むと、API Gateway の
                 // {"message":"Unauthorized"} を拾えない
@@ -562,7 +563,9 @@ function EditContent() {
 
     const isDraft = photo.published === false;
     // 公開済みの写真は写真のページへ戻す。下書きの一覧には公開写真が出ないので、直した物を確かめられない
-    const backHref = isDraft ? ROUTES.DRAFTS : ROUTES.PHOTO(photo.id);
+    const backHref = isDraft ? ROUTES.DRAFTS : photoHref(photo);
+    /** 日常の写真は、ひとことと撮影日だけ（題、撮影地、カテゴリ、タグ、地図の位置は無い・2026-12-31 owner） */
+    const daily = isDaily(photo);
     const heading = isDraft ? (isJa ? "下書きを編集" : "Edit draft") : (isJa ? "写真を編集" : "Edit photo");
     const ex = photo.exif ?? {};
     // 機材名は保存済みの値に二重のメーカー名が混じる（表示だけ直す）
@@ -680,8 +683,8 @@ function EditContent() {
                     </label>
                     <p className={HELP_CLASS}>
                         {isJa
-                            ? "タイトル、説明、いいね、コメントはそのまま残ります。撮影情報と撮影日は新しい写真から読み直します。位置情報は、送る前に端末で取り除きます。"
-                            : "The title, description, likes and comments stay. Photo info and the date are re-read from the new photo. Location data is removed on your device before upload."}
+                            ? `${daily ? "ひとこと" : "タイトル、説明"}、いいね、コメントはそのまま残ります。撮影情報と撮影日は新しい写真から読み直します。位置情報は、送る前に端末で取り除きます。`
+                            : `The ${daily ? "caption" : "title, description"}, likes and comments stay. Photo info and the date are re-read from the new photo. Location data is removed on your device before upload.`}
                     </p>
                 </div>
             </div>
@@ -690,9 +693,9 @@ function EditContent() {
 
     const wordsBlock = (
         <section aria-labelledby="edit-words" className={photo.src ? "mt-10 lg:mt-0" : undefined}>
-            <SectionHead id="edit-words" eyebrow={isJa ? "写真のこと" : "About the photo"} title={isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
+            <SectionHead id="edit-words" eyebrow={isJa ? "写真のこと" : "About the photo"} title={daily ? (isJa ? "ひとことと撮影日" : "Caption and date") : isJa ? "タイトルと説明" : "Title and description"} className="mb-4" />
             <div className="flex flex-col gap-4">
-                <PostField id="edit-title" label={isJa ? "タイトル" : "Title"}>
+                {!daily && <PostField id="edit-title" label={isJa ? "タイトル" : "Title"}>
                     {isEnglishOnly(photo.title, true) && (
                         <EnglishOnlyNote>{isJa
                             ? "この写真は英語のタイトルしか持っていません。この欄の文字はそのまま日本語タイトルとして保存されます。"
@@ -700,8 +703,8 @@ function EditContent() {
                     )}
                     <input id="edit-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX}
                            className={POST_FIELD_CLASS} style={POST_FIELD_STYLE} />
-                </PostField>
-                <PostField id="edit-description" label={isJa ? "説明" : "Description"} error={descOver}
+                </PostField>}
+                <PostField id="edit-description" label={daily ? (isJa ? "ひとこと" : "Caption") : isJa ? "説明" : "Description"} error={descOver}
                            help={isJa ? "改行すると段落になります。" : "A line break starts a new paragraph."}>
                     {isEnglishOnly(photo.description) && (
                         <EnglishOnlyNote>{isJa
@@ -714,7 +717,7 @@ function EditContent() {
                               className={POST_AREA_CLASS.replace("resize-none", "resize-y block")} style={POST_FIELD_STYLE} />
                 </PostField>
                 <div className="grid gap-4 lg:grid-cols-2 [&>div]:min-w-0">
-                    <PostField id="edit-location" label={isJa ? "撮影地" : "Place"}>
+                    {!daily && <PostField id="edit-location" label={isJa ? "撮影地" : "Place"}>
                         <div className={ICON_FIELD}>
                             <MapPinIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
                             <input id="edit-location" type="text" value={location}
@@ -724,7 +727,7 @@ function EditContent() {
                         </div>
                         {/* 前に使った値を候補に出す（選ばずに自由入力もできる） */}
                         <datalist id="own-locations">{ownValues.locations.map((v) => <option key={v} value={v} />)}</datalist>
-                    </PostField>
+                    </PostField>}
                     <PostField id="edit-date" label={isJa ? "撮影日" : "Date taken"}>
                         <div className={ICON_FIELD}>
                             <CalendarIcon aria-hidden="true" className="flex-none w-5 h-5 text-text-3" />
@@ -841,7 +844,7 @@ function EditContent() {
                     <p className="m-0 text-[15px] leading-[22px] font-semibold">{isDraft ? (isJa ? "下書き" : "Draft") : (isJa ? "公開中" : "Public")}</p>
                     <p className="m-0 text-xs leading-4 text-text-3 [word-break:auto-phrase]">
                         {isDraft ? (isJa ? "あなただけに見えます。" : "Only you can see it.")
-                            : WHO_SEES[readAudience((photo as { audience?: unknown }).audience)][lang]}
+                            : whoSees(readAudience((photo as { audience?: unknown }).audience), daily)[lang]}
                     </p>
                 </div>
                 {/* 公開中の写真に「下書き保存」とは書かない。保存に見えるボタンで、黙って非公開になっていた */}
@@ -898,8 +901,8 @@ function EditContent() {
             )}
 
             <form onSubmit={(e) => { e.preventDefault(); void save(true); }} className={POST_GRID}>
-                <div>{photoBlock}{wide && linksBlock}</div>
-                <div className={PHOTO_SIDE}>{wordsBlock}{tagsBlock}{!wide && linksBlock}{stateBlock}</div>
+                <div>{photoBlock}{wide && !daily && linksBlock}</div>
+                <div className={PHOTO_SIDE}>{wordsBlock}{!daily && tagsBlock}{!wide && !daily && linksBlock}{stateBlock}</div>
             </form>
 
             {/* 既定は「編集を続ける」——直した内容が消える方に指が乗っていると、聞いた意味が無い */}
@@ -939,6 +942,8 @@ const WHO_SEES: Record<Audience, { ja: string; en: string }> = {
     followers: { ja: "フォロワーだけが見られます。", en: "Only your followers can see it." },
     closeFriends: { ja: "親しい友達だけが見られます。", en: "Only your close friends can see it." },
 };
+const whoSees = (audience: Audience, daily: boolean) => (daily && audience === "everyone"
+    ? { ja: "だれでも見られます。検索には出ません。", en: "Anyone can see it. It stays out of search." } : WHO_SEES[audience]);
 /** 頭に印の付く欄（撮影地、撮影日） */
 const ICON_FIELD = "flex items-center gap-2 min-h-12 px-[14px] rounded-field bg-surface-2 border border-line-strong focus-within:border-white/30 transition-colors";
 const ICON_FIELD_INPUT = "flex-1 min-w-0 h-11 bg-transparent text-white focus:outline-none";

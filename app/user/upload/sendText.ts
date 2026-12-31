@@ -70,14 +70,18 @@ export function sendFailureText({ failed, sent, total, nothingSaved, inDoubt = f
 }
 
 /** 終わった知らせ（トースト）の2行 */
-export function sentText({ count, grouped, published, audience, locale }: {
-    count: number; grouped: boolean; published: boolean; audience: Audience; locale: string;
+export function sentText({ count, grouped, published, audience, daily = false, locale }: {
+    count: number; grouped: boolean; published: boolean; audience: Audience; daily?: boolean; locale: string;
 }): { message: string; detail?: string } {
     const en = locale === "en";
     if (!published) {
         return en
             ? { message: grouped ? `Saved 1 draft (${count} photos)` : count > 1 ? `Saved ${count} drafts` : "Saved as a draft", detail: "You can edit and publish it later." }
             : { message: grouped ? `${count}枚を1件の下書きに保存しました` : count > 1 ? `${count}件を下書きに保存しました` : "下書きに保存しました", detail: "あとで編集して公開できます。" };
+    }
+    if (daily) {
+        const n = !grouped && count > 1 ? count : 0;
+        return { message: en ? (n ? `Posted ${n} photos to Daily` : "Posted to Daily") : `日常に${n ? `${n}枚` : ""}投稿しました` };
     }
     if (audience !== "everyone") {
         const who = audience === "followers" ? (en ? "your followers" : "フォロワーのみ") : (en ? "your close friends" : "親しい友達だけ");

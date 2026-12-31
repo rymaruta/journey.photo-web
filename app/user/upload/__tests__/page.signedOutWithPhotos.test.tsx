@@ -129,7 +129,7 @@ describe("取り込んだ写真があるときにログインが切れたら", (
             if (url === "/upload/presigned-url") {
                 return Promise.resolve({ ok: true, json: async () => ({ presignedUrl: "https://s3/put", publicUrl: "https://cdn/x.jpg", key: "k" }) });
             }
-            if (url === "/user/photos") return Promise.resolve({ ok: true, json: async () => [] });
+            if (url === "/user/photos?kind=all") return Promise.resolve({ ok: true, json: async () => [] });
             return Promise.resolve({ ok: true, json: async () => ({ id: "p1" }) });
         });
         const { rerender } = render(<UploadPage />);
