@@ -16,15 +16,7 @@ import { SHEET_MAIN, SHEET_SUB } from "./MapSpotSheet";
 /** 関連写真のサムネを並べる数。これを超えたぶんは「+N」に畳む */
 const RELATED_SHOWN = 3;
 
-/**
- * 地図で押した写真のピンの中身（板 Map_main_sp_photo_sheet）。**地図の中には描かない**——地図の高さに縛られて
- * 枠の外へ出たり、画像が遅れて入るたびに測り直しが走ったりする（以前のポップアップで踏んだ）。
- *
- * スマホは写真を左、字を右。PC（左の列の札）は写真が幅いっぱい。同じピンに何枚かあるときは、上の矢印と左右のキーで送る
- */
-export default function MapPhotoSheet({
-    photos, index, onIndexChange, onClose, locale, related = [], relatedTotal = 0, relatedHref = "",
-}: {
+export type MapPhotoSheetProps = {
     photos: readonly MapPhoto[];
     index: number;
     onIndexChange: (next: number) => void;
@@ -36,6 +28,19 @@ export default function MapPhotoSheet({
     relatedTotal?: number;
     /** 「撮影地を見る」の行き先（`/location/<スラッグ>`）。無ければ出さない */
     relatedHref?: string;
+};
+
+/**
+ * 地図で押した写真のピンの中身（板 Map_main_sp_photo_sheet）。**地図の中には描かない**——地図の高さに縛られて
+ * 枠の外へ出たり、画像が遅れて入るたびに測り直しが走ったりする（以前のポップアップで踏んだ）。
+ *
+ * スマホは `MapPinCard`（低い札）から開く。写真を左、字を右。PC（左の列の札）は写真が幅いっぱい。同じピンに何枚かあるときは、上の矢印と左右のキーで送る
+ */
+export default function MapPhotoSheet({
+    photos, index, onIndexChange, onClose, locale, related = [], relatedTotal = 0, relatedHref = "", strip = false,
+}: MapPhotoSheetProps & {
+    /** 束の写真を小さく並べて選べるようにする（スマホの「N枚の写真を見る」） */
+    strip?: boolean;
 }) {
     const en = locale === "en";
     const total = photos.length;
@@ -113,6 +118,21 @@ export default function MapPhotoSheet({
                     </div>
                     {close}
                 </div>
+            )}
+
+            {strip && total > 1 && (
+                <ul className="flex gap-2 list-none m-0 -mx-4 px-4 pt-1 pb-3 overflow-x-auto" data-testid="map-sheet-strip">
+                    {photos.map((p, i) => (
+                        <li key={p.id} className="flex-none">
+                            <button type="button" onClick={() => onIndexChange(i)} aria-label={photoLinkTitle(p, locale)} aria-current={i === safeIndex ? "true" : undefined}
+                                    className={`block w-[56px] h-[56px] overflow-hidden rounded-lg bg-surface-4 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${i === safeIndex ? "ring-2 ring-white" : ""}`}
+                                    style={{ touchAction: "manipulation" }}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={publicImageUrl(p.thumbSm || p.thumbSrc || p.src)} alt="" width={56} height={56} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
             )}
 
             <div className={`flex gap-3 items-start lg:flex-col ${total > 1 ? "" : "pt-4 lg:pt-3.5"}`}>

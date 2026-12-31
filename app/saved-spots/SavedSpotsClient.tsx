@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { BriefcaseIcon, ChevronRightIcon, InformationCircleIcon, MapIcon, MapPinIcon } from "@heroicons/react/24/outline";
+import { BriefcaseIcon, InformationCircleIcon, MapPinIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../auth/context";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useSavedSpots } from "../../lib/hooks/useSavedSpots";
@@ -117,8 +117,8 @@ export default function SavedSpotsClient({ spots }: { spots: Readonly<Record<str
                     icon={WantFlagIcon}
                     title={en ? "No places yet" : "まだ行きたい場所がありません"}
                     message={en
-                        ? "Tap “Add to Want to go” on a spot's page to see it here. Sign in to see the places in your account."
-                        : "観光スポットのページで「行きたい場所に入れる」を押すと、ここに並びます。アカウントに入れた場所は、ログインすると出ます。"}
+                        ? "Tap “Want to go” on a spot's page to see it here. Sign in to see the places in your account."
+                        : "観光スポットのページで「行きたい」を押すと、ここに並びます。アカウントに入れた場所は、ログインすると出ます。"}
                     // 新規登録も並べる（札 journey.photo-ios#630、2026-11-15 判断で新規登録が主）
                     {...signInAskActions(locale, ROUTES.SAVED_SPOTS)}
                 />
@@ -154,12 +154,23 @@ export default function SavedSpotsClient({ spots }: { spots: Readonly<Record<str
                     icon={WantFlagIcon}
                     title={en ? "No places yet" : "まだ行きたい場所がありません"}
                     message={en
-                        ? "Tap “Add to Want to go” on a spot's page to see it here."
-                        : "観光スポットのページで「行きたい場所に入れる」を押すと、ここに並びます。"}
+                        ? "Tap “Want to go” on a spot's page to see it here."
+                        : "観光スポットのページで「行きたい」を押すと、ここに並びます。"}
                     action={{ label: en ? "Find photo spots" : "観光スポットを探す", href: ROUTES.MAP }}
                 />
             ) : (
                 <section aria-label={en ? "Places you want to go" : "行きたい場所の一覧"} className={guest ? "mt-6 lg:mt-8" : "mt-3 lg:mt-8"}>
+                    <div className="flex items-center justify-between gap-3 min-h-[44px] lg:mb-3">
+                        <p className="m-0 eyebrow text-accent tabular-nums">{en ? `All places ${entries.length}` : `すべての行きたい場所 ${entries.length}`}</p>
+                        {/* ログインしてからの画面なので、端末の控えを出している回は置かない */}
+                        {!guest && (
+                            <Link href={ROUTES.SAVED_SPOTS_MAP} prefetch={false} aria-label={en ? "View on map: your saved places" : "行きたい場所を地図で見る"}
+                                  className="inline-flex flex-none items-center min-h-[44px] rounded font-semibold text-accent text-[13px] leading-[18px] no-underline hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                                  style={{ touchAction: "manipulation" }}>
+                                {en ? "View on map" : "地図で見る"}
+                            </Link>
+                        )}
+                    </div>
                     <ul className="m-0 p-0 border-t border-line lg:border-t-0 md:grid md:grid-cols-2 md:gap-x-8 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-8" style={{ listStyle: "none" }}>
                         {entries.map((e) => (
                             // **1件でも書き込み中なら、全部押させない。** `busy === 鍵` だけを見ていたので、行Aの処理中に
@@ -178,7 +189,8 @@ export default function SavedSpotsClient({ spots }: { spots: Readonly<Record<str
 type Entry = { card: SavedPlaceCard; label: string; href: string | null; note: string; missing: boolean; removeLabel: string };
 
 /**
- * 1か所。スマホは写真 56 と名前と地域の行、PC は写真 3:2 の札（下に名前と地域）。「外す」は、どちらも名前のすぐ右。
+ * 1か所。スマホは写真 56 と名前と地域の行で、右の塗りの旗を押すと外す（iOS と同じ）。PC は写真 3:2 の札
+ * （下に名前と地域）で、名前のすぐ右に「外す」。
  *
  * PC の「外す」は写真の下に重ねて置く（リンクの中にボタンを入れない）。上からの位置は札の幅から決める
  * （写真の高さ＝幅の 2/3・`cqw`）ので、写真の下 14 にそろう
@@ -213,9 +225,10 @@ function PlaceItem({ entry: { card, label, href, note, missing, removeLabel }, e
                         className={`${box} rounded no-underline hover:text-white/80 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:rounded-xl`}>{inner}</Link>
                 : <div className={box}>{inner}</div>}
             <button type="button" onClick={onRemove} disabled={disabled} aria-label={removeLabel}
-                    className={`${INLINE_BTN} ${INLINE_LINE} flex-none lg:absolute lg:right-0 lg:top-[calc(66.667cqw+14px)]`}
-                    style={{ ...INLINE_BTN_STYLE, minWidth: 56, touchAction: "manipulation" }}>
-                {en ? "Remove" : "外す"}
+                    className="flex-none rounded-full disabled:opacity-60 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent lg:absolute lg:right-0 lg:top-[calc(66.667cqw+14px)]"
+                    style={{ touchAction: "manipulation" }}>
+                <span className="lg:hidden flex w-[44px] h-[44px] items-center justify-center text-accent"><WantFlagIcon filled style={{ width: 24, height: 24 }} /></span>
+                <span className={`max-lg:hidden ${INLINE_BTN} ${INLINE_LINE}`} style={{ ...INLINE_BTN_STYLE, minWidth: 56 }}>{en ? "Remove" : "外す"}</span>
             </button>
         </li>
     );
@@ -249,7 +262,7 @@ function GuestNote({ en, full }: { en: boolean; full: boolean }) {
 /**
  * 頁の枠と頭。題は「保存」で、札「写真」「行きたい場所」がその下（`SavedTabs`・2026-12-31 owner）。
  *
- * 頭の右（スマホは下）に、集めた後にすることを2つ、順番つきで置く: 「地図で見る」（白い塗り・主）と「旅行プランを作る」。
+ * 頭の右（スマホは下）に、集めた後にすること「旅行プランを作る」（白い塗り・主）。「地図で見る」は一覧の上の行に置く。
  * どちらもログインしてからの画面なので、ログイン後で1か所以上あるときだけ（`guest` のときは出さない）
  */
 function Shell({ locale, count, children, guest = false }: {
@@ -260,8 +273,6 @@ function Shell({ locale, count, children, guest = false }: {
     const en = locale === "en";
     const known = typeof count === "number";
     const next = known && count > 0 && !guest;
-    const mapLabel = en ? "View saved places on a map" : "行きたい場所を地図で見る";
-    const mapText = en ? "View on map" : "地図で見る";
     const focus = "focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
     return (
         <main className={`min-h-screen text-white bg-bg ${PAGE_BOX} pb-10`}>
@@ -279,19 +290,12 @@ function Shell({ locale, count, children, guest = false }: {
                     </>}
                 />
                 {next && (
-                    <div className="mt-5 lg:mt-0 flex flex-col gap-2 flex-none lg:flex-row-reverse" data-testid="saved-spots-actions">
-                        <Link href={ROUTES.SAVED_SPOTS_MAP} prefetch={false} aria-label={mapLabel}
+                    <div className="mt-5 lg:mt-0 flex flex-col flex-none" data-testid="saved-spots-actions">
+                        <Link href={ROUTES.TRIPS} prefetch={false}
                               className={`${BTN_FILL} ${focus} inline-flex items-center justify-center gap-2 bg-primary text-ink no-underline hover:brightness-110 transition`}
                               style={{ touchAction: "manipulation" }}>
-                            <MapIcon className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
-                            {mapText}
-                        </Link>
-                        <Link href={ROUTES.TRIPS} prefetch={false}
-                              className={`${focus} self-center lg:self-auto inline-flex items-center justify-center gap-1 lg:gap-2 min-h-[44px] rounded-full no-underline font-semibold text-accent text-[13px] leading-[18px] hover:text-accent-strong lg:min-h-[50px] lg:px-5 lg:text-[15px] lg:text-white lg:ring-1 lg:ring-inset lg:ring-line-strong lg:hover:bg-white/10 lg:hover:text-white`}
-                              style={{ touchAction: "manipulation" }}>
-                            <BriefcaseIcon className="hidden lg:block w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
+                            <BriefcaseIcon className="w-5 h-5" strokeWidth={1.6} aria-hidden="true" />
                             {en ? "Make a trip plan" : "旅行プランを作る"}
-                            <ChevronRightIcon className="lg:hidden w-4 h-4" aria-hidden="true" />
                         </Link>
                     </div>
                 )}

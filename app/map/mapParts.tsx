@@ -14,12 +14,12 @@ import { TAB_BASE, TAB_OFF, TAB_ON, TAB_ROW } from "../components/tabStyles";
 export const MAP_HEIGHT = "h-[max(min(280px,calc(100dvh_-_var(--header-h)_-_var(--bottom-bar-h,calc(max(22px,env(safe-area-inset-bottom,0px))_+_62px))_-_24px)),calc(100dvh_-_var(--map-top,320px)))] lg:h-[calc(100vh_-_var(--header-h)_-_72px)] lg:min-h-[480px]";
 
 /** 一覧の行の骨組み（出来上がりと同じ高さ） */
-export function MapRowBones({ n }: { n: number }) {
+export function MapRowBones({ n, round = false }: { n: number; /** 観光スポットの行（丸 40） */ round?: boolean }) {
     return (
         <div aria-hidden="true">
             {Array.from({ length: n }, (_, i) => (
                 <div key={i} className="flex items-center gap-3 min-h-[72px] py-2 border-b border-line">
-                    <span className="flex-none w-[56px] h-[56px] rounded-lg bg-surface-4" />
+                    <span className={`flex-none bg-surface-4 ${round ? "w-[40px] h-[40px] rounded-full" : "w-[56px] h-[56px] rounded-lg"}`} />
                     <span className="flex-1 flex flex-col gap-2">
                         <span className="block h-4 w-[56%] rounded-sm bg-surface-4" />
                         <span className="block h-3 w-[34%] rounded-sm bg-surface-4" />
@@ -34,28 +34,42 @@ export type ListTab = "spots" | "photos";
 export type MapListTab = { key: ListTab; label: string; count: number | null };
 export const num = (n: number) => n.toLocaleString("en-US");
 
+/** 地図の上端と、浮かせた物の間 */
+const OVERLAY_GAP = 8;
+
 /**
  * 地図の枠の上端（頁の上からの px）を `--map-top` に出す。スマホの地図は、ここから画面のいちばん下まで（`MAP_HEIGHT`）。
- * 上に並ぶもの（題、チップ、範囲の帯、現在地の知らせ）で上端が変わるので、それらの大きさが変わるたびに測り直す
+ * 上に並ぶもの（題、現在地の知らせ）で上端が変わるので、それらの大きさが変わるたびに測り直す。
+ *
+ * 地図の上に物を浮かせる頁（`/map` のスマホ）は `overlayRef` を付ける。親に、地図の上端の位置 `--map-y`（浮かせる物の置き場所）と、
+ * 浮かせた物の高さ `--map-overlay-top`（`PhotoMap` の操作のボタンがその下へ逃げる）も出す
  */
 export function useMapTop(key: string) {
     const headRef = useRef<HTMLDivElement>(null);
     const mapColRef = useRef<HTMLDivElement>(null);
+    const overlayRef = useRef<HTMLDivElement>(null);
     useLayoutEffect(() => {
         const col = mapColRef.current;
         if (!col) return;
         const measure = () => {
             const top = (col.querySelector(".photo-map-frame") ?? col).getBoundingClientRect().top + window.scrollY;
             if (Number.isFinite(top) && top > 0) col.style.setProperty("--map-top", `${Math.round(top)}px`);
+            const parent = col.parentElement;
+            if (!parent || !overlayRef.current) return;
+            parent.style.setProperty("--map-y", `${Math.round(top - parent.getBoundingClientRect().top - window.scrollY)}px`);
+            // PC では流れの中に戻る（`lg:contents`）ので 0
+            const over = overlayRef.current.offsetHeight;
+            parent.style.setProperty("--map-overlay-top", over > 0 ? `${over + OVERLAY_GAP}px` : "0px");
         };
         measure();
         window.addEventListener("resize", measure);
         const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
         ro?.observe(col);
         if (headRef.current) ro?.observe(headRef.current);
+        if (overlayRef.current) ro?.observe(overlayRef.current);
         return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
     }, [key]);
-    return { headRef, mapColRef };
+    return { headRef, mapColRef, overlayRef };
 }
 
 /** 一覧のタブ（観光スポット、写真）。左右のキーで替える。中身は `map-panel-<key>` */

@@ -1,22 +1,26 @@
 "use client";
 
 import { SEARCH_FIELD, SEARCH_FIELD_STYLE, SEARCH_ICON, SEARCH_ICON_STYLE } from "../components/fieldStyles";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { isImeKey } from "../../lib/utils/ime";
 import debounce from "lodash.debounce";
-import {
-    MagnifyingGlassIcon, XMarkIcon, MapIcon, ListBulletIcon,
-} from "@heroicons/react/24/outline";
+import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { getLabels } from "../i18n/labels";
 import { categoryDisplayName } from "../../lib/utils/collections";
 import { CHIP_HIT, CHIP_OFF, CHIP_ON, CHIP_SIZE } from "../components/chipStyles";
 import type { MapCategory } from "../../lib/utils/mapFilter";
 
-/** 地図と一覧のどちらを見ているか（スマホだけの切り替え。PC は両方出す） */
-export type MapView = "map" | "list";
+/** 欄の中の「建築 ×」の字の幅の上限 */
+const CHOSEN_MAX = 104;
+
+/** 字のだいたいの幅（13px。和文は1字ぶん、欧文は8） */
+const textWidth = (s: string) => [...s].reduce((w, c) => w + (c.charCodeAt(0) > 0x2e7f ? 13 : 8), 0);
 
 /**
- * 撮影地マップの検索と絞り込み（板 Map_main）。地図と一覧の切り替えは `MapViewSwitch`（スマホの題の横）。
+ * 撮影地マップの検索と絞り込み。
+ *
+ * スマホ（1024px 未満）は iOS の地図と同じ形で、地図の上に欄と種類の丸 44 だけを浮かせる。チップの段は丸を押した時だけ出し、
+ * 選んだら閉じて欄の中に「建築 ×」を出す。PC はチップをいつも見せる（板 Map_main）。
  *
  * **チップは決め打ちで並べない。** 実データに無い種別を出すと、押しても0件になる。ここに来るのは
  * `mapCategories()` が数えた「いま地図に在るカテゴリ」だけ
@@ -70,6 +74,18 @@ export default function MapControls({
         onQueryChange("");
     }, [apply, onQueryChange]);
 
+    // チップの段を開いているか（スマホだけ。PC はいつも見せる）
+    const [open, setOpen] = useState(false);
+    const chipsId = useId();
+    const filterRef = useRef<HTMLButtonElement>(null);
+    const pick = (slug: string) => {
+        onCategoryChange(slug);
+        if (!open) return;
+        setOpen(false);
+        // 押したチップは段ごと消えるので、フォーカスを丸へ返す
+        filterRef.current?.focus({ preventScroll: true });
+    };
+
     const chips: { slug: string; label: string }[] = [
         { slug: "all", label: en ? "All" : "すべて" },
         ...categories.map((c) => ({
@@ -80,9 +96,15 @@ export default function MapControls({
         })),
     ];
 
+    const chosen = category === "all" ? null : chips.find((c) => c.slug === category)?.label ?? categoryDisplayName(category) ?? category;
+    // 欄の右に置く物（✕、「建築 ×」）のぶん、字を左で止める
+    const chosenWidth = chosen ? Math.min(textWidth(chosen), CHOSEN_MAX) + 50 : 0;
+    const trail = (local ? 44 : 14) + chosenWidth;
+
     return (
         <div data-testid="map-controls">
-            <div className="relative">
+            <div className="flex gap-2">
+            <div className="relative flex-1 min-w-0">
                 <MagnifyingGlassIcon aria-hidden="true" className={SEARCH_ICON} style={SEARCH_ICON_STYLE} />
                 <input
                     type="search"
@@ -100,30 +122,59 @@ export default function MapControls({
                         if (e.key === "Enter" && !isImeKey(e.nativeEvent)) e.currentTarget.blur();
                     }}
                     enterKeyHint="search"
-                    placeholder={en ? "Search places, spots and titles" : "撮影地、観光スポット、写真の題で検索"}
+                    placeholder={en ? "Search places and spots" : "場所や観光スポットを探す"}
                     aria-label={en ? "Search places, spots and titles" : "撮影地、観光スポット、写真の題で検索"}
-                    // この頁の主役の欄なので 48・字 16（板 Map_main。ほかの頁の検索欄は 44・15）
-                    className={SEARCH_FIELD}
-                    style={{ ...SEARCH_FIELD_STYLE, height: "48px", fontSize: "16px", paddingRight: local ? "44px" : "14px" }}
+                    // スマホは地図の上に浮かせるカプセル 44（地図の絵が透けない地）。PC は 48（板 Map_main）
+                    className={`${SEARCH_FIELD} h-[44px] lg:h-[48px] max-lg:rounded-full max-lg:bg-surface-5 max-lg:ring-line-strong pr-[var(--trail)] lg:pr-[var(--trail-lg)]`}
+                    style={{ minHeight: SEARCH_FIELD_STYLE.minHeight, paddingLeft: SEARCH_FIELD_STYLE.paddingLeft, fontSize: "16px",
+                             "--trail": `${trail}px`, "--trail-lg": local ? "44px" : "14px" } as React.CSSProperties}
                     data-testid="map-search-input"
                 />
+                <div className="absolute right-0 inset-y-0 flex items-center">
                 {local && (
                     <button
                         type="button" onClick={clear}
                         aria-label={en ? "Clear search" : "検索を消す"}
-                        className="absolute right-0 top-[2px] flex items-center justify-center text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-full"
+                        className="flex flex-none items-center justify-center text-white/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 rounded-full"
                         style={{ width: "44px", height: "44px", touchAction: "manipulation" }}
                     >
                         <XMarkIcon aria-hidden="true" style={{ width: "20px", height: "20px" }} />
                     </button>
                 )}
+                {/* 選んでいる種類（スマホだけ。PC は下のチップが言う）。見た目 30、当たり 44 */}
+                {chosen && (
+                    <button type="button" onClick={() => { onCategoryChange("all"); filterRef.current?.focus({ preventScroll: true }); }} data-testid="map-category-clear"
+                            aria-label={en ? `Clear ${chosen}` : `「${chosen}」の絞り込みを外す`}
+                            className="lg:hidden flex flex-none items-center min-h-[44px] min-w-[44px] pl-1 pr-[7px] rounded-full focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
+                            style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}>
+                        <span className="flex items-center gap-1 h-[30px] px-2.5 rounded-full bg-white/12 text-white font-semibold">
+                            <span className="truncate" style={{ maxWidth: CHOSEN_MAX }}>{chosen}</span>
+                            <XMarkIcon aria-hidden="true" className="flex-none w-[14px] h-[14px]" />
+                        </span>
+                    </button>
+                )}
+                </div>
+            </div>
+            {/* 種類の丸（スマホだけ）。絞っている間は白の点。欄の「建築 ×」でも言う */}
+            {categories.length > 0 && (
+                <button ref={filterRef} type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls={chipsId}
+                        aria-label={en ? "Filter by category" : "種類で絞る"} data-testid="map-filter"
+                        className="lg:hidden relative flex-none flex items-center justify-center w-[44px] h-[44px] rounded-full bg-surface-5 text-white ring-1 ring-inset ring-line-strong hover:bg-surface-3 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
+                        style={{ touchAction: "manipulation" }}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true" width="20" height="20" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+                        <path d="M4 7h16M7 12h10M10 17h4" />
+                    </svg>
+                    {chosen && <span aria-hidden="true" className="absolute top-[8px] right-[8px] w-[8px] h-[8px] rounded-full bg-white" />}
+                </button>
+            )}
             </div>
 
-            {/* 絞り込みのチップ。スマホは横に送り（右端まで）、PC は折り返して全部見せる。
+            {/* 絞り込みのチップ。スマホは丸を押した時だけ出して横に送り（右端まで）、PC は折り返して全部見せる。
                 `role="switch"` と押し直しで外れる形は `FilterBar` と揃える */}
             {categories.length > 0 && (
                 <div
-                    className="flex gap-1.5 -mx-4 px-4 mt-2 py-1 overflow-x-auto no-scrollbar sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:mt-3 lg:py-0 lg:flex-wrap lg:gap-y-2.5 lg:overflow-visible"
+                    id={chipsId}
+                    className={`${open ? "" : "max-lg:hidden"} flex gap-1.5 -mx-4 px-4 mt-2 py-1 overflow-x-auto no-scrollbar sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 lg:mt-3 lg:py-0 lg:flex-wrap lg:gap-y-2.5 lg:overflow-visible`}
                     data-testid="map-category-chips"
                 >
                     {chips.map((c) => {
@@ -134,8 +185,8 @@ export default function MapControls({
                                 type="button"
                                 role="switch"
                                 aria-checked={on}
-                                onClick={() => onCategoryChange(on && c.slug !== "all" ? "all" : c.slug)}
-                                className={`flex-shrink-0 rounded-full whitespace-nowrap transition-colors ${CHIP_HIT} ${on ? CHIP_ON : CHIP_OFF}`}
+                                onClick={() => pick(on && c.slug !== "all" ? "all" : c.slug)}
+                                className={`flex-shrink-0 rounded-full whitespace-nowrap transition-colors ${CHIP_HIT} ${on ? CHIP_ON : `${CHIP_OFF} max-lg:bg-surface-5`}`}
                                 style={{ ...CHIP_SIZE, touchAction: "manipulation" }}
                             >
                                 {c.label}
@@ -144,40 +195,6 @@ export default function MapControls({
                     })}
                 </div>
             )}
-        </div>
-    );
-}
-
-/** 地図と一覧の切り替え（スマホだけ。PC は左に一覧、右に地図で両方見える） */
-export function MapViewSwitch({ view, onChange, locale, className = "" }: {
-    view: MapView;
-    onChange: (next: MapView) => void;
-    locale: "ja" | "en";
-    className?: string;
-}) {
-    const en = locale === "en";
-    return (
-        <div role="group" aria-label={en ? "Map or list" : "地図と一覧の切り替え"}
-             className={`inline-flex flex-none rounded-full bg-surface-2 p-[3px] ring-1 ring-inset ring-line ${className}`}>
-            {([["map", en ? "Map" : "地図", MapIcon], ["list", en ? "List" : "一覧", ListBulletIcon]] as const).map(([v, label, Icon]) => {
-                const on = view === v;
-                return (
-                    <button
-                        key={v}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => onChange(v)}
-                        className={`inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[72px] px-4 rounded-full font-semibold transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent ${
-                            on ? "bg-[#2c2c2e] text-accent" : "text-text-2 hover:text-white"
-                        }`}
-                        style={{ fontSize: "13px", lineHeight: "18px", touchAction: "manipulation" }}
-                        data-testid={`map-view-${v}`}
-                    >
-                        <Icon aria-hidden="true" style={{ width: "16px", height: "16px" }} />
-                        {label}
-                    </button>
-                );
-            })}
         </div>
     );
 }

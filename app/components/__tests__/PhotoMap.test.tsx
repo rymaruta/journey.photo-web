@@ -321,12 +321,14 @@ describe("操作のボタン", () => {
         expect(engine().calls.filter((c) => c.startsWith("zoomBy"))).toEqual(["zoomBy 1", "zoomBy -1"]);
     });
 
-    it("「この範囲で探す」は、地図を動かしたあとだけ出す（2026-12-02 owner）", async () => {
+    it("「このエリアを検索」は、地図を動かしたあとだけ出す（2026-12-02 owner）", async () => {
         const onSearchArea = vi.fn();
         await draw([photo("a")], { onSearchArea });
         expect(screen.queryByTestId("map-search-area")).toBeNull();
         act(() => engine().opts.events.onUserMoveStart());
-        fireEvent.click(screen.getByTestId("map-search-area"));
+        const button = screen.getByTestId("map-search-area");
+        expect(button.textContent).toBe("このエリアを検索");
+        fireEvent.click(button);
         expect(onSearchArea).toHaveBeenCalledWith(state.bounds);
     });
 
@@ -337,10 +339,27 @@ describe("操作のボタン", () => {
         fireEvent.click(screen.getByTestId("map-search-area"));
         rerender(<PhotoMap photos={[photo("a")]} locale="ja" onSearchArea={onSearchArea} areaActive />);
         expect(screen.getByTestId("map-search-area").textContent).toBe("範囲を外す");
+        rerender(<PhotoMap photos={[photo("a")]} locale="ja" onSearchArea={onSearchArea} areaActive areaLabel="この範囲の写真1枚" />);
+        expect(screen.getByRole("button", { name: "この範囲の写真1枚。範囲を外す" }).textContent).toBe("この範囲の写真1枚");
         fireEvent.click(screen.getByTestId("map-search-area"));
         expect(onSearchArea).toHaveBeenLastCalledWith(null);
         rerender(<PhotoMap photos={[photo("a")]} locale="ja" onSearchArea={onSearchArea} />);
         expect(screen.queryByTestId("map-search-area")).toBeNull();
+    });
+
+    it("上から現在地、＋、− の順。下の真ん中に頁の操作を置き、札が開いたらスマホでは場所を譲る", async () => {
+        const props = { bottomAction: <button type="button">リストで見る</button> };
+        const { rerender } = await draw([photo("a")], props);
+        const names = [...screen.getByTestId("map-controls-stack").querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+        expect(names).toEqual(["現在地へ動かす", "地図を拡大する", "地図を縮小する"]);
+        const box = () => screen.getByRole("button", { name: "リストで見る" }).parentElement!.className;
+        expect(box()).not.toContain("max-lg:hidden");
+        rerender(<PhotoMap photos={[photo("a")]} locale="ja" {...props} sheetOpen />);
+        expect(box()).toContain("max-lg:hidden");
+        // 札が開くと横並び。下の札が低い頁（`keepControls`）では動かさない
+        expect(screen.getByTestId("map-controls-stack").className).toContain("flex-row-reverse");
+        rerender(<PhotoMap photos={[photo("a")]} locale="ja" {...props} sheetOpen keepControls />);
+        expect(screen.getByTestId("map-controls-stack").className).not.toContain("flex-row-reverse");
     });
 
     it("＋・− を押したのも「動かした」に数える", async () => {
@@ -349,7 +368,7 @@ describe("操作のボタン", () => {
         expect(screen.getByTestId("map-search-area")).toBeTruthy();
     });
 
-    it("親が受け取らないなら「この範囲で探す」は出さない", async () => {
+    it("親が受け取らないなら「このエリアを検索」は出さない", async () => {
         await draw([photo("a")]);
         act(() => engine().opts.events.onUserMoveStart());
         expect(screen.queryByTestId("map-search-area")).toBeNull();
@@ -440,7 +459,25 @@ describe("公式の観光スポットのピン", () => {
         expect(onSelectSpot).toHaveBeenCalledWith("takaya-jinja");
     });
 
-    it("ピンは真鍮の丸にカメラの印だけ（写真は入れない＝写真のピンと形で見分ける）", async () => {
+    it("写真のある所は写真の丸（小さい版を見えてから）。読めなければカメラへ。選んでも読み直さない", async () => {
+        const spots = [{ ...SPOT, thumb: true as const }];
+        const { rerender } = await draw([], { spots });
+        const pin = () => byLabel(label)!.el.querySelector(".spot-map-pin")!;
+        const img = pin().querySelector("img")!;
+        expect(pin().classList.contains("has-photo")).toBe(true);
+        expect(img.getAttribute("src")).toBe("/images/spots/thumb/takaya-jinja.jpg");
+        expect(img.getAttribute("loading")).toBe("lazy");
+        expect(img.getAttribute("alt")).toBe("");
+        rerender(<PhotoMap photos={[]} locale="ja" spots={spots} selectedSpotSlug="takaya-jinja" />);
+        expect(pin().classList.contains("is-selected")).toBe(true);
+        expect(pin().querySelector("img")).toBe(img);
+        fireEvent.error(img);
+        expect(pin().querySelector("img")).toBeNull();
+        expect(pin().classList.contains("has-photo")).toBe(false);
+        expect(pin().querySelector("svg.spot-map-pin__icon")).toBeTruthy();
+    });
+
+    it("写真の無い所は、真鍮の丸にカメラの印だけ", async () => {
         await draw([], { spots: [SPOT] });
         const pin = byLabel(label)!.el.querySelector(".spot-map-pin")!;
         expect(pin.querySelector("svg.spot-map-pin__icon")).toBeTruthy();

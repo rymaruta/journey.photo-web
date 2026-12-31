@@ -332,6 +332,13 @@ describe("行きたい場所の一覧", () => {
             const link = await screen.findByRole("link", { name: "行きたい場所を地図で見る" });
             expect(link.getAttribute("href")).toBe("/saved-spots/map");
             expect(link.textContent).toContain("地図で見る");
+            // 白の塗りの主は「旅行プランを作る」の1つだけ。「地図で見る」は一覧の上の文字のボタン
+            expect(link.className).not.toContain("bg-primary");
+            expect(link.className).toContain("min-h-[44px]");
+            expect(screen.getByText("すべての行きたい場所 1")).toBeInTheDocument();
+            expect(screen.getByRole("link", { name: "旅行プランを作る" }).className).toContain("bg-primary");
+            // スマホの「外す」は塗りの旗
+            expect(screen.getByRole("button", { name: "「山中湖」を行きたい場所から外す" }).querySelector("[data-icon='want-flag-filled']")).toBeTruthy();
         });
 
         it("マイページに戻る道と、旅行プランを作る入口がある", async () => {
