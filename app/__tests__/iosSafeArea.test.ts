@@ -69,6 +69,10 @@ describe("横向きの iPhone", () => {
         expect(panel).toMatch(/maxHeight:\s*"calc\([^"]*safe-area-inset-bottom/);
         // 右もノッチのぶん内側へ寄せる
         expect(panel).toMatch(/marginRight:\s*"env\(safe-area-inset-right/);
+        // スマホ（横向きも）は下から出るシート。題は留めて、中だけ送る
+        const sheet = src.slice(src.indexOf('data-testid="menu-sheet"'), src.indexOf("{sheet()}"));
+        expect(sheet).toContain("max-h-[calc(100%-8px)]");
+        expect(sheet).toMatch(/min-h-0 flex-1 overflow-y-auto[^"]*pl-\[max\(20px,env\(safe-area-inset-left[^"]*pr-\[max\(20px,env\(safe-area-inset-right[^"]*pb-\[calc\(32px\+env\(safe-area-inset-bottom/);
     });
 
     it("横に貼り付く柱は、ヘッダーの高さを直書きしない", () => {

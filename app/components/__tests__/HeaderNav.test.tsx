@@ -57,7 +57,8 @@ async function openMenu() {
 }
 
 function menuItems(): string[] {
-    return screen.getAllByRole("listitem").map((li) => li.textContent?.trim() ?? "");
+    // スマホのシートは行に説明が付くので、題だけを見る
+    return screen.getAllByRole("listitem").map((li) => (li.querySelector("[data-menu-title]") ?? li).textContent?.trim() ?? "");
 }
 
 beforeEach(() => {
@@ -138,7 +139,7 @@ describe("HeaderNav - ロール別のメニュー表示", () => {
         await openMenu();
         const row = screen.getByTestId("menu-messages");
         expect(row.textContent).toBe("メッセージiPhone のアプリで読めます未読 2件");
-        expect(row.closest("li")!.className).toContain("min-[360px]:hidden");
+        expect(row.closest("ul")!.className).toContain("min-[360px]:hidden");
         expect(screen.queryByTestId("menu-unread-dot"), "開いている間（×）に点を残している").toBeNull();
     });
 
@@ -645,15 +646,11 @@ describe("HeaderNav - いいねした写真の入口", () => {
 
 // 2026-11-10 札 #515: フッターから「行きたい場所」を外した代わりに、☰ のログイン中の組（いいね・保存の下）に足す
 describe("HeaderNav - 行きたい場所の入口", () => {
-    it("ログイン中は、保存した写真のすぐ下に出て、押すと /saved-spots へ", () => {
+    it("ログイン中は「旅を計画する」に出て、押すと /saved-spots へ", () => {
         setRole("general");
         render(<HeaderNav />);
         fireEvent.click(screen.getByLabelText("メニューを開く"));
-        const items = menuItems();
-        const i = items.indexOf("行きたい場所");
-        expect(i, "出していない").toBeGreaterThanOrEqual(0);
-        expect(items[i - 1]).toBe("Saved");
-        expect(items[i - 2]).toBe("Favorites");
+        expect(within(screen.getByRole("region", { name: "旅を計画する" })).getByRole("button", { name: "行きたい場所" })).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "行きたい場所" }));
         expect(mockPush).toHaveBeenCalledWith(ROUTES.SAVED_SPOTS);
     });
@@ -666,6 +663,36 @@ describe("HeaderNav - 行きたい場所の入口", () => {
     });
 });
 
+
+// スマホは下から出るシート（iOS の `SiteMenuView` と同じ節と形）
+describe("HeaderNav - スマホのシート", () => {
+    it("節は 旅を計画する、旅を残す、探す、ほか。前の行き先は1つも減らさない", async () => {
+        setRole("general");
+        render(<HeaderNav />);
+        await openMenu();
+        const sheet = screen.getByTestId("menu-sheet");
+        expect(within(sheet).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["旅を計画する", "旅を残す", "探す", "ほか"]);
+        expect(menuItems()).toEqual(["メッセージ", "行きたい場所", "Shared Albums", "観光スポット", "ユーザーを探す", "写真とカメラの教科書", "使い方", "Favorites", "Saved", "Settings", "Logout"]);
+        // 行は 72、素の行は 52。説明は読み上げの説明として付く
+        const want = within(sheet).getByRole("button", { name: "行きたい場所" });
+        expect(want.style.minHeight).toBe("72px");
+        expect(want).toHaveAccessibleDescription("行きたい場所を地図で見る");
+        expect(within(sheet).getByRole("button", { name: "Settings" }).style.minHeight).toBe("52px");
+        expect(sheet.textContent).not.toMatch(/[・·]/);
+        expect(within(sheet).getByRole("link", { name: "利用規約" }).getAttribute("href")).toBe(ROUTES.TERMS);
+        expect(within(sheet).getByRole("link", { name: "プライバシーポリシー" }).getAttribute("href")).toBe(ROUTES.PRIVACY);
+    });
+
+    it("ログイン前は 探す と ほか だけ。シートの中の「閉じる」で閉じる", async () => {
+        setRole("anonymous");
+        render(<HeaderNav />);
+        await openMenu();
+        const sheet = screen.getByTestId("menu-sheet");
+        expect(within(sheet).getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["探す", "ほか"]);
+        fireEvent.click(within(sheet).getByRole("button", { name: "閉じる" }));
+        expect(screen.queryByRole("dialog")).toBeNull();
+    });
+});
 
 // 2026-12-24 owner 判断: PC（1024px 以上）では下のタブを出さず、投稿とマイページの入口を上の帯とメニューに置く
 describe("HeaderNav - PC の投稿とマイページ", () => {
@@ -703,6 +730,8 @@ describe("HeaderNav - PC の投稿とマイページ", () => {
         render(<HeaderNav />);
         await openMenu();
         expect(menuItems()[0]).toBe("マイページ");
+        // PC は小さい板のまま（シートにしない）
+        expect(screen.queryByTestId("menu-sheet")).toBeNull();
         expect(menuItems()).not.toContain("写真を投稿する");
         fireEvent.click(screen.getByText("マイページ"));
         expect(mockPush).toHaveBeenCalledWith(ROUTES.USER_PROFILE("user-1"));
