@@ -388,12 +388,13 @@ describe("操作のボタン", () => {
         try {
             render(<><PhotoMap photos={[photo("a")]} locale="ja" keepControls bleed /><div className="map-sheet" data-testid="card" /></>);
             await ready();
-            const w = watched.find((x) => x.el === screen.getByTestId("card"));
-            expect(w, "札を見張っていない").toBeTruthy();
+            const w = () => watched.find((x) => x.el === screen.getByTestId("card"));
+            // 見張りは、用意できた印（`ready`）が画面に出たあとの副作用で始まる。遅い台では間が空くので待つ
+            await waitFor(() => expect(w(), "札を見張っていない").toBeTruthy());
             // 再生バーのぶんは余白だけが増える
-            expect(w!.box).toBe("border-box");
+            expect(w()!.box).toBe("border-box");
             const set = vi.spyOn(engine(), "setBottomInset");
-            act(() => w!.cb());
+            act(() => w()!.cb());
             expect(set).toHaveBeenCalled();
         } finally { vi.unstubAllGlobals(); }
     });
