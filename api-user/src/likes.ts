@@ -1,7 +1,7 @@
 import type { APIGatewayProxyHandlerV2, APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
 import { PutCommand, DeleteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
-import { isConditionFailed } from "./writeResult";
+import { definitelyNotApplied, isConditionFailed } from "./writeResult";
 import { getRow } from "./getRow";
 import { getUserId, jsonError, json, NO_STORE } from "./http";
 import { pushNotification, lookupDisplayName } from "./notify";
@@ -49,31 +49,6 @@ async function noteLiked(userId: string, photoId: string, add: boolean): Promise
     } catch (e) {
         console.warn(`likes#${userId} の一覧を更新できませんでした（いいね自体は成功）:`, e);
     }
-}
-
-/**
- * 「この失敗は、書き込みが**適用されていない**と言い切れるか」。
- *
- * 戻してよいのは、言い切れる失敗だけ。タイムアウトなど**どちらか分からない**失敗でマーカーを消すと、
- * 実際には +1 されていたとき、誰にも減らせない数が残る。分からないときはマーカーを残す。
- */
-function definitelyNotApplied(e: unknown): boolean {
-    const name = (e as { name?: string }).name ?? "";
-    return [
-        "ConditionalCheckFailedException",
-        "ValidationException",
-        "ResourceNotFoundException",
-        "AccessDeniedException",
-        "SerializationException",
-        // 資格情報切れ。Lambda の実行中にも起こりうる（確実に未適用）
-        "ExpiredTokenException",
-        "UnrecognizedClientException",
-        "InvalidSignatureException",
-        // スロットリングは SDK が再試行を使い切ってから投げる＝未適用
-        "ProvisionedThroughputExceededException",
-        "ThrottlingException",
-        "RequestLimitExceeded",
-    ].includes(name);
 }
 
 /**
