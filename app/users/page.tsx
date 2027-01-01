@@ -46,8 +46,8 @@ function UsersPageInner() {
 export default function UsersPage() {
     return (
         <Suspense fallback={
-            // 事前描画で焼かれるのはこの fallback（`/j` と同じ理由）
-            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full">
+            // 事前描画で焼かれるのはこの fallback（`/j` と同じ理由）。スマホの見出しは本体と同じく最初から外す（あとで外すと全体が 64px 上がる）
+            <main className="p-4 sm:p-6 md:p-8 min-h-screen text-white bg-bg max-w-5xl mx-auto w-full" data-chromeless-phone="">
                 <h1 className="sr-only">ユーザー</h1>
                 {/* 2026-10-30 束 0b C17: 回る輪ではなく iOS と同じ灰の骨組み */}
                 <LoadingState className="min-h-[60vh]" />

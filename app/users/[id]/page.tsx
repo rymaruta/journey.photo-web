@@ -204,7 +204,8 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c").replace(/>/g, "\\u003e") }}
                 />
             )}
-            <UserProfileClient key={id} userId={id} initialBio={rawBio} initialUsername={usernameOf(id)} />
+            <UserProfileClient key={id} userId={id} initialBio={rawBio} initialUsername={usernameOf(id)}
+                initialWebsite={(PROFILES as Record<string, { website?: string }>)[id]?.website} />
         </>
     );
 }

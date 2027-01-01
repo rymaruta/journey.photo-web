@@ -371,8 +371,9 @@ const OWNER_CHIP_IDLE =
 /**
  * @param initialBio ビルド時に分かっている自己紹介（`/users/<id>` の静的生成だけが渡す）。JS が走る前の本文に出す
  * @param initialUsername 同じくユーザー名（`@` 無し）。「<ユーザー名> journey photo」で探されたときに当たるように
+ * @param initialWebsite 同じくサイトの URL。あとから1行増えると、写真の一覧が下がる
  */
-export default function UserProfileClient({ userId, initialBio, initialUsername }: { userId: string; initialBio?: string; initialUsername?: string }) {
+export default function UserProfileClient({ userId, initialBio, initialUsername, initialWebsite }: { userId: string; initialBio?: string; initialUsername?: string; initialWebsite?: string }) {
     const { locale } = useLocale();
     const { showToast } = useToast();
 
@@ -852,6 +853,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const shownBio = userProfile ? userProfile.bio : initialBio;
     /** 画面に出すユーザー名。自己紹介と同じく「届くまでの間だけ控え」（消した人に古い名前を残さない） */
     const shownUsername = userProfile ? userProfile.username : initialUsername;
+    const shownWebsite = userProfile ? userProfile.website : initialWebsite;
 
     const pinnedPhotoIds = useMemo(() => userProfile?.pinnedPhotoIds ?? [], [userProfile?.pinnedPhotoIds]);
     const togglePin = useCallback(async (photoId: string, pin: boolean) => {
@@ -1332,8 +1334,9 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
 
                     {/* 旅の記録（iOS の `TravelRecordView` と同じ形）。
                         人のページには公開写真だけの**数**を出し、国の名前、道すじの線、地図へのリンクは本人だけ（`TravelRecord`）。
-                        距離は2枚以上・1km 以上のときだけ。国・地域は撮影地に国名が書かれた写真だけを数える */}
-                    {(isOwner || photosResolved) && (() => {
+                        距離は2枚以上・1km 以上のときだけ。国・地域は撮影地に国名が書かれた写真だけを数える。
+                        **読み込みを待たない**: ビルド時の写真から最初の HTML に出す（待つと、下の写真の一覧が約 104〜122px 下がる） */}
+                    {(() => {
                         const showDistance = travel.geoCount >= 2 && travel.distanceKm >= 1;
                         if (!showDistance && travel.countries.length === 0) return null;
                         return (
@@ -1354,17 +1357,17 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                         <ProfileTripsLine trips={trips} userId={userId} isJa={locale !== "en"} onShowAll={() => setTab("trips")} />
                     )}
 
-                    {userProfile?.website && (
+                    {shownWebsite && (
                         <div className="flex flex-wrap gap-3">
-                            {userProfile.website && /^https?:\/\//.test(userProfile.website) && (
+                            {/^https?:\/\//.test(shownWebsite) && (
                                 <a
-                                    href={userProfile.website}
+                                    href={shownWebsite}
                                     target="_blank"
                                     rel={UGC_LINK_REL}
                                     className="inline-flex items-center gap-1.5 text-xs text-white/50 hover:text-white/80 transition-colors"
                                 >
                                     <GlobeAltIcon className="w-3.5 h-3.5" />
-                                    <span className="truncate max-w-[180px]">{userProfile.website.replace(/^https?:\/\//, "")}</span>
+                                    <span className="truncate max-w-[180px]">{shownWebsite.replace(/^https?:\/\//, "")}</span>
                                 </a>
                             )}
                         </div>
