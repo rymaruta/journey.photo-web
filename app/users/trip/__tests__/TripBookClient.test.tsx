@@ -342,3 +342,9 @@ describe("開けるのは本人と、本人が送ったリンクの人だけ", (
         expect(mockShare).not.toHaveBeenCalled();
     });
 });
+
+it("印つきの URL を、次の頁の参照元（解析へ渡る）に残さない", async () => {
+    const { metadata } = await import("../layout");
+    expect(metadata.referrer).toBe("strict-origin");
+    expect(metadata.robots).toMatchObject({ index: false });
+});
