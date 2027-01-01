@@ -70,6 +70,18 @@ describe("投稿や削除のあとの反映では、JS の名前だけが変わ�
         expect(d.pageContentHash(page("3xyz", id("b")).replace("I[1,", "I[2,"), id("b"))).not.toBe(a);
     });
 
+    it("写真のデータが入った JS の名前は数える（消した写真の入った前の JS を指したままにしない）", () => {
+        const data = d.photoDataChunks([
+            { name: "a1.js", text: 'x={src:"https://img/1.jpg",title:"題"}' },
+            { name: "b2.js", text: 'load("static/chunks/a1.js")' },
+            { name: "c3.js", text: 'ids=["p1"]' },
+        ], [{ src: "https://img/1.jpg" }, {}]);
+        expect([...data]).toEqual(["a1.js", "b2.js"]);
+        const hash = (chunk: string) => d.pageContentHash(page(chunk, id("a")), id("a"), new Set(["a1.js", "a9.js"]));
+        expect(hash("a1")).not.toBe(hash("a9"));
+        expect(hash("c3")).toBe(hash("c4"));
+    });
+
     const plan = (over: object) => d.planUploads(["spots/a.html"], {
         remoteEtags: new Map([["spots/a.html", "old"]]),
         lastFingerprints: new Map([["spots/a.html", d.putParamsFingerprint(d.putParamsFor("spots/a.html"))]]),

@@ -437,11 +437,32 @@ function planUploads(files, { remoteEtags, lastFingerprints, md5Of, force = fals
  * 写真が1枚増えると、全頁が読む JS（`lib/routes.ts` の写真の ID の一覧）の名前が変わり、見た目も中身も同じ 2.4 万件を
  * 書き直していた（2026-12 の投稿と削除のあとの反映 13 回のうち 10 回）。前の JS は `ASSET_GRACE_MS`（30 日）残るので、
  * 前の名前を指したままの頁は、そのまま動く（ビルドIDも前のままなので、新しい頁へ移るときは丸ごと読み直す＝混ざらない）。
+ *
+ * 🔴 `dataChunks`（写真の題や撮影地が入った JS・`photoDataChunks`）の名前だけは数える。数えないと、写真を JS から読む頁
+ * （`/users`・`/map` など）が、消した写真の入った前の JS を指したまま残る
  */
-function pageContentHash(text, buildId) {
+function pageContentHash(text, buildId, dataChunks = new Set()) {
     const body = (buildId ? text.replaceAll(buildId, "").replaceAll(buildId.slice(0, 24), "") : text)
-        .replace(/_next\/static\/[\w~./-]+/g, "");
+        .replace(/_next\/static\/[\w~./-]+/g, (m) => dataChunks.has(path.posix.basename(m)) ? m : "");
     return crypto.createHash("sha256").update(body).digest("base64url").slice(0, 16);
+}
+
+/** 写真のデータ（画像の URL）が入った JS と、そこへたどれる JS の名前 */
+function photoDataChunks(jsFiles, photos) {
+    const srcs = photos.map((p) => p.src).filter(Boolean);
+    const found = new Set(jsFiles.filter(({ text }) => srcs.some((src) => text.includes(src))).map(({ name }) => name));
+    for (let before = -1; before !== found.size;) {
+        before = found.size;
+        for (const { name, text } of jsFiles) if (!found.has(name) && [...found].some((n) => text.includes(n))) found.add(name);
+    }
+    return found;
+}
+
+function readPhotoDataChunks() {
+    const dir = path.join(outDir, "_next", "static", "chunks");
+    const js = collectFiles(dir).filter((f) => f.endsWith(".js"))
+        .map((f) => ({ name: path.basename(f), text: fs.readFileSync(path.join(dir, f), "utf8") }));
+    return photoDataChunks(js, JSON.parse(fs.readFileSync(path.join(outDir, "app", "data", "photos.json"), "utf8")));
 }
 
 /** 前の JS を指したままにしてよい日数。JS が消える 30 日より十分前に、全部を書き直す */
@@ -459,8 +480,9 @@ function remoteEtagMap(remoteObjects) {
 }
 
 /**
- * デプロイの控え（S3 に置く）。中身は `{ version, fingerprints: {キー: 付け方の指紋}, staleSince: {キー: 時刻(ms)}, writes: { month, count }, content: {キー: 頁の中身の指紋}, keptSince: 時刻(ms) }` を gzip したもの。
+ * デプロイの控え（S3 に置く）。中身は `{ version, fingerprints: {キー: 付け方の指紋}, staleSince: {キー: 時刻(ms)}, writes: { month, count }, content: {キー: 頁の中身の指紋}, keptSince: 時刻(ms), sha }` を gzip したもの。
  * - `content`: 投稿や削除のあとの反映で、中身の同じ頁を飛ばすのに使う（`pageContentHash`）。`keptSince` はその飛ばしを始めた時刻
+ * - `sha`: 最後まで終わった反映のコミット。違うコミットの回では頁を飛ばさない（コードの直しを届かせる）
  * - `writes`: 今月このバケットに書いた数（`costGuard`）
  * - `fingerprints`: `planUploads` の 3 に使う
  * - `staleSince`: ビルドから外れた素材を**いつ外れたか**で猶予する（`classifyStaleObjects`）。
@@ -470,7 +492,7 @@ function remoteEtagMap(remoteObjects) {
 const DEPLOY_STATE_KEY = "_deploy/state.json.gz";
 const DEPLOY_STATE_VERSION = 1;
 
-function encodeDeployState({ fingerprints, staleSince, writes, content = new Map(), keptSince }) {
+function encodeDeployState({ fingerprints, staleSince, writes, content = new Map(), keptSince, sha }) {
     return zlib.gzipSync(JSON.stringify({
         version: DEPLOY_STATE_VERSION,
         fingerprints: Object.fromEntries(fingerprints),
@@ -478,12 +500,13 @@ function encodeDeployState({ fingerprints, staleSince, writes, content = new Map
         writes,
         content: Object.fromEntries(content),
         keptSince,
+        sha,
     }));
 }
 
-/** 読めないもの・版の違うものは空の控え（＝全部を書く・外れた素材は今から猶予）に倒す */
+/** 無いもの・版の違うものは空の控え（＝全部を書く・外れた素材は今から猶予）に倒す */
 function decodeDeployState(buf) {
-    const empty = { fingerprints: new Map(), staleSince: new Map(), writes: undefined, content: new Map(), keptSince: undefined };
+    const empty = { fingerprints: new Map(), staleSince: new Map(), writes: undefined, content: new Map(), keptSince: undefined, sha: undefined };
     if (!buf) return empty;
     try {
         const raw = JSON.parse(zlib.gunzipSync(buf).toString("utf8"));
@@ -494,6 +517,7 @@ function decodeDeployState(buf) {
             writes: raw.writes,
             content: new Map(Object.entries(raw.content ?? {})),
             keptSince: raw.keptSince,
+            sha: raw.sha,
         };
     } catch {
         return empty;
@@ -534,7 +558,7 @@ function costGuard({ planned, written, spend, isProd, isCleanup, allowOver = fal
             ? `AWS の今月の料金が上限を超えます（実績 ${spend} ドル + 今回 約${(planned * USD_PER_WRITE).toFixed(2)} ドル > ${SPEND_LIMITS[kind]} ドル）。`
             : null;
     return over && `[deploy] 料金の止め金: ${over}\n`
-        + "  何も書いていません。サイトは前の版のまま動いています。\n"
+        + "  新しい頁は書いていません。サイトは前の版のまま動いています。\n"
         + "  owner の了解があれば、Deploy Site の手動実行で allowOverBudget を選ぶと反映できます。";
 }
 
@@ -543,7 +567,10 @@ async function readDeployState() {
         const res = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: DEPLOY_STATE_KEY }));
         return decodeDeployState(Buffer.from(await res.Body.transformToByteArray()));
     } catch (e) {
-        if (e?.name !== "NoSuchKey") console.warn(`[deploy] 控え（${DEPLOY_STATE_KEY}）を読めませんでした（${e?.name ?? e}）。全部を書きます。`);
+        // 今月の書いた数が分からないまま進むと、止め金が外れる。無いとき（初回）だけ空で始める
+        if (e?.name !== "NoSuchKey" && process.env.DEPLOY_ALLOW_OVER_BUDGET !== "1") {
+            throw new Error(`[deploy] 控え（${DEPLOY_STATE_KEY}）を読めませんでした（${e?.name ?? e}）。何も書かずに止めます。もう一度実行してください。`);
+        }
         return decodeDeployState(null);
     }
 }
@@ -716,8 +743,10 @@ function bulkDeleteGuard(toDelete, remoteObjects, { ratio = BULK_DELETE_RATIO, m
  * `staleSince`（Map）を渡すと猶予を「外れた時から」数え、**その Map を次の回に控えへ書く中身に置き換える**
  * （`classifyStaleObjects`）
  */
-async function deleteStaleKeys(localKeys, remoteObjects, staleSince) {
-    const { toDelete, kept, staleSince: next } = classifyStaleObjects(localKeys, remoteObjects, Date.now(), ASSET_GRACE_MS, staleSince);
+async function deleteStaleKeys(localKeys, remoteObjects, staleSince, { pagesOnly = false } = {}) {
+    const all = classifyStaleObjects(localKeys, remoteObjects, Date.now(), ASSET_GRACE_MS, staleSince);
+    const { kept, staleSince: next } = all;
+    const toDelete = pagesOnly ? all.toDelete.filter(deletesImmediately) : all.toDelete;
     const guard = process.env.ALLOW_BULK_DELETE === "1" ? null : bulkDeleteGuard(toDelete, remoteObjects);
     if (guard) throw new Error(guard);
     if (staleSince) {
@@ -1242,10 +1271,13 @@ async function main() {
     if (forceFull) console.log("[deploy] DEPLOY_FULL_UPLOAD=1: 中身が同じファイルも全部書き直します。");
     const isCleanup = process.env.DEPLOY_CLEANUP === "1";
     const buildId = outBuildId();
-    const content = new Map(htmlFiles.map((f) => [f.split(path.sep).join("/"), pageContentHash(fs.readFileSync(path.join(outDir, f), "utf8"), buildId)]));
-    // コードの反映では全部を新しくする。投稿や削除のあとの反映だけ、中身の同じ頁を前のまま残す
-    const keptSince = isCleanup ? deployState.keptSince ?? Date.now() : undefined;
-    const mayKeep = isCleanup && Date.now() - keptSince < KEEP_OLD_PAGES_MS;
+    const dataChunks = readPhotoDataChunks();
+    const content = new Map(htmlFiles.map((f) => [f.split(path.sep).join("/"), pageContentHash(fs.readFileSync(path.join(outDir, f), "utf8"), buildId, dataChunks)]));
+    // コードの反映では全部を新しくする。投稿や削除のあとの反映だけ、中身の同じ頁を前のまま残す。
+    // 待っていたコードの反映が、あとから来た削除の反映に置き換わることがある（`concurrency`）ので、コミットも見る
+    const sha = process.env.GITHUB_SHA;
+    const keptSince = deployState.keptSince ?? Date.now();
+    const mayKeep = isCleanup && !!sha && deployState.sha === sha && Date.now() - keptSince < KEEP_OLD_PAGES_MS;
     const planOpts = {
         sameContent: (key) => mayKeep && content.has(key) && deployState.content.get(key) === content.get(key),
         remoteEtags: remoteEtagMap(beforeUpload),
@@ -1268,7 +1300,11 @@ async function main() {
         isCleanup,
         allowOver: process.env.DEPLOY_ALLOW_OVER_BUDGET === "1",
     });
-    if (stop) throw new Error(stop);
+    if (stop) {
+        // 消えた写真や退会した人の頁は、止める回でも消す（消すのは無料）
+        const removed = await deleteStaleKeys(allFiles, beforeUpload, undefined, { pagesOnly: true });
+        throw new Error(`${stop}\n  消えた頁の削除（${removed.length} 件）だけ済ませました。`);
+    }
     const writes = { month, count: writtenBefore + planned };
     console.log(`[deploy] 今月の S3 の書き込み: ${writtenBefore} 件 + 今回 ${planned} 件（約 ${(planned * USD_PER_WRITE).toFixed(2)} ドル）`);
     // これから書く頁の指紋は先に外す（途中で落ちた回のあと、半端に新しくなった頁を「同じ」と読まない）
@@ -1316,6 +1352,7 @@ async function main() {
         writes,
         content,
         keptSince: mayKeep ? keptSince : undefined,
+        sha,
     });
     console.log(`[deploy] S3 への書き込み: ${written} 件（skip ${allFiles.length - written} 件・削除 ${deletedKeys.length} 件）`);
 
@@ -1369,7 +1406,7 @@ module.exports = {
     verifyOgImage, splitImagesFirst,
     assertNoForbiddenContent, assertRobotsMatchesTarget, invalidationTargets,
     FORBIDDEN_IN_OUTPUT, forbiddenPattern, shouldScan, classifyStaleObjects, deletesImmediately, isHtmlOrTxt, isRevalidatedEachTime,
-    isSegmentPrefetchFile, pageContentHash, KEEP_OLD_PAGES_MS, costGuard, monthWrites, WRITE_LIMITS, SPEND_LIMITS, USD_PER_WRITE, SMALL_DEPLOY_WRITES,
+    isSegmentPrefetchFile, pageContentHash, photoDataChunks, KEEP_OLD_PAGES_MS, costGuard, monthWrites, WRITE_LIMITS, SPEND_LIMITS, USD_PER_WRITE, SMALL_DEPLOY_WRITES,
     planUploads, putParamsFor, putParamsFingerprint, remoteEtagMap, encodeDeployState, decodeDeployState, DEPLOY_STATE_KEY, ASSET_GRACE_MS, invalidationPathsFor, changedKeys, isInvalidatable, cacheControlFor,
     bulkDeleteGuard, BULK_DELETE_RATIO, BULK_DELETE_MIN, deleteStaleKeys,
     contentTypeFor, AASA_KEY, AASA_EDGE_KEY,
