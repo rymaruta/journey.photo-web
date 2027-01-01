@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { APIGatewayProxyHandlerV2WithJWTAuthorizer } from "aws-lambda";
-import { DeleteCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
+import { DeleteCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { ddb, PHOTOS_TABLE } from "./dynamodb";
 import { getRow } from "./getRow";
 import { getUserId, json, jsonError, NO_STORE } from "./http";
@@ -8,12 +8,14 @@ import { isBlocked } from "./blockCheck";
 import { assertLiveCaller } from "./liveCaller";
 import { ownerIdOf } from "./photoRow";
 import { isPhotoId, readVisiblePhoto } from "./photoVisibility";
+import { addOne, viewsId } from "./photoViewsPublic";
 import { definitelyNotApplied, wrote } from "./writeResult";
 
 /**
  * 写真を見た人の数（2027-01-01 owner）。口の決まりは `docs/api-reference.md` の「写真を見た人の数」。
  *
- *   POST /user/photos/{id}/view   見たことを記録する（1人1回だけ数える）
+ *   POST /user/photos/{id}/view   ログイン中の人が見たことを記録する（1人1回だけ数える）
+ *   POST /photos/{id}/view        ログインしていない人が見た（認証なし。`photoViewsPublic.ts`）
  *   GET  /user/photos/{id}/views  人数（持ち主だけ）
  *
  * 行は2種類。写真の行には書かない（書くと索引にも書き込みが増え、写真の編集ともぶつかる）。
@@ -22,7 +24,6 @@ import { definitelyNotApplied, wrote } from "./writeResult";
  *
  * 誰が見たかは、持ち主にも返さない。記録（ログ）にも書かない
  */
-export const viewsId = (photoId: string) => `views#${photoId}`;
 
 /**
  * 見た印の id。写真 id と利用者 id の SHA-256 の頭22字（base64url、132 ビット）。表を読んでも、誰の印かは出てこない。
@@ -49,12 +50,7 @@ async function countView(photoId: string, uid: string): Promise<void> {
         TableName: PHOTOS_TABLE, Item: mark, ConditionExpression: "attribute_not_exists(id)",
     })))) return;
     try {
-        await ddb.send(new UpdateCommand({
-            TableName: PHOTOS_TABLE,
-            Key: { id: viewsId(photoId) },
-            UpdateExpression: "ADD n :one",
-            ExpressionAttributeValues: { ":one": 1 },
-        }));
+        await addOne(photoId);
     } catch (e) {
         if (definitelyNotApplied(e)) {
             await ddb.send(new DeleteCommand({ TableName: PHOTOS_TABLE, Key: mark }))

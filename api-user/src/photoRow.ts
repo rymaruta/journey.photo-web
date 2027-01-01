@@ -7,3 +7,7 @@ export function ownerIdOf(row: { userId?: unknown; uploadedBy?: unknown } | null
     const id = row?.userId ?? row?.uploadedBy;
     return id ? String(id) : undefined;
 }
+
+/** 写真の ID として受ける形（`saves.ts`・`likes.ts` と同じ: 1〜128 字・行の種類の区切り `#` を含まない） */
+export const isPhotoId = (x: unknown): x is string =>
+    typeof x === "string" && x.length > 0 && x.length <= 128 && !x.includes("#");

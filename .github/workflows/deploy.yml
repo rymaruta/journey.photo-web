@@ -43,7 +43,11 @@ on:
       # 中身も付け方も前回と同じファイルは S3 に書かない（2026-11-18・`planUploads`）。
       # 付け方の変更は控えとの比べで自動で書き直すが、控えが信用できないときの逃げ道として全部を書き直す
       fullUpload:
-        description: "中身が同じファイルも全部 S3 に書き直す（約5万件・1回 約0.25ドル）"
+        description: "中身が同じファイルも全部 S3 に書き直す"
+        type: boolean
+        default: false
+      allowOverBudget:
+        description: "料金の止め金を越えて反映する（owner の了解があるときだけ）"
         type: boolean
         default: false
   # 退会・写真削除・非公開のあとに API から呼ばれる。
@@ -546,8 +550,18 @@ jobs:
           ALLOW_BULK_DELETE: ${{ github.event_name == 'repository_dispatch' && '1' || '0' }}
           # 手動実行で `fullUpload` を選んだときだけ全部を書き直す（push・repository_dispatch では空＝0）
           DEPLOY_FULL_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.fullUpload && '1' || '0' }}
+          # 料金の止め金（`costGuard`）。写真の削除や退会のあとの反映は上限を広く取る
+          DEPLOY_CLEANUP: ${{ github.event_name == 'repository_dispatch' && '1' || '0' }}
+          DEPLOY_ALLOW_OVER_BUDGET: ${{ github.event_name == 'workflow_dispatch' && inputs.allowOverBudget && '1' || '0' }}
         run: |
           set -euo pipefail
+          # AWS の今月の実績（全体の予算の値・読むのは無料）。読めない回は、書いた数だけで止め金を掛ける
+          account="$(aws sts get-caller-identity --query Account --output text 2>/dev/null || true)"
+          [ -z "$account" ] || echo "::add-mask::$account"
+          AWS_MONTH_SPEND="$(aws budgets describe-budget --account-id "$account" --budget-name "コスト超過" \
+            --query 'Budget.CalculatedSpend.ActualSpend.Amount' --output text 2>/dev/null || true)"
+          export AWS_MONTH_SPEND
+          echo "AWS の今月の実績: ${AWS_MONTH_SPEND:-読めませんでした} ドル"
           if [ "$ENV_NAME" = "prod" ]; then
             distributionId="$PROD_DISTRIBUTION_ID"
           else
