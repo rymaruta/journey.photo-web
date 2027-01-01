@@ -334,6 +334,7 @@ describe("棚に使う写真（profileTripPhotos）", () => {
         expect(findTrip(shelf, "b")?.id).toBe("a-b");
         expect(findTrip(shelf, "zzz")).toBeNull();
         expect(tripBookPath("u 1", shelf[0])).toBe("/users/trip?id=u%201&p=a");
+        expect(tripBookPath("u 1", shelf[0], "SEAL")).toBe("/users/trip?id=u%201&p=a&t=SEAL");
     });
 });
 

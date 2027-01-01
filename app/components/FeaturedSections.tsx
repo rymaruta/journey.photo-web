@@ -6,7 +6,7 @@ import { featuredGroups } from "../../lib/utils/featured";
 import { collectionPath } from "../../lib/utils/collections";
 import GalleryGrid from "./GalleryGrid";
 import SectionHead from "./SectionHead";
-import { GRID_SIZES_HOME_6XL } from "./gridSizes";
+import { HOME_ROWS } from "./gridSizes";
 import type { Locale } from "../../lib/data/photos";
 
 /**
@@ -57,18 +57,14 @@ export default function FeaturedSections({ photos, categoryNames, locale, onOpen
                                 {isJa ? "すべて見る" : "See all"}
                             </Link>
                         </div>
-                        {/* **カードの作りは `GalleryGrid` に任せる。** 切り抜き位置・
-                            alt・派生の出し分け・開き方の約束を写すと、片方だけ
-                            古くなる（このリポジトリが何度も踏んだ型）。
-                            `sizes` はホームの容器（`max-w-5xl lg:max-w-6xl`）で
-                            計算した値——`gridSizes.ts` の `GRID_SIZES_HOME_6XL`。
-                            **容器を広げたらこちらも動かす**（既定値は無い） */}
+                        {/* **カードの作りは `GalleryGrid` に任せる。** alt・派生の出し分け・開き方の約束を写すと、
+                            片方だけ古くなる（このリポジトリが何度も踏んだ型）。出るのはホームの列の中 */}
                         <GalleryGrid
                             photos={g.photos}
                             locale={locale}
                             categoryDisplayMap={categoryDisplayMap}
                             onOpenPhoto={onOpenPhoto}
-                            sizes={GRID_SIZES_HOME_6XL}
+                            rows={HOME_ROWS}
                         />
                     </div>
                 ))}

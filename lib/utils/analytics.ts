@@ -200,12 +200,13 @@ export function track<K extends EventName>(name: K, params: EventMap[K]): void {
  * `Analytics.tsx` が `<Script>` の中身にそのまま入れる
  */
 /**
- * **合図を URL に持つ私的な頁**（共同アルバムの招待 `/j?t=`・プロフィールの QR `/qr?t=`）。GA4 に送る頁の URL
+ * **合図を URL に持つ私的な頁**（共同アルバムの招待 `/j?t=`・プロフィールの QR `/qr?t=`・
+ * 送られた旅の一冊 `/users/trip?t=`）。GA4 に送る頁の URL
  * （`page_location`）から `t` を外す（2026-11-12 確かめ役の指摘・札 journey.photo-ios#545）。合図は推測できないことだけが
- * 守りなので、解析の置き場（Google）に残さない。頁の側でも開いたらすぐ URL から外す（`usePrivateLinkToken`）が、
- * 外す前に読まれた回のためにここでも外す
+ * 守りなので、解析の置き場（Google）に残さない。`/j` と `/qr` は開いたらすぐ URL からも外す
+ * （`usePrivateLinkToken`）が、外す前に読まれた回のためにここでも外す。一冊は URL に残す（`app/users/trip/layout.tsx`）
  */
-export const PRIVATE_TOKEN_PATHS = ["/j", "/qr"] as const;
+export const PRIVATE_TOKEN_PATHS = ["/j", "/qr", "/users/trip"] as const;
 
 export function gaInitSnippet(gaId: string): string {
     const paths = JSON.stringify(PRIVATE_TOKEN_PATHS).replace(/"/g, "'");

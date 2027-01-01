@@ -12,7 +12,7 @@ vi.mock("../../../lib/hooks/useFavorites", () => ({
 }));
 
 import GalleryGrid from "../GalleryGrid";
-import { GRID_SIZES_5XL } from "../gridSizes";
+import { SEARCH_ROWS } from "../gridSizes";
 import type { Photo } from "@/lib/data/photos";
 
 const photos: Photo[] = [{ id: "p1", src: "https://cdn.example.com/p1.jpg", title: { ja: "写真", en: "Photo" }, tags: [] }];
@@ -22,19 +22,19 @@ beforeEach(() => { auth.current = { isAuthenticated: true, loading: false }; });
 
 describe("GalleryGrid: 端末のお気に入りのハート", () => {
     it("ログイン済みは塗る", () => {
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={photos} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={photos} locale="ja" />);
         expect(hearts(container)).toBe(1);
     });
 
     it("未ログインは、端末に古いお気に入りが残っていても塗らない", () => {
         auth.current = { isAuthenticated: false, loading: false };
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={photos} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={photos} locale="ja" />);
         expect(hearts(container)).toBe(0);
     });
 
     it("判定中も塗らない", () => {
         auth.current = { isAuthenticated: false, loading: true };
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={photos} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={photos} locale="ja" />);
         expect(hearts(container)).toBe(0);
     });
 });

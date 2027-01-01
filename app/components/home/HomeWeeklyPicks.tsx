@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import type { Photo, Locale } from "@/lib/data/photos";
-import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { weeklyPicks, type WeeklyPicks, type ShownWeeklyPicks } from "@/lib/utils/weeklyPicks";
 import SectionHead from "../SectionHead";
-import { SquarePhotoLink } from "./HomePhotoGrid";
-import { HomeTile } from "../HomeMosaic";
+import HomeMosaic from "../HomeMosaic";
+import { PICK_ROWS } from "../gridSizes";
 
 /**
  * 今週の5枚を選ぶ（`weeklyPicks`）。**最初に描いたときに決めて、あとは変えない**
@@ -20,7 +19,7 @@ export function useWeeklyPicks(photos: readonly Photo[], builtAt: number): Weekl
 }
 
 /**
- * **今週の5枚**（2026-12-16・デザインの板 頁27 の 27c）。大きく1枚、その下に小さな枠を横に並べる。
+ * **今週の5枚**（2026-12-16・デザインの板 頁27 の 27c）。切らずに高さをそろえた段で、1枚目が横長なら大きく出す。
  * 3枚に満たない週は節ごと出さない（`weeklyPicks` が `null` を返す。見出しだけの節や、1枚だけの節を作らない）
  */
 export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
@@ -29,10 +28,8 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
     locale: Locale;
     firstPostIds?: ReadonlySet<string>;
 }) {
-    usePlaceTable();
     const en = locale === "en";
     if (!picks) return null;
-    const [big, ...small] = picks.photos;
     // 枚数は最初の画面の大きな写真も入れて数える（その写真は下の説明の文で伝える）
     const n = picks.total;
 
@@ -53,21 +50,7 @@ export default function HomeWeeklyPicks({ picks, locale, firstPostIds }: {
             {caption ? (
                 <p className="m-0 mb-3 text-text-3" style={{ fontSize: "12px", lineHeight: "18px" }} data-testid="home-picks-caption">{caption}</p>
             ) : <div className="mb-2" />}
-            <ul className="-mx-4 sm:mx-0 m-0 p-0 flex flex-col" style={{ gap: 4, listStyle: "none" }}>
-                <li className="m-0 p-0 min-w-0">
-                    <HomeTile photo={big} locale={locale} large firstPost={!!firstPostIds?.has(String(big.id))} />
-                </li>
-                <li className="m-0 p-0 min-w-0">
-                    <ul className="m-0 p-0 grid" style={{ gap: 4, listStyle: "none", gridTemplateColumns: `repeat(${small.length}, minmax(0, 1fr))` }}
-                        data-testid="home-picks-row">
-                        {small.map((p) => (
-                            <li key={p.id} className="m-0 p-0 min-w-0">
-                                <SquarePhotoLink photo={p} locale={locale} sizes="(min-width: 1024px) 160px, 25vw" />
-                            </li>
-                        ))}
-                    </ul>
-                </li>
-            </ul>
+            <HomeMosaic photos={picks.photos} locale={locale} rows={PICK_ROWS} priorityCount={0} firstPostIds={firstPostIds} />
         </section>
     );
 }

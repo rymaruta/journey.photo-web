@@ -3,8 +3,9 @@
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import GalleryGrid, { GRID_INITIAL_VISIBLE, GRID_STEP } from "../GalleryGrid";
-import { GRID_SIZES_5XL } from "../gridSizes";
+import { SEARCH_ROWS } from "../gridSizes";
 import PHOTOS_JSON from "../../data/photos.json";
 import type { Photo } from "@/lib/data/photos";
 
@@ -22,7 +23,7 @@ const photo = (id: string): Photo => ({
 });
 
 function setup(ids: string[], onOpenPhoto?: (id: string) => boolean, openInPlace?: boolean, priorityCount?: number) {
-    render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={ids.map(photo)} locale="ja" onOpenPhoto={onOpenPhoto} openInPlace={openInPlace} priorityCount={priorityCount} />);
+    render(<GalleryGrid rows={SEARCH_ROWS} photos={ids.map(photo)} locale="ja" onOpenPhoto={onOpenPhoto} openInPlace={openInPlace} priorityCount={priorityCount} />);
 }
 
 describe("GalleryGrid: 新着写真のタップ", () => {
@@ -171,19 +172,19 @@ describe("GalleryGrid: 枚数が増えても一度に全部は描かない", () 
 
     it("最初は先頭ぶんだけ描く", () => {
         stubObserver();
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         expect(cards(container)).toBe(GRID_INITIAL_VISIBLE);
     });
 
     it("枚数が少なければ何も変わらない（今の30枚はこちら）", () => {
         stubObserver();
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(30)} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(30)} locale="ja" />);
         expect(cards(container)).toBe(30);
     });
 
     it("下端が近づくたびに足す", () => {
         const io = stubObserver();
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         io.fire();
         expect(cards(container)).toBe(GRID_INITIAL_VISIBLE + GRID_STEP);
         io.fire();
@@ -196,7 +197,7 @@ describe("GalleryGrid: 枚数が増えても一度に全部は描かない", () 
     // 実ブラウザでは 300枚→7回・1,000枚→19回に分けて最後まで読めることを実測済み
     it("足すたびに番兵を見張り直す（入ったままだと二度と呼ばれない）", () => {
         const io = stubObserver();
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         const before = io.instances.length;
         io.fire();
         expect(io.instances.length, "足したあと観測者を作り直していない").toBeGreaterThan(before);
@@ -207,27 +208,27 @@ describe("GalleryGrid: 枚数が増えても一度に全部は描かない", () 
     // `isIntersecting` を見ないと作り直すたびに1回発火し、結局全部描いてしまう
     it("番兵が見えていないうちは増やさない", () => {
         stubObserver();
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         expect(cards(container), "見えていないのに足している").toBe(GRID_INITIAL_VISIBLE);
     });
 
     it("下端に着く前に足す（画面に入ってからでは間に合わない）", () => {
         const io = stubObserver();
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         const margin = io.instances[0].options?.rootMargin ?? "";
         expect(margin, "余裕を持たずに観測している").toMatch(/[1-9]\d{2,}px/);
     });
 
     it("作り直すときは前の観測者を捨てる（積み上げない）", () => {
         const io = stubObserver();
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         io.fire();
         expect(io.instances[0].disconnected, "前の観測者を捨てていない").toBe(true);
     });
 
     it("最後まで足したら番兵を外す（無限に観測しない）", () => {
         const io = stubObserver();
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(GRID_INITIAL_VISIBLE + 10)} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(GRID_INITIAL_VISIBLE + 10)} locale="ja" />);
         io.fire();
         expect(cards(container)).toBe(GRID_INITIAL_VISIBLE + 10);
         expect(container.querySelector('[data-testid="gallery-sentinel"]'), "番兵が残っている").toBeNull();
@@ -237,7 +238,7 @@ describe("GalleryGrid: 枚数が増えても一度に全部は描かない", () 
     // その環境では残りの写真に一生辿り着けない
     it("IntersectionObserver が無い環境では全部描く", () => {
         delete (globalThis as unknown as Record<string, unknown>).IntersectionObserver;
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(200)} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(200)} locale="ja" />);
         expect(cards(container)).toBe(200);
     });
 
@@ -245,10 +246,10 @@ describe("GalleryGrid: 枚数が増えても一度に全部は描かない", () 
         // **差し替えは1回だけ。** 2回呼ぶと、部品が掴んでいるのは1つ目の
         // クラスなのに2つ目の控えを見にいって空になる（最初そう書いて落とした）
         const io = stubObserver();
-        const { container, rerender } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500)} locale="ja" />);
+        const { container, rerender } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many(500)} locale="ja" />);
         io.fire();
         expect(cards(container)).toBeGreaterThan(GRID_INITIAL_VISIBLE);
-        rerender(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many(500).slice(0, 300)} locale="ja" />);
+        rerender(<GalleryGrid rows={SEARCH_ROWS} photos={many(500).slice(0, 300)} locale="ja" />);
         expect(cards(container), "絞り込んでも前の枚数のままになっている").toBe(GRID_INITIAL_VISIBLE);
     });
 });
@@ -273,12 +274,11 @@ describe("GalleryGrid: カテゴリ名", () => {
             withCategory("c", "landscape"), withCategory("d", "travel"),
         ];
         const map = photoCategoryMap(photos, (ja.category?.names ?? {}) as Record<string, string>);
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={photos} locale="ja" categoryDisplayMap={map} />);
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={photos} locale="ja" categoryDisplayMap={map} />);
         // 別名で保存されていても、飛び先の集約ページと同じ言葉
-        expect(screen.getByText("建築"), "別名の写真だけ名前が消えている").toBeInTheDocument();
-        expect(screen.getAllByText("風景"), "landscape と 風景 が同じ名前になっていない").toHaveLength(2);
-        // 表に無いカテゴリは本人が書いた言葉のまま（写真ページと同じ）
-        expect(screen.getByText("travel")).toBeInTheDocument();
+        // 表に無いカテゴリ（travel）は本人が書いた言葉のまま（写真ページと同じ）
+        const titles = screen.getAllByRole("link").map((a) => a.title);
+        expect(titles).toEqual(["写真\u3000建築", "写真\u3000風景", "写真\u3000風景", "写真\u3000travel"]);
     });
 });
 
@@ -298,7 +298,7 @@ describe("読み込みの優先度", () => {
 
     // alt は全部同じ（フィクスチャの題が共通）なので、**出た順**で見る
     const renderMany = () => {
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={many} locale="ja" />);
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} photos={many} locale="ja" />);
         return Array.from(container.querySelectorAll("picture img"));
     };
 
@@ -334,15 +334,8 @@ describe("GalleryGrid: 題の無い写真", () => {
     const titled = (id: string, title: unknown): Photo =>
         ({ id, src: `https://cdn.example.com/uploads/${id}.jpg`, tags: [], title } as Photo);
 
-    const cardText = (container: HTMLElement) =>
-        (container.querySelector("[data-photo-id]") as HTMLElement).textContent ?? "";
-    // 帯は写真の下に敷く黒いグラデーション。**文字の有無では見分けられない**
-    // ——中身が空でも帯そのものは描かれてしまう（最初そう書いて変異を逃した）
-    const band = (container: HTMLElement) =>
-        container.querySelector('[style*="linear-gradient"]');
-
     it("保存されている「無題」は題として出さない", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", { ja: "無題", en: "Untitled" })]} locale="ja" />);
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={[titled("a", { ja: "無題", en: "Untitled" })]} locale="ja" />);
         expect(screen.queryByText("無題"), "保存されていた「無題」がそのまま並んでいる").toBeNull();
         // 読み上げる名前も「無題 を開く」にしない
         expect(screen.getByRole("link")).toHaveAccessibleName("写真を開く");
@@ -351,90 +344,68 @@ describe("GalleryGrid: 題の無い写真", () => {
     // 言語ごとに「無題」を落とす（`photoOwnTitle`）。`ja || en` で選んでから落とすと、
     // 写真ページの h1 は Sunset なのに一覧は題なし、と割れる
     it("{ ja: 無題, en: Sunset } は英語の題を出す（写真ページの h1 と同じ）", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", { ja: "無題", en: "Sunset" })]} locale="ja" />);
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={[titled("a", { ja: "無題", en: "Sunset" })]} locale="ja" />);
         expect(screen.getByRole("link")).toHaveAccessibleName("Sunset を開く");
         expect(screen.queryByText("無題")).toBeNull();
     });
 
     it("素の文字列で保存された「Untitled」も同じ", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", "Untitled")]} locale="ja" />);
-        expect(screen.queryByText("Untitled")).toBeNull();
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={[titled("a", "Untitled")]} locale="ja" />);
+        expect(screen.getByRole("link")).toHaveAccessibleName("写真を開く");
     });
 
     // **落としすぎない。** 「無題」で始まる題は人が書いたもの
     it("「無題の風景」は人が書いた題なので消さない", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", "無題の風景")]} locale="ja" />);
-        expect(screen.getByText("無題の風景")).toBeInTheDocument();
+        render(<GalleryGrid rows={SEARCH_ROWS} photos={[titled("a", "無題の風景")]} locale="ja" />);
+        expect(screen.getByRole("link")).toHaveAccessibleName("無題の風景 を開く");
     });
 
-    it("題も分類も無ければ、写真の下の帯ごと出さない", () => {
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", "無題")]} locale="ja" />);
-        expect(cardText(container), "題が無いのに文字が出ている").toBe("");
-        expect(band(container), "中身が無いのに黒い帯だけ敷いている").toBeNull();
-    });
-
-    it("題が無くても分類があれば帯は出す", () => {
+    it("🔴 写真の上に字も幕も重ねない（題と分類は読み上げの名前と `title`）", () => {
         const { container } = render(
-            <GalleryGrid sizes={GRID_SIZES_5XL} photos={[{ ...titled("a", "無題"), category: "landscape" } as Photo]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} />,
+            <GalleryGrid rows={SEARCH_ROWS} photos={[{ ...titled("a", "白鳥と湖"), category: "landscape" } as Photo]} locale="ja" categoryDisplayMap={{ landscape: "風景" }} />,
         );
-        expect(band(container), "分類があるのに帯が出ていない").not.toBeNull();
-        expect(cardText(container)).toBe("風景");
-    });
-
-    it("題だけでも帯は出す", () => {
-        const { container } = render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[titled("a", "白鳥と湖")]} locale="ja" />);
-        expect(band(container), "題があるのに帯が出ていない").not.toBeNull();
+        const link = screen.getByRole("link");
+        expect(link.textContent).toBe("");
+        expect(container.querySelector('[style*="linear-gradient"]')).toBeNull();
+        expect(link).toHaveAccessibleName("白鳥と湖 を開く");
+        expect(link.title).toBe("白鳥と湖\u3000風景");
     });
 });
 
-// **1投稿に複数枚**（owner のモックの「1/5」）。一覧で枚数を出さないと、
-// 1枚の投稿と見分けが付かない——開いて初めて「他にもある」と分かる
+// **1投稿に複数枚**。一覧に印が無いと、1枚の投稿と見分けが付かない——開いて初めて「他にもある」と分かる
 describe("GalleryGrid: 複数枚の投稿", () => {
-    const withExtra = (id: string, extra: unknown[]): Photo => ({
-        ...photo(id),
-        extraImages: extra as Photo["extraImages"],
-    });
-
-    it("1枚だけなら枚数を出さない（今までと同じ見え方）", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} photos={[photo(BUILT_ID)]} locale="ja" />);
-        expect(screen.queryByText(/^1\//)).toBeNull();
-    });
-
-    it("🔴 複数枚なら「1/N」を出す", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
-            photos={[withExtra(BUILT_ID, [{ src: "https://cdn.example.com/b.jpg" }, { src: "https://cdn.example.com/c.jpg" }])]} />);
-        expect(screen.getByText("1/3"), "枚数が出ていない").toBeTruthy();
-    });
-
-    it("🔴 壊れた要素は数えない（「1/3」と出して開くと2枚、を作らない）", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
-            photos={[withExtra(BUILT_ID, [null, {}, { src: 5 }, { src: "" }, { src: "https://cdn.example.com/b.jpg" }])]} />);
-        expect(screen.getByText("1/2")).toBeTruthy();
-    });
-
-    it("お気に入りの印と重ならない（あちらは右上・こちらは左上）", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
-            photos={[withExtra(BUILT_ID, [{ src: "https://cdn.example.com/b.jpg" }])]} />);
-        expect(screen.getByText("1/2").className).toContain("left-2");
-    });
-
-    it("extraImages が配列でなくても落ちない", () => {
-        render(<GalleryGrid sizes={GRID_SIZES_5XL} locale="ja"
-            photos={[{ ...photo(BUILT_ID), extraImages: "x" as unknown as Photo["extraImages"] }]} />);
-        expect(screen.queryByText(/^1\//)).toBeNull();
+    it.each<[string, unknown, boolean]>([
+        ["1枚だけ", undefined, false],
+        ["2枚", [{ src: "https://cdn.example.com/b.jpg" }], true],
+        ["壊れた要素だけ（印があるのに開くと1枚、を作らない）", [null, {}, { src: 5 }, { src: "" }], false],
+        ["壊れた要素と1枚", [null, { src: "https://cdn.example.com/b.jpg" }], true],
+        ["配列でない", "x", false],
+    ])("%s", (_n, extra, marked) => {
+        render(<GalleryGrid rows={SEARCH_ROWS} locale="ja" photos={[{ ...photo(BUILT_ID), extraImages: extra as Photo["extraImages"] }]} />);
+        expect(screen.queryByTestId("multi-mark") !== null).toBe(marked);
+        expect(screen.getByRole("link")).toHaveAccessibleName(marked ? "写真 を開く、複数枚の投稿" : "写真 を開く");
     });
 });
 
-// 題の帯は読み上げから外す（リンクの名前「◯◯ を開く」が題を読む）。読ませると、撮影地の
-// 無い写真は alt と同じ文が二度読まれ、Lighthouse の image-redundant-alt が一覧の全枚で落ちた
-describe("GalleryGrid: 題の帯の読み上げ", () => {
-    it("写真の上の題の帯は aria-hidden（リンクの名前と alt で足りる）", () => {
-        setup(["a1"]);
-        const link = document.querySelector("a[data-photo-id='a1']")!;
-        const band = Array.from(link.querySelectorAll("div.truncate")).find((d) => d.textContent === "写真");
-        expect(band, "題の帯が無い").toBeTruthy();
-        expect(band!.closest("[aria-hidden='true']"), "題の帯が読み上げに出ている").toBeTruthy();
-        expect(link.getAttribute("aria-label")).toBe("写真 を開く");
+describe("GalleryGrid: 切らずに高さをそろえた段", () => {
+    const sized = (id: string, w?: number, h?: number): Photo => ({ ...photo(id), width: w, height: h });
+    const frames = (c: HTMLElement) => Array.from(c.querySelectorAll<HTMLElement>("[data-photo-zoom-source]")).map((d) => d.parentElement!);
+
+    it("🔴 枠は写真の比のまま（縦長は縦長、横長は横長）。並べた順も変えない", () => {
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} locale="ja" photos={[sized("a", 300, 400), sized("b", 400, 300), sized("c", 300, 400)]} />);
+        expect(frames(container).map((f) => f.style.aspectRatio.replace(" / 1", ""))).toEqual(["0.75", "1.3333", "0.75"]);
+        expect(Array.from(container.querySelectorAll("[data-photo-id]")).map((a) => a.getAttribute("data-photo-id"))).toEqual(["a", "b", "c"]);
+        expect(container.querySelector("picture img")!.className).not.toContain("object-contain");
+    });
+
+    it("比の分からない写真と細長い写真は、枠の中に全体を収める", () => {
+        const { container } = render(<GalleryGrid rows={SEARCH_ROWS} locale="ja" photos={[sized("a"), sized("b", 5000, 1000), sized("c", 100, 1000)]} />);
+        expect(frames(container).map((f) => f.style.aspectRatio.replace(" / 1", ""))).toEqual(["1.3333", "3", "0.5"]);
+        for (const img of container.querySelectorAll("picture img")) expect(img.className).toContain("object-contain!");
+    });
+
+    it("幅は画面ごとの CSS の変数で持つ（画面の幅を JS で見ない＝静的な HTML から同じ形）", () => {
+        const html = renderToString(<GalleryGrid rows={SEARCH_ROWS} locale="ja" photos={[sized("a", 300, 400), sized("b", 400, 300)]} />);
+        for (const v of ["--s:", "--m:", "--l:"]) expect(html).toContain(v);
     });
 });
-

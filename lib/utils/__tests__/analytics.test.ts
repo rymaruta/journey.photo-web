@@ -225,7 +225,7 @@ describe("GA4 の頁の記録に私的な合図を載せない", () => {
 
     afterEach(() => { window.history.replaceState(null, "", "/"); });
 
-    it.each(["/qr?t=SECRETSECRETSECRETSECRETSECRET12", "/j?t=SECRETSECRETSECRETSECRETSECRET12&x=1", "/qr/?t=SECRETSECRETSECRETSECRETSECRET12"])(
+    it.each(["/qr?t=SECRETSECRETSECRETSECRETSECRET12", "/j?t=SECRETSECRETSECRETSECRETSECRET12&x=1", "/qr/?t=SECRETSECRETSECRETSECRETSECRET12", "/users/trip?id=u&p=a&t=SECRETSECRETSECRETSECRETSECRET12"])(
         "%s の page_location から t を外す",
         (path) => {
             const config = configOn(path);

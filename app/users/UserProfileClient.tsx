@@ -4,6 +4,9 @@ import { usablePhotoRows } from "../../lib/utils/apiRows";
 import { sanitizeProfile } from "../../lib/utils/profileShape";
 import React, { useEffect, useLayoutEffect, useState, useMemo, useCallback, useRef } from "react";
 import Thumb from "../components/Thumb";
+import { MultiMark, ROW_BLEED, useRowCells, type RowCell } from "../components/PhotoRows";
+import { PROFILE_ROWS } from "../components/gridSizes";
+import { ROW_ITEM, ROW_LIST } from "../../lib/utils/photoRows";
 import { PhotoZoomSource } from "../components/PhotoZoom";
 import Link from "next/link";
 import { ChevronLeftIcon, EllipsisHorizontalIcon, GlobeAltIcon, EyeSlashIcon, LinkIcon, PencilSquareIcon, PlusIcon, PhotoIcon as PhotoStackIcon, ChatBubbleOvalLeftIcon, MusicalNoteIcon, ChevronDownIcon, QrCodeIcon, NoSymbolIcon, TrashIcon, BookmarkIcon } from "@heroicons/react/24/outline";
@@ -153,8 +156,11 @@ export function photoCardLabel(title: string, likeCount: number, locale: string)
     return en ? `${base} (${likeCount} likes)` : `${base}（いいね ${likeCount}）`;
 }
 
+/** 段の中の札は、写真のリンクの焦点の輪を枠の外に出す（枠の中だと写真の下に隠れる） */
+const CELL_FOCUS = "has-[>a:first-child:focus-visible]:z-10 has-[>a:first-child:focus-visible]:ring-2 has-[>a:first-child:focus-visible]:ring-accent";
+
 /** テストから直に描く（`__tests__/photoCardTitle.test.tsx`） */
-export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = false, onTogglePin, coverSelected = false, onSetCover, priority = false, onDelete, lead = false, showLikes = true }: {
+export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = false, onTogglePin, coverSelected = false, onSetCover, priority = false, onDelete, cell, lead = false, showLikes = true }: {
     photo: Photo;
     locale: string;
     isOwner: boolean;
@@ -166,6 +172,8 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
     priority?: boolean;
     /** **消す本人にだけ渡す。** 取り消せない操作なので、共有の `DeleteConfirmModal` を必ず挟む */
     onDelete?: (photo: Photo) => void;
+    /** 切らずに高さをそろえた段の中の幅と枠（投稿、日常）。無ければ 4:5 の枠に敷き詰める（人気） */
+    cell?: RowCell;
     /** 2段2列の大きい1枚（「人気」の1枚目） */
     lead?: boolean;
     /** いいねの数を出すか（「人気」では出さない・2026-12-31 owner） */
@@ -195,7 +203,8 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
         : 0;
 
     return (
-        <div className={`relative overflow-hidden group ${lead ? "col-span-2 row-span-2" : ""}`} style={{ paddingTop: "125%" }}>
+        <div className={`relative overflow-hidden group ${cell ? `${ROW_ITEM} ${CELL_FOCUS}` : lead ? "col-span-2 row-span-2" : ""}`}
+             style={cell ? { ...cell.style, aspectRatio: String(Number(cell.frame.toFixed(4))) } : { paddingTop: "125%" }}>
             {/* **先読みしない。** 一覧で何本も出るリンクなので、画面に入るたびに
                 行き先の RSC の控え（`no-cache` 配信）を落とし直す。理由と実測は
                 `app/components/GalleryGrid.tsx` のカードのコメントに書いた */}
@@ -212,20 +221,14 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                     <Thumb
                         photo={photo}
                         alt={altText}
-                        sizes={lead ? "(max-width:1024px) 66vw, 600px" : "(max-width:640px) 33vw, (max-width:1024px) 33vw, 340px"}
+                        sizes={cell?.sizes ?? (lead ? "(max-width:1024px) 66vw, 600px" : "(max-width:640px) 33vw, (max-width:1024px) 33vw, 340px")}
+                        cellAspect={cell?.exact ? cell.frame : undefined}
                         priority={priority}
-                        className="transition-transform duration-300 group-hover:scale-[1.04]"
+                        className={`transition-transform duration-300 group-hover:scale-[1.04] ${cell && !cell.exact ? "object-contain!" : ""}`}
                     />
                 </PhotoZoomSource>
-                {/* 複数枚の印（モック）。**壊れた要素は数えない**
-                    （「1/3」と出して開くと2枚、を作らない） */}
-                {extraCount > 0 && (
-                    <span className="absolute top-1 right-1 rounded-full bg-black/60 backdrop-blur-sm text-white pointer-events-none"
-                          style={{ fontSize: "12px", lineHeight: "14px", padding: "2px 6px" }}
-                          aria-hidden="true">
-                        1/{extraCount + 1}
-                    </span>
-                )}
+                {/* 持ち主の一覧は右上に「非公開にする」があるので、縦の真ん中に置く */}
+                {extraCount > 0 && <MultiMark className={isOwner ? "top-1/2 -mt-[9px]" : undefined} />}
                 {/* **絵だけの小さな丸で、削除ボタンの上に積む**（四隅は持ち主のボタンで埋まっている）。
                     星は使わない——ピン留めのボタンと見分けられない。親しい友達は鍵、フォロワーのみは人 */}
                 {audienceLabel && (
@@ -241,7 +244,7 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 {/* ホバー: いいね数オーバーレイ。
                     **読み上げからは外す**（`aria-hidden`）——この数は上の
                     `aria-label` に入れてあるので、外さないと二重に読まれる。
-                    そもそもホバーでしか見えない飾りで、すぐ上の「1/N」の印も
+                    そもそもホバーでしか見えない飾りで、すぐ上の複数枚の印も
                     同じ理由で外してある */}
                 {likeCount > 0 && (
                     <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -343,9 +346,9 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 </button>
             )}
 
-            {/* 非公開バッジ。削除ボタンが出るときは重ならないよう右へ寄せる */}
+            {/* 非公開バッジ。四隅は持ち主のボタンなので真ん中に置く（段の細い札では、下の段に並べると編集のボタンに重なる） */}
             {isOwner && isHidden && (
-                <div className={`absolute bottom-1.5 ${onDelete ? "left-10" : "left-1.5"} px-1.5 py-0.5 bg-black/80 rounded text-xs text-white/70 pointer-events-none`}>
+                <div className="absolute top-1/2 left-1/2 -translate-1/2 whitespace-nowrap px-1.5 py-0.5 bg-black/80 rounded text-xs text-white/70 pointer-events-none">
                     {locale === "en" ? "Hidden" : "非公開"}
                 </div>
             )}
@@ -877,6 +880,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const tripGrid = useMemo(() => arrangedForProfile(visiblePhotos, pinnedPhotoIds), [visiblePhotos, pinnedPhotoIds]);
     const dailyGrid = useMemo(() => arrangedForProfile(daily, pinnedPhotoIds), [daily, pinnedPhotoIds]);
     const gridPhotos = tab === "popular" ? popular : tab === "daily" || visiblePhotos.length === 0 ? dailyGrid : tripGrid;
+    const rowCells = useRowCells(gridPhotos, PROFILE_ROWS);
     const [loadingMoreDaily, setLoadingMoreDaily] = useState(false);
     const loadMoreDaily = useCallback(async () => {
         if (!dailyCursor || loadingMoreDaily) return;
@@ -1578,12 +1582,13 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                             testId="profile-posts-empty"
                         />
                     ) : <LoadingState kind="grid" locale={locale === "en" ? "en" : "ja"} testId="profile-posts-loading" />) : (
-                        // **スマホ（640px 未満）は端から端まで**（iOS の格子と同じ・2026-10-21）。外枠の左右 16px を打ち消す
-                        // 束 1 W3: 電話・タブレットは 3 列、1024 以上 4 列、1440 以上 5 列（隙間 2・4:5 は iOS の `ProfileV2` のまま）
-                        <div className="grid grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-5 gap-[2px] pb-8 -mx-4 sm:mx-0" data-testid="profile-grid">
+                        // **スマホ（640px 未満）は端から端まで**（iOS の格子と同じ・2026-10-21）。外枠の左右 16px を打ち消す。
+                        // 投稿と日常は切らずに高さをそろえた段。人気だけは1枚目を大きく見せる 4:5 の格子のまま（3列、1024 以上 4列、1440 以上 5列）
+                        <div className={`pb-8 ${tab === "popular" ? "grid grid-cols-3 lg:grid-cols-4 min-[1440px]:grid-cols-5 gap-[2px] -mx-4 sm:mx-0" : `${ROW_LIST} ${ROW_BLEED}`}`} data-testid="profile-grid">
                             {gridPhotos.map((photo, i) => (
                                 <PhotoCard
                                     key={photo.id}
+                                    cell={tab === "popular" ? undefined : rowCells[i]}
                                     lead={tab === "popular" && i === 0}
                                     showLikes={tab !== "popular"}
                                     priority={i < PROFILE_PRIORITY_THUMBS}

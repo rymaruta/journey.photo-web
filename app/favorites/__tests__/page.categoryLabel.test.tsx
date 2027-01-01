@@ -41,9 +41,8 @@ const FavoritesPage = (await import("../page")).default;
 describe("いいね一覧のカテゴリ行", () => {
     it("別名で保存された写真も、飛び先と同じ名前で出る（空欄にしない）", () => {
         render(<FavoritesPage />);
-        expect(screen.getByText("写真A")).toBeInTheDocument();
-        expect(screen.getByText("建築"), "別名の写真のカテゴリが空欄になっている").toBeInTheDocument();
-        expect(screen.queryByText("建物"), "飛び先と違う言葉を出している").toBeNull();
-        expect(screen.getByText("風景"), "スラッグの写真のカテゴリが出ていない").toBeInTheDocument();
+        const titles = screen.getAllByRole("link", { name: /を開く$/ }).map((a) => a.title);
+        expect(titles, "別名（建物）の写真が、飛び先と違う言葉か空欄になっている").toContain("写真A\u3000建築");
+        expect(titles.some((t) => t.endsWith("\u3000風景")), "スラッグの写真のカテゴリが出ていない").toBe(true);
     });
 });

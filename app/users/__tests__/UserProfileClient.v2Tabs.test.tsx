@@ -180,17 +180,12 @@ describe("1件見て戻ったときの札", () => {
 });
 
 describe("写真の格子（v2）", () => {
-    // 2026-10-31 束 1 W3: PC の幅の決まり（1024 以上 4 列・1440 以上 5 列）。字・隙間・4:5 は電話と同じ
-    it("3列・すき間 2px・縦長 4:5、PC は 4 列（1024〜）・5 列（1440〜）", async () => {
+    it("投稿は切らずに高さをそろえた段（比の分からない写真は 4:3 の枠）。スマホは画面の端から端まで", async () => {
         render(<UserProfileClient userId={OWNER} />);
-        const panel = document.getElementById("profile-panel-posts")!;
-        await screen.findByRole("heading", { level: 1 });
-        const grid = panel.querySelector(".grid") as HTMLElement;
-        expect(grid.className).toContain("grid-cols-3");
-        expect(grid.className).toContain("gap-[2px]");
-        expect(grid.className).toContain("lg:grid-cols-4");
-        expect(grid.className).toContain("min-[1440px]:grid-cols-5");
+        const grid = await screen.findByTestId("profile-grid");
+        expect(grid.className.split(/\s+/)).toEqual(expect.arrayContaining(["flex", "flex-wrap", "-mx-4", "sm:mx-0"]));
         const tile = grid.firstElementChild as HTMLElement;
-        expect(tile.style.paddingTop, "4:5 になっていない").toBe("125%");
+        expect(tile.style.aspectRatio).toMatch(/^1\.3333/);
+        expect(tile.style.paddingTop).toBe("");
     });
 });

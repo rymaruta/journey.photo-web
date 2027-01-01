@@ -1,26 +1,26 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeftIcon, ArrowUpOnSquareIcon } from "@heroicons/react/24/outline";
 import { useLocale } from "../../i18n/context";
 import { useAuth } from "../../auth/context";
 import { useToast } from "../../../lib/hooks/useToast";
-import { publicFetch, userFetch } from "../../../lib/utils/api";
+import { isGoneResponse, publicFetch, userFetch, userPublicFetch } from "../../../lib/utils/api";
 import { usablePhotoRows } from "../../../lib/utils/apiRows";
 import { publicImageUrl } from "../../../lib/utils/seo";
 import { photoOwnTitle } from "../../../lib/utils/photoTitle";
 import { getLocalizedParagraphs } from "../../../lib/data/photos";
-import { ROUTES } from "../../../lib/routes";
+import { loginWithNext, ROUTES } from "../../../lib/routes";
 import { shareUrl } from "../../../lib/utils/share";
-import { EmptyState, LoadingState } from "../../components/StateViews";
+import { EmptyState, ErrorState, LoadingState } from "../../components/StateViews";
 import { BTN_FILL } from "../../components/buttonStyles";
 import { focalPosition, tripName } from "../TripShelf";
 import { shortPlace } from "../../../lib/utils/editorialLayout";
 import PHOTOS_JSON from "../../data/photos.json";
 import {
     coverOf, dateRange, daysLabel, daysOf, distanceText, findTrip, monthDay, placeCount, profileTripPhotos,
-    routeStops, sampledStops, shareText, shelfTrips, tripDays, tripDistanceKm, type RouteStop, type Trip, type TripPhoto,
+    routeStops, sampledStops, shareText, shelfTrips, tripBookPath, tripDays, tripDistanceKm, type RouteStop, type Trip, type TripPhoto,
 } from "../../../lib/utils/tripBook";
 import { GLASS_BTN, GLASS_ICON_STYLE } from "../../components/buttonStyles";
 import SpacedParts from "@/app/components/SpacedParts";
@@ -33,8 +33,9 @@ import SpacedParts from "@/app/components/SpacedParts";
  *
  * - **その人の公開写真だけ**から、プロフィールの棚と同じ規則でまとめる（`profileTripPhotos`・
  *   `shelfTrips`）。一冊は URL の `p`（写真の id）を含む一冊。写真が増えても同じ一冊に着く
- * - サーバーは変えていない。読むのは静的 JSON と公開の口（`GET /photos?userId=`）だけ
- * - **ブロックの関係なら出さない**（見ている人がこの人をブロックしている。プロフィールと同じ一覧で見る）
+ * - **開けるのは本人と、本人が送ったリンクの人だけ**（2027-01-01 owner）。送るときにサーバーが印を作り
+ *   （`POST /user/trip-link`）、開く人の印はサーバーが確かめる。通るまで写真を読まない・描かない。
+ *   印が違う、写真が消えた・非公開・日常になった、ブロックの間柄は、どれも同じ「この一冊は見られません」
  * - 色: 表紙は写真の上なので**白だけ**（眉ラベルも白・iOS と同じ）。黒地の上の眉ラベル
  *   （「たどった場所」「DAY 1」）と足取りの線は真鍮。数字は白の等幅数字
  * - 「この一冊を送る」は写真のある画面の主ボタン＝白。共有シート（無ければ URL をコピー）。
@@ -48,84 +49,118 @@ function staticPhotos(userId: string): TripPhoto[] {
     return (PHOTOS_JSON as TripPhoto[]).filter((p) => p.userId === userId);
 }
 
-export default function TripBookClient({ userId, photoId }: { userId: string; photoId: string }) {
+/** 1回の読み込みの答え。`run` は、どの人のどのリンクの答えか（人が替わったら前の答えを出さない） */
+type Loaded = { run: string; status: "open" | "closed" | "failed"; photos: TripPhoto[] };
+
+/** 送られたリンクの印をサーバーに確かめる。ログイン中は、ブロックの間柄も見る口で */
+async function checkSeal(query: string, signedIn: boolean, signal: AbortSignal): Promise<Loaded["status"]> {
+    const res = signedIn
+        ? await userFetch(`/user/trip-link?${query}`, { signal, cache: "no-store" })
+        : await userPublicFetch(`/trip-link?${query}`, { signal, cache: "no-store" });
+    if (res.ok) return "open";
+    // 口がまだ無い 404（API Gateway）は「見られません」と言い切らない
+    return await isGoneResponse(res) ? "closed" : "failed";
+}
+
+export default function TripBookClient({ userId, photoId, seal = "" }: { userId: string; photoId: string; seal?: string }) {
     const { locale } = useLocale();
     const isJa = locale !== "en";
     const { showToast } = useToast();
-    const { isAuthenticated, userId: viewerId } = useAuth();
-    const [photos, setPhotos] = useState<TripPhoto[]>(() => staticPhotos(userId));
-    const [resolved, setResolved] = useState(false);
-    const [blocked, setBlocked] = useState(false);
+    const { isAuthenticated, userId: viewerId, loading } = useAuth();
+    const [attempt, setAttempt] = useState(0);
+    const [loaded, setLoaded] = useState<Loaded | null>(null);
 
-    // 公開の口から最新を読む（ビルド後の写真も一冊に入る）。読めなければ静的のまま
+    const isMine = isAuthenticated && !!viewerId && viewerId === userId;
+    // 本人の一冊か、本人が送った印のあるリンクだけ読みに行く
+    const canAsk = !!userId && !!photoId && (isMine || !!seal);
+    const run = [loading, viewerId, userId, photoId, seal, attempt].join("|");
+
     useEffect(() => {
-        if (!userId) { setResolved(true); return; }
+        if (loading || !canAsk) return;
         const controller = new AbortController();
+        const done = (status: Loaded["status"], photos: TripPhoto[] = []) => {
+            if (!controller.signal.aborted) setLoaded({ run, status, photos });
+        };
         void (async () => {
             try {
-                const res = await publicFetch(`/photos?userId=${encodeURIComponent(userId)}`, { signal: controller.signal, cache: "no-store" });
-                if (res.ok) {
-                    const rows = usablePhotoRows<TripPhoto>(await res.json(), "GET /photos?userId=");
-                    if (rows) setPhotos(rows);
+                if (!isMine) {
+                    const query = new URLSearchParams({ id: userId, p: photoId, t: seal }).toString();
+                    const status = await checkSeal(query, isAuthenticated, controller.signal);
+                    if (status !== "open") { done(status); return; }
                 }
+                // 公開の口から最新を読む（ビルド後の写真も一冊に入る）。読めなければ静的のまま
+                const res = await publicFetch(`/photos?userId=${encodeURIComponent(userId)}`, { signal: controller.signal, cache: "no-store" }).catch(() => null);
+                const rows = res?.ok ? usablePhotoRows<TripPhoto>(await res.json().catch(() => null), "GET /photos?userId=") : null;
+                const photos = rows ?? staticPhotos(userId);
+                const found = !!findTrip(shelfTrips(profileTripPhotos(photos, false)), photoId);
+                done(found ? "open" : rows ? "closed" : "failed", photos);
             } catch {
-                // 回線断: 静的のまま（静的に無い人は「見つかりません」になる）
+                done("failed");
             }
-            if (!controller.signal.aborted) setResolved(true);
         })();
         return () => controller.abort();
-    }, [userId]);
+    }, [run, loading, canAsk, isMine, isAuthenticated, userId, photoId, seal]);
 
-    // ブロックの関係なら出さない（プロフィールと同じ `GET /user/blocks`）。取れなければ出す
-    useEffect(() => {
-        if (!isAuthenticated || !userId || viewerId === userId) return;
-        let cancelled = false;
-        void userFetch("/user/blocks")
-            .then((res) => (res.ok ? res.json().catch(() => null) : null))
-            .then((body: { blockedIds?: unknown } | null) => {
-                const ids = body?.blockedIds;
-                if (!cancelled && Array.isArray(ids) && ids.includes(userId)) setBlocked(true);
-            })
-            .catch(() => { /* 取れなければ出す */ });
-        return () => { cancelled = true; };
-    }, [isAuthenticated, viewerId, userId]);
-
+    const now = loaded?.run === run ? loaded : null;
     const trip = useMemo(
-        () => findTrip(shelfTrips(profileTripPhotos(photos, blocked)), photoId),
-        [photos, blocked, photoId],
+        () => (now?.status === "open" ? findTrip(shelfTrips(profileTripPhotos(now.photos, false)), photoId) : null),
+        [now, photoId],
     );
-    const ownerName = useMemo(() => {
-        const p = photos.find((x) => x.displayName || x.uploaderDisplayName);
-        return p?.displayName || p?.uploaderDisplayName || "";
-    }, [photos]);
     const profileHref = userId ? ROUTES.USER_PROFILE(userId) : ROUTES.HOME;
 
     if (!trip) {
+        const waiting = loading || (canAsk && !now);
         return (
             <main className="min-h-screen text-white bg-bg max-w-2xl mx-auto w-full px-4">
                 <h1 className="sr-only">{isJa ? "旅の一冊" : "Trip book"}</h1>
-                {!resolved ? (
+                {waiting ? (
                     <LoadingState kind="rows" locale={isJa ? "ja" : "en"} className="py-16" testId="trip-book-loading" />
-                ) : (
-                    <EmptyState
+                ) : now?.status === "failed" ? (
+                    <ErrorState
                         className="py-24"
-                        title={isJa ? "この旅は見つかりませんでした" : "This trip wasn't found"}
-                        message={isJa ? "写真が非公開になったか、削除された可能性があります。" : "Its photos may have been made private or deleted."}
-                        action={{ label: isJa ? "プロフィールへ" : "Go to profile", href: profileHref }}
-                        testId="trip-book-missing"
+                        title={isJa ? "読み込めませんでした" : "Couldn't load this trip book"}
+                        message={isJa ? "通信を確かめて、もう一度お試しください。" : "Check your connection and try again."}
+                        onRetry={() => setAttempt((n) => n + 1)}
+                        locale={isJa ? "ja" : "en"}
+                        testId="trip-book-failed"
                     />
+                ) : (
+                    <Closed isJa={isJa} isMine={isMine} signedIn={isAuthenticated}
+                            ownHref={`/users/trip?${new URLSearchParams({ id: userId, p: photoId })}`} profileHref={profileHref} />
                 )}
             </main>
         );
     }
 
-    // 本人かどうかはログインが確かめられてから（確かめる前・人の一冊では「送る」を出さない）
-    const isMine = isAuthenticated && !!viewerId && viewerId === userId;
-    return <Book trip={trip} isJa={isJa} ownerName={ownerName} profileHref={profileHref} showToast={showToast} canShare={isMine} />;
+    const owner = now?.photos.find((x) => x.displayName || x.uploaderDisplayName);
+    return <Book trip={trip} isJa={isJa} ownerName={owner?.displayName || owner?.uploaderDisplayName || ""} userId={userId}
+                 profileHref={profileHref} showToast={showToast} canShare={isMine} />;
 }
 
-function Book({ trip, isJa, ownerName, profileHref, showToast, canShare }: {
-    trip: Trip; isJa: boolean; ownerName: string; profileHref: string;
+/** 開けないとき。人には理由を分けずに出す（印が違う、写真が無い、ブロックのどれかを教えない） */
+function Closed({ isJa, isMine, signedIn, ownHref, profileHref }: {
+    isJa: boolean; isMine: boolean; signedIn: boolean; ownHref: string; profileHref: string;
+}) {
+    const title = isJa ? "この一冊は見られません" : "You can't open this trip book";
+    if (isMine) {
+        return (
+            <EmptyState className="py-24" title={title} testId="trip-book-missing"
+                        message={isJa ? "写真を非公開にしたか、削除した可能性があります。" : "Its photos may have been made private or deleted."}
+                        action={{ label: isJa ? "マイページへ" : "Go to my page", href: profileHref }} />
+        );
+    }
+    const ask = isJa ? "送った人に、送り直してもらってください。" : "Ask the person who sent it to send it again.";
+    const login = isJa ? "自分の一冊は、ログインすると見られます。" : "Log in to see your own trip book.";
+    return (
+        <EmptyState className="py-24" title={title} testId="trip-book-missing"
+                    message={signedIn ? ask : <>{ask}<br />{login}</>}
+                    action={signedIn ? { label: isJa ? "ホームへ" : "Go to home", href: ROUTES.HOME }
+                        : { label: isJa ? "ログイン" : "Log in", href: loginWithNext(ownHref) }} />
+    );
+}
+
+function Book({ trip, isJa, ownerName, userId, profileHref, showToast, canShare }: {
+    trip: Trip; isJa: boolean; ownerName: string; userId: string; profileHref: string;
     showToast: ReturnType<typeof useToast>["showToast"];
     /** 「この一冊を送る」を出すか（本人の一冊だけ） */
     canShare: boolean;
@@ -136,12 +171,32 @@ function Book({ trip, isJa, ownerName, profileHref, showToast, canShare }: {
     const stops = sampledStops(routeStops(trip));
     const days = daysOf(trip);
 
+    const [sending, setSending] = useState(false);
+    // 一度もらった印は使い回す（2回目からは待たせない）
+    const link = useRef<{ photoId: string; url: string } | null>(null);
     const share = async () => {
-        const url = typeof window !== "undefined" ? window.location.href : "";
-        const text = `${shareText(trip, isJa, display)}${ownerName ? (isJa ? `\n撮影: ${ownerName}` : `\nPhotos by ${ownerName}`) : ""}`;
-        const r = await shareUrl(url, title, text, "trip");
-        if (r === "copied") showToast(isJa ? "リンクをコピーしました" : "Link copied", "success");
-        else if (r === "failed") showToast(isJa ? "共有できませんでした" : "Couldn't share", "error");
+        if (sending) return;
+        setSending(true);
+        try {
+            const first = trip.photos[0].id;
+            if (link.current?.photoId !== first) {
+                const res = await userFetch("/user/trip-link", {
+                    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photoId: first }),
+                });
+                const seal = res.ok ? (await res.json() as { seal?: unknown }).seal : null;
+                if (typeof seal !== "string" || !seal) throw new Error("no seal");
+                link.current = { photoId: first, url: new URL(tripBookPath(userId, trip, seal), window.location.origin).href };
+            }
+            const text = `${shareText(trip, isJa, display)}${ownerName ? (isJa ? `\n撮影: ${ownerName}` : `\nPhotos by ${ownerName}`) : ""}`;
+            const r = await shareUrl(link.current.url, title, text, "trip");
+            if (r === "copied") showToast(isJa ? "リンクをコピーしました" : "Link copied", "success");
+            else if (r === "failed") showToast(isJa ? "共有できませんでした" : "Couldn't share", "error");
+        } catch {
+            // 印の無いリンクは人が開けないので、送らずに止める
+            showToast(isJa ? "リンクを作れませんでした。もう一度お試しください" : "Couldn't make the link. Try again", "error");
+        } finally {
+            setSending(false);
+        }
     };
 
     return (
@@ -220,7 +275,7 @@ function Book({ trip, isJa, ownerName, profileHref, showToast, canShare }: {
             {canShare ? (
             <div className="sticky z-30 mt-10 px-5 pb-3 pt-4 max-w-2xl mx-auto w-full" data-testid="trip-book-share-bar"
                  style={{ bottom: "calc(var(--bottom-bar-h, 84px) + var(--mini-player-h, 0px))", background: "linear-gradient(to bottom, rgb(0 0 0 / 0), #000 16px)" }}>
-                <button type="button" onClick={() => void share()} data-testid="trip-book-share"
+                <button type="button" onClick={() => void share()} aria-disabled={sending} data-testid="trip-book-share"
                         className={`${BTN_FILL} w-full inline-flex items-center justify-center gap-2 bg-primary text-ink hover:brightness-95 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
                         style={{ touchAction: "manipulation" }}>
                     <ArrowUpOnSquareIcon aria-hidden="true" style={{ width: "20px", height: "20px" }} />

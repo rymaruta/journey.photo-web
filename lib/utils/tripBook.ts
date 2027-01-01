@@ -421,8 +421,11 @@ export function shareText(trip: Trip, isJa = true, display?: (s: string) => stri
     return `${tripTitle(trip, isJa, display)}\n${tripLine(trip, isJa)}`;
 }
 
-/** 一冊の URL（静的書き出しで作れるクエリの形）。写真の id で一冊を指す（増えても同じ一冊に着く） */
-export function tripBookPath(userId: string, trip: Pick<Trip, "photos">): string {
+/**
+ * 一冊の URL（静的書き出しで作れるクエリの形）。写真の id で一冊を指す（増えても同じ一冊に着く）。
+ * `seal` は本人が送るときにサーバーが作る印（`api-user/src/tripLink.ts`）。無い URL は本人しか開けない
+ */
+export function tripBookPath(userId: string, trip: Pick<Trip, "photos">, seal?: string): string {
     const first = trip.photos[0]?.id ?? "";
-    return `/users/trip?id=${encodeURIComponent(userId)}&p=${encodeURIComponent(first)}`;
+    return `/users/trip?id=${encodeURIComponent(userId)}&p=${encodeURIComponent(first)}${seal ? `&t=${encodeURIComponent(seal)}` : ""}`;
 }
