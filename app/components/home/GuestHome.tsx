@@ -10,6 +10,7 @@ import { SIGNUP_BENEFITS_SIGNUP } from "@/lib/auth/signupBenefits";
 import { track } from "@/lib/utils/analytics";
 import { HIDE_ON_ANDROID_ATTR } from "@/lib/utils/androidHide";
 import HomeMosaic from "../HomeMosaic";
+import { ROW_BLEED } from "../PhotoRows";
 import SectionHead from "../SectionHead";
 import SpotsEntry from "../SpotsEntry";
 import SignUpBenefits from "../SignUpBenefits";
@@ -25,9 +26,9 @@ import { homeHeroCandidates, type HeroSetting } from "@/lib/utils/homeHeroPhoto"
 import { picksWithoutHero } from "@/lib/utils/weeklyPicks";
 import type { HomeHeroData, HomeStats, HomeFirstSeats as FirstSeats } from "@/lib/data/homeHero";
 
-/** 最初の写真のひと回り（大きく1枚 → 2枚 → 2枚）。この後ろに場所の札が来る */
+/** 最初の写真のひと回り（2段ほど）。この後ろに場所の札が来る */
 export const GUEST_FIRST_RING = 5;
-/** 最初に読む写真の数（大きい1枚＋最初の2枚の段・`HomeMosaic` と同じ） */
+/** 最初に読む写真の数（最初の段の3枚・`HomeMosaic` と同じ） */
 const PRIORITY = 3;
 
 /** 白の主ボタンと線のボタン（板 03: 主 白・副 線。高さ 44） */
@@ -35,13 +36,13 @@ const PRIORITY = 3;
 export const HOME_BTN = "flex-1 lg:flex-none inline-flex items-center justify-center rounded-full font-semibold no-underline whitespace-nowrap px-[18px] focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent transition-transform duration-150 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100";
 export const HOME_BTN_STYLE: React.CSSProperties = { minHeight: 44, fontSize: "15px", lineHeight: "20px", touchAction: "manipulation" };
 
-/** 読み込み中の写真のひと回りの骨組み。**高さを先に取る**（大 16:9・2枚 1:1。中身が来ても下が飛ばない） */
+/** 読み込み中の写真のひと回りの骨組み。**高さを先に取る**（縦長3枚の段と横長2枚の段） */
 export function MosaicSkeleton() {
     return (
-        <div aria-hidden="true" data-testid="home-mosaic-skeleton" className="-mx-4 sm:mx-0 grid grid-cols-2" style={{ gap: 4 }}>
-            <div className="col-span-2 bg-surface-4" style={{ aspectRatio: "16 / 9" }} />
-            <div className="bg-surface-4" style={{ aspectRatio: "1 / 1" }} />
-            <div className="bg-surface-4" style={{ aspectRatio: "1 / 1" }} />
+        <div aria-hidden="true" data-testid="home-mosaic-skeleton" className={`grid grid-cols-6 ${ROW_BLEED}`}>
+            {[3, 2].flatMap((n) => Array.from({ length: n }, (_, i) => (
+                <div key={`${n}-${i}`} className={`bg-surface-4 ${n === 3 ? "col-span-2" : "col-span-3"}`} style={{ aspectRatio: n === 3 ? "3 / 4" : "4 / 3" }} />
+            )))}
         </div>
     );
 }
@@ -52,9 +53,9 @@ export function MosaicSkeleton() {
  * ひと目で「旅の写真の SNS で、観光スポットも探せる」と分かる形（案の模型 `guestHome`）:
  *
  *     見出し（h1・変えない）と一言 → 「新規登録」（白）「アプリで開く」（線）
- *     → 新着「みんなの写真」（大きく1枚 → 2枚 → 2枚）
+ *     → 新着「みんなの写真」（切らずに高さをそろえた段）
  *     → 場所「場所から探す」（6県の札）→ 今の季節の観光スポット
- *     → 「登録するとできること」→ 新着「ほかの新しい写真」（3列）→ 日本地図・スワイプ・今週のお題の行
+ *     → 「登録するとできること」→ 新着「ほかの新しい写真」→ 日本地図・スワイプ・今週のお題の行
  *
  * 以前は上段の札3枚・アプリの札・日本地図が先で、写真は上から約1,240px（スマホで約1.5画面）だった。
  * 押す回数: 写真を見る 送って1回 → 開いてすぐ／県の観光スポットの一覧 地図で2回 → 札で1回。

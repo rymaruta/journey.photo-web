@@ -14,7 +14,7 @@ import { useLocale } from "./i18n/context";
 import useGallery from "../lib/hooks/useGallery";
 import { useSearchTracking } from "../lib/hooks/useSearchTracking";
 import GalleryGrid from "./components/GalleryGrid";
-import { GRID_SIZES_SEARCH, GRID_COLUMNS_SEARCH } from "./components/gridSizes";
+import { SEARCH_ROWS } from "./components/gridSizes";
 import GalleryModal from "./components/GalleryModal";
 import SearchParamWatcher from "./components/SearchParamWatcher";
 import { resolveShortPhotoId } from "@/lib/utils/shortPhotoLink";
@@ -667,13 +667,11 @@ export default function GalleryPageClient({ surface = "home", seasonalSpots = nu
           />
         ) : (
           <GalleryGrid
-            sizes={GRID_SIZES_SEARCH}
-            columnsClassName={GRID_COLUMNS_SEARCH}
+            rows={SEARCH_ROWS}
             photos={scopedPhotos}
             locale={locale}
             categoryDisplayMap={categoryDisplayMap}
             onOpenPhoto={openById}
-            searchTiles
           />
         )}
       </>

@@ -1,28 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { editorialRows, shortPlace } from "../editorialLayout";
+import { photoFrameAspect, shortPlace } from "../editorialLayout";
 
-/** 段の形だけを文字にする（hero=H、pair=P） */
-const shape = (n: number) => editorialRows(Array.from({ length: n }, (_, i) => i))
-    .map((r) => (r.kind === "hero" ? `H${r.item}` : `P${r.items[0]}${r.items[1]}`)).join(" ");
-
-describe("editorialRows（iOS の EditorialLayout と同じ）", () => {
-    it("大きく1枚 → 2枚 → 2枚 を繰り返す", () => {
-        expect(shape(10)).toBe("H0 P12 P34 H5 P67 P89");
-    });
-
-    it("2枚の段に相方がいなければ、その1枚で横いっぱいにする", () => {
-        expect(shape(2)).toBe("H0 H1");
-        expect(shape(4)).toBe("H0 P12 H3");
-    });
-
-    it("空なら段も無い", () => {
-        expect(editorialRows([])).toEqual([]);
-    });
-
-    it("写真を落とさず、順番も変えない", () => {
-        const items = Array.from({ length: 23 }, (_, i) => i);
-        const flat = editorialRows(items).flatMap((r) => (r.kind === "hero" ? [r.item] : r.items));
-        expect(flat).toEqual(items);
+describe("photoFrameAspect（写真の枠の比）", () => {
+    it("写真の比のまま。細長すぎる物だけ収め、分からない物は 4:3", () => {
+        expect(photoFrameAspect({ aspectRatio: 0.75 }, 0.5, 3)).toEqual({ frame: 0.75, exact: true });
+        expect(photoFrameAspect({ width: 300, height: 200 }, 0.5, 3)).toEqual({ frame: 1.5, exact: true });
+        expect(photoFrameAspect({ aspectRatio: 5 }, 0.5, 3)).toEqual({ frame: 3, exact: false });
+        expect(photoFrameAspect({ aspectRatio: 0.2 }, 0.5, 3)).toEqual({ frame: 0.5, exact: false });
+        for (const p of [{}, { aspectRatio: 0 }, { aspectRatio: NaN }, { width: 100, height: 0 }]) expect(photoFrameAspect(p)).toEqual({ frame: 4 / 3, exact: false });
     });
 });
 

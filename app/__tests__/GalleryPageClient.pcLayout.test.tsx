@@ -2,7 +2,7 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ja } from "../i18n/labels";
-import { MOSAIC_HERO_SIZES } from "../components/gridSizes";
+import { HOME_ROWS, SEARCH_ROWS } from "../components/gridSizes";
 
 /**
  * **PC は別設計**（owner の指示書 4・11・17:「PCではスマートフォン画面を
@@ -28,15 +28,10 @@ vi.mock("../components/GalleryModal", () => ({ default: () => null }));
 vi.mock("../components/SearchParamWatcher", () => ({ default: () => null }));
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
-// **`GalleryGrid` は本物を使わない**が、`sizes` と列数は受け取って覚える
-// ——この2つは対で変えないといけない（`gridSizes.ts`）
-const gridProps = vi.hoisted(() => ({ sizes: "", columns: undefined as string | undefined }));
+// **`GalleryGrid` は本物を使わない**が、段の組みは受け取って覚える
+const gridProps = vi.hoisted(() => ({ rows: null as unknown }));
 vi.mock("../components/GalleryGrid", () => ({
-    default: (p: { sizes: string; columnsClassName?: string }) => {
-        gridProps.sizes = p.sizes;
-        gridProps.columns = p.columnsClassName;
-        return <div data-testid="grid" />;
-    },
+    default: (p: { rows: unknown }) => { gridProps.rows = p.rows; return <div data-testid="grid" />; },
 }));
 
 // **機材も入れておく。** 入れないと柱の「機材から探す」の節が
@@ -55,8 +50,7 @@ beforeEach(() => {
     window.history.replaceState({}, "", "/");
     // **毎回まっさらにする。** 残したままだと、`GalleryGrid` が丸ごと
     // 描かれなくなっても前のテストが置いた値で下の検査が通る
-    gridProps.sizes = "";
-    gridProps.columns = undefined;
+    gridProps.rows = null;
 });
 
 describe("PC の設計（指示書 4・11・17）", () => {
@@ -91,7 +85,7 @@ describe("PC の設計（指示書 4・11・17）", () => {
             expect(aside.className, "はみ出したぶんを送れない").toContain("lg:overflow-y-auto");
         });
 
-        it("🔴 フィードは 40rem で止める（`1fr` にしない・`MOSAIC_HERO_SIZES` と対）", () => {
+        it("🔴 フィードは 40rem で止める（`1fr` にしない・`HOME_ROWS` の箱と対）", () => {
             const { container } = render(<GalleryPageClient surface="home" />);
             const shell = container.querySelector("main aside")!.parentElement!;
             expect(shell.className, "PC の2カラムになっていない").toContain("lg:grid");
@@ -99,7 +93,7 @@ describe("PC の設計（指示書 4・11・17）", () => {
             // 640px は `Thumb` の派生（512w）から引いた線で、
             // `SPOT_HERO_SIZES` が 640px に止めているのと同じ理由
             expect(shell.className, "フィードの上限が 40rem ではない").toContain("40rem");
-            expect(MOSAIC_HERO_SIZES, "`sizes` を対で動かしていない").toContain("40rem");
+            expect(HOME_ROWS.boxes.at(-1), "`sizes` を対で動かしていない").toMatchObject({ px: 640 });
         });
 
         it("🔴 柱の項目: 検索に出す集約ページへは直接、noindex のものは「さがす」の検索結果へ（2026-10-22）", () => {
@@ -150,10 +144,9 @@ describe("PC の設計（指示書 4・11・17）", () => {
             expect(scope.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         });
 
-        it("🔴 グリッドの `sizes` と列数は対で「さがす」用のものを渡す（電話 2 列 → 768 で 3 → 1024 で 4・W3）", () => {
+        it("🔴 段の組みと箱の幅は「さがす」用のものを渡す", () => {
             render(<GalleryPageClient surface="search" />);
-            expect(gridProps.columns, "列数を渡していない").toBe("grid-cols-2 md:grid-cols-3 lg:grid-cols-4");
-            expect(gridProps.sizes, "容器が変わったのに `sizes` が据え置き").toContain("264.5px");
+            expect(gridProps.rows, "段の組みを渡していない").toBe(SEARCH_ROWS);
         });
 
         it("🔴 PC だけ箱を広げる（ヘッダーとずらしすぎない）", () => {

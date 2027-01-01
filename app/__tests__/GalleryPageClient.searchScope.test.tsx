@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { SEARCH_ROWS } from "../components/gridSizes";
 
 /**
  * 「さがす」の並び（2026-10-31 束 1 S1・S2・S9・iOS の `SearchView`）:
@@ -11,10 +12,10 @@ vi.mock("../i18n/context", () => ({
     useLocale: () => ({ locale: "ja", labels: { category: { all: "すべて", names: {} }, site: { title: "Gallery" }, search: { placeholder: "写真を検索" }, sort: { label: "並べ替え", options: { new: "新しい順", old: "古い順", popular: "人気順" } } } }),
 }));
 vi.mock("../../lib/hooks/useToast", () => ({ useToast: () => ({ showToast: vi.fn() }) }));
-const grid = vi.hoisted(() => ({ ids: [] as string[], tiles: false }));
+const grid = vi.hoisted(() => ({ ids: [] as string[], rows: null as unknown }));
 vi.mock("../components/GalleryGrid", () => ({
-    default: ({ photos, searchTiles }: { photos: { id: string }[]; searchTiles?: boolean }) => {
-        grid.ids = photos.map((p) => p.id); grid.tiles = !!searchTiles; return <div data-testid="grid" />;
+    default: ({ photos, rows }: { photos: { id: string }[]; rows: unknown }) => {
+        grid.ids = photos.map((p) => p.id); grid.rows = rows; return <div data-testid="grid" />;
     },
 }));
 vi.mock("../components/GalleryModal", () => ({ default: () => null }));
@@ -96,12 +97,12 @@ describe("さがすの対象のチップ（S1）", () => {
         expect(screen.getByTestId("search-category-chips")).toBeTruthy();
     });
 
-    it("結果の見出し: 件数（13・text-2）と、右に並べ替えの置き場。写真の札は iOS の形（S9）", () => {
+    it("結果の見出し: 件数（13・text-2）と、右に並べ替えの置き場。写真は切らない段", () => {
         render(<GalleryPageClient surface="search" />);
         const head = screen.getByTestId("search-results-head");
         expect(head.querySelector("p")!.textContent).toBe("結果: 3 件");
         expect(head.querySelector("#search-sort-slot")).toBeTruthy();
-        expect(grid.tiles).toBe(true);
+        expect(grid.rows).toBe(SEARCH_ROWS);
     });
 });
 

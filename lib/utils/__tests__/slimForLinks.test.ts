@@ -33,7 +33,7 @@ const FULL = {
     description: { ja: ["長い説明".repeat(20)] }, exif: { camera: "SONY ILCE-7M3", lens: "FE 24-70" },
     tags: ["雲海", "神社"], category: "landscape", location: "高屋神社",
     userId: "u1", createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-02T00:00:00Z",
-    likes: 3, commentCount: 2, published: true, width: 4000, height: 3000,
+    likes: 3, commentCount: 2, published: true, width: 4000, height: 3000, aspectRatio: 1.3333,
 } as unknown as Photo;
 
 describe("回遊リンクに渡す写真を絞る", () => {
@@ -137,8 +137,9 @@ describe("集約ページのグリッドに渡す写真を絞る", () => {
         const out = slimForGrid(FULL) as unknown as Record<string, unknown>;
         for (const k of ["id", "title", "dominantColor", "alt", "location",
             "src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", "blurDataURL",
-            // グリッド固有（切り抜きの中心・分類名・alt の材料）
-            "focalPoint", "category", "alt", "location"]) {
+            // グリッド固有（分類名・alt の材料・写真の縦横の比）
+            "category", "alt", "location", "width", "height", "aspectRatio"]) {
+            expect(FULL, `${k} が材料に無い`).toHaveProperty(k);
             expect(out[k], `${k} が落ちている`).toEqual((FULL as unknown as Record<string, unknown>)[k]);
         }
     });
