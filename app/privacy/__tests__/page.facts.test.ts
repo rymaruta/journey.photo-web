@@ -40,6 +40,21 @@ describe("プライバシーポリシーの数が実装と合っている", () =
         expect(hours.filter((x) => x !== h), "実装と違う時間が本文にある").toEqual([]);
     });
 
+    it("撮影地の候補: iPhone アプリが入力した語と丸めた位置を Apple に渡すことを、第3節と第9節に書く", () => {
+        expect(sectionOf(3)).toContain("入力した語を Apple の地図サービスにも渡します。写真に位置情報があるときは、約1kmに丸めた位置も一緒に渡します。");
+        expect(sectionOf(9)).toContain("撮影地の候補を探すときは、入力した語も渡します。");
+    });
+
+    it("写真を見た人の数: 記録すること、人数だけを見せること、匿名ではないこと、退会後も残ることを書く", () => {
+        expect(sectionOf(2)).toContain("写真を見たこと（どの写真を見たか。iPhone アプリにログインしている場合だけ。");
+        const s5 = sectionOf(5);
+        expect(s5).toContain("投稿した方に見せるのは人数だけです。誰が見たかは、投稿した方にも、ほかの方にも見せません。");
+        expect(s5).toContain("ただし、匿名の情報ではありません。");
+        expect(sectionOf(11)).toContain("どの写真を見たかの記録（利用者IDと写真IDから計算した文字列のみ）");
+        // 本文の「利用者IDそのものや見た日時は入れません」は、印の行が id だけであること
+        expect(read("api-user/src/photoViews.ts")).toContain("const mark = { id: viewMarkId(photoId, uid) };");
+    });
+
     it("プッシュ通知: 宛先は1人10台まで", () => {
         const n = constOf("api-user/src/devices.ts", "DEVICES_MAX");
         expect(page, "本文の台数が実装と違う").toContain(`${n}台分まで`);

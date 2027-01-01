@@ -9,6 +9,7 @@
  * - `comments#` コメント（本文と投稿者）
  * - `likers#` いいねした人の一覧
  * - `companions#` 一緒に行った人
+ * - `views#` 見た人の数（`photoViews.ts`。見た印 `view#…` は一覧にできないので残る）
  * - `storyreplies#`・`storyvotes#` ストーリーの返信と票。写真には付かないが分けない
  *   （種類の判定が1か所ずれただけで本文が置き去りになる。無い行を消しても害は無い）
  *
@@ -16,5 +17,5 @@
  * 鍵だけを持つ（DynamoDB は触らない）——管理APIは別の束ねで、つなぎ先を自分で持つため
  */
 export const photoSideRowIds = (id: string): string[] => [
-    `comments#${id}`, `likers#${id}`, `companions#${id}`, `storyreplies#${id}`, `storyvotes#${id}`,
+    `comments#${id}`, `likers#${id}`, `companions#${id}`, `views#${id}`, `storyreplies#${id}`, `storyvotes#${id}`,
 ];
