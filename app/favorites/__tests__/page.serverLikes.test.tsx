@@ -43,7 +43,7 @@ vi.mock("../../../lib/utils/api", async (importActual) => {
 const FavoritesPage = (await import("../page")).default;
 
 const ok = (photoIds: string[]) => ({ ok: true, json: async () => ({ photoIds }) });
-const titles = () => screen.queryAllByText(/^写真[ABC]$/).map((e) => e.textContent);
+const titles = () => screen.queryAllByRole("link", { name: /^写真[ABC] を開く$/ }).map((e) => e.getAttribute("aria-label")!.replace(" を開く", ""));
 
 beforeEach(() => {
     localFavorites.ids = [];

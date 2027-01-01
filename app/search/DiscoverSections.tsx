@@ -16,7 +16,7 @@ import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
 import { ROUTES } from "@/lib/routes";
 
 import GalleryGrid from "../components/GalleryGrid";
-import { GRID_SIZES_SEARCH, GRID_COLUMNS_SEARCH } from "../components/gridSizes";
+import { SEARCH_ROWS } from "../components/gridSizes";
 
 /**
  * 「さがす」の発見の面（最終版モックの中段・owner の指示書 7）。
@@ -353,7 +353,7 @@ export default function DiscoverSections({ photos, locale, categoryDisplayMap, o
             {openShelf && openShelf.length > 0 && (
                 <div data-testid="discover-open-shelf">
                     <GalleryGrid photos={openShelf} locale={isJa ? "ja" : "en"} categoryDisplayMap={categoryDisplayMap}
-                                 onOpenPhoto={onOpenPhoto} sizes={GRID_SIZES_SEARCH} columnsClassName={GRID_COLUMNS_SEARCH} searchTiles />
+                                 onOpenPhoto={onOpenPhoto} rows={SEARCH_ROWS} />
                 </div>
             )}
         </div>

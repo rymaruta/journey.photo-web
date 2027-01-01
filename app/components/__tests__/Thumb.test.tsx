@@ -52,7 +52,7 @@ describe("派生の実際の幅を申告する", () => {
         expect(thumbDescriptor(512, { aspectRatio: 0.75 }, 4 / 3)).toBe(384);
     });
 
-    it("一覧のグリッドは寸法を渡し、マスの形（4:3）も渡す", () => {
+    it("寸法とマスの形から、派生の幅を申告する", () => {
         const { container } = render(
             <Thumb
                 photo={{ src: "https://cdn/x.jpg", thumbSrc: B, thumbSm: A, width: 3000, height: 4000 }}
@@ -60,9 +60,6 @@ describe("派生の実際の幅を申告する", () => {
             />,
         );
         expect(container.querySelector('source[type="image/webp"]')?.getAttribute("srcset")).toBe(`${A} 192w, ${B} 384w`);
-        const grid = readFileSync(join(__dirname, "../GalleryGrid.tsx"), "utf8");
-        // さがすの札（`searchTiles`・2026-10-31 束 1 S9）は縦 3:4。どちらもマスの形を渡す
-        expect(grid).toMatch(/cellAspect=\{searchTiles \? 3 \/ 4 : 4 \/ 3\}/);
     });
 });
 
@@ -299,18 +296,12 @@ describe("Thumb: 読み込めなかった写真の控えを捨てる", () => {
  * 🔴 **写真を歪ませない**（owner の指示・2026-09-22「さがす」は写真の
  * 縦横比を維持すること）。
  *
- * 一覧の枠は縦横比が決まっている（`GalleryGrid` は `padding-top:75%` で
- * 4:3 を先に確保する＝**読み込み前から場所が決まっていて画面が飛ばない**）。
+ * 一覧の枠は、写真の比のまま高さを先に取る（`PhotoRows`）。比の分からない写真だけ `object-contain` で全体を収める。
  * その中で `object-fit` が何であるかが「歪むか／切り抜くか」を決める:
  *
- *     cover    … 縦横比を保ったまま**切り抜く**（いまの形）
+ *     cover    … 縦横比を保ったまま**切り抜く**（枠が写真の比なら切れない）
  *     contain  … 縦横比を保ったまま**余白を足す**
  *     fill     … **枠に合わせて伸ばす＝歪む**（これを入れてはいけない）
- *
- * ⚠️ **切り抜きを無くすには写真ごとの寸法が要る。** `width`/`height` は
- * 型には在るが、**本番の30枚は1枚も持っていない**（`app/data/photos.json`
- * を数えた: 0/30）。書く側は `scripts/generate-thumbnails.js` の
- * `META_FIELDS` で、そこを流さないと埋まらない。
  */
 describe("写真を歪ませない", () => {
     it("🔴 `object-fit` は cover（`fill` は縦横比を壊す）", () => {

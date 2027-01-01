@@ -28,8 +28,9 @@ vi.mock("../components/DiscoverRail", () => ({ default: () => <Link href="/categ
 vi.mock("@/lib/utils/log", () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock("../components/HomeMosaic", () => ({
     default: (p: { photos: { id: string }[] }) => <ol data-testid="mosaic">{p.photos.map((ph) => <li key={ph.id}><a href={`/photo/${ph.id}`} data-photo-id={ph.id}>{ph.id}</a></li>)}</ol>,
-    HomeTile: (p: { photo: { id: string } }) => <a href={`/photo/${p.photo.id}`} data-testid="picks-big" data-photo-id={p.photo.id}>{p.photo.id}</a>,
 }));
+/** 節の中に並ぶ写真の id（出る順） */
+const idsIn = (el: HTMLElement) => within(el).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
 const followSpy = vi.hoisted(() => ({ calls: 0 }));
 vi.mock("../../lib/hooks/useFollow", () => ({
     useFollow: () => (followSpy.calls++, { followers: 41, following: 3, countsKnown: true, isFollowing: false, pending: false, resolved: true, toggle: vi.fn() }),
@@ -208,7 +209,7 @@ describe("ログインの前のホームの状態", () => {
         photosState.current = { photos: [], loaded: false, failed: false, retry: vi.fn() };
         render(<Home />);
         const sk = screen.getByTestId("home-mosaic-skeleton");
-        expect(sk.querySelectorAll("[style*='aspect-ratio']").length).toBe(3);
+        expect(sk.querySelectorAll("[style*='aspect-ratio']").length).toBe(5);
     });
 
     it("圏外（一覧が取れない）ときは帯を出し、前に見た写真はそのまま。「もう一度」で取り直す", () => {
@@ -492,8 +493,8 @@ describe("ログインの前のホームの最初の画面（季節の写真・2
             const sec = screen.getByTestId("home-picks");
             expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("今週の5枚");
             expect(screen.getByTestId("home-picks-caption").textContent).toBe("運営が選びました。いちばん上の大きな写真も、そのうちの1枚です。");
-            expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p21");
-            expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(3);
+            expect(idsIn(sec)).toHaveLength(4);
+            expect(idsIn(sec)[0]).toBe("p21");
         });
     });
 
@@ -557,7 +558,7 @@ describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () 
     const Picks = () => <GalleryPageClient seasonalSpots={SEASONAL} entryMap={MAP} placeCards={CARDS} builtAt={BUILT} />;
     const withPeople = (ps: ReturnType<typeof photo>[]) => ps.map((p, i) => ({ ...p, userId: `u${i}`, location: `場所${i}` }));
 
-    it("運営が今週選んだ写真を、大きく1枚と小さな枠で出し、下の新着からは外す", () => {
+    it("運営が今週選んだ写真を、1つの節に並べ、下の新着からは外す", () => {
         const ps = withPeople(PHOTOS).map((p, i) => (i >= 7 ? { ...p, featured: true, featuredAt: recent(12 - i) } : p));
         photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
         render(<Picks />);
@@ -565,9 +566,9 @@ describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () 
         expect(sec.getAttribute("data-mode")).toBe("hand");
         expect(within(sec).getByRole("heading", { level: 2 }).textContent).toBe("今週の5枚");
         expect(screen.getByTestId("home-picks-caption").textContent).toBe("運営が選びました。");
-        expect(within(sec).getByTestId("picks-big").getAttribute("data-photo-id")).toBe("p12");
-        expect(within(screen.getByTestId("home-picks-row")).getAllByRole("link")).toHaveLength(4);
-        const mosaicIds = within(screen.getByTestId("mosaic")).getAllByRole("link").map((a) => a.getAttribute("data-photo-id"));
+        expect(idsIn(sec)).toHaveLength(5);
+        expect(idsIn(sec)[0]).toBe("p12");
+        const mosaicIds = idsIn(screen.getByTestId("home-latest"));
         for (const id of ["p8", "p9", "p10", "p11", "p12"]) expect(mosaicIds).not.toContain(id);
         expect(mosaicIds[0]).toBe("p7");
         // 並びは 今週の5枚 → みんなの写真
@@ -589,10 +590,10 @@ describe("今週の5枚（2026-12-16・デザインの板 頁27 の 27c）", () 
         const ps = withPeople(PHOTOS).map((p, i) => ({ ...p, likes: 20 - i }));
         photosState.current = { photos: ps, loaded: true, failed: false, retry: vi.fn() };
         const { rerender } = render(<Picks />);
-        const before = within(screen.getByTestId("home-picks")).getByTestId("picks-big").getAttribute("data-photo-id");
+        const before = idsIn(screen.getByTestId("home-picks"));
         photosState.current = { photos: ps.map((p, i) => ({ ...p, likes: i + 1 })), loaded: true, failed: false, retry: vi.fn() };
         rerender(<Picks />);
-        expect(within(screen.getByTestId("home-picks")).getByTestId("picks-big").getAttribute("data-photo-id")).toBe(before);
+        expect(idsIn(screen.getByTestId("home-picks"))).toEqual(before);
     });
 
     it("選べる写真が3枚に満たなければ節ごと出さない（いいね 0 の写真だけの今は出ない）", () => {

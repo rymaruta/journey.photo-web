@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import GalleryGrid from "./GalleryGrid";
 import SectionHead from "./SectionHead";
-import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "./gridSizes";
+import { COLLECTION_ROWS } from "./gridSizes";
 import { CHIP_OFF, CHIP_ON, CHIP_SIZE, CHIP_HIT, CHIP_ROW } from "./chipStyles";
 import { useLocale } from "../i18n/context";
 import type { Photo } from "@/lib/data/photos";
@@ -57,7 +57,7 @@ const SORT_LABEL: Record<CollectionSort, { ja: string; en: string }> = {
  *     眉（真鍮・TAG など）→ 明朝 32 の題 → 13 の枚数（等幅の数字）
  *     説明文（15・text-2。iOS の `lede` の場所。検索に載せる文なので Web は残す）
  *     並べ替えのチップ（人気・新着・撮影日。既定は人気＝iOS と同じ）
- *     写真の並び（大きく1枚 → 2枚 → 2枚・`GalleryGrid` の `editorial`）
+ *     写真の並び（切らずに高さをそろえた段・`GalleryGrid`）
  *
  * 2026-10-31 判断: **パンくずは残す**（iOS には無い）。構造化データ（BreadcrumbList）が指す見える道で、
  * 「ホーム」への内部リンクでもある。見た目だけ静かに（12・text-3）して題より目立たせない。
@@ -107,7 +107,7 @@ export default function CollectionPageClient({ photos, heading, description, bre
             )}
 
             {/* 先に読むのは大きい1枚＋最初の2枚の段＝3枚（ホームと同じ・2026-10-31 束 2 の確かめ）。既定の 8 枚は画面の外まで先に読む */}
-            <GalleryGrid photos={sorted} locale={locale} layout="editorial" sizes={EDITORIAL_PAIR_SIZES} heroSizes={EDITORIAL_HERO_SIZES} priorityCount={3} />
+            <GalleryGrid photos={sorted} locale={locale} rows={COLLECTION_ROWS} priorityCount={3} />
 
             {/* **写真が少ないページにだけ。** 1枚だけのページは、それ自体は
                 このサイトにしか無い写真でも「見るものが1つ」で終わる。
@@ -116,7 +116,7 @@ export default function CollectionPageClient({ photos, heading, description, bre
             {nearby.length > 0 && (
                 <section aria-labelledby="collection-nearby" className="mt-8">
                     <SectionHead id="collection-nearby" title={en ? "You might also like" : "ほかにこんな写真も"} />
-                    <GalleryGrid photos={nearby} locale={locale} layout="editorial" sizes={EDITORIAL_PAIR_SIZES} heroSizes={EDITORIAL_HERO_SIZES} priorityCount={0} />
+                    <GalleryGrid photos={nearby} locale={locale} rows={COLLECTION_ROWS} priorityCount={0} />
                 </section>
             )}
 

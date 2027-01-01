@@ -38,8 +38,8 @@ const render1 = (photos: Photo[], map: Record<string, string> = {}) =>
     render(<DiscoverSections photos={photos} locale="ja" categoryDisplayMap={map} />);
 
 vi.mock("../../components/GalleryGrid", () => ({
-    default: ({ photos, searchTiles }: { photos: Photo[]; searchTiles?: boolean }) =>
-        <div data-testid="open-grid" data-tiles={String(!!searchTiles)}>{photos.map((p) => p.id).join(",")}</div>,
+    default: ({ photos }: { photos: Photo[] }) =>
+        <div data-testid="open-grid">{photos.map((p) => p.id).join(",")}</div>,
 }));
 
 // 2026-10-31 束 1 S4・S5・S7・S8: iOS の発見の面（撮影地 → おすすめ → 色 → 機材）

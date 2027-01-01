@@ -262,21 +262,20 @@ const THUMB_FIELDS = ["src", "thumbSrc", "thumbSm", "thumbAvif", "thumbSmAvif", 
 const LINK_FIELDS = ["id", "title", "dominantColor", "alt", "location"] as const;
 /**
  * グリッド（`GalleryGrid`）が追加で読むもの。
- *   `focalPoint` … 切り抜きの中心
- *   `category`   … hover で出す分類名
+ *   `category`   … 札の `title`（題と分類）
  *   `alt` / `location` … `photoAltText` が読む（題＋撮影地で alt を組む）
  */
-const GRID_FIELDS = ["focalPoint", "category", "alt", "location",
-    // **1投稿に複数枚の「1/N」。** 落とすと集約ページと関連写真の帯でだけ
-    // 枚数が出ない（画面は正しく出るので気づけない——`Thumb` の props を
+const GRID_FIELDS = ["category", "alt", "location",
+    // **1投稿に複数枚の印。** 落とすと集約ページと関連写真の帯でだけ
+    // 印が出ない（画面は正しく出るので気づけない——`Thumb` の props を
     // 絞りすぎて水和後にサムネが消えた `24f9df2c` と同じ形）。
     // **これは一覧が読む項目**なので `GRID_FIELDS` 側に置く
     "extraImages",
-    // **集約の頁の並べ替えと先頭の1枚の字**（2026-10-31 束 2・iOS の板 12）。
-    //   `likes` … 「人気」の並べ替えと、先頭の1枚の右下のいいねの数
-    //   `createdAt` / `date` … 「新着」「撮影日」の並べ替え（EXIF は重いので載せない＝`date` の無い写真は撮影日の末尾）
-    //   `displayName` … 先頭の1枚の「@撮った人」
-    "likes", "createdAt", "date", "displayName"] as const;
+    // **集約の頁の並べ替え**: `likes` … 人気、`createdAt` / `date` … 新着と撮影日（EXIF は重いので載せない＝`date` の無い写真は撮影日の末尾）
+    "likes", "createdAt", "date",
+    // **写真の縦横の比**（段の組み・`photoRows.ts` と、`Thumb` の派生の選び方）。落とすと、比の分かる写真まで
+    // 「分からない写真」の 4:3 の枠に余白つきで収まる
+    "width", "height", "aspectRatio"] as const;
 
 function pick(p: Photo, keys: readonly string[]): Photo {
     const out: Record<string, unknown> = {};
@@ -302,6 +301,7 @@ export function slimForGrid(p: Photo): Photo {
  * `GalleryModal` のソースと突き合わせて見張る
  */
 const VIEWER_FIELDS = [
+    "focalPoint",       // 切り抜きの中心
     "description",      // 本文
     "exif",             // 撮影情報
     "userId", "displayName", "photographer", "uploaderUsername",  // 撮った人

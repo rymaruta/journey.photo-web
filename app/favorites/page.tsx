@@ -9,7 +9,7 @@ import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLoosePhotos } from "../../lib/hooks/useLoosePhotos";
 import { comparePosted } from "../../lib/utils/photoOrder";
 import GalleryGrid from "../components/GalleryGrid";
-import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../components/gridSizes";
+import { SAVED_ROWS } from "../components/gridSizes";
 import ListPageHeader from "../components/ListPageHeader";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { ROUTES } from "../../lib/routes";
@@ -119,11 +119,8 @@ export default function FavoritesPage() {
                     action={{ label: en ? "Browse photos" : "写真を見に行く", href: ROUTES.HOME }}
                 />
             ) : (
-                // 先頭を大きな1枚に（iOS は高さ 280 の先頭＋3列。Web は他の一覧と同じ `editorial`：大きく1枚 → 2枚ずつ）
                 <GalleryGrid
-                    sizes={EDITORIAL_PAIR_SIZES}
-                    heroSizes={EDITORIAL_HERO_SIZES}
-                    layout="editorial"
+                    rows={SAVED_ROWS}
                     priorityCount={3}
                     photos={favoritePhotos}
                     locale={locale}

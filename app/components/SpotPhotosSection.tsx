@@ -6,6 +6,7 @@ import type { Locale, Photo } from "@/lib/data/photos";
 import type { PhotoCreator } from "@/lib/utils/photoCreators";
 import { ROUTES } from "@/lib/routes";
 import GalleryGrid from "./GalleryGrid";
+import { SEARCH_ROWS } from "./gridSizes";
 import SpotPostJoin from "./SpotPostJoin";
 
 /**
@@ -62,8 +63,7 @@ export default function SpotPhotosSection({ photos, creators, autoNote, uploadHr
                                 : "Includes photos linked automatically by place name and location."}
                         </p>
                     )}
-                    <GalleryGrid photos={photos} locale={locale} sizes="(min-width:1024px) 300px, 50vw"
-                                 columnsClassName="grid-cols-2 sm:grid-cols-3" />
+                    <GalleryGrid photos={photos} locale={locale} rows={SEARCH_ROWS} />
                     {/* 写真を載せた人（2026-11-11 判断 journey.photo-ios#525）。黒地の上のリンクなので真鍮＋下線。当たり 44px */}
                     {creators.length > 0 && (
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 text-white/60" style={{ fontSize: "13px", lineHeight: "20px" }}

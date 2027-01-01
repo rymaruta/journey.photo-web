@@ -8,7 +8,7 @@ import { useImagePreloader } from "../../lib/hooks/useImagePreloader";
 import { usePhotos } from "../../lib/hooks/usePhotos";
 import { useLoosePhotos } from "../../lib/hooks/useLoosePhotos";
 import GalleryGrid from "../components/GalleryGrid";
-import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES } from "../components/gridSizes";
+import { SAVED_ROWS } from "../components/gridSizes";
 import SavedHeader from "../components/SavedHeader";
 import { EmptyState, ErrorState, LoadingState } from "../components/StateViews";
 import { useLocale } from "../i18n/context";
@@ -140,11 +140,8 @@ export default function SavedPhotosContent() {
                     />
                 )
             ) : (
-                // 先頭を大きな1枚に（他の一覧と同じ `editorial`）
                 <GalleryGrid
-                    sizes={EDITORIAL_PAIR_SIZES}
-                    heroSizes={EDITORIAL_HERO_SIZES}
-                    layout="editorial"
+                    rows={SAVED_ROWS}
                     priorityCount={3}
                     photos={savedPhotos}
                     locale={locale}
