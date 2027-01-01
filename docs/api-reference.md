@@ -295,6 +295,17 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 | `GET /user/photos/{id}` | 見てよい写真1枚（旅も。自分の下書きも）。無ければ 404 |
 | 写真の API の `GET /photos?userId=&kind=daily` | 認証なし。その人の、全体に公開した日常の配列 |
 
+**写真を見た人の数**（2027-01-01 owner、`api-user/src/photoViews.ts`、別のスタック `serverless.comments.yml`）:
+ログインしている人が見た、その写真の累計の人数。1人は何回見ても1人で、本人は数えない。旅も日常も数える。始める前の分は無い。
+
+| 口 | 返る物 |
+|---|---|
+| `POST /user/photos/{id}/view` | 本文なしで 204。見られない写真（下書き、公開範囲の外、ストーリー）、消えた写真、どちらかの向きのブロック、自分の写真でも、数えずに同じ 204。退会した人は 410 |
+| `GET /user/photos/{id}/views` | 持ち主だけ `{ "count": 人数 }`（1人もいなければ 0）。持ち主でない、無い写真は同じ 404 |
+
+誰が見たかはどの口も返さない。行は、見た印 `view#<写真 id と利用者 id の SHA-256>` と、人数 `views#<写真 id>`。
+人数の行は写真と一緒に消える。印は一覧にできないので、写真の削除や退会のあとも残る（プライバシーポリシーの第5節と第11節）
+
 **旅の一冊のリンク**（2027-01-01 owner、`api-user/src/tripLink.ts`、別のスタック `serverless.mapkit.yml`）:
 一冊の頁 `/users/trip?id=<uid>&p=<写真の id>&t=<印>` を開けるのは、本人と、本人が送ったリンクの人だけ。
 `POST /user/trip-link` に `{ "photoId" }`（自分の、全体に公開した旅の写真）で `{ "seal": 印 }`。それ以外の写真は 404。
