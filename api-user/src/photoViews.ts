@@ -25,11 +25,13 @@ import { definitelyNotApplied, wrote } from "./writeResult";
 export const viewsId = (photoId: string) => `views#${photoId}`;
 
 /**
- * 見た印の id。写真 id と利用者 id の SHA-256。表を読んでも、誰の印かは出てこない。
+ * 見た印の id。写真 id と利用者 id の SHA-256 の頭22字（base64url、132 ビット）。表を読んでも、誰の印かは出てこない。
+ * 印は消えずに増え続け、表を全部読む所（サイトの作り直し、管理の一覧、行きたいの掃除）の費用に効くので短くする。
+ * **出したあとは作り方を変えない**（変えると、もう見た人をもう1人と数える）。
  * 🔴 **匿名ではない。** 両方の id を知っていれば同じ計算で確かめられる。プライバシーポリシーの第5節にもそう書いてある
  */
 export const viewMarkId = (photoId: string, uid: string) =>
-    `view#${createHash("sha256").update(`${photoId}#${uid}`).digest("hex")}`;
+    `view#${createHash("sha256").update(`${photoId}#${uid}`).digest("base64url").slice(0, 22)}`;
 
 /**
  * 見たことを1人1回だけ数える。見られない写真、自分の写真、ブロックの間柄では何もしない。

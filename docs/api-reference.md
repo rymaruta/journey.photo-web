@@ -303,7 +303,7 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 | `POST /user/photos/{id}/view` | 本文なしで 204。見られない写真（下書き、公開範囲の外、ストーリー）、消えた写真、どちらかの向きのブロック、自分の写真でも、数えずに同じ 204。退会した人は 410 |
 | `GET /user/photos/{id}/views` | 持ち主だけ `{ "count": 人数 }`（1人もいなければ 0）。持ち主でない、無い写真は同じ 404 |
 
-誰が見たかはどの口も返さない。行は、見た印 `view#<写真 id と利用者 id の SHA-256>` と、人数 `views#<写真 id>`。
+誰が見たかはどの口も返さない。行は、見た印 `view#<写真 id と利用者 id の SHA-256 の頭22字（base64url）>` と、人数 `views#<写真 id>`。
 人数の行は写真と一緒に消える。印は一覧にできないので、写真の削除や退会のあとも残る（プライバシーポリシーの第5節と第11節）
 
 **旅の一冊のリンク**（2027-01-01 owner、`api-user/src/tripLink.ts`、別のスタック `serverless.mapkit.yml`）:
