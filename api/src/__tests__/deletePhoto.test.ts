@@ -50,7 +50,7 @@ describe("deletePhotoById", () => {
         await deletePhotoById("p1");
         // ぶら下がる行（`api-user/src/photoRows.ts`）を全部、写真の行より先に。票だけは行のあとにもう一度
         expect(deletedIds()).toEqual([
-            "comments#p1", "likers#p1", "companions#p1", "storyreplies#p1", "storyvotes#p1", "p1", "storyvotes#p1",
+            "comments#p1", "likers#p1", "companions#p1", "views#p1", "storyreplies#p1", "storyvotes#p1", "p1", "storyvotes#p1",
         ]);
     });
 
