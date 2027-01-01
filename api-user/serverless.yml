@@ -1325,6 +1325,8 @@ resources:
   #     （関数も表も動かない）。🔴 経路が先に要るので `deploy-api.yml` はあちらを user API より先に配る。
   #     この口の流量の設定は段（Stage）の項目なので、mapkit のスタックからは付けられない（段は user API のスタックの部品）。
   #     部品は増えない（段の中の項目が1つ増えるだけ・`scripts/check-stack-size.mjs` の数は変わらない）
+  #   ログインしていない人が写真を見た数（`POST /photos/{id}/view`・別スタック `serverless.spot-wants.yml`）… 秒 2 件・瞬間 10 件。
+  #     未認証で書き込む口なので、叩き続けられても月の料金が膨らまないように絞る（越えた分は数えないだけで、画面には何も出ない）
   #   ログインの口（Apple・Google）とサインインの方法 … 下の表（前からの値）
   #   ログイン・確認コード・パスワードの再設定は Cognito に直に行く（この API を通らない）ので、ここでは絞れない
   extensions:
@@ -1341,6 +1343,9 @@ resources:
             - "POST /spots/wants":
                 ThrottlingRateLimit: 10
                 ThrottlingBurstLimit: 20
+              "POST /photos/{id}/view":
+                ThrottlingRateLimit: 2
+                ThrottlingBurstLimit: 10
               "POST /user/trip-ai":
                 ThrottlingRateLimit: 2
                 ThrottlingBurstLimit: 5
@@ -1367,6 +1372,9 @@ resources:
                 - "POST /spots/wants":
                     ThrottlingRateLimit: 10
                     ThrottlingBurstLimit: 20
+                  "POST /photos/{id}/view":
+                    ThrottlingRateLimit: 2
+                    ThrottlingBurstLimit: 10
                   "POST /user/trip-ai":
                     ThrottlingRateLimit: 2
                     ThrottlingBurstLimit: 5
@@ -1390,6 +1398,9 @@ resources:
                 - "POST /spots/wants":
                     ThrottlingRateLimit: 10
                     ThrottlingBurstLimit: 20
+                  "POST /photos/{id}/view":
+                    ThrottlingRateLimit: 2
+                    ThrottlingBurstLimit: 10
                   "POST /user/trip-ai":
                     ThrottlingRateLimit: 2
                     ThrottlingBurstLimit: 5

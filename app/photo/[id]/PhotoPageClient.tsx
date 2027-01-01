@@ -25,6 +25,7 @@ import { PhotoZoomTarget } from "../../components/PhotoZoom";
 import type { Photo } from "@/lib/data/photos";
 import { getLocalizedParagraphs, getPreferredMapLink, makeGoogleSearch } from "@/lib/data/photos";
 import { usePhotoLikes } from "../../../lib/hooks/usePhotoLikes";
+import { useCountPhotoView } from "../../../lib/hooks/useCountPhotoView";
 import { hapticTap } from "../../../lib/utils/haptics";
 import { photoAltText } from "../../../lib/utils/photoAlt";
 import { usePlaceTable } from "@/lib/hooks/usePlaceTable";
@@ -572,6 +573,7 @@ export default function PhotoPageClient({ photoId, initialPhoto, initialRelated,
     const { isAuthenticated, userId: authUserId, loading: authLoading } = useAuth();
     const { liked: isFav, count: likeCount, pending: likePending, toggle: toggleLike } =
         usePhotoLikes(photoId, photo?.likes ?? 0, isAuthenticated, authLoading);
+    useCountPhotoView(photo);
 
 
     const isOwnPhoto = isAuthenticated && !!authUserId && photo?.userId === authUserId;

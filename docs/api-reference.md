@@ -296,11 +296,12 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 | 写真の API の `GET /photos?userId=&kind=daily` | 認証なし。その人の、全体に公開した日常の配列 |
 
 **写真を見た人の数**（2027-01-01 owner、`api-user/src/photoViews.ts`、別のスタック `serverless.comments.yml`）:
-ログインしている人が見た、その写真の累計の人数。1人は何回見ても1人で、本人は数えない。旅も日常も数える。始める前の分は無い。
+iPhone アプリと Web で見た、その写真の累計の人数（2027-01-02 からログインしていない人も）。ログインしている人は何回見ても1人で、本人は数えない。旅も日常も数える。始める前の分は無い。
 
 | 口 | 返る物 |
 |---|---|
 | `POST /user/photos/{id}/view` | 本文なしで 204。見られない写真（下書き、公開範囲の外、ストーリー）、消えた写真、どちらかの向きのブロック、自分の写真でも、数えずに同じ 204。退会した人は 410 |
+| `POST /photos/{id}/view` | 認証なし（`api-user/src/photoViewsPublic.ts`、別のスタック `serverless.spot-wants.yml`）。ログインしていない人が公開の写真を見たとき、人数に1を足して 204。誰かを示す物は受け取らず、残さない。**2回目を送らないのは呼ぶ側**（端末とブラウザの控え）。検索の機械は数えず 204。口だけで秒 2 件まで |
 | `GET /user/photos/{id}/views` | 持ち主だけ `{ "count": 人数 }`（1人もいなければ 0）。持ち主でない、無い写真は同じ 404 |
 
 誰が見たかはどの口も返さない。行は、見た印 `view#<写真 id と利用者 id の SHA-256 の頭22字（base64url）>` と、人数 `views#<写真 id>`。
