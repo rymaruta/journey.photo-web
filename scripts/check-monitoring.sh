@@ -107,7 +107,7 @@ except Exception:
     print("  読めませんでした"); sys.exit()
 for a in d.get("MetricAlarms", []):
     acts = ", ".join(x.rsplit(":", 1)[-1] for x in a.get("AlarmActions", [])) or "なし"
-    print(f"  {a[\"AlarmName\"]:<60} {a[\"StateValue\"]:<18} 知らせ先 {acts}")
+    print("  {:<60} {:<18} 知らせ先 {}".format(a["AlarmName"], a["StateValue"], acts))
 '
 echo "  （数: $(aws cloudwatch describe-alarms --region "$REGION" --query 'length(MetricAlarms)' --output text 2>/dev/null || echo '?')）"
 
