@@ -88,7 +88,7 @@ describe("いいねした写真: 写真の一覧が届かないとき", () => {
         photosState.loaded = false;
         photosState.failed = true;
         render(<FavoritesPage />);
-        expect(screen.getByText("写真A")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "写真A を開く" })).toBeTruthy();
         expect(screen.getByRole("alert").textContent).toContain("いいねした写真を読み込めませんでした");
     });
 });
