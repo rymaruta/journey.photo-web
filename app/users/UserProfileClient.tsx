@@ -346,9 +346,9 @@ export function PhotoCard({ photo, locale, isOwner, onTogglePublish, pinned = fa
                 </button>
             )}
 
-            {/* 非公開バッジ。削除ボタンが出るときは重ならないよう右へ寄せる */}
+            {/* 非公開バッジ。四隅は持ち主のボタンなので真ん中に置く（段の細い札では、下の段に並べると編集のボタンに重なる） */}
             {isOwner && isHidden && (
-                <div className={`absolute bottom-1.5 ${onDelete ? "left-10" : "left-1.5"} px-1.5 py-0.5 bg-black/80 rounded text-xs text-white/70 pointer-events-none`}>
+                <div className="absolute top-1/2 left-1/2 -translate-1/2 whitespace-nowrap px-1.5 py-0.5 bg-black/80 rounded text-xs text-white/70 pointer-events-none">
                     {locale === "en" ? "Hidden" : "非公開"}
                 </div>
             )}

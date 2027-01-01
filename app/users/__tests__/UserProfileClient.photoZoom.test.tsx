@@ -1,6 +1,6 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import type { Photo } from "@/lib/data/photos";
 
 /**
@@ -21,5 +21,13 @@ describe("人のページ: 写真を開く動きの印", () => {
         const box = container.querySelector("[data-photo-zoom-source]");
         expect(box?.getAttribute("data-photo-zoom-source")).toBe("p9");
         expect(box?.closest("a")?.getAttribute("href")).toContain("p9");
+    });
+
+    it("「非公開」は四隅の持ち主のボタンと並べず、真ん中に置く（段の細い札で編集に重ならない）", () => {
+        const photo = { id: "p9", src: "https://cdn/p9.jpg", published: false } as unknown as Photo;
+        render(<PhotoCard photo={photo} locale="ja" isOwner onDelete={vi.fn()} />);
+        const badge = screen.getByText("非公開");
+        expect(badge.className).toContain("top-1/2 left-1/2");
+        expect(badge.className).not.toContain("bottom-");
     });
 });
