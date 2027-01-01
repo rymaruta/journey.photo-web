@@ -33,7 +33,7 @@ const { deletePhoto } = await import("../photosMutate");
 
 const put = (...rows: Row[]) => rows.forEach((r) => store.set(r.id, r));
 const sideRows = (id: string): Row[] =>
-    ["comments", "likers", "companions", "storyreplies", "storyvotes"].map((k) => ({ id: `${k}#${id}`, uid: "someone" }));
+    ["comments", "likers", "companions", "views", "storyreplies", "storyvotes"].map((k) => ({ id: `${k}#${id}`, uid: "someone" }));
 const remove = async (id: string) => (await (deletePhoto as unknown as (e: unknown) => Promise<{ statusCode: number }>)({
     pathParameters: { id }, requestContext: { authorizer: { jwt: { claims: { sub: "admin-1", "cognito:groups": "admin" } } } },
 })).statusCode;

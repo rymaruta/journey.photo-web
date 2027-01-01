@@ -518,7 +518,8 @@ jobs:
         run: |
           set -euo pipefail
           npx serverless@3 deploy --config serverless.mapkit.yml --stage ${{ needs.config.outputs.envName }} \
-            --param "photosTable=${{ needs.config.outputs.photosTable }}"
+            --param "photosTable=${{ needs.config.outputs.photosTable }}" \
+            --param "usersTable=${{ needs.config.outputs.usersTable }}"
 
       - name: Serverless deploy
         working-directory: api-user

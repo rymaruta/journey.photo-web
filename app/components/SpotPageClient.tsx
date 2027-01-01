@@ -11,7 +11,7 @@ import MoreMenu from "./MoreMenu";
 import Thumb from "./Thumb";
 import { PhotoZoomSource } from "./PhotoZoom";
 import { runPhotoZoom } from "@/lib/utils/photoZoom";
-import { EDITORIAL_HERO_SIZES, EDITORIAL_PAIR_SIZES, SPOT_HERO_SIZES, SPOT_NEARBY_SIZES, SPOT_STRIP_SIZES } from "./gridSizes";
+import { COLLECTION_ROWS, SPOT_HERO_SIZES, SPOT_NEARBY_SIZES, SPOT_STRIP_SIZES } from "./gridSizes";
 import SaveSpotButton, { TILE, TILE_OFF, TILE_TEXT, TILE_ICON, TILE_MIN_H } from "./SaveSpotButton";
 import SectionHead, { SectionTitle } from "./SectionHead";
 import { CARD } from "./rowStyles";
@@ -526,7 +526,7 @@ export default function SpotPageClient({
             {nearbyPhotos.length > 0 && (
                 <section aria-labelledby="spot-more-photos" className="mt-8">
                     <SectionHead id="spot-more-photos" title={en ? "You might also like" : "ほかにこんな写真も"} />
-                    <GalleryGrid photos={nearbyPhotos} locale={locale} layout="editorial" sizes={EDITORIAL_PAIR_SIZES} heroSizes={EDITORIAL_HERO_SIZES} priorityCount={0} />
+                    <GalleryGrid photos={nearbyPhotos} locale={locale} rows={COLLECTION_ROWS} priorityCount={0} />
                 </section>
             )}
 

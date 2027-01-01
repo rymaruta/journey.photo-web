@@ -35,7 +35,8 @@ describe("ホームの並び: LCP の1枚だけを先に", () => {
 
     it("サーバーで描くと、先頭の1枚の AVIF の srcset が <head> の先読みに出る（同じ sizes・type 付き）", async () => {
         const { default: HomeMosaic } = await import("../components/HomeMosaic");
-        const { MOSAIC_HERO_SIZES } = await import("../components/gridSizes");
+        const { HOME_ROWS } = await import("../components/gridSizes");
+        const { rowsOf } = await import("@/lib/utils/photoRows");
         const html = renderToString(
             <html><head /><body><HomeMosaic photos={["a", "b", "c"].map((i) => photo(i))} locale="ja" /></body></html>,
         );
@@ -48,7 +49,7 @@ describe("ホームの並び: LCP の1枚だけを先に", () => {
         expect(/imageSrcSet="([^"]+)"/.exec((links[0] ?? ""))?.[1]).toBe(source);
         expect((links[0] ?? "")).toContain('type="image/avif"');
         expect((links[0] ?? "")).toContain('fetchPriority="high"');
-        expect((links[0] ?? "")).toContain(`imageSizes="${MOSAIC_HERO_SIZES}"`);
+        expect((links[0] ?? "")).toContain(`imageSizes="${rowsOf([4 / 3, 4 / 3, 4 / 3], HOME_ROWS)[0].sizes}"`);
     });
 
     it("先に読まない（priorityCount=0）ときは先読みも high も出さない", async () => {

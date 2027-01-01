@@ -232,15 +232,16 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 
 ⚠️ 管理者の判定は `cognito:groups` に `admin` があるか（`api/src/auth.ts` の `isAdmin`）。
 
-### ユーザーAPI（`NEXT_PUBLIC_USER_API_BASE_URL`）— 91口
+### ユーザーAPI（`NEXT_PUBLIC_USER_API_BASE_URL`）— 94口
 
-**認証が要らないのは7口だけ**（`PublicReadRole`＝読み取り専用のロールで動く。`/feed` だけは索引を読むので専用の `PublicFeedRole`）:
+**認証が要らないのは8口だけ**（`PublicReadRole`＝読み取り専用のロールで動く。`/feed` だけは索引を読むので専用の `PublicFeedRole`）:
 
 | | パス | 中身 |
 |---|---|---|
 | GET | `/profile/{userId}` | 公開プロフィール |
 | GET | `/users/search` | ユーザー検索 |
 | GET | `/invites/{token}` | 招待リンクの下見（ログイン前に中身を見せる） |
+| GET | `/trip-link?id=&p=&t=` | 送られた旅の一冊を開いてよいか（下の「旅の一冊のリンク」） |
 | GET | `/photos/{id}/like` | いいね数（`s-maxage=30`）。**公開範囲を絞った写真は 404**（閲覧者が分からないため。ログイン中は `/user/likes/{id}` の `count` で読む） |
 | GET | `/photos/{id}/comments` | コメント一覧（`s-maxage=15`）。**公開範囲を絞った写真は 404**（閲覧者が分からないため。`/user/comments/{id}` で読む） |
 | GET | `/users/{uid}/follow` | フォロー数（`s-maxage=30`） |
@@ -293,6 +294,25 @@ export async function readApiError(res: Response, fallback: string): Promise<str
 | `GET /user/daily/{userId}?limit=&cursor=` | その人の日常のうち見てよい物（プロフィールの順）。形は同じ。ブロックの間柄なら空 |
 | `GET /user/photos/{id}` | 見てよい写真1枚（旅も。自分の下書きも）。無ければ 404 |
 | 写真の API の `GET /photos?userId=&kind=daily` | 認証なし。その人の、全体に公開した日常の配列 |
+
+**写真を見た人の数**（2027-01-01 owner、`api-user/src/photoViews.ts`、別のスタック `serverless.comments.yml`）:
+ログインしている人が見た、その写真の累計の人数。1人は何回見ても1人で、本人は数えない。旅も日常も数える。始める前の分は無い。
+
+| 口 | 返る物 |
+|---|---|
+| `POST /user/photos/{id}/view` | 本文なしで 204。見られない写真（下書き、公開範囲の外、ストーリー）、消えた写真、どちらかの向きのブロック、自分の写真でも、数えずに同じ 204。退会した人は 410 |
+| `GET /user/photos/{id}/views` | 持ち主だけ `{ "count": 人数 }`（1人もいなければ 0）。持ち主でない、無い写真は同じ 404 |
+
+誰が見たかはどの口も返さない。行は、見た印 `view#<写真 id と利用者 id の SHA-256 の頭22字（base64url）>` と、人数 `views#<写真 id>`。
+人数の行は写真と一緒に消える。印は一覧にできないので、写真の削除や退会のあとも残る（プライバシーポリシーの第5節と第11節）
+
+**旅の一冊のリンク**（2027-01-01 owner、`api-user/src/tripLink.ts`、別のスタック `serverless.mapkit.yml`）:
+一冊の頁 `/users/trip?id=<uid>&p=<写真の id>&t=<印>` を開けるのは、本人と、本人が送ったリンクの人だけ。
+`POST /user/trip-link` に `{ "photoId" }`（自分の、全体に公開した旅の写真）で `{ "seal": 印 }`。それ以外の写真は 404。
+開く側は `GET /trip-link?id=&p=&t=`（ログイン中は `GET /user/trip-link`。ブロックの間柄も見る）で `{ "ok": true }`。
+印が違う、写真が消えた・非公開・日常になった、ブロックは、どれも同じ 404。1つの回線から1分 60 回まで（関数ごとの目安。越えたら 429）。退会した人は 410。
+印は保存しない（HMAC）。期限は無く、1つずつは取り消せない。鍵は Apple の地図の鍵（SSM）から作るので、**地図の鍵を入れ替えると、送ったリンクは全部開けなくなる**。
+閉じるのは頁だけで、公開の写真そのものは今までどおり `GET /photos` で読める
 
 **通報の知らせ**（2026-12-10 札 journey.photo-ios#850・`api-user/src/reportNotice.ts`）: 写真・人・ストーリーの返信・ストーリーの答え・DM・グループ・旅行プランの会話の通報は、
 初めての通報（行の上書きでないとき）に、運営の窓口へ SES でメールを1通送る。DM・グループ・旅行プランの会話は、指す通の id が変わった押し直しでも送る（2026-12-10 判断）。本文は種類・理由・相手の id・通報の行の名前だけ。

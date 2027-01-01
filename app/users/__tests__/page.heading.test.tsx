@@ -1,6 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 
 /**
  * **どの状態でも見出しが1つあること。**
@@ -12,8 +13,8 @@ import { render, screen } from "@testing-library/react";
  *
  * 足したのは `sr-only` の見出し＝**見た目は変えない**。
  */
-const params = vi.hoisted(() => ({ current: new URLSearchParams("") }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => params.current }));
+const params = vi.hoisted(() => ({ current: new URLSearchParams(""), pending: false }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => { if (params.pending) throw new Promise(() => {}); return params.current; } }));
 vi.mock("../../i18n/context", () => ({ useLocale: () => ({ locale: "ja", labels: {} }) }));
 // **見出しを持たない偽物を置く。**
 //
@@ -47,5 +48,11 @@ describe("/users の見出し", () => {
         expect(await screen.findByTestId("profile")).toBeInTheDocument();
         // 本物のプロフィールは自分で h1 を1つ持つので、ここで足すと二重になる
         expect(document.querySelectorAll("h1").length, "このページが余計な見出しを足している").toBe(0);
+    });
+
+    // 本体が出てから見出しを外すと、スマホで全体が 64px 上がる（CLS）
+    it("事前に焼かれる骨組みも、スマホではサイトの見出しを外す", () => {
+        params.pending = true;
+        try { expect(renderToString(<UsersPage />)).toContain("data-chromeless-phone"); } finally { params.pending = false; }
     });
 });

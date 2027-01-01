@@ -96,3 +96,24 @@ describe("ビルド時のユーザー名を、届く前に出す", () => {
         await waitFor(() => expect(screen.getByTestId("profile-handle").textContent).toBe("@new_name"));
     });
 });
+
+// あとから1行増えると、下の写真の一覧が下がる（CLS）
+describe("ビルド時のサイトの URL を、届く前に出す", () => {
+    it("応答が返る前でもリンクが出る", async () => {
+        render(<UserProfileClient userId="someone" initialWebsite="https://example.com/me" />);
+        expect((await screen.findByText("example.com/me")).closest("a")!.getAttribute("href")).toBe("https://example.com/me");
+    });
+
+    it("URL を消した人には、古い控えを出さない", async () => {
+        profileResponse.current = { userId: "someone", displayName: "誰か" };
+        render(<UserProfileClient userId="someone" initialWebsite="https://example.com/me" />);
+        await waitFor(() => expect(document.body.textContent).toContain("誰か"));
+        expect(document.body.textContent).not.toContain("example.com/me");
+    });
+
+    it("http でない控えはリンクにしない", async () => {
+        render(<UserProfileClient userId="someone" initialWebsite="javascript:alert(1)" />);
+        await waitFor(() => expect(document.querySelector(".tabular-nums")).toBeTruthy());
+        expect(document.querySelector('a[href^="javascript"]')).toBeNull();
+    });
+});

@@ -86,6 +86,18 @@ describe("マイページと人のページの札", () => {
         expect(big).toHaveLength(1);
         expect(big[0]).toBe(screen.getByTestId("profile-grid").firstElementChild);
     });
+    it("🔴 投稿と日常は写真の比のまま（縦長は縦長）。人気だけ1枚目の大きい格子", async () => {
+        trips = TRIPS.map((t, i) => ({ ...t, width: 300, height: i % 2 ? 200 : 400 }));
+        daily = [{ ...DAILY[0], width: 300, height: 400 }];
+        render(<UserProfileClient userId={OWNER} />);
+        fireEvent.click(await screen.findByRole("tab", { name: "日常" }));
+        const ratios = () => [...screen.getByTestId("profile-grid").children].map((c) => (c as HTMLElement).style.aspectRatio.replace(" / 1", ""));
+        expect(ratios()).toEqual(["0.75"]);
+        fireEvent.click(screen.getByRole("tab", { name: "投稿" }));
+        expect(ratios()).toEqual(TRIPS.map((_, i) => (i % 2 ? "1.5" : "0.75")));
+        fireEvent.click(screen.getByRole("tab", { name: "人気" }));
+        expect(ratios().every((r) => r === "")).toBe(true);
+    });
     it("人のページ: 投稿、日常、人気。本棚としおりは出さない。投稿の数は合計", async () => {
         render(<UserProfileClient userId={OWNER} />);
         await waitFor(() => expect(tabs()).toEqual(["投稿", "日常", "人気"]));

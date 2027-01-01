@@ -70,8 +70,8 @@ describe("保存した写真のページ", () => {
         mockUserFetch.mockResolvedValue(ok(["c", "a"]));
         render(<SavesPage />);
         await waitFor(() => expect(screen.getByText("保存 2枚")).toBeTruthy());
-        const shown = screen.getAllByText(/^写真[ABC]$/).map((el) => el.textContent);
-        expect(shown).toEqual(["写真C", "写真A"]);
+        const shown = screen.getAllByRole("link", { name: /^写真[ABC] を開く$/ }).map((el) => el.getAttribute("aria-label"));
+        expect(shown).toEqual(["写真C を開く", "写真A を開く"]);
     });
 
     it("一覧に無い写真（非公開になったぶん）は出さない", async () => {
