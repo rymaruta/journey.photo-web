@@ -35,6 +35,18 @@ describe("写真を見たことを送る", () => {
         expect(userPublicFetch).toHaveBeenCalledTimes(2);
     });
 
+    it("会員が見た写真は、端末に残さない", async () => {
+        await (await freshPage())("p1", "u1");
+        expect(userFetch).toHaveBeenCalledTimes(1);
+        expect(localStorage.length).toBe(0);
+    });
+
+    it("前のログインが残っているのに確かめられない人は、ログインしていない人として数えない", async () => {
+        localStorage.setItem("CognitoIdentityServiceProvider.client.LastAuthUser", "me");
+        await (await freshPage())("p1", null);
+        expect(userPublicFetch).not.toHaveBeenCalled();
+    });
+
     it("送れなかった回は控えず、次に開いたときに送る", async () => {
         const send = await freshPage();
         userPublicFetch.mockResolvedValueOnce({ ok: false, status: 429 });
