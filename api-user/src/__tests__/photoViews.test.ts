@@ -87,7 +87,10 @@ describe("見たことを数える", () => {
         const added = [...store.values()].filter((r) => r.id !== "p1");
         expect(added).toEqual([{ id: viewMarkId("p1", MIO) }, { id: "views#p1", n: 1 }]);
         expect(JSON.stringify(added)).not.toContain(MIO);
-        expect(viewMarkId("p1", MIO)).toMatch(/^view#[0-9a-f]{64}$/);
+        // 作り方を変えると、もう見た人を二重に数える。表を全部読む所の費用に効くので短く
+        expect(viewMarkId("p1", MIO)).toBe("view#49B2YpSDHRgJNtd5WgHY_K");
+        // 別の写真、別の人では違う印
+        expect(new Set([viewMarkId("p1", MIO), viewMarkId("p2", MIO), viewMarkId("p1", KEN)]).size).toBe(3);
     });
 
     it("日常の写真も数える", async () => {
