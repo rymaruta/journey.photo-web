@@ -144,8 +144,9 @@ const RINGS_HEADING = "sr-only lg:not-sr-only lg:mb-3 lg:eyebrow lg:eyebrow-line
  *   2026-11-11 判断（journey.photo-ios#525）: 「<ユーザー名> journey photo」で探されたときに
  *   当たるよう、**JS が走る前の本文に `@ユーザー名` を出す**。それまでは API を読んだあとにしか
  *   出ず、本番の最初の HTML に1回も無かった。扱いは `initialBio` と同じ「届くまでの控え」。
+ * @param initialWebsite 同じくサイトの URL。あとから1行増えると、下の写真の一覧が下がる
  */
-export default function UserProfileClient({ userId, initialBio, initialUsername }: { userId: string; initialBio?: string; initialUsername?: string }) {
+export default function UserProfileClient({ userId, initialBio, initialUsername, initialWebsite }: { userId: string; initialBio?: string; initialUsername?: string; initialWebsite?: string }) {
     const { locale } = useLocale();
     const { showToast } = useToast();
 
@@ -603,6 +604,7 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
     const shownBio = userProfile ? userProfile.bio : initialBio;
     /** 画面に出すユーザー名。自己紹介と同じく「届くまでの間だけ控え」（消した人に古い名前を残さない） */
     const shownUsername = userProfile ? userProfile.username : initialUsername;
+    const shownWebsite = userProfile ? userProfile.website : initialWebsite;
 
     const pinnedPhotoIds = useMemo(() => userProfile?.pinnedPhotoIds ?? [], [userProfile?.pinnedPhotoIds]);
     /** 左の列（PC で残る）の高さ。画面より高いときは、下の端まで見えてから止まるように `top` を引く */
@@ -998,15 +1000,15 @@ export default function UserProfileClient({ userId, initialBio, initialUsername 
                                     />
                                 </div>
                             )}
-                            {userProfile?.website && /^https?:\/\//.test(userProfile.website) && (
+                            {shownWebsite && /^https?:\/\//.test(shownWebsite) && (
                                 <a
-                                    href={userProfile.website}
+                                    href={shownWebsite}
                                     target="_blank"
                                     rel={UGC_LINK_REL}
                                     className="-mb-2 inline-flex min-h-[44px] max-w-full items-center gap-1.5 rounded-sm text-sm text-accent no-underline hover:text-accent-strong focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                                 >
                                     <GlobeAltIcon aria-hidden="true" className="h-4 w-4 flex-shrink-0" />
-                                    <span className="truncate">{userProfile.website.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>
+                                    <span className="truncate">{shownWebsite.replace(/^https?:\/\//, "").replace(/\/$/, "")}</span>
                                 </a>
                             )}
                             {shownBio && (
