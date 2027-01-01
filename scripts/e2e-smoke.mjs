@@ -16,6 +16,9 @@ import { chromium, webkit } from "playwright-core";
 import { stubImageFor } from "./lib/smokeStubImages.mjs";
 import { heroKeys } from "./lib/smokeHero.mjs";
 import { gotoSettled } from "./lib/smokeGoto.mjs";
+import deploy from "./deploy-static-site.js";
+
+const { isSegmentPrefetchFile } = deploy;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.resolve(__dirname, "..", "out");
@@ -63,7 +66,8 @@ function serveOut() {
                     if (fs.existsSync(`${file}.html`)) file = `${file}.html`;
                     else if (fs.existsSync(path.join(file, "index.html"))) file = path.join(file, "index.html");
                 }
-                if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+                // 先読みだけが読む `__next.*.txt` は本番に上げない（`deploy-static-site.js` の `isSegmentPrefetchFile`）ので、ここでも無い形で通す
+                if (!fs.existsSync(file) || fs.statSync(file).isDirectory() || isSegmentPrefetchFile(urlPath)) {
                     res.writeHead(404); res.end("not found"); return;
                 }
                 res.writeHead(200, { "Content-Type": MIME[path.extname(file)] ?? "application/octet-stream" });

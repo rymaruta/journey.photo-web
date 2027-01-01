@@ -3,7 +3,7 @@ import { photoSideRowIds } from "../photoRows";
 import { commentsId } from "../comments";
 import { likersId } from "../likers";
 import { companionsId } from "../companions";
-import { viewsId } from "../photoViews";
+import { viewsId } from "../photoViewsPublic";
 import { storyRepliesId } from "../storyReplies";
 import { storyVotesId } from "../storyVotes";
 

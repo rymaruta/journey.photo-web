@@ -11,6 +11,7 @@ const mockSend = vi.hoisted(() => vi.fn());
 vi.mock("../dynamodb", () => ({ ddb: { send: mockSend }, PHOTOS_TABLE: "photos-test", USERS_TABLE: "users-test" }));
 
 const { handler, viewMarkId } = await import("../photoViews");
+const { handler: publicHandler } = await import("../photoViewsPublic");
 const { followMarkerId } = await import("../followCheck");
 const { closeFriendsId } = await import("../closeFriends");
 
@@ -156,6 +157,37 @@ describe("見たことを数える", () => {
     });
 });
 
+describe("ログインしていない人", () => {
+    const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Safari/604.1";
+    const guest = (ua: string | undefined = IPHONE, id = "p1") =>
+        (publicHandler as unknown as (e: unknown) => Promise<unknown>)({ headers: { "user-agent": ua }, pathParameters: { id } });
+
+    it("公開の写真の数に足す。会員の数と合わせて1つの数。見た印は残さない", async () => {
+        put();
+        await view(MIO);
+        expect(await guest()).toEqual({ statusCode: 204 });
+        expect(await count()).toBe(2);
+        expect([...store.keys()].sort()).toEqual(["p1", viewMarkId("p1", MIO), "views#p1"].sort());
+    });
+
+    it.each<[string, Row | null]>([
+        ["公開範囲を絞った写真", { audience: "followers" }], ["非公開の写真", { published: false }],
+        ["ストーリー", { story: true }], ["無い写真", null],
+    ])("%s は数えず、同じ 204", async (_, row) => {
+        if (row) put(row);
+        expect(await guest()).toEqual({ statusCode: 204 });
+        expect(store.has("views#p1")).toBe(false);
+    });
+
+    it("検索の機械と、写真でない行の id は数えず、表も読まない", async () => {
+        put();
+        await guest("Mozilla/5.0 (compatible; Googlebot/2.1)");
+        await guest("");
+        await guest(IPHONE, "views#p1");
+        expect(calls).toEqual([]);
+    });
+});
+
 describe("人数を読む", () => {
     it("持ち主だけに返す。まだ0人なら 0。共有の置き場に載せない", async () => {
         put();
@@ -190,5 +222,13 @@ describe("置き場（serverless.comments.yml）", () => {
         const write = role.split(/- Effect: Allow/).find((st) => st.includes("dynamodb:PutItem"))!;
         expect(write).toMatch(/LeadingKeys:\n\s+- view#\*\n\s+- views#\*\n/);
         expect(write).not.toContain("usersTable");
+    });
+    it("ログインしていない人の口: 読むのは1行、足せるのは数の行だけ。流量は3つの段すべてで絞る", () => {
+        const pub = readFileSync(join(__dirname, "../../serverless.spot-wants.yml"), "utf8").replace(/^\s*#.*$/gm, "");
+        const own = pub.split(/\n {4}PhotoViewsPublicRole:\n/)[1].split(/\n {4}\w+:\n/)[0];
+        expect([...own.matchAll(/^\s*- (dynamodb:[A-Za-z]+)$/gm)].map((m) => m[1])).toEqual(["dynamodb:GetItem", "dynamodb:UpdateItem"]);
+        expect(own).toMatch(/LeadingKeys:\n\s+- views#\*\n/);
+        const api = readFileSync(join(__dirname, "../../serverless.yml"), "utf8");
+        expect(api.match(/"POST \/photos\/\{id\}\/view":\n\s+ThrottlingRateLimit: 2\n\s+ThrottlingBurstLimit: 10\n/g)).toHaveLength(3);
     });
 });

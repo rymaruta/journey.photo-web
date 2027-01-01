@@ -58,6 +58,18 @@ functions:
           path: /spots/wants
           method: POST
 
+  # ログインしていない人が写真を見た数（2027-01-02 owner「iOSとWeb足した数、会員とかは関係なし」・`src/photoViewsPublic.ts`）。
+  # **未認証で呼べる口**なので、口だけで秒 2 件に絞る（user API の段。経路が先に要るので、先に配るこのスタックに置く）
+  photoViewsPublic:
+    handler: src/photoViewsPublic.handler
+    role: PhotoViewsPublicRole
+    timeout: 6
+    memorySize: 256
+    events:
+      - httpApi:
+          path: /photos/{id}/view
+          method: POST
+
   # 毎日1回、今月の数を読んで上位と数を `app/data/spot-wants.json` にして Web の置き場へ書く。
   # 急に増えた撮影スポットに印を付けて上位から外す。日本時間の 4:17（日の区切りの後）
   aggregateSpotWants:
@@ -120,6 +132,44 @@ resources:
                         - wantday#*
                         - wantip#*
                         - wantsalt#*
+
+    # 写真の行を1つ読み、人数の行（`views#`）に足すだけ。写真の行は書けない
+    PhotoViewsPublicRole:
+      Type: AWS::IAM::Role
+      Properties:
+        RoleName: ${self:service}-${sls:stage}-photoViews
+        AssumeRolePolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: lambda.amazonaws.com
+              Action: sts:AssumeRole
+        Policies:
+          - PolicyName: photoViewsPublic
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action:
+                    - logs:CreateLogStream
+                    - logs:PutLogEvents
+                  Resource:
+                    - arn:aws:logs:${aws:region}:${aws:accountId}:log-group:/aws/lambda/${self:service}-${sls:stage}*:*
+                - Effect: Allow
+                  Action:
+                    - dynamodb:GetItem
+                  Resource:
+                    - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}
+                - Effect: Allow
+                  Action:
+                    - dynamodb:UpdateItem
+                  Resource:
+                    - arn:aws:dynamodb:${aws:region}:${aws:accountId}:table/${param:photosTable}
+                  Condition:
+                    ForAllValues:StringLike:
+                      dynamodb:LeadingKeys:
+                        - views#*
 
     # 毎日の集計（`aggregateSpotWants`）。数を読む・印を書く・古い行を消す・Web の置き場の1ファイルだけ書く
     SpotWantsAggregateRole:
