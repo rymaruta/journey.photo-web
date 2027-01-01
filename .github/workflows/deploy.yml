@@ -230,7 +230,7 @@ jobs:
           echo "デプロイ先: $envName"
       # AWS の今月の実績（全体の予算の値・読むのは無料）。料金の止め金（`deploy-static-site.js` の `costGuard`）に渡す。
       # 反映の段のコンテナには AWS CLI が無いので、ここで読む。読めない回は、書いた数だけで止め金を掛ける
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         continue-on-error: true
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
@@ -270,7 +270,7 @@ jobs:
     # それらは「そのコミットの API デプロイ」という相手がいない。
     if: github.event_name == 'push'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: この push が API を触ったか見る
@@ -381,10 +381,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "26"
           cache: "npm"
@@ -425,7 +425,7 @@ jobs:
       # ビルド前に AWS 認証情報を設定する（ビルド内の DynamoDB → photos.json 同期に必要。
       # 認証情報がないと同期がスキップされ、コミット済みの古い photos.json でビルドされる）
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -462,7 +462,7 @@ jobs:
       # 作るのと保存はビルドの前——後ろの段（ビルド・スモーク・S3）で落ちた回も、次の回が作り直さずに済む
       - name: Restore spot card images
         id: spot-cards
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         continue-on-error: true
         with:
           path: |
@@ -479,7 +479,7 @@ jobs:
       - name: Save spot card images
         if: steps.spot-cards.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             public/images/spots/card
