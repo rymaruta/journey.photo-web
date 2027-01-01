@@ -492,6 +492,19 @@ cd api && npx serverless@3 deploy --stage prod \
 
 `api-user` は `cognitoPoolName` 以外の同じパラメータが必要（トリガーを持たないため）。
 
+## 🔴 AWS の料金は月30ドルを絶対に超えない（2027-01-02 owner）
+
+2026-12 の請求は 48.86 ドル。そのうち **29.01 ドル（税別）が Deploy Site の S3 の書き込み**（161回・608万件）だった。
+ほかは月 約17ドル（税込）で、大きいのは WAF（約10.6ドル）と Lambda@Edge（約2.4ドル）。
+
+- **サイトの反映（main への push と staging の手動実行）はまとめる。** 本番は1日1回まで、staging は本番に出す直前だけを目安にする。
+  急ぐ不具合の直しは別。反映1回で全ページ 約2.4万件・約0.13ドル
+- **止め金**（`scripts/deploy-static-site.js` の `costGuard`）: 今月の書き込みの数か AWS の今月の実績が上限を超える回は、書き始める前に
+  失敗して止まる（サイトは前の版のまま）。**上限を上げたり `allowOverBudget` を選んだりするのは owner の了解があるときだけ**
+- 先読み用の `__next.*.txt` は上げない。投稿や削除のあとの反映では、JS の名前だけが変わった頁は書かない（`pageContentHash`）
+- 内訳は Maintenance の `cost-breakdown`（1回 約0.02ドル）、今月の合計と見込みは `monitoring-check`（無料）で読む
+- AWS に「この額で必ず止まる」設定は無い。未認証の口を足すときは流量の上限（`serverless.yml` の RouteSettings）を必ず付ける
+
 ## GitHub Actions（**2026-11-24 から費用はかからない**）
 
 **このリポジトリは公開（`visibility: public`・2026-11-24 に `list_repos` で確かめた）。**

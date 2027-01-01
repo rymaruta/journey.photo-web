@@ -38,6 +38,7 @@ on:
           - purge-unconfirmed-users # 確認が終わっていない（UNCONFIRMED）利用者を消す（既定は読むだけ・apply で実行）
           - stack-status       # CloudFormation のスタックの状態・最近のイベント（理由つき）・Lambda の更新の状態を読むだけ（書き込まない。stack_name で選ぶ）
           - monitoring-check   # 知らせ（SNS）・アラーム・予算・API の呼ばれ方を読むだけ（本番・書き込まない。AWS の見直し 2・3）
+          - cost-breakdown     # AWS の料金の内訳（先月と今月・サービスと使い方の種類ごと・日ごと）を読むだけ（1回 約0.02ドル・書き込まない）
           - align-alerts       # 手で作った予算に知らせの宛先（SNS）と「実績 100%」を足し、古い関数ごとのアラームを消す（本番・既定は下見・apply で変える）
           - unused-resources   # AWS に在るものと、このリポジトリが使っているものを突き合わせる（読み取りのみ・消さない）
           - purge-leftover-resources # 消した環境の残骸を消す（一覧に名前を書いたものだけ・既定は読むだけ・apply で実行）
@@ -506,6 +507,12 @@ jobs:
           # 本番の HTTP API の ID（公開の URL の頭。deploy.yml の config と同じ）
           USER_API_ID: gu7kxwdc5l
           ADMIN_API_ID: ionr4ik01e
+
+      # 料金の内訳を**読むだけ**（2027-01-02）。Cost Explorer は1回 0.01 ドルで、2回呼ぶ
+      - name: 料金の内訳を読む（読むだけ）
+        if: inputs.task == 'cost-breakdown'
+        run: python3 scripts/cost-breakdown.py
+        timeout-minutes: 5
 
       # 手で作ってあった予算（全体・Bedrock）に、知らせの宛先 `journey-photo-alerts-prod`（`api/monitoring.yml`）と
       # 「実績が 100% を越えた」を足し、関数ごとの古いアラーム 6 つ（全部を見るアラームに置き換え済み）を消す

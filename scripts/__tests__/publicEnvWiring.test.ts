@@ -150,9 +150,9 @@ describe("ビルドに渡す NEXT_PUBLIC_*", () => {
         for (const m of yml.matchAll(/needs\.config\.outputs\.([A-Za-z0-9_]+)/g)) used.add(m[1]);
         expect(used.size, "参照の走査が壊れている").toBeGreaterThan(5);
 
-        // `config` の `outputs:` ブロックが宣言している名前
+        // `config` の `outputs:` ブロックが宣言している名前（手順は `pick` と、AWS の実績を読む `spend`）
         const declared = new Set<string>();
-        for (const m of yml.matchAll(/^\s{6}([A-Za-z0-9_]+):\s*\$\{\{\s*steps\.pick\.outputs\./gm)) declared.add(m[1]);
+        for (const m of yml.matchAll(/^\s{6}([A-Za-z0-9_]+):\s*\$\{\{\s*steps\.[a-z]+\.outputs\./gm)) declared.add(m[1]);
         expect(declared.size, "outputs の走査が壊れている").toBeGreaterThan(5);
 
         // `run:` が実際に書き出している名前

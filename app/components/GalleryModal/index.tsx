@@ -6,6 +6,7 @@ import { photoOwnTitle, photoTitleFor } from "@/lib/utils/photoTitle";
 import { useSwipe } from "../../../lib/hooks/useSwipe";
 import { usePhotoLikes, type LikeResult } from "../../../lib/hooks/usePhotoLikes";
 import { usePhotoSave } from "../../../lib/hooks/usePhotoSave";
+import { useCountPhotoView } from "../../../lib/hooks/useCountPhotoView";
 import { useAuth } from "../../auth/context";
 import { useToast } from "../../../lib/hooks/useToast";
 import { useGuestPrompt } from "../../../lib/hooks/useGuestPrompt";
@@ -87,6 +88,7 @@ export default function GalleryModal({
     // 見られないので、その写真へのいいねは必ず失われていた。
     const { isAuthenticated, loading: authLoading } = useAuth();
     const { liked, toggle: toggleLike } = usePhotoLikes(p?.id ?? "", p?.likes ?? 0, isAuthenticated, authLoading);
+    useCountPhotoView(p);
     // キーボードハンドラ用。toggle は liked が変わるたびに新しい関数になるので、
     // 直接 deps に入れるとキー購読を張り直し続けることになる（フォーカストラップも巻き添え）。
     const likedRef = useRef(liked);

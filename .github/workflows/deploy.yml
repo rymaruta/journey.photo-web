@@ -43,7 +43,11 @@ on:
       # 中身も付け方も前回と同じファイルは S3 に書かない（2026-11-18・`planUploads`）。
       # 付け方の変更は控えとの比べで自動で書き直すが、控えが信用できないときの逃げ道として全部を書き直す
       fullUpload:
-        description: "中身が同じファイルも全部 S3 に書き直す（約5万件・1回 約0.25ドル）"
+        description: "中身が同じファイルも全部 S3 に書き直す"
+        type: boolean
+        default: false
+      allowOverBudget:
+        description: "料金の止め金を越えて反映する（owner の了解があるときだけ）"
         type: boolean
         default: false
   # 退会・写真削除・非公開のあとに API から呼ばれる。
@@ -117,6 +121,7 @@ jobs:
       gaId: ${{ steps.pick.outputs.gaId }}
       allowEmptyPhotos: ${{ steps.pick.outputs.allowEmptyPhotos }}
       contactEmail: ${{ steps.pick.outputs.contactEmail }}
+      monthSpend: ${{ steps.spend.outputs.monthSpend }}
     steps:
       - id: pick
         run: |
@@ -223,6 +228,25 @@ jobs:
           echo "allowEmptyPhotos=$allowEmptyPhotos" >> "$GITHUB_OUTPUT"
           echo "envName=$envName" >> "$GITHUB_OUTPUT"
           echo "デプロイ先: $envName"
+      # AWS の今月の実績（全体の予算の値・読むのは無料）。料金の止め金（`deploy-static-site.js` の `costGuard`）に渡す。
+      # 反映の段のコンテナには AWS CLI が無いので、ここで読む。読めない回は、書いた数だけで止め金を掛ける
+      - uses: aws-actions/configure-aws-credentials@v4
+        continue-on-error: true
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-northeast-1
+      - id: spend
+        name: AWS の今月の実績を読む
+        continue-on-error: true
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          echo "::add-mask::$account"
+          spend="$(aws budgets describe-budget --account-id "$account" --budget-name "コスト超過" \
+            --query 'Budget.CalculatedSpend.ActualSpend.Amount' --output text 2>/dev/null)" || spend=""
+          [ -n "$spend" ] || echo "::warning::AWS の今月の実績を読めませんでした。書いた数だけで止め金を掛けます"
+          echo "AWS の今月の実績: ${spend:-?} ドル"
+          echo "monthSpend=$spend" >> "$GITHUB_OUTPUT"
 
   # API のデプロイが失敗しているのに、フロントだけ本番へ出すのを止める。
   #
@@ -511,6 +535,10 @@ jobs:
           ALLOW_BULK_DELETE: ${{ github.event_name == 'repository_dispatch' && '1' || '0' }}
           # 手動実行で `fullUpload` を選んだときだけ全部を書き直す（push・repository_dispatch では空＝0）
           DEPLOY_FULL_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.fullUpload && '1' || '0' }}
+          # 料金の止め金（`costGuard`）。写真の削除や退会のあとの反映は上限を広く取る
+          DEPLOY_CLEANUP: ${{ github.event_name == 'repository_dispatch' && '1' || '0' }}
+          AWS_MONTH_SPEND: ${{ needs.config.outputs.monthSpend }}
+          DEPLOY_ALLOW_OVER_BUDGET: ${{ github.event_name == 'workflow_dispatch' && inputs.allowOverBudget && '1' || '0' }}
         run: |
           set -euo pipefail
           if [ "$ENV_NAME" = "prod" ]; then
