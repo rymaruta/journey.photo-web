@@ -53,6 +53,8 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
     // 一覧をサーバーの真値で置き換えた回数。削除の巻き戻しは、
     // **この間に取り直しが挟まっていたら行わない**（サーバーの方が正しい）。
     const listSeqRef = useRef(0);
+    // 一覧をいま読んでいる最中か。投稿が先に着地した回だけ、読み直しの要否をこれで決める
+    const readingRef = useRef(false);
 
     useEffect(() => {
         // ログインが確定するまで読まない（読み込み中の表示のまま待つ）
@@ -63,6 +65,7 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
         // 写真・ログイン状態が変わって読み直す回も「読み込み中」に戻す
         // （前の回の失敗表示や一覧を、新しい答えが来るまで見せ続けない）
         setLoading(true);
+        readingRef.current = true;
         void (async () => {
             try {
                 const id = encodeURIComponent(photoId);
@@ -116,10 +119,13 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
             } catch {
                 if (!aborted) setLoadError(true);
             } finally {
-                if (!aborted) setLoading(false);
+                if (!aborted) {
+                    readingRef.current = false;
+                    setLoading(false);
+                }
             }
         })();
-        return () => { aborted = true; controller.abort(); };
+        return () => { aborted = true; readingRef.current = false; controller.abort(); };
     }, [photoId, reloadKey, isAuthenticated, authLoading]);
 
     const reload = useCallback(() => {
@@ -168,6 +174,10 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
                 // 自分のコメントが画面に出ない（件数だけ増えて不審）。
                 // 投稿できた＝疎通は生きているので、表示を一覧に戻す
                 setLoadError(false);
+                // **待っている一覧は、投稿の前に読んだ古い答えかもしれない。** そのまま
+                // 着地させると、送ったばかりのコメントが消えて見える（件数も戻る）。
+                // 古い方は捨てて読み直す。読み終わっているなら読み直さない（往復を増やさない）
+                if (readingRef.current) reload();
             }
             return { status: "ok" };
         } catch (e) {
@@ -192,7 +202,7 @@ export function useComments(photoId: string, isAuthenticated: boolean, initialCo
             busyRef.current = false;
             setPending(false);
         }
-    }, [photoId, isAuthenticated]);
+    }, [photoId, isAuthenticated, reload]);
 
     const remove = useCallback(async (commentId: string): Promise<boolean> => {
         // 楽観削除 + 失敗時ロールバック。

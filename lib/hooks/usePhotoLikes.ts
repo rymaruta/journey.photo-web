@@ -58,6 +58,9 @@ export function usePhotoLikes(
     initialLikesRef.current = initialLikes;
     const [pending, setPending] = useState(false);
     const busyRef = useRef(false);
+    // 番人を立てた要求の通し番号。下ろしてよいのは、その番人を立てた要求の着地だけ
+    // （`usePhotoSave` の `seqRef` と同じ形。理由はあちらに書いた）
+    const seqRef = useRef(0);
 
     // 最新のサーバーカウントを取得（表示のため）。一覧から使うときは聞かない（上の `PhotoLikesFromList`）
     useEffect(() => {
@@ -89,6 +92,11 @@ export function usePhotoLikes(
         // 前の写真の数がそのまま表示され続ける（42いいねの写真から送ると、
         // 次の写真も42と出たまま直らない）。
         setCount(initialLikesRef.current);
+        // **連打止めの番人も下ろす**（`usePhotoSave` と同じ）。下ろさないと、前の写真の
+        // 応答が返るまで次の写真のハートが黙って効かない（`toggle` は入口で抜けるので、
+        // 何も飛ばず、知らせも出ない）。着地した側が書くことは `stillSamePhoto()` が止める
+        busyRef.current = false;
+        setPending(false);
     }, [photoId]);
 
     // ログイン中は自分のいいね状態をサーバーに聞く
@@ -136,6 +144,7 @@ export function usePhotoLikes(
         let message: string | undefined;
         busyRef.current = true;
         setPending(true);
+        const mySeq = ++seqRef.current;
 
         const wasLiked = liked;
         // 先に見た目を変える。端末のお気に入りはサーバーとずれていることがあるので、既にその状態なら動かさない。
@@ -203,8 +212,11 @@ export function usePhotoLikes(
             message = sessionErrorMessage(e) ?? undefined;
             undo();
         } finally {
-            busyRef.current = false;
-            setPending(false);
+            // 自分が立てた番人だけ下ろす（あとから押した要求の番人には触らない）
+            if (seqRef.current === mySeq) {
+                busyRef.current = false;
+                setPending(false);
+            }
         }
         return { ok: !failed, message };
     }, [liked, photoId, isAuthenticated, authLoading, isFavorite, toggleFavorite]);

@@ -93,14 +93,13 @@ export function EmptyState({ title, message, action, secondaryAction, icon, head
     );
 }
 
-export function ErrorState({ title, message, onRetry, retryLabel, busy = false, locale = "ja", className = "", testId = "state-error", headingLevel }: {
+export function ErrorState({ title, message, onRetry, busy = false, locale = "ja", className = "", testId = "state-error", headingLevel }: {
     title?: string;
     /** 見出しの段（画面の題になるときは 1） */
     headingLevel?: number;
     message: React.ReactNode;
     /** 無ければ「もう一度」を出さない（勝手に取り直す画面など） */
     onRetry?: () => void;
-    retryLabel?: string;
     /** 読み直している最中は押せない（続けて押すと古い答えが新しい答えを上書きする） */
     busy?: boolean;
     locale?: "ja" | "en";
@@ -120,7 +119,7 @@ export function ErrorState({ title, message, onRetry, retryLabel, busy = false, 
                     className={`mt-1 ${STATE_RETRY_CLASS}`}
                     style={{ touchAction: "manipulation" }}
                 >
-                    {retryLabel ?? (locale === "en" ? "Try again" : "もう一度")}
+                    {locale === "en" ? "Try again" : "もう一度"}
                 </button>
             )}
         </div>

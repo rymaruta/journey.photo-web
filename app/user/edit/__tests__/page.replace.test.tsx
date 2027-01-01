@@ -184,3 +184,59 @@ describe("写真の差し替え（画面の配線）", () => {
         expect(r.blurDataURL).toBeUndefined();
     });
 });
+
+/**
+ * 差し替えが済むと写真の頁へ移っていたので、**保存していない題や説明が何も聞かずに消えた**。
+ * 直している途中ならこの頁に残り、写真だけ読み直す
+ */
+describe("直している途中の差し替え", () => {
+    const NEW_SRC = "https://cdn.example/uploads/u/new.webp";
+    const REPLACED = { ...PHOTO, src: NEW_SRC, date: "2024-11-01" };
+    const puts = () => mockUserFetch.mock.calls
+        .filter((c) => (c[1] as { method?: string })?.method === "PUT")
+        .map((c) => JSON.parse((c[1] as { body: string }).body) as Record<string, unknown>);
+    /** 一覧は、差し替えのあとに読むと `after` を返す */
+    const serveAfter = (after: () => Promise<unknown>) => {
+        mockUserFetch.mockImplementation((_url: string, init?: { method?: string }) => {
+            if (init?.method) return Promise.resolve({ ok: true, json: async () => ({ success: true }) });
+            return puts().length > 0 ? after() : Promise.resolve({ ok: true, json: async () => [PHOTO] });
+        });
+    };
+    const editThenPick = async () => {
+        render(<EditPage />);
+        const title = await screen.findByDisplayValue("元の題");
+        await userEvent.clear(title);
+        await userEvent.type(title, "書きかけの題");
+        await userEvent.upload(document.getElementById("replace-photo") as HTMLInputElement, original);
+        await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.stringContaining("差し替えました"), expect.anything()));
+        // 撮影日は新しい写真のものに変わる＝読み直しが済んだ
+        await waitFor(() => expect((screen.getByLabelText("撮影日") as HTMLInputElement).value).toBe("2024-11-01"));
+    };
+
+    it("この頁に残り、打ちかけの題も残る", async () => {
+        serveAfter(async () => ({ ok: true, json: async () => [REPLACED] }));
+        await editThenPick();
+        expect(mockPush, "打ちかけごと別の頁へ移っている").not.toHaveBeenCalled();
+        expect(screen.getByDisplayValue("書きかけの題")).toBeInTheDocument();
+    });
+
+    it("そのあとの保存は、直した題だけを送る（新しい撮影日を古い値へ戻さない）", async () => {
+        serveAfter(async () => ({ ok: true, json: async () => [REPLACED] }));
+        await editThenPick();
+        await userEvent.click(screen.getByRole("button", { name: "保存する" }));
+        await waitFor(() => expect(puts()).toHaveLength(2));
+        expect(puts()[1]).toEqual({ published: true, title: "書きかけの題" });
+    });
+
+    // 一覧は索引から読むので、書いた直後は前の写真のままのことがある
+    it.each([
+        ["読み直した一覧がまだ古い", async () => ({ ok: true, json: async () => [PHOTO] })],
+        ["読み直しに失敗した", async () => { throw new Error("offline"); }],
+    ])("%s回も、新しい写真として扱う", async (_label, after) => {
+        serveAfter(after);
+        await editThenPick();
+        expect(mockPush).not.toHaveBeenCalled();
+        const shown = [...document.querySelectorAll("img")].map((i) => i.getAttribute("src") ?? "");
+        expect(shown.some((src) => src.includes("new.webp")), "消えた古い写真を出したまま").toBe(true);
+    });
+});
