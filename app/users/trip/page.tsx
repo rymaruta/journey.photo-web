@@ -6,13 +6,14 @@ import TripBookClient from "./TripBookClient";
 import { PAGE_BOX } from "@/app/components/spotListShape";
 import { LoadingState } from "@/app/components/StateViews";
 
-// 旅の一冊のクエリ版（/users/trip?id=<userId>&p=<写真の id>）。
+// 旅の一冊のクエリ版（/users/trip?id=<userId>&p=<写真の id>&t=<本人が送ったときの印>）。
 // 一冊はその人の公開写真から画面でまとめるので、静的書き出しで建てるのはこの1枚だけ。
 function TripPageInner() {
     const params = useSearchParams();
     const userId = params.get("id") ?? "";
     const photoId = params.get("p") ?? "";
-    return <TripBookClient key={`${userId}|${photoId}`} userId={userId} photoId={photoId} />;
+    const seal = params.get("t") ?? "";
+    return <TripBookClient key={`${userId}|${photoId}|${seal}`} userId={userId} photoId={photoId} seal={seal} />;
 }
 
 export default function TripPage() {

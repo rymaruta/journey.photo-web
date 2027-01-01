@@ -7,14 +7,15 @@ import { render, screen } from "@testing-library/react";
  * 「関数は書いたが渡していない」。`initialBio` を受け取る側だけ直しても、
  * `page.tsx` が渡さなければ静的本文には1文字も出ない。
  */
-const profiles = vi.hoisted(() => ({ current: {} as Record<string, { bio?: string; username?: string }> }));
+const profiles = vi.hoisted(() => ({ current: {} as Record<string, { bio?: string; username?: string; website?: string }> }));
 vi.mock("../../../data/profiles.json", () => ({ default: profiles.current }));
 // 受け取った値をそのまま描く偽物（本物は API を叩く）
 vi.mock("../../UserProfileClient", () => ({
-    default: ({ initialBio, initialUsername }: { initialBio?: string; initialUsername?: string }) => (
+    default: ({ initialBio, initialUsername, initialWebsite }: { initialBio?: string; initialUsername?: string; initialWebsite?: string }) => (
         <>
             <div data-testid="client">{initialBio ?? "(渡っていない)"}</div>
             <div data-testid="client-username">{initialUsername ?? "(渡っていない)"}</div>
+            <div data-testid="client-website">{initialWebsite ?? "(渡っていない)"}</div>
         </>
     ),
 }));
@@ -58,6 +59,12 @@ describe("静的なプロフィールページが、ユーザー名を本文へ�
         profiles.current[OWNER] = { username: "ryuhei" };
         render(await UserProfilePage({ params: Promise.resolve({ id: OWNER }) }));
         expect(screen.getByTestId("client-username").textContent).toBe("ryuhei");
+    });
+
+    it("ビルド時のサイトの URL を渡す", async () => {
+        profiles.current[OWNER] = { website: "https://example.com/me" };
+        render(await UserProfilePage({ params: Promise.resolve({ id: OWNER }) }));
+        expect(screen.getByTestId("client-website").textContent).toBe("https://example.com/me");
     });
 
     it("決まりに合わないユーザー名は渡さない", async () => {
